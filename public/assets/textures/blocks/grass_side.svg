@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16" shape-rendering="crispEdges">
+  <!-- Dirt base (bottom 12 rows) -->
+  <rect y="4" width="16" height="12" fill="#8b5a2b"/>
+  <!-- Dirt light patches -->
+  <rect x="1" y="5" width="2" height="2" fill="#a06535"/>
+  <rect x="6" y="6" width="3" height="2" fill="#a06535"/>
+  <rect x="12" y="5" width="3" height="2" fill="#a06535"/>
+  <rect x="3" y="9" width="2" height="2" fill="#a06535"/>
+  <rect x="9" y="10" width="3" height="2" fill="#a06535"/>
+  <rect x="14" y="12" width="2" height="2" fill="#a06535"/>
+  <rect x="0" y="13" width="2" height="2" fill="#a06535"/>
+  <!-- Dirt dark patches -->
+  <rect x="4" y="5" width="2" height="2" fill="#6b4520"/>
+  <rect x="10" y="7" width="2" height="2" fill="#6b4520"/>
+  <rect x="1" y="11" width="2" height="2" fill="#6b4520"/>
+  <rect x="7" y="13" width="2" height="2" fill="#6b4520"/>
+  <rect x="13" y="10" width="2" height="2" fill="#6b4520"/>
+  <!-- Grass cap (top 4 rows) -->
+  <rect width="16" height="4" fill="#5d9e2f"/>
+  <!-- Grass cap variation -->
+  <rect x="1" y="0" width="2" height="2" fill="#7bc240"/>
+  <rect x="5" y="1" width="3" height="1" fill="#7bc240"/>
+  <rect x="11" y="0" width="2" height="2" fill="#7bc240"/>
+  <rect x="14" y="1" width="2" height="2" fill="#7bc240"/>
+  <rect x="3" y="2" width="2" height="2" fill="#4a7c25"/>
+  <rect x="8" y="2" width="2" height="2" fill="#4a7c25"/>
+  <!-- Grass fringe blending into dirt -->
+  <rect x="0" y="3" width="1" height="2" fill="#4a7c25"/>
+  <rect x="4" y="3" width="1" height="2" fill="#5d9e2f"/>
+  <rect x="7" y="4" width="1" height="1" fill="#4a7c25"/>
+  <rect x="12" y="3" width="1" height="2" fill="#4a7c25"/>
+  <rect x="15" y="3" width="1" height="2" fill="#5d9e2f"/>
+</svg>

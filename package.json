@@ -1,0 +1,34 @@
+{
+  "name": "tomcraft",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev":          "vite",
+    "build":        "tsc && vite build",
+    "preview":      "vite preview",
+    "test":         "vitest run",
+    "test:watch":   "vitest",
+    "test:ui":      "vitest --ui",
+    "coverage":     "vitest run --coverage",
+    "lint":         "eslint src",
+    "format":       "prettier --write src",
+    "format:check": "prettier --check src"
+  },
+  "dependencies": {
+    "three":        "^0.170.0",
+    "simplex-noise": "^4.0.3"
+  },
+  "devDependencies": {
+    "@types/three":          "^0.170.0",
+    "@vitest/coverage-v8":   "^2.0.0",
+    "typescript":            "^5.6.3",
+    "vite":                  "^6.0.7",
+    "vitest":                "^2.0.0",
+    "jsdom":                 "^25.0.0",
+    "eslint":                "^9.0.0",
+    "typescript-eslint":     "^8.0.0",
+    "prettier":              "^3.0.0",
+    "eslint-config-prettier": "^10.0.0"
+  }
+}

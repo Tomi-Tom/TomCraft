@@ -1,0 +1,192 @@
+import * as THREE from 'three';
+
+// ─── Dimensions ───────────────────────────────────────────────────────────────
+export const CHUNK_WIDTH  = 16;
+export const CHUNK_DEPTH  = 16;
+export const CHUNK_HEIGHT = 64;
+export const CHUNK_VOLUME = CHUNK_WIDTH * CHUNK_DEPTH * CHUNK_HEIGHT; // 16 384
+
+// ─── Block types ──────────────────────────────────────────────────────────────
+// Regular enum — const enum is not safe across Vite/esbuild module boundaries.
+export enum BlockType {
+  AIR     = 0,
+  GRASS   = 1,
+  DIRT    = 2,
+  STONE   = 3,
+  SAND    = 4,
+  WATER   = 5,
+  WOOD    = 6,
+  LEAVES  = 7,
+  BEDROCK = 8,
+}
+
+// ─── Block property tables ────────────────────────────────────────────────────
+// Flat Uint8Array lookups — one array access instead of a switch per voxel.
+
+/** 1 = the block is solid (collidable, occludes faces). */
+export const BLOCK_SOLID = new Uint8Array(256);
+BLOCK_SOLID[BlockType.GRASS]   = 1;
+BLOCK_SOLID[BlockType.DIRT]    = 1;
+BLOCK_SOLID[BlockType.STONE]   = 1;
+BLOCK_SOLID[BlockType.SAND]    = 1;
+BLOCK_SOLID[BlockType.WOOD]    = 1;
+BLOCK_SOLID[BlockType.LEAVES]  = 1;
+BLOCK_SOLID[BlockType.BEDROCK] = 1;
+
+/** 1 = the block is transparent (don't cull the face behind it). */
+export const BLOCK_TRANSPARENT = new Uint8Array(256);
+BLOCK_TRANSPARENT[BlockType.AIR]    = 1;
+BLOCK_TRANSPARENT[BlockType.WATER]  = 1;
+BLOCK_TRANSPARENT[BlockType.LEAVES] = 1;
+
+// ─── Wire-transfer type (Worker → main thread) ────────────────────────────────
+
+/**
+ * Plain object returned by the chunk worker via postMessage + transfer.
+ * The voxel buffer is transferred (zero-copy), not cloned.
+ */
+export interface ChunkTransfer {
+  cx: number;
+  cz: number;
+  buffer: ArrayBuffer; // Uint8Array.buffer of CHUNK_VOLUME bytes
+}
+
+// ─── Chunk ────────────────────────────────────────────────────────────────────
+
+/**
+ * Chunk owns a 16 × 16 × 64 voxel grid as a flat Uint8Array.
+ *
+ * Index layout (x-major → z → y):
+ *   i = x + z * CHUNK_WIDTH + y * (CHUNK_WIDTH * CHUNK_DEPTH)
+ *
+ * This makes horizontal XZ slices contiguous in memory, which is the hot
+ * access pattern for the greedy mesher scanning Y layers.
+ *
+ * Chunk objects live ONLY on the main thread.  The worker creates a raw
+ * ChunkTransfer and the World reconstructs a Chunk from it.
+ */
+export class Chunk {
+  readonly cx: number;
+  readonly cz: number;
+  readonly voxels: Uint8Array;
+
+  /** Renderer sets this flag whenever geometry needs to be rebuilt. */
+  isDirty = true;
+
+  /**
+   * World-space AABB for frustum culling.
+   * Computed once from cx/cz; never changes.
+   */
+  readonly boundingBox: THREE.Box3;
+
+  /** Set by the renderer — the live Three.js mesh for this chunk. */
+  mesh: THREE.Mesh | null = null;
+
+  constructor(cx: number, cz: number, voxels?: Uint8Array) {
+    this.cx = cx;
+    this.cz = cz;
+    this.voxels = voxels ?? new Uint8Array(CHUNK_VOLUME);
+
+    const wx = cx * CHUNK_WIDTH;
+    const wz = cz * CHUNK_DEPTH;
+    this.boundingBox = new THREE.Box3(
+      new THREE.Vector3(wx,             0,            wz),
+      new THREE.Vector3(wx + CHUNK_WIDTH, CHUNK_HEIGHT, wz + CHUNK_DEPTH),
+    );
+  }
+
+  /** Reconstruct a Chunk from the zero-copy transfer sent by the worker. */
+  static fromTransfer(t: ChunkTransfer): Chunk {
+    return new Chunk(t.cx, t.cz, new Uint8Array(t.buffer));
+  }
+
+  // ── Indexing ───────────────────────────────────────────────────────────────
+
+  static index(x: number, y: number, z: number): number {
+    return x + z * CHUNK_WIDTH + y * (CHUNK_WIDTH * CHUNK_DEPTH);
+  }
+
+  /** Unsigned right-shift handles negatives: (-1 >>> 0) > CHUNK_WIDTH. */
+  static inBounds(x: number, y: number, z: number): boolean {
+    return (x >>> 0) < CHUNK_WIDTH &&
+           (y >>> 0) < CHUNK_HEIGHT &&
+           (z >>> 0) < CHUNK_DEPTH;
+  }
+
+  // ── Accessors ──────────────────────────────────────────────────────────────
+
+  getBlock(x: number, y: number, z: number): BlockType {
+    if (!Chunk.inBounds(x, y, z)) return BlockType.AIR;
+    return this.voxels[Chunk.index(x, y, z)] as BlockType;
+  }
+
+  setBlock(x: number, y: number, z: number, type: BlockType): void {
+    if (!Chunk.inBounds(x, y, z)) return;
+    this.voxels[Chunk.index(x, y, z)] = type;
+    this.isDirty = true;
+  }
+
+  isSolid(x: number, y: number, z: number): boolean {
+    return BLOCK_SOLID[this.getBlock(x, y, z)] === 1;
+  }
+
+  isTransparent(x: number, y: number, z: number): boolean {
+    return BLOCK_TRANSPARENT[this.getBlock(x, y, z)] === 1;
+  }
+
+  // ── Bulk writes (used during terrain generation) ───────────────────────────
+
+  /** Fill an entire horizontal slice (one Y layer). */
+  fillLayer(y: number, type: BlockType): void {
+    if ((y >>> 0) >= CHUNK_HEIGHT) return;
+    const base = y * CHUNK_WIDTH * CHUNK_DEPTH;
+    this.voxels.fill(type, base, base + CHUNK_WIDTH * CHUNK_DEPTH);
+    this.isDirty = true;
+  }
+
+  fill(type: BlockType): void {
+    this.voxels.fill(type);
+    this.isDirty = true;
+  }
+
+  // ── Coordinate helpers ─────────────────────────────────────────────────────
+
+  /** Local voxel → world-space THREE.Vector3 (block origin). */
+  localToWorld(lx: number, ly: number, lz: number): THREE.Vector3 {
+    return new THREE.Vector3(
+      this.cx * CHUNK_WIDTH + lx,
+      ly,
+      this.cz * CHUNK_DEPTH + lz,
+    );
+  }
+
+  /**
+   * World block position → chunk coords.
+   * Floor-division works for negative coordinates too.
+   */
+  static worldToChunkCoords(wx: number, wz: number): [cx: number, cz: number] {
+    return [Math.floor(wx / CHUNK_WIDTH), Math.floor(wz / CHUNK_DEPTH)];
+  }
+
+  /**
+   * World block position → local coords inside its chunk.
+   * Correctly wraps negative values.
+   */
+  static worldToLocal(wx: number, wy: number, wz: number): [lx: number, ly: number, lz: number] {
+    const lx = ((wx % CHUNK_WIDTH)  + CHUNK_WIDTH)  % CHUNK_WIDTH;
+    const lz = ((wz % CHUNK_DEPTH)  + CHUNK_DEPTH)  % CHUNK_DEPTH;
+    return [lx, wy, lz];
+  }
+
+  // ── Serialisation (IndexedDB) ──────────────────────────────────────────────
+
+  /** Returns a COPY of the voxel buffer suitable for IndexedDB storage. */
+  serialize(): ArrayBuffer {
+    return (this.voxels.buffer as ArrayBuffer).slice(0);
+  }
+
+  /** Create a Chunk from an ArrayBuffer loaded from IndexedDB. */
+  static deserialize(cx: number, cz: number, buffer: ArrayBuffer): Chunk {
+    return new Chunk(cx, cz, new Uint8Array(buffer));
+  }
+}

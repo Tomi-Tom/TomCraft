@@ -1,0 +1,506 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TomCraft</title>
+  <!-- VT323: the closest freely-available pixel font to Minecraft's UI typeface -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
+  <style>
+/* ──────────────────────────────────────────────────────────────────────────────
+   RESET
+   ──────────────────────────────────────────────────────────────────────────── */
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 100%; height: 100%; overflow: hidden; }
+
+/* ──────────────────────────────────────────────────────────────────────────────
+   DESIGN TOKENS
+   ──────────────────────────────────────────────────────────────────────────── */
+:root {
+  --font:      'VT323', 'Courier New', monospace;
+  --yellow:    #ffff55;
+  --shadow:    #3f3f00;
+  --btn-h:     42px;
+  --btn-w:     410px;
+}
+
+/* ──────────────────────────────────────────────────────────────────────────────
+   DIRT BACKGROUND  (matches Minecraft's tiled dirt menu backdrop)
+   ──────────────────────────────────────────────────────────────────────────── */
+body {
+  background-color: #866043;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Crect width='32' height='32' fill='%23866043'/%3E%3Crect x='0' y='0' width='6' height='6' fill='%23533F30'/%3E%3Crect x='14' y='0' width='4' height='4' fill='%23533F30'/%3E%3Crect x='24' y='2' width='6' height='4' fill='%23654022'/%3E%3Crect x='6' y='8' width='6' height='6' fill='%23654022'/%3E%3Crect x='20' y='8' width='8' height='4' fill='%23533F30'/%3E%3Crect x='0' y='16' width='8' height='6' fill='%23654022'/%3E%3Crect x='14' y='14' width='6' height='6' fill='%23533F30'/%3E%3Crect x='24' y='16' width='6' height='6' fill='%23654022'/%3E%3Crect x='4' y='24' width='8' height='8' fill='%23533F30'/%3E%3Crect x='18' y='22' width='6' height='4' fill='%23654022'/%3E%3Crect x='26' y='26' width='6' height='6' fill='%23533F30'/%3E%3C/svg%3E");
+  background-size: 64px 64px;
+  image-rendering: pixelated;
+}
+
+/* ──────────────────────────────────────────────────────────────────────────────
+   THREE.JS CANVAS (behind everything)
+   ──────────────────────────────────────────────────────────────────────────── */
+#canvas {
+  position: fixed; inset: 0;
+  display: block; width: 100%; height: 100%;
+}
+
+/* ──────────────────────────────────────────────────────────────────────────────
+   OVERLAY SHELL  (dark translucent vignette over the dirt / game canvas)
+   ──────────────────────────────────────────────────────────────────────────── */
+.overlay {
+  position: fixed; inset: 0;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  z-index: 10;
+  /* Minecraft menu: subtle radial darkening from edges */
+  background:
+    radial-gradient(ellipse at center, rgba(0,0,0,0.05) 0%, rgba(0,0,0,0.55) 100%);
+}
+.overlay.hidden { display: none; }
+
+/* ──────────────────────────────────────────────────────────────────────────────
+   MINECRAFT BUTTON
+   Exact anatomy: 1px outer black border, gray gradient body, inner highlight/shadow
+   ──────────────────────────────────────────────────────────────────────────── */
+.mc-btn {
+  display:      block;
+  width:        var(--btn-w);
+  max-width:    92vw;
+  height:       var(--btn-h);
+  padding:      0 8px;
+  margin:       5px auto;
+  /* Flat 50/50 split — top half slightly lighter than bottom half */
+  background:   linear-gradient(to bottom,
+                  #8b8b8b 0%, #8b8b8b 50%,
+                  #5a5a5a 50%, #5a5a5a 100%);
+  border:       2px solid #000;
+  /* Inner bevel: bright top-left, dark bottom-right */
+  box-shadow:
+    inset  2px  2px 0 rgba(255,255,255,0.30),
+    inset -2px -2px 0 rgba(0,0,0,0.45);
+
+  color:        var(--yellow);
+  font-family:  var(--font);
+  font-size:    22px;
+  text-shadow:  2px 2px var(--shadow);
+  letter-spacing: 0.5px;
+  cursor:       pointer;
+  image-rendering: pixelated;
+  /* No transition — Minecraft buttons snap */
+  transition:   none;
+  outline:      none;
+}
+.mc-btn:hover {
+  background: linear-gradient(to bottom,
+    #ababab 0%, #ababab 50%,
+    #7a7a7a 50%, #7a7a7a 100%);
+  color: #ffffa0;
+}
+.mc-btn:active {
+  background: linear-gradient(to bottom,
+    #5a5a5a 0%, #5a5a5a 50%,
+    #4a4a4a 50%, #4a4a4a 100%);
+  box-shadow:
+    inset -2px -2px 0 rgba(255,255,255,0.20),
+    inset  2px  2px 0 rgba(0,0,0,0.50);
+}
+/* "Quit" button tinted reddish in the pause screen */
+.mc-btn-danger { color: #ff5555; }
+.mc-btn-danger:hover { color: #ff8888; }
+
+/* ──────────────────────────────────────────────────────────────────────────────
+   MAIN MENU TITLE
+   ──────────────────────────────────────────────────────────────────────────── */
+#screen-main .mc-title {
+  font-family: var(--font);
+  font-size:   88px;
+  line-height: 1;
+  /* Two-tone yellow: each character top half brighter, bottom half orange-ish */
+  color: #ffc400;
+  text-shadow:
+    0   4px 0 #7f5c00,   /* bottom shadow (thickness) */
+    4px 4px 0 #000,      /* diagonal drop shadow */
+    2px 2px 0 #000;
+  letter-spacing: 6px;
+  margin-bottom: 6px;
+}
+
+/* Splash text — the little yellow quip next to the title */
+#splash {
+  font-family: var(--font);
+  font-size:   22px;
+  color:       #ffff00;
+  text-shadow: 2px 2px #000, 1px 1px #808000;
+  transform:   rotate(-8deg) translateX(40px);
+  transform-origin: left center;
+  margin-bottom: 26px;
+  max-width: 340px;
+  text-align: center;
+  pointer-events: none;
+}
+
+/* ──────────────────────────────────────────────────────────────────────────────
+   MENU SECTION TITLE  (e.g. "Options", "Menu du jeu")
+   ──────────────────────────────────────────────────────────────────────────── */
+.mc-heading {
+  font-family: var(--font);
+  font-size:   36px;
+  color:       #ffffff;
+  text-shadow: 2px 2px #000;
+  margin-bottom: 18px;
+  letter-spacing: 1px;
+}
+
+/* ──────────────────────────────────────────────────────────────────────────────
+   SETTINGS INPUTS  (Minecraft uses buttons-as-sliders; we approximate)
+   ──────────────────────────────────────────────────────────────────────────── */
+.mc-field {
+  width:  var(--btn-w);
+  max-width: 92vw;
+  margin: 5px auto;
+}
+.mc-field label {
+  display:      block;
+  font-family:  var(--font);
+  font-size:    20px;
+  color:        #fff;
+  text-shadow:  1px 1px #000;
+  margin-bottom: 4px;
+}
+.mc-field input[type="number"] {
+  width:        100%;
+  height:       var(--btn-h);
+  padding:      0 10px;
+  background:   linear-gradient(to bottom, #333 0%, #222 100%);
+  border:       2px solid #000;
+  box-shadow:   inset 1px 1px 0 #000, inset -1px -1px 0 #555;
+  color:        #fff;
+  font-family:  var(--font);
+  font-size:    22px;
+  outline:      none;
+}
+.mc-field input[type="number"]:focus {
+  border-color: #aaa;
+}
+/* Range slider styled as a Minecraft slider bar */
+.mc-field input[type="range"] {
+  -webkit-appearance: none;
+  width: 100%;
+  height: var(--btn-h);
+  background: linear-gradient(to bottom,
+    #6a6a6a 0%, #6a6a6a 50%,
+    #4a4a4a 50%, #4a4a4a 100%);
+  border: 2px solid #000;
+  box-shadow: inset 2px 2px 0 rgba(0,0,0,0.4), inset -2px -2px 0 rgba(255,255,255,0.15);
+  outline: none;
+  cursor: pointer;
+}
+.mc-field input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width:  22px;
+  height: calc(var(--btn-h) + 4px);
+  background: linear-gradient(to bottom, #c6c6c6, #888);
+  border: 2px solid #000;
+  box-shadow: inset 1px 1px #fff, inset -1px -1px #333;
+  cursor: pointer;
+}
+.mc-field .range-val {
+  font-family: var(--font);
+  font-size:   19px;
+  color:       var(--yellow);
+  text-shadow: 1px 1px var(--shadow);
+}
+
+/* ──────────────────────────────────────────────────────────────────────────────
+   VERSION / COPYRIGHT corners  (Minecraft shows these on the title screen)
+   ──────────────────────────────────────────────────────────────────────────── */
+#version-text {
+  position: fixed;
+  bottom: 4px; left: 6px;
+  font-family: var(--font);
+  font-size: 18px;
+  color: #ccc;
+  text-shadow: 1px 1px #000;
+  pointer-events: none;
+  z-index: 11;
+}
+#copyright-text {
+  position: fixed;
+  bottom: 4px; right: 6px;
+  font-family: var(--font);
+  font-size: 18px;
+  color: #ccc;
+  text-shadow: 1px 1px #000;
+  pointer-events: none;
+  z-index: 11;
+}
+
+/* ──────────────────────────────────────────────────────────────────────────────
+   HUD  (in-game, pointer-events: none so it doesn't block clicks)
+   ──────────────────────────────────────────────────────────────────────────── */
+#screen-hud {
+  position: fixed; inset: 0;
+  z-index: 5;
+  pointer-events: none;
+}
+#screen-hud.hidden { display: none; }
+
+/* Crosshair — thin pixel cross, same as Minecraft */
+#crosshair {
+  position: fixed; top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  width: 22px; height: 22px;
+}
+#crosshair::before, #crosshair::after {
+  content: ''; position: absolute;
+  background: rgba(255,255,255,0.9);
+  outline: 1px solid rgba(0,0,0,0.4);
+}
+#crosshair::before { width: 2px; height: 100%; left: 50%; transform: translateX(-50%); }
+#crosshair::after  { width: 100%; height: 2px; top: 50%;  transform: translateY(-50%); }
+
+/* F3-style debug overlay — top left */
+#hud-debug {
+  position: fixed;
+  top: 6px; left: 6px;
+  font-family: var(--font);
+  font-size: 18px;
+  line-height: 1.55;
+  color: #fff;
+  text-shadow: 1px 1px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000;
+  background: rgba(0,0,0,0.28);
+  padding: 2px 6px;
+}
+
+/* ── Bottom HUD container ───────────────────────────────────────────────────── */
+#hud-bottom {
+  position: fixed;
+  bottom: 0; left: 50%;
+  transform: translateX(-50%);
+  display: flex; flex-direction: column; align-items: center;
+  gap: 2px;
+  padding-bottom: 6px;
+}
+
+/* ── Health bar (10 hearts = 20 HP) ──────────────────────────────────────── */
+#hud-bars {
+  display: flex;
+  justify-content: space-between;
+  width: 364px;  /* same as hotbar width: 9×36px slots + 9×4px gaps */
+  margin-bottom: 1px;
+}
+#health-bar, #food-bar {
+  display: flex;
+  gap: 2px;
+}
+.heart, .food-icon {
+  width:  18px; height: 18px;
+  font-size: 14px;
+  line-height: 18px;
+  text-align: center;
+  image-rendering: pixelated;
+  text-shadow: 1px 1px #000;
+}
+.heart      { color: #dd2222; }
+.heart.half { color: #882222; }
+.heart.empty{ color: #4a1515; }
+.food-icon  { color: #d4852d; }
+.food-icon.half { color: #7a4a15; }
+.food-icon.empty{ color: #3a2208; }
+
+/* ── XP bar ───────────────────────────────────────────────────────────────── */
+#xp-bar {
+  width: 364px; height: 5px;
+  background: #000;
+  border: 1px solid #000;
+  box-shadow: 0 0 0 1px rgba(255,255,255,0.05);
+  margin-bottom: 2px;
+}
+#xp-fill {
+  height: 100%;
+  width: 30%;  /* placeholder XP */
+  background: #80ff20;
+  box-shadow: 0 0 4px #80ff20;
+}
+
+/* ── Hotbar ───────────────────────────────────────────────────────────────── */
+#hotbar {
+  display: flex;
+  background: linear-gradient(to bottom, #434343 0%, #2a2a2a 100%);
+  border: 2px solid #000;
+  box-shadow:
+    inset 1px 1px 0 rgba(255,255,255,0.15),
+    inset -1px -1px 0 rgba(0,0,0,0.5);
+  padding: 2px;
+  gap: 2px;
+  image-rendering: pixelated;
+}
+.hb-slot {
+  width:  36px; height: 36px;
+  background: linear-gradient(135deg, #4a4a4a 0%, #333 100%);
+  border: 2px solid #1a1a1a;
+  box-shadow:
+    inset  1px  1px 0 rgba(255,255,255,0.12),
+    inset -1px -1px 0 rgba(0,0,0,0.5);
+  position: relative;
+}
+.hb-slot.active {
+  border: 2px solid #fff;
+  box-shadow:
+    inset  1px  1px 0 rgba(255,255,255,0.4),
+    inset -1px -1px 0 rgba(0,0,0,0.3);
+}
+/* Slot number badge */
+.hb-slot::after {
+  content: attr(data-n);
+  position: absolute;
+  bottom: 1px; right: 2px;
+  font-family: var(--font);
+  font-size: 11px;
+  color: rgba(255,255,255,0.4);
+  line-height: 1;
+}
+
+/* Block color preview inside slot */
+.hb-slot .block-preview {
+  width: 20px; height: 20px;
+  margin: 6px auto;
+  image-rendering: pixelated;
+  box-shadow: 2px 2px 0 rgba(0,0,0,0.5);
+}
+
+/* ──────────────────────────────────────────────────────────────────────────────
+   UTILITY
+   ──────────────────────────────────────────────────────────────────────────── */
+.hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+<!-- ── Three.js canvas (always present, rendered behind menus) ──────────────── -->
+<canvas id="canvas"></canvas>
+
+<!-- ── Version / copyright corners ─────────────────────────────────────────── -->
+<div id="version-text">TomCraft Alpha 0.1.0</div>
+<div id="copyright-text">© 2025 TomCraft</div>
+
+<!-- ════════════════════════════════════════════════════════════════════════════
+     MAIN MENU
+     ════════════════════════════════════════════════════════════════════════ -->
+<div id="screen-main" class="overlay">
+
+  <!-- Logo -->
+  <div class="mc-title">TomCraft</div>
+
+  <!-- Splash text (randomised by menu.ts) -->
+  <div id="splash">Maintenant avec 100% de voxels !</div>
+
+  <!-- Buttons -->
+  <button id="btn-play"          class="mc-btn">Solo</button>
+  <button id="btn-main-settings" class="mc-btn">Options...</button>
+
+</div>
+
+<!-- ════════════════════════════════════════════════════════════════════════════
+     OPTIONS
+     ════════════════════════════════════════════════════════════════════════ -->
+<div id="screen-settings" class="overlay hidden">
+
+  <div class="mc-heading">Options</div>
+
+  <div class="mc-field">
+    <label>Seed du monde</label>
+    <input type="number" id="setting-seed" value="42" min="-2147483648" max="2147483647" />
+  </div>
+
+  <div class="mc-field" style="margin-bottom:16px;">
+    <label>
+      Distance de rendu : <span class="range-val" id="setting-dist-label">4</span> chunks
+    </label>
+    <input type="range" id="setting-dist" min="2" max="6" value="4" step="1"
+           oninput="document.getElementById('setting-dist-label').textContent=this.value" />
+  </div>
+
+  <button id="btn-settings-back" class="mc-btn">Terminé</button>
+
+</div>
+
+<!-- ════════════════════════════════════════════════════════════════════════════
+     PAUSE MENU
+     ════════════════════════════════════════════════════════════════════════ -->
+<div id="screen-paused" class="overlay hidden">
+
+  <div class="mc-heading">Menu du jeu</div>
+
+  <button id="btn-resume"         class="mc-btn">Retour au jeu</button>
+  <button id="btn-pause-settings" class="mc-btn">Options...</button>
+  <button id="btn-quit"           class="mc-btn mc-btn-danger">Quitter la partie</button>
+
+</div>
+
+<!-- ════════════════════════════════════════════════════════════════════════════
+     IN-GAME HUD
+     ════════════════════════════════════════════════════════════════════════ -->
+<div id="screen-hud" class="hidden">
+
+  <!-- Crosshair -->
+  <div id="crosshair"></div>
+
+  <!-- Debug info (F3 style) -->
+  <div id="hud-debug">
+    <div id="hud-fps">fps –</div>
+    <div id="hud-pos">pos –</div>
+    <div id="hud-chunk">chunk –</div>
+    <div id="hud-chunks">loaded –</div>
+  </div>
+
+  <!-- Bottom: health + food + XP + hotbar -->
+  <div id="hud-bottom">
+    <div id="hud-bars">
+      <!-- Health (♥ × 10) -->
+      <div id="health-bar">
+        <span class="heart">♥</span><span class="heart">♥</span>
+        <span class="heart">♥</span><span class="heart">♥</span>
+        <span class="heart">♥</span><span class="heart">♥</span>
+        <span class="heart">♥</span><span class="heart">♥</span>
+        <span class="heart">♥</span><span class="heart">♥</span>
+      </div>
+      <!-- Food (🍗 × 10) -->
+      <div id="food-bar">
+        <span class="food-icon">🍗</span><span class="food-icon">🍗</span>
+        <span class="food-icon">🍗</span><span class="food-icon">🍗</span>
+        <span class="food-icon">🍗</span><span class="food-icon">🍗</span>
+        <span class="food-icon">🍗</span><span class="food-icon">🍗</span>
+        <span class="food-icon">🍗</span><span class="food-icon">🍗</span>
+      </div>
+    </div>
+
+    <!-- XP bar -->
+    <div id="xp-bar"><div id="xp-fill"></div></div>
+
+    <!-- Hotbar (9 slots) -->
+    <div id="hotbar">
+      <div class="hb-slot active" data-n="1">
+        <div class="block-preview" style="background:#5a8a42;"></div>
+      </div>
+      <div class="hb-slot" data-n="2">
+        <div class="block-preview" style="background:#888;"></div>
+      </div>
+      <div class="hb-slot" data-n="3">
+        <div class="block-preview" style="background:#d4c068;"></div>
+      </div>
+      <div class="hb-slot" data-n="4">
+        <div class="block-preview" style="background:#8b5a2b;"></div>
+      </div>
+      <div class="hb-slot" data-n="5"></div>
+      <div class="hb-slot" data-n="6"></div>
+      <div class="hb-slot" data-n="7"></div>
+      <div class="hb-slot" data-n="8"></div>
+      <div class="hb-slot" data-n="9"></div>
+    </div>
+  </div>
+
+</div>
+
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>
