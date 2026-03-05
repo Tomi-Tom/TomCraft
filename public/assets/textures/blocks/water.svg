@@ -1,36 +1,68 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16" shape-rendering="crispEdges">
   <!-- Deep water base -->
-  <rect width="16" height="16" fill="#1a4a7a"/>
-  <!-- Mid-tone water -->
-  <rect x="0" y="1" width="4" height="3" fill="#2d6b9e"/>
-  <rect x="5" y="0" width="6" height="2" fill="#2d6b9e"/>
-  <rect x="12" y="1" width="4" height="3" fill="#2d6b9e"/>
-  <rect x="1" y="5" width="5" height="3" fill="#2d6b9e"/>
-  <rect x="8" y="4" width="4" height="3" fill="#2d6b9e"/>
-  <rect x="13" y="6" width="3" height="2" fill="#2d6b9e"/>
-  <rect x="0" y="9" width="6" height="3" fill="#2d6b9e"/>
-  <rect x="7" y="10" width="5" height="2" fill="#2d6b9e"/>
-  <rect x="13" y="9" width="3" height="4" fill="#2d6b9e"/>
-  <rect x="2" y="13" width="5" height="3" fill="#2d6b9e"/>
-  <rect x="9" y="14" width="4" height="2" fill="#2d6b9e"/>
-  <!-- Wave highlights -->
-  <rect x="1" y="2" width="3" height="1" fill="#4d8bbf"/>
-  <rect x="6" y="1" width="4" height="1" fill="#4d8bbf"/>
-  <rect x="13" y="2" width="3" height="1" fill="#4d8bbf"/>
-  <rect x="2" y="6" width="3" height="1" fill="#4d8bbf"/>
-  <rect x="9" y="5" width="3" height="1" fill="#4d8bbf"/>
-  <rect x="1" y="10" width="4" height="1" fill="#4d8bbf"/>
-  <rect x="8" y="11" width="3" height="1" fill="#4d8bbf"/>
-  <rect x="14" y="10" width="2" height="1" fill="#4d8bbf"/>
-  <rect x="3" y="14" width="4" height="1" fill="#4d8bbf"/>
-  <rect x="10" y="15" width="3" height="1" fill="#4d8bbf"/>
-  <!-- Bright foam/sparkle -->
-  <rect x="2" y="2" width="1" height="1" fill="#6aaad0"/>
-  <rect x="7" y="1" width="2" height="1" fill="#6aaad0"/>
-  <rect x="14" y="2" width="1" height="1" fill="#6aaad0"/>
-  <rect x="3" y="6" width="1" height="1" fill="#6aaad0"/>
-  <rect x="10" y="5" width="1" height="1" fill="#6aaad0"/>
-  <rect x="2" y="10" width="2" height="1" fill="#6aaad0"/>
-  <rect x="9" y="11" width="1" height="1" fill="#6aaad0"/>
-  <rect x="4" y="14" width="2" height="1" fill="#6aaad0"/>
+  <rect width="16" height="16" fill="#1B5E8C"/>
+  <!-- Wave band 1 — diagonal, top-left to bottom-right -->
+  <rect x="0"  y="1"  width="3" height="1" fill="#2878B5"/>
+  <rect x="3"  y="2"  width="3" height="1" fill="#2878B5"/>
+  <rect x="6"  y="3"  width="3" height="1" fill="#2878B5"/>
+  <rect x="9"  y="4"  width="3" height="1" fill="#2878B5"/>
+  <rect x="12" y="5"  width="4" height="1" fill="#2878B5"/>
+  <!-- Wave band 2 -->
+  <rect x="0"  y="5"  width="2" height="1" fill="#2878B5"/>
+  <rect x="2"  y="6"  width="3" height="1" fill="#2878B5"/>
+  <rect x="5"  y="7"  width="3" height="1" fill="#2878B5"/>
+  <rect x="8"  y="8"  width="3" height="1" fill="#2878B5"/>
+  <rect x="11" y="9"  width="4" height="1" fill="#2878B5"/>
+  <rect x="0"  y="10" width="2" height="1" fill="#2878B5"/>
+  <!-- Wave band 3 -->
+  <rect x="1"  y="13" width="3" height="1" fill="#2878B5"/>
+  <rect x="4"  y="14" width="3" height="1" fill="#2878B5"/>
+  <rect x="7"  y="15" width="4" height="1" fill="#2878B5"/>
+  <rect x="0"  y="14" width="1" height="1" fill="#2878B5"/>
+  <!-- Light wave crests -->
+  <rect x="0"  y="0"  width="2" height="1" fill="#40A0DC"/>
+  <rect x="2"  y="1"  width="2" height="1" fill="#40A0DC"/>
+  <rect x="5"  y="2"  width="2" height="1" fill="#40A0DC"/>
+  <rect x="8"  y="3"  width="2" height="1" fill="#40A0DC"/>
+  <rect x="11" y="4"  width="2" height="1" fill="#40A0DC"/>
+  <rect x="14" y="5"  width="2" height="1" fill="#40A0DC"/>
+  <rect x="0"  y="4"  width="1" height="1" fill="#40A0DC"/>
+  <rect x="1"  y="5"  width="1" height="1" fill="#40A0DC"/>
+  <rect x="4"  y="6"  width="2" height="1" fill="#40A0DC"/>
+  <rect x="7"  y="7"  width="2" height="1" fill="#40A0DC"/>
+  <rect x="10" y="8"  width="2" height="1" fill="#40A0DC"/>
+  <rect x="13" y="9"  width="3" height="1" fill="#40A0DC"/>
+  <rect x="0"  y="9"  width="1" height="1" fill="#40A0DC"/>
+  <rect x="1"  y="10" width="2" height="1" fill="#40A0DC"/>
+  <rect x="3"  y="11" width="2" height="1" fill="#40A0DC"/>
+  <rect x="6"  y="12" width="2" height="1" fill="#40A0DC"/>
+  <rect x="9"  y="13" width="2" height="1" fill="#40A0DC"/>
+  <rect x="12" y="14" width="2" height="1" fill="#40A0DC"/>
+  <rect x="0"  y="15" width="1" height="1" fill="#40A0DC"/>
+  <!-- Bright foam tips -->
+  <rect x="1"  y="0"  width="1" height="1" fill="#62BCE8"/>
+  <rect x="4"  y="2"  width="1" height="1" fill="#62BCE8"/>
+  <rect x="7"  y="3"  width="1" height="1" fill="#62BCE8"/>
+  <rect x="10" y="4"  width="1" height="1" fill="#62BCE8"/>
+  <rect x="13" y="5"  width="1" height="1" fill="#62BCE8"/>
+  <rect x="3"  y="6"  width="1" height="1" fill="#62BCE8"/>
+  <rect x="6"  y="7"  width="1" height="1" fill="#62BCE8"/>
+  <rect x="9"  y="8"  width="1" height="1" fill="#62BCE8"/>
+  <rect x="12" y="9"  width="1" height="1" fill="#62BCE8"/>
+  <rect x="2"  y="10" width="1" height="1" fill="#62BCE8"/>
+  <rect x="5"  y="11" width="1" height="1" fill="#62BCE8"/>
+  <rect x="8"  y="12" width="1" height="1" fill="#62BCE8"/>
+  <rect x="11" y="13" width="1" height="1" fill="#62BCE8"/>
+  <rect x="14" y="14" width="1" height="1" fill="#62BCE8"/>
+  <rect x="1"  y="15" width="1" height="1" fill="#62BCE8"/>
+  <!-- Dark depth pockets -->
+  <rect x="7"  y="1"  width="2" height="1" fill="#0D3D5C"/>
+  <rect x="14" y="2"  width="2" height="1" fill="#0D3D5C"/>
+  <rect x="1"  y="3"  width="2" height="1" fill="#0D3D5C"/>
+  <rect x="14" y="6"  width="2" height="1" fill="#0D3D5C"/>
+  <rect x="0"  y="7"  width="2" height="1" fill="#0D3D5C"/>
+  <rect x="6"  y="9"  width="2" height="1" fill="#0D3D5C"/>
+  <rect x="14" y="10" width="2" height="1" fill="#0D3D5C"/>
+  <rect x="0"  y="12" width="2" height="1" fill="#0D3D5C"/>
+  <rect x="5"  y="14" width="2" height="1" fill="#0D3D5C"/>
 </svg>

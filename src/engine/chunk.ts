@@ -9,15 +9,20 @@ export const CHUNK_VOLUME = CHUNK_WIDTH * CHUNK_DEPTH * CHUNK_HEIGHT; // 16 384
 // ─── Block types ──────────────────────────────────────────────────────────────
 // Regular enum — const enum is not safe across Vite/esbuild module boundaries.
 export enum BlockType {
-  AIR     = 0,
-  GRASS   = 1,
-  DIRT    = 2,
-  STONE   = 3,
-  SAND    = 4,
-  WATER   = 5,
-  WOOD    = 6,
-  LEAVES  = 7,
-  BEDROCK = 8,
+  AIR        = 0,
+  GRASS      = 1,
+  DIRT       = 2,
+  STONE      = 3,
+  SAND       = 4,
+  WATER      = 5,
+  WOOD       = 6,
+  LEAVES     = 7,
+  BEDROCK    = 8,
+  COBBLESTONE = 9,
+  GRAVEL     = 10,
+  COAL_ORE   = 11,
+  IRON_ORE   = 12,
+  SNOW_GRASS = 13,
 }
 
 // ─── Block property tables ────────────────────────────────────────────────────
@@ -25,13 +30,18 @@ export enum BlockType {
 
 /** 1 = the block is solid (collidable, occludes faces). */
 export const BLOCK_SOLID = new Uint8Array(256);
-BLOCK_SOLID[BlockType.GRASS]   = 1;
-BLOCK_SOLID[BlockType.DIRT]    = 1;
-BLOCK_SOLID[BlockType.STONE]   = 1;
-BLOCK_SOLID[BlockType.SAND]    = 1;
-BLOCK_SOLID[BlockType.WOOD]    = 1;
-BLOCK_SOLID[BlockType.LEAVES]  = 1;
-BLOCK_SOLID[BlockType.BEDROCK] = 1;
+BLOCK_SOLID[BlockType.GRASS]       = 1;
+BLOCK_SOLID[BlockType.DIRT]        = 1;
+BLOCK_SOLID[BlockType.STONE]       = 1;
+BLOCK_SOLID[BlockType.SAND]        = 1;
+BLOCK_SOLID[BlockType.WOOD]        = 1;
+BLOCK_SOLID[BlockType.LEAVES]      = 1;
+BLOCK_SOLID[BlockType.BEDROCK]     = 1;
+BLOCK_SOLID[BlockType.COBBLESTONE] = 1;
+BLOCK_SOLID[BlockType.GRAVEL]      = 1;
+BLOCK_SOLID[BlockType.COAL_ORE]    = 1;
+BLOCK_SOLID[BlockType.IRON_ORE]    = 1;
+BLOCK_SOLID[BlockType.SNOW_GRASS]  = 1;
 
 /** 1 = the block is transparent (don't cull the face behind it). */
 export const BLOCK_TRANSPARENT = new Uint8Array(256);

@@ -162,6 +162,22 @@ describe('World – block access', () => {
     registerWith(world, 0, 0, 0, 15, 0, BlockType.WATER);
     expect(world.isSolid(0, 15, 0)).toBe(false);
   });
+
+  it('isTargetable returns false for AIR', () => {
+    registerSolid(world, 0, 0); // fills chunk with STONE, but (100,10,100) is unloaded
+    expect(world.isTargetable(100, 10, 100)).toBe(false);
+  });
+
+  it('isTargetable returns true for STONE', () => {
+    registerWith(world, 0, 0, 3, 10, 3, BlockType.STONE);
+    expect(world.isTargetable(3, 10, 3)).toBe(true);
+  });
+
+  it('isTargetable returns true for WATER (unlike isSolid)', () => {
+    registerWith(world, 0, 0, 0, 15, 0, BlockType.WATER);
+    expect(world.isTargetable(0, 15, 0)).toBe(true);
+    expect(world.isSolid(0, 15, 0)).toBe(false); // confirm the difference
+  });
 });
 
 // ─── Integration: cross-chunk block access ────────────────────────────────────

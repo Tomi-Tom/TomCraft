@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16" shape-rendering="crispEdges">
+  <!-- Stone base -->
+  <rect width="16" height="16" fill="#6B6B6B"/>
+  <!-- Stone facets (same structure as stone.svg) -->
+  <rect x="0"  y="0"  width="4" height="5" fill="#9A9A9A"/>
+  <rect x="1"  y="0"  width="2" height="2" fill="#AEAEAE"/>
+  <rect x="0"  y="3"  width="2" height="2" fill="#868686"/>
+  <rect x="5"  y="0"  width="5" height="4" fill="#9A9A9A"/>
+  <rect x="6"  y="0"  width="3" height="2" fill="#AEAEAE"/>
+  <rect x="5"  y="2"  width="2" height="2" fill="#868686"/>
+  <rect x="11" y="0"  width="5" height="5" fill="#9A9A9A"/>
+  <rect x="12" y="0"  width="2" height="2" fill="#AEAEAE"/>
+  <rect x="13" y="2"  width="2" height="3" fill="#868686"/>
+  <rect x="0"  y="5"  width="16" height="1" fill="#525252"/>
+  <rect x="4"  y="0"  width="1"  height="5" fill="#525252"/>
+  <rect x="10" y="0"  width="1"  height="5" fill="#525252"/>
+  <rect x="0"  y="6"  width="5" height="5" fill="#9A9A9A"/>
+  <rect x="0"  y="6"  width="3" height="2" fill="#AEAEAE"/>
+  <rect x="3"  y="8"  width="2" height="3" fill="#868686"/>
+  <rect x="6"  y="6"  width="10" height="5" fill="#9A9A9A"/>
+  <rect x="7"  y="6"  width="4"  height="2" fill="#AEAEAE"/>
+  <rect x="6"  y="8"  width="3"  height="3" fill="#868686"/>
+  <rect x="12" y="7"  width="3"  height="2" fill="#AEAEAE"/>
+  <rect x="5"  y="6"  width="1"  height="5" fill="#525252"/>
+  <rect x="0"  y="11" width="16" height="1" fill="#525252"/>
+  <rect x="5"  y="10" width="1"  height="2" fill="#525252"/>
+  <rect x="0"  y="12" width="7"  height="4" fill="#9A9A9A"/>
+  <rect x="0"  y="12" width="4"  height="2" fill="#AEAEAE"/>
+  <rect x="4"  y="14" width="3"  height="2" fill="#868686"/>
+  <rect x="8"  y="12" width="4"  height="4" fill="#9A9A9A"/>
+  <rect x="9"  y="12" width="2"  height="2" fill="#AEAEAE"/>
+  <rect x="13" y="12" width="3"  height="4" fill="#9A9A9A"/>
+  <rect x="14" y="12" width="2"  height="2" fill="#AEAEAE"/>
+  <rect x="7"  y="12" width="1"  height="4" fill="#525252"/>
+  <rect x="12" y="12" width="1"  height="4" fill="#525252"/>
+  <!-- Coal deposits — dark irregular patches -->
+  <rect x="2"  y="3"  width="2" height="2" fill="#111111"/>
+  <rect x="1"  y="3"  width="1" height="1" fill="#1E1E1E"/>
+  <rect x="3"  y="2"  width="1" height="1" fill="#1A1A1A"/>
+  <rect x="7"  y="1"  width="2" height="2" fill="#0D0D0D"/>
+  <rect x="6"  y="1"  width="1" height="1" fill="#1C1C1C"/>
+  <rect x="9"  y="2"  width="1" height="1" fill="#181818"/>
+  <rect x="13" y="3"  width="2" height="2" fill="#111111"/>
+  <rect x="12" y="4"  width="1" height="1" fill="#1A1A1A"/>
+  <rect x="1"  y="7"  width="2" height="3" fill="#0E0E0E"/>
+  <rect x="0"  y="7"  width="1" height="2" fill="#1A1A1A"/>
+  <rect x="2"  y="6"  width="1" height="1" fill="#191919"/>
+  <rect x="8"  y="7"  width="3" height="2" fill="#111111"/>
+  <rect x="7"  y="8"  width="1" height="1" fill="#1C1C1C"/>
+  <rect x="11" y="6"  width="1" height="2" fill="#171717"/>
+  <rect x="14" y="8"  width="2" height="3" fill="#0D0D0D"/>
+  <rect x="13" y="9"  width="1" height="2" fill="#1B1B1B"/>
+  <rect x="2"  y="13" width="2" height="2" fill="#101010"/>
+  <rect x="1"  y="14" width="1" height="1" fill="#1D1D1D"/>
+  <rect x="10" y="13" width="2" height="2" fill="#0C0C0C"/>
+  <rect x="9"  y="14" width="1" height="1" fill="#1A1A1A"/>
+  <rect x="14" y="14" width="2" height="2" fill="#111111"/>
+</svg>

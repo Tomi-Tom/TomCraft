@@ -30,6 +30,11 @@ export class Camera {
     this.camera.rotation.x = pitch;
   }
 
+  setFov(fov: number): void {
+    this.camera.fov = fov;
+    this.camera.updateProjectionMatrix();
+  }
+
   get position(): THREE.Vector3 {
     return this.camera.position;
   }

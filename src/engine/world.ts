@@ -136,10 +136,20 @@ export class World {
   /**
    * Convenience: returns true when the block at the given world-space
    * integer coordinates is solid (for AABB collision tests).
+   * Water is NOT solid — the player walks/swims through it.
    */
   isSolid(wx: number, wy: number, wz: number): boolean {
     const block = this.getBlock(Math.floor(wx), Math.floor(wy), Math.floor(wz));
     return block !== BlockType.AIR && block !== BlockType.WATER;
+  }
+
+  /**
+   * Returns true for any non-AIR block (including WATER).
+   * Used by the raycast so that water surfaces can be targeted, broken, and
+   * used as a placement anchor — even though water is not physically solid.
+   */
+  isTargetable(wx: number, wy: number, wz: number): boolean {
+    return this.getBlock(Math.floor(wx), Math.floor(wy), Math.floor(wz)) !== BlockType.AIR;
   }
 
   // ── Load / unload ──────────────────────────────────────────────────────────

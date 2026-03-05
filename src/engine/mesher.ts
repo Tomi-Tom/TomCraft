@@ -12,23 +12,26 @@ export interface ChunkNeighbors {
 export interface MeshData {
   positions: Float32Array;
   normals:   Float32Array;
-  colors:    Float32Array;
+  colors:    Float32Array; // per-vertex RGB, block color × face light
   indices:   Uint32Array;
 }
 
-// ─── Block colors (RGB 0-1) ───────────────────────────────────────────────────
-// Indexed by BlockType value.
-const BLOCK_COLORS: ReadonlyArray<readonly [number, number, number]> = [
-  [0.000, 0.000, 0.000], // 0 AIR     (unused)
-  [0.361, 0.541, 0.259], // 1 GRASS
-  [0.545, 0.353, 0.169], // 2 DIRT
-  [0.533, 0.533, 0.533], // 3 STONE
-  [0.831, 0.753, 0.408], // 4 SAND
-  [0.118, 0.373, 0.659], // 5 WATER
-  [0.545, 0.416, 0.078], // 6 WOOD
-  [0.176, 0.420, 0.118], // 7 LEAVES
-  [0.200, 0.200, 0.200], // 8 BEDROCK
-];
+// ─── Solid color per block type [r, g, b] in 0..1 ────────────────────────────
+const BLOCK_COLORS: Record<number, [number, number, number]> = {
+  [BlockType.GRASS]:       [0.29, 0.55, 0.16],
+  [BlockType.DIRT]:        [0.48, 0.30, 0.17],
+  [BlockType.STONE]:       [0.53, 0.53, 0.53],
+  [BlockType.SAND]:        [0.83, 0.75, 0.41],
+  [BlockType.WATER]:       [0.19, 0.38, 0.75],
+  [BlockType.WOOD]:        [0.55, 0.36, 0.17],
+  [BlockType.LEAVES]:      [0.24, 0.48, 0.12],
+  [BlockType.BEDROCK]:     [0.24, 0.24, 0.24],
+  [BlockType.COBBLESTONE]: [0.42, 0.42, 0.42],
+  [BlockType.GRAVEL]:      [0.47, 0.44, 0.38],
+  [BlockType.COAL_ORE]:    [0.35, 0.35, 0.35],
+  [BlockType.IRON_ORE]:    [0.53, 0.42, 0.25],
+  [BlockType.SNOW_GRASS]:  [0.78, 0.80, 0.88],
+};
 
 // Cheap directional shading per axis (simulates ambient occlusion cheaply).
 // d=0 (X): 0.75, d=1 (Y top): 1.0, d=1 (Y bottom): 0.55, d=2 (Z): 0.85
@@ -141,7 +144,7 @@ export function buildChunkMesh(chunk: Chunk, neighbors: ChunkNeighbors): MeshDat
           const backFace = c < 0;
           const type     = Math.abs(c);
           const lm       = backFace ? FACE_LIGHT_BACK[d] : FACE_LIGHT[d];
-          const [cr, cg, cb] = BLOCK_COLORS[type] ?? [1, 0, 1]; // magenta = unknown type
+          const [cr, cg, cb] = BLOCK_COLORS[type] ?? [0.5, 0.5, 0.5];
 
           const nx = d === 0 ? (backFace ? -1 : 1) : 0;
           const ny = d === 1 ? (backFace ? -1 : 1) : 0;
@@ -153,7 +156,6 @@ export function buildChunkMesh(chunk: Chunk, neighbors: ChunkNeighbors): MeshDat
           dv[0] = 0; dv[1] = 0; dv[2] = 0; dv[v] = h;
 
           const vi = pos.length / 3;
-          const r = cr * lm, g = cg * lm, b = cb * lm;
 
           // 4 vertices (CCW when viewed from the normal)
           pos.push(
@@ -163,7 +165,12 @@ export function buildChunkMesh(chunk: Chunk, neighbors: ChunkNeighbors): MeshDat
             qx[0]+dv[0],        qx[1]+dv[1],         qx[2]+dv[2],
           );
           nrm.push(nx, ny, nz, nx, ny, nz, nx, ny, nz, nx, ny, nz);
-          clr.push(r, g, b, r, g, b, r, g, b, r, g, b);
+          clr.push(
+            cr*lm, cg*lm, cb*lm,
+            cr*lm, cg*lm, cb*lm,
+            cr*lm, cg*lm, cb*lm,
+            cr*lm, cg*lm, cb*lm,
+          );
 
           // Winding reversed for back faces so normals face outward.
           if (!backFace) idx.push(vi, vi+1, vi+2, vi, vi+2, vi+3);

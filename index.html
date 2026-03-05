@@ -4,247 +4,426 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>TomCraft</title>
-  <!-- VT323: the closest freely-available pixel font to Minecraft's UI typeface -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
   <style>
-/* ──────────────────────────────────────────────────────────────────────────────
-   RESET
-   ──────────────────────────────────────────────────────────────────────────── */
+/* ── Reset ─────────────────────────────────────────────────────────────────── */
 *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
 html, body { width: 100%; height: 100%; overflow: hidden; }
 
-/* ──────────────────────────────────────────────────────────────────────────────
-   DESIGN TOKENS
-   ──────────────────────────────────────────────────────────────────────────── */
+/* ── Design tokens ─────────────────────────────────────────────────────────── */
 :root {
-  --font:      'VT323', 'Courier New', monospace;
-  --yellow:    #ffff55;
-  --shadow:    #3f3f00;
-  --btn-h:     42px;
-  --btn-w:     410px;
+  --font:       'VT323', 'Courier New', monospace;
+  --yellow:     #ffff55;
+  --shadow:     #3f3f00;
+  --scale:      1;
+  --btn-h:      calc(44px * var(--scale));
+  --btn-w:      calc(400px * var(--scale));
+  --fs-title:   calc(92px  * var(--scale));
+  --fs-heading: calc(34px  * var(--scale));
+  --fs-btn:     calc(22px  * var(--scale));
+  --fs-label:   calc(19px  * var(--scale));
+  --fs-small:   calc(17px  * var(--scale));
+  --panel-pad:  calc(28px  * var(--scale));
+  --panel-w:    calc(464px * var(--scale));
+  --gap:        calc(5px   * var(--scale));
 }
 
-/* ──────────────────────────────────────────────────────────────────────────────
-   DIRT BACKGROUND  (matches Minecraft's tiled dirt menu backdrop)
-   ──────────────────────────────────────────────────────────────────────────── */
-body {
-  background-color: #866043;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Crect width='32' height='32' fill='%23866043'/%3E%3Crect x='0' y='0' width='6' height='6' fill='%23533F30'/%3E%3Crect x='14' y='0' width='4' height='4' fill='%23533F30'/%3E%3Crect x='24' y='2' width='6' height='4' fill='%23654022'/%3E%3Crect x='6' y='8' width='6' height='6' fill='%23654022'/%3E%3Crect x='20' y='8' width='8' height='4' fill='%23533F30'/%3E%3Crect x='0' y='16' width='8' height='6' fill='%23654022'/%3E%3Crect x='14' y='14' width='6' height='6' fill='%23533F30'/%3E%3Crect x='24' y='16' width='6' height='6' fill='%23654022'/%3E%3Crect x='4' y='24' width='8' height='8' fill='%23533F30'/%3E%3Crect x='18' y='22' width='6' height='4' fill='%23654022'/%3E%3Crect x='26' y='26' width='6' height='6' fill='%23533F30'/%3E%3C/svg%3E");
-  background-size: 64px 64px;
-  image-rendering: pixelated;
-}
+/* ── Canvas ────────────────────────────────────────────────────────────────── */
+#canvas { position: fixed; inset: 0; display: block; width: 100%; height: 100%; z-index: 1; }
 
-/* ──────────────────────────────────────────────────────────────────────────────
-   THREE.JS CANVAS (behind everything)
-   ──────────────────────────────────────────────────────────────────────────── */
-#canvas {
+/* ══════════════════════════════════════════════════════════════════════════════
+   PANORAMA  —  all animations use transform (GPU-composited, zero repaints)
+   ══════════════════════════════════════════════════════════════════════════════ */
+#panorama {
   position: fixed; inset: 0;
-  display: block; width: 100%; height: 100%;
+  overflow: hidden;
+  z-index: 2;
+  filter: blur(3px) brightness(0.60) saturate(1.2);
+  transform: scale(1.04);   /* hide blur fringe */
+  contain: strict;           /* isolate layout/paint to this subtree */
 }
 
-/* ──────────────────────────────────────────────────────────────────────────────
-   OVERLAY SHELL  (dark translucent vignette over the dirt / game canvas)
-   ──────────────────────────────────────────────────────────────────────────── */
+/* Sky (static gradient — no animation cost) */
+.pano-sky {
+  position: absolute; inset: 0;
+  background: linear-gradient(to bottom,
+    #0c1f52 0%, #1a4499 20%, #3a80c8 48%,
+    #88c4e8 64%, #c6e8f8 73%, #eed888 80%,
+    #e88830 90%, #c04818 100%);
+}
+
+/* Square Minecraft sun — uses transform only */
+.pano-sun {
+  position: absolute;
+  width: 70px; height: 70px;
+  background: #ffffc8;
+  box-shadow: 0 0 70px 35px rgba(255,210,60,0.65), 0 0 20px 8px #ffd040;
+  top: 22%; left: 0;
+  will-change: transform;
+  animation: pan-sun 220s ease-in-out infinite alternate;
+}
+@keyframes pan-sun {
+  from { transform: translate3d(5vw,  0, 0); }
+  to   { transform: translate3d(88vw, 0, 0); }
+}
+
+/* ── Cloud strip (7200 = 3 × 2400px tile) ─────────────────────────────────── */
+.pano-clouds {
+  position: absolute;
+  top: 16%; left: 0;
+  width: 7200px; height: 24%;
+  background-image:
+    radial-gradient(ellipse 115px 34px at  180px 55%, rgba(255,255,255,.88) 0%, transparent 100%),
+    radial-gradient(ellipse  75px 26px at  390px 44%, rgba(255,255,255,.78) 0%, transparent 100%),
+    radial-gradient(ellipse 145px 32px at  720px 62%, rgba(255,255,255,.86) 0%, transparent 100%),
+    radial-gradient(ellipse  95px 28px at 1020px 46%, rgba(255,255,255,.80) 0%, transparent 100%),
+    radial-gradient(ellipse 125px 35px at 1320px 58%, rgba(255,255,255,.90) 0%, transparent 100%),
+    radial-gradient(ellipse  80px 26px at 1600px 48%, rgba(255,255,255,.82) 0%, transparent 100%),
+    radial-gradient(ellipse 105px 30px at 1880px 55%, rgba(255,255,255,.87) 0%, transparent 100%),
+    radial-gradient(ellipse  88px 28px at 2160px 45%, rgba(255,255,255,.80) 0%, transparent 100%);
+  background-size: 2400px 100%;
+  background-repeat: repeat-x;
+  will-change: transform;
+  animation: pan-clouds 30s linear infinite;
+}
+@keyframes pan-clouds { to { transform: translate3d(-2400px, 0, 0); } }
+
+/* ── Far mountains (4800 = 3 × 1600px tile) ───────────────────────────────── */
+.pano-hills {
+  position: absolute;
+  bottom: 30%; left: 0;
+  width: 4800px; height: 48%;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 400'%3E%3Cpath d='M0,400 L0,270 L50,252 L100,218 L150,244 L200,186 L260,208 L320,156 L380,180 L440,132 L500,160 L560,118 L620,148 L680,98 L740,128 L800,90 L860,122 L920,76 L980,106 L1040,140 L1100,116 L1160,152 L1220,182 L1280,210 L1340,238 L1400,254 L1460,264 L1520,270 L1600,272 L1600,400 Z' fill='%231a3050'/%3E%3C/svg%3E");
+  background-size: 1600px 100%;
+  background-repeat: repeat-x;
+  background-position: 0 bottom;
+  will-change: transform;
+  animation: pan-hills 95s linear infinite;
+}
+@keyframes pan-hills { to { transform: translate3d(-1600px, 0, 0); } }
+
+/* ── Near terrain with trees (4800 = 4 × 1200px tile) ────────────────────── */
+.pano-terrain {
+  position: absolute;
+  bottom: 0; left: 0;
+  width: 4800px; height: 40%;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 300'%3E%3Cpath d='M0,300 L0,160 L48,160 L48,140 L96,140 L96,120 L144,120 L144,100 L192,100 L192,80 L240,80 L240,100 L288,100 L288,120 L336,120 L336,80 L384,80 L384,60 L432,60 L432,80 L480,80 L480,100 L528,100 L528,120 L576,120 L576,100 L624,100 L624,140 L672,140 L672,120 L720,120 L720,140 L768,140 L768,160 L816,160 L816,140 L864,140 L864,120 L912,120 L912,140 L960,140 L960,160 L1008,160 L1008,140 L1056,140 L1056,120 L1104,120 L1104,160 L1200,160 L1200,300 Z' fill='%235a3518'/%3E%3Cpath d='M0,160 L48,160 L48,140 L96,140 L96,120 L144,120 L144,100 L192,100 L192,80 L240,80 L240,100 L288,100 L288,120 L336,120 L336,80 L384,80 L384,60 L432,60 L432,80 L480,80 L480,100 L528,100 L528,120 L576,120 L576,100 L624,100 L624,140 L672,140 L672,120 L720,120 L720,140 L768,140 L768,160 L816,160 L816,140 L864,140 L864,120 L912,120 L912,140 L960,140 L960,160 L1008,160 L1008,140 L1056,140 L1056,120 L1104,120 L1104,160 L1200,160' stroke='%234a8820' stroke-width='12' fill='none' stroke-linejoin='miter'/%3E%3Crect x='204' y='48' width='8' height='32' fill='%232a1a08'/%3E%3Crect x='188' y='18' width='44' height='34' fill='%231e4a10'/%3E%3Crect x='346' y='48' width='8' height='32' fill='%232a1a08'/%3E%3Crect x='330' y='18' width='44' height='34' fill='%231e4a10'/%3E%3Crect x='404' y='28' width='8' height='32' fill='%232a1a08'/%3E%3Crect x='388' y='2' width='44' height='30' fill='%231e4a10'/%3E%3Crect x='516' y='68' width='8' height='32' fill='%232a1a08'/%3E%3Crect x='500' y='38' width='44' height='34' fill='%231e4a10'/%3E%3Crect x='596' y='68' width='8' height='32' fill='%232a1a08'/%3E%3Crect x='580' y='38' width='40' height='34' fill='%231e4a10'/%3E%3Crect x='682' y='86' width='8' height='34' fill='%232a1a08'/%3E%3Crect x='666' y='54' width='44' height='36' fill='%231e4a10'/%3E%3Crect x='870' y='86' width='8' height='34' fill='%232a1a08'/%3E%3Crect x='854' y='54' width='44' height='36' fill='%231e4a10'/%3E%3Crect x='1066' y='86' width='8' height='34' fill='%232a1a08'/%3E%3Crect x='1050' y='54' width='44' height='36' fill='%231e4a10'/%3E%3C/svg%3E");
+  background-size: 1200px 100%;
+  background-repeat: repeat-x;
+  background-position: 0 bottom;
+  will-change: transform;
+  animation: pan-terrain 52s linear infinite;
+}
+@keyframes pan-terrain { to { transform: translate3d(-1200px, 0, 0); } }
+
+/* ══════════════════════════════════════════════════════════════════════════════
+   OVERLAY BASE  (shared by all screens)
+   ══════════════════════════════════════════════════════════════════════════════ */
 .overlay {
   position: fixed; inset: 0;
   display: flex; flex-direction: column;
   align-items: center; justify-content: center;
   z-index: 10;
-  /* Minecraft menu: subtle radial darkening from edges */
-  background:
-    radial-gradient(ellipse at center, rgba(0,0,0,0.05) 0%, rgba(0,0,0,0.55) 100%);
+  opacity: 1; visibility: visible;
+  transition: opacity 0.22s ease, visibility 0.22s ease;
 }
-.overlay.hidden { display: none; }
+/* Higher specificity overrides .hidden { display:none } */
+.overlay.hidden {
+  display: flex !important;
+  opacity: 0 !important; visibility: hidden !important; pointer-events: none !important;
+}
 
-/* ──────────────────────────────────────────────────────────────────────────────
-   MINECRAFT BUTTON
-   Exact anatomy: 1px outer black border, gray gradient body, inner highlight/shadow
-   ──────────────────────────────────────────────────────────────────────────── */
-.mc-btn {
-  display:      block;
-  width:        var(--btn-w);
-  max-width:    92vw;
-  height:       var(--btn-h);
-  padding:      0 8px;
-  margin:       5px auto;
-  /* Flat 50/50 split — top half slightly lighter than bottom half */
-  background:   linear-gradient(to bottom,
-                  #8b8b8b 0%, #8b8b8b 50%,
-                  #5a5a5a 50%, #5a5a5a 100%);
-  border:       2px solid #000;
-  /* Inner bevel: bright top-left, dark bottom-right */
-  box-shadow:
-    inset  2px  2px 0 rgba(255,255,255,0.30),
-    inset -2px -2px 0 rgba(0,0,0,0.45);
+/* ── Main menu overlay — warm panorama vignette ───────────────────────────── */
+#screen-main,
+#screen-create-world,
+#screen-settings {
+  background: radial-gradient(ellipse at 50% 60%, rgba(0,0,0,0.04) 0%, rgba(0,0,0,0.62) 100%);
+}
 
-  color:        var(--yellow);
-  font-family:  var(--font);
-  font-size:    22px;
-  text-shadow:  2px 2px var(--shadow);
-  letter-spacing: 0.5px;
-  cursor:       pointer;
-  image-rendering: pixelated;
-  /* No transition — Minecraft buttons snap */
-  transition:   none;
-  outline:      none;
+/* ── Pause overlay — solid dark, no panorama behind ──────────────────────── */
+#screen-paused {
+  background: rgba(0, 0, 0, 0.80);
 }
-.mc-btn:hover {
-  background: linear-gradient(to bottom,
-    #ababab 0%, #ababab 50%,
-    #7a7a7a 50%, #7a7a7a 100%);
-  color: #ffffa0;
-}
-.mc-btn:active {
-  background: linear-gradient(to bottom,
-    #5a5a5a 0%, #5a5a5a 50%,
-    #4a4a4a 50%, #4a4a4a 100%);
-  box-shadow:
-    inset -2px -2px 0 rgba(255,255,255,0.20),
-    inset  2px  2px 0 rgba(0,0,0,0.50);
-}
-/* "Quit" button tinted reddish in the pause screen */
-.mc-btn-danger { color: #ff5555; }
-.mc-btn-danger:hover { color: #ff8888; }
 
-/* ──────────────────────────────────────────────────────────────────────────────
-   MAIN MENU TITLE
-   ──────────────────────────────────────────────────────────────────────────── */
-#screen-main .mc-title {
+/* ══════════════════════════════════════════════════════════════════════════════
+   PANEL CARD
+   ══════════════════════════════════════════════════════════════════════════════ */
+.mc-panel {
+  display: flex; flex-direction: column; align-items: center;
+  width: var(--panel-w); max-width: 96vw;
+  padding: var(--panel-pad);
+  background: rgba(0,0,0,0.72);
+  border: 1px solid rgba(255,255,255,0.07);
+  box-shadow: 0 12px 48px rgba(0,0,0,0.70), inset 0 1px 0 rgba(255,255,255,0.05);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  animation: panel-in 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes panel-in {
+  from { opacity: 0; transform: translateY(16px) scale(0.97); }
+  to   { opacity: 1; transform: translateY(0)    scale(1); }
+}
+
+/* Create-world panel — green top accent */
+.mc-panel--create {
+  border-top: 3px solid rgba(70,160,40,0.65);
+}
+
+/* Pause panel — red top accent, no blur (game world is WebGL, not DOM) */
+.mc-panel--pause {
+  backdrop-filter: none; -webkit-backdrop-filter: none;
+  background: rgba(0,0,0,0.90);
+  border-top: 3px solid rgba(180,40,30,0.70);
+}
+
+/* ══════════════════════════════════════════════════════════════════════════════
+   TITLE + SPLASH  (main menu only)
+   ══════════════════════════════════════════════════════════════════════════════ */
+.mc-title {
   font-family: var(--font);
-  font-size:   88px;
+  font-size: var(--fs-title);
   line-height: 1;
-  /* Two-tone yellow: each character top half brighter, bottom half orange-ish */
-  color: #ffc400;
-  text-shadow:
-    0   4px 0 #7f5c00,   /* bottom shadow (thickness) */
-    4px 4px 0 #000,      /* diagonal drop shadow */
-    2px 2px 0 #000;
-  letter-spacing: 6px;
-  margin-bottom: 6px;
+  color: #ffd700;
+  text-shadow: 0 5px 0 #7a4e00, 5px 5px 0 #000, 3px 3px 0 #000;
+  letter-spacing: calc(8px * var(--scale));
+  margin-bottom: calc(4px * var(--scale));
+  position: relative; overflow: hidden;
+  animation: title-pulse 3.5s ease-in-out infinite alternate;
+}
+@keyframes title-pulse {
+  from { filter: none; }
+  to   { filter: drop-shadow(0 0 18px rgba(255,200,0,.50)); }
+}
+/* Shimmer sweep — uses transform, GPU-composited */
+.mc-title::after {
+  content: '';
+  position: absolute; top: 0; left: 0;
+  width: 45%; height: 100%;
+  background: linear-gradient(to right, transparent 0%, rgba(255,255,255,0.18) 50%, transparent 100%);
+  transform: translate3d(-200%, 0, 0) skewX(-12deg);
+  animation: title-shimmer 5s ease-in-out infinite;
+}
+@keyframes title-shimmer {
+  0%, 25%  { transform: translate3d(-200%, 0, 0) skewX(-12deg); }
+  75%, 100%{ transform: translate3d(450%,  0, 0) skewX(-12deg); }
 }
 
-/* Splash text — the little yellow quip next to the title */
 #splash {
   font-family: var(--font);
-  font-size:   22px;
-  color:       #ffff00;
-  text-shadow: 2px 2px #000, 1px 1px #808000;
-  transform:   rotate(-8deg) translateX(40px);
-  transform-origin: left center;
-  margin-bottom: 26px;
-  max-width: 340px;
+  font-size: var(--fs-label);
+  color: #ffff00;
+  text-shadow: 2px 2px #000;
+  transform: rotate(-7deg) translateX(calc(36px * var(--scale)));
+  margin-bottom: calc(22px * var(--scale));
+  max-width: calc(320px * var(--scale));
   text-align: center;
   pointer-events: none;
+  animation: splash-pulse 2.4s ease-in-out infinite;
+}
+@keyframes splash-pulse {
+  0%,100% { transform: rotate(-7deg) translateX(calc(36px * var(--scale))) scale(1); }
+  50%     { transform: rotate(-7deg) translateX(calc(36px * var(--scale))) scale(1.07); }
 }
 
-/* ──────────────────────────────────────────────────────────────────────────────
-   MENU SECTION TITLE  (e.g. "Options", "Menu du jeu")
-   ──────────────────────────────────────────────────────────────────────────── */
+/* ── Headings ──────────────────────────────────────────────────────────────── */
 .mc-heading {
   font-family: var(--font);
-  font-size:   36px;
-  color:       #ffffff;
+  font-size: var(--fs-heading);
+  color: #fff;
   text-shadow: 2px 2px #000;
-  margin-bottom: 18px;
+  margin-bottom: calc(16px * var(--scale));
   letter-spacing: 1px;
+  align-self: center;
+}
+/* Pause heading — amber + slightly larger */
+.mc-heading--pause {
+  font-size: calc(30px * var(--scale));
+  color: #ffa030;
+  text-shadow: 2px 2px #4a1a00;
+  letter-spacing: 2px;
 }
 
-/* ──────────────────────────────────────────────────────────────────────────────
-   SETTINGS INPUTS  (Minecraft uses buttons-as-sliders; we approximate)
-   ──────────────────────────────────────────────────────────────────────────── */
-.mc-field {
-  width:  var(--btn-w);
-  max-width: 92vw;
-  margin: 5px auto;
+/* ══════════════════════════════════════════════════════════════════════════════
+   BUTTONS
+   ══════════════════════════════════════════════════════════════════════════════ */
+.mc-btn {
+  display: block;
+  width: var(--btn-w); max-width: 92vw;
+  height: var(--btn-h);
+  padding: 0 12px;
+  margin: var(--gap) 0;
+  background: linear-gradient(to bottom, #8b8b8b 0%, #8b8b8b 50%, #5a5a5a 50%, #5a5a5a 100%);
+  border: 2px solid #000;
+  box-shadow: inset 2px 2px 0 rgba(255,255,255,.28), inset -2px -2px 0 rgba(0,0,0,.45);
+  color: var(--yellow);
+  font-family: var(--font); font-size: var(--fs-btn);
+  text-shadow: 2px 2px var(--shadow);
+  letter-spacing: .5px;
+  cursor: pointer; outline: none;
+  overflow: hidden; position: relative;
+  transition: filter .10s ease, color .10s ease, transform .10s ease;
+  user-select: none;
 }
+.mc-btn:hover:not(:disabled) {
+  background: linear-gradient(to bottom, #ababab 0%, #ababab 50%, #7a7a7a 50%, #7a7a7a 100%);
+  color: #ffffa0;
+  filter: drop-shadow(0 0 8px rgba(255,255,150,.45));
+  transform: translateY(-1px);
+}
+.mc-btn:active:not(:disabled) {
+  background: linear-gradient(to bottom, #5a5a5a 0%, #5a5a5a 50%, #4a4a4a 50%, #4a4a4a 100%);
+  box-shadow: inset -2px -2px 0 rgba(255,255,255,.18), inset 2px 2px 0 rgba(0,0,0,.50);
+  filter: none; transform: translateY(1px);
+}
+.mc-btn:disabled, .mc-btn[aria-disabled="true"] {
+  background: linear-gradient(to bottom, #606060 0%, #606060 50%, #3e3e3e 50%, #3e3e3e 100%);
+  color: #888; text-shadow: 1px 1px #000; cursor: not-allowed; filter: none;
+}
+
+/* Danger (red) */
+.mc-btn-danger       { color: #ff5555; }
+.mc-btn-danger:hover:not(:disabled) {
+  color: #ff8888;
+  filter: drop-shadow(0 0 8px rgba(255,80,80,.45));
+}
+
+/* Primary action — green (Create World) */
+.mc-btn-primary {
+  background: linear-gradient(to bottom, #4a9e2c 0%, #4a9e2c 50%, #2d6c18 50%, #2d6c18 100%);
+  color: #e8ffe0; text-shadow: 2px 2px #0a2a05;
+  box-shadow: inset 2px 2px 0 rgba(255,255,255,.22), inset -2px -2px 0 rgba(0,0,0,.45);
+}
+.mc-btn-primary:hover:not(:disabled) {
+  background: linear-gradient(to bottom, #5ab83a 0%, #5ab83a 50%, #3d8422 50%, #3d8422 100%);
+  color: #f0fff0;
+  filter: drop-shadow(0 0 10px rgba(80,190,40,.50));
+}
+
+/* Resume — blue (stands out from danger quit) */
+.mc-btn-resume {
+  background: linear-gradient(to bottom, #3a6aaa 0%, #3a6aaa 50%, #1e4a80 50%, #1e4a80 100%);
+  color: #b8ddff; text-shadow: 2px 2px #0a1a30;
+  box-shadow: inset 2px 2px 0 rgba(255,255,255,.22), inset -2px -2px 0 rgba(0,0,0,.45);
+}
+.mc-btn-resume:hover:not(:disabled) {
+  background: linear-gradient(to bottom, #4a7abb 0%, #4a7abb 50%, #2a5a90 50%, #2a5a90 100%);
+  color: #d0eeff;
+  filter: drop-shadow(0 0 10px rgba(80,140,220,.50));
+}
+
+/* Half-width row */
+.mc-btn-row { display: flex; gap: 6px; margin: var(--gap) 0; width: var(--btn-w); max-width: 92vw; }
+.mc-btn-row .mc-btn { flex: 1; width: auto; margin: 0; }
+
+/* Ripple */
+.ripple {
+  position: absolute; border-radius: 50%;
+  background: rgba(255,255,255,.28);
+  pointer-events: none;
+  transform: scale(0);
+  animation: ripple-out .55s linear forwards;
+}
+@keyframes ripple-out { to { transform: scale(4); opacity: 0; } }
+
+/* ── Divider ───────────────────────────────────────────────────────────────── */
+.mc-divider {
+  width: 100%; height: 1px;
+  background: linear-gradient(to right, transparent, rgba(255,255,255,.14), transparent);
+  margin: calc(10px * var(--scale)) 0;
+}
+
+/* ══════════════════════════════════════════════════════════════════════════════
+   FORM FIELDS
+   ══════════════════════════════════════════════════════════════════════════════ */
+.mc-field { width: var(--btn-w); max-width: 92vw; margin: calc(4px * var(--scale)) 0; }
 .mc-field label {
-  display:      block;
-  font-family:  var(--font);
-  font-size:    20px;
-  color:        #fff;
-  text-shadow:  1px 1px #000;
-  margin-bottom: 4px;
+  display: block; font-family: var(--font); font-size: var(--fs-label);
+  color: #d0d0d0; text-shadow: 1px 1px #000; margin-bottom: 3px;
 }
+.mc-field input[type="text"],
 .mc-field input[type="number"] {
-  width:        100%;
-  height:       var(--btn-h);
-  padding:      0 10px;
-  background:   linear-gradient(to bottom, #333 0%, #222 100%);
-  border:       2px solid #000;
-  box-shadow:   inset 1px 1px 0 #000, inset -1px -1px 0 #555;
-  color:        #fff;
-  font-family:  var(--font);
-  font-size:    22px;
-  outline:      none;
+  width: 100%; height: var(--btn-h); padding: 0 12px;
+  background: linear-gradient(to bottom, #1c1c1c, #111);
+  border: 2px solid #000;
+  box-shadow: inset 1px 1px 0 #000, inset -1px -1px 0 #444;
+  color: #fff; font-family: var(--font); font-size: var(--fs-btn);
+  outline: none;
+  transition: border-color .15s, box-shadow .15s;
 }
+.mc-field input[type="text"]:focus,
 .mc-field input[type="number"]:focus {
-  border-color: #aaa;
+  border-color: #5aadff;
+  box-shadow: inset 1px 1px 0 #000, inset -1px -1px 0 #444, 0 0 0 1px rgba(90,173,255,.28);
 }
-/* Range slider styled as a Minecraft slider bar */
 .mc-field input[type="range"] {
   -webkit-appearance: none;
-  width: 100%;
-  height: var(--btn-h);
-  background: linear-gradient(to bottom,
-    #6a6a6a 0%, #6a6a6a 50%,
-    #4a4a4a 50%, #4a4a4a 100%);
+  width: 100%; height: var(--btn-h);
+  background: linear-gradient(to bottom, #6a6a6a 0%, #6a6a6a 50%, #4a4a4a 50%, #4a4a4a 100%);
   border: 2px solid #000;
-  box-shadow: inset 2px 2px 0 rgba(0,0,0,0.4), inset -2px -2px 0 rgba(255,255,255,0.15);
-  outline: none;
-  cursor: pointer;
+  box-shadow: inset 2px 2px 0 rgba(0,0,0,.4), inset -2px -2px 0 rgba(255,255,255,.12);
+  outline: none; cursor: pointer;
 }
 .mc-field input[type="range"]::-webkit-slider-thumb {
   -webkit-appearance: none;
-  width:  22px;
-  height: calc(var(--btn-h) + 4px);
-  background: linear-gradient(to bottom, #c6c6c6, #888);
+  width: 22px; height: calc(var(--btn-h) + 4px);
+  background: linear-gradient(to bottom, #d0d0d0, #909090);
   border: 2px solid #000;
   box-shadow: inset 1px 1px #fff, inset -1px -1px #333;
   cursor: pointer;
 }
-.mc-field .range-val {
-  font-family: var(--font);
-  font-size:   19px;
-  color:       var(--yellow);
-  text-shadow: 1px 1px var(--shadow);
+.mc-field .range-val { font-family: var(--font); font-size: var(--fs-label); color: var(--yellow); text-shadow: 1px 1px var(--shadow); }
+
+/* UI scale toggle row */
+.mc-scale-row { display: flex; gap: 4px; width: 100%; }
+.mc-scale-btn {
+  flex: 1; height: var(--btn-h);
+  background: linear-gradient(to bottom, #6a6a6a 0%, #6a6a6a 50%, #4a4a4a 50%, #4a4a4a 100%);
+  border: 2px solid #000;
+  box-shadow: inset 2px 2px 0 rgba(255,255,255,.22), inset -2px -2px 0 rgba(0,0,0,.40);
+  color: #ccc; font-family: var(--font); font-size: var(--fs-label);
+  cursor: pointer; outline: none;
+  transition: filter .08s, color .08s;
+}
+.mc-scale-btn:hover  { filter: brightness(1.25); color: #fff; }
+.mc-scale-btn.active {
+  background: linear-gradient(to bottom, #3a7acc 0%, #3a7acc 50%, #224d99 50%, #224d99 100%);
+  color: #fff;
 }
 
-/* ──────────────────────────────────────────────────────────────────────────────
-   VERSION / COPYRIGHT corners  (Minecraft shows these on the title screen)
-   ──────────────────────────────────────────────────────────────────────────── */
-#version-text {
-  position: fixed;
-  bottom: 4px; left: 6px;
-  font-family: var(--font);
-  font-size: 18px;
-  color: #ccc;
-  text-shadow: 1px 1px #000;
-  pointer-events: none;
-  z-index: 11;
+/* Game mode row (Create World) */
+.mc-mode-row { display: flex; gap: 4px; width: 100%; }
+.mc-mode-btn {
+  flex: 1; height: var(--btn-h);
+  background: linear-gradient(to bottom, #6a6a6a 0%, #6a6a6a 50%, #4a4a4a 50%, #4a4a4a 100%);
+  border: 2px solid #000;
+  box-shadow: inset 2px 2px 0 rgba(255,255,255,.22), inset -2px -2px 0 rgba(0,0,0,.40);
+  color: #ccc; font-family: var(--font); font-size: var(--fs-label);
+  cursor: pointer; outline: none;
+  transition: filter .08s, color .08s;
 }
-#copyright-text {
-  position: fixed;
-  bottom: 4px; right: 6px;
-  font-family: var(--font);
-  font-size: 18px;
-  color: #ccc;
-  text-shadow: 1px 1px #000;
-  pointer-events: none;
-  z-index: 11;
+.mc-mode-btn:hover:not(:disabled) { filter: brightness(1.25); color: #fff; }
+.mc-mode-btn.active {
+  background: linear-gradient(to bottom, #4a9e2c 0%, #4a9e2c 50%, #2d6c18 50%, #2d6c18 100%);
+  color: #e8ffe0;
+}
+.mc-mode-btn:disabled { color: #666; cursor: not-allowed; filter: none; }
+
+/* ── Version / copyright ───────────────────────────────────────────────────── */
+#version-text   { position: fixed; bottom: 6px; left:  8px; }
+#copyright-text { position: fixed; bottom: 6px; right: 8px; }
+#version-text, #copyright-text {
+  font-family: var(--font); font-size: var(--fs-small);
+  color: #bbb; text-shadow: 1px 1px #000;
+  pointer-events: none; z-index: 11;
 }
 
-/* ──────────────────────────────────────────────────────────────────────────────
-   HUD  (in-game, pointer-events: none so it doesn't block clicks)
-   ──────────────────────────────────────────────────────────────────────────── */
-#screen-hud {
-  position: fixed; inset: 0;
-  z-index: 5;
-  pointer-events: none;
-}
+/* ══════════════════════════════════════════════════════════════════════════════
+   IN-GAME HUD
+   ══════════════════════════════════════════════════════════════════════════════ */
+#screen-hud { position: fixed; inset: 0; z-index: 5; pointer-events: none; }
 #screen-hud.hidden { display: none; }
 
-/* Crosshair — thin pixel cross, same as Minecraft */
+/* Crosshair */
 #crosshair {
   position: fixed; top: 50%; left: 50%;
   transform: translate(-50%, -50%);
@@ -252,134 +431,180 @@ body {
 }
 #crosshair::before, #crosshair::after {
   content: ''; position: absolute;
-  background: rgba(255,255,255,0.9);
-  outline: 1px solid rgba(0,0,0,0.4);
+  background: rgba(255,255,255,.90);
+  outline: 1px solid rgba(0,0,0,.5);
 }
 #crosshair::before { width: 2px; height: 100%; left: 50%; transform: translateX(-50%); }
 #crosshair::after  { width: 100%; height: 2px; top: 50%;  transform: translateY(-50%); }
 
-/* F3-style debug overlay — top left */
+/* Break bar */
+#break-bar-wrap {
+  position: fixed; top: calc(50% + 18px); left: 50%;
+  transform: translateX(-50%);
+  width: 100px; height: 6px;
+  background: rgba(0,0,0,.55);
+  border: 1px solid rgba(255,255,255,.25);
+}
+#break-bar-fill { height: 100%; width: 0%; background: #ff8800; transition: width .05s linear; }
+
+/* Debug overlay */
 #hud-debug {
-  position: fixed;
-  top: 6px; left: 6px;
-  font-family: var(--font);
-  font-size: 18px;
-  line-height: 1.55;
+  position: fixed; top: 8px; left: 8px;
+  font-family: var(--font); font-size: 18px; line-height: 1.65;
   color: #fff;
   text-shadow: 1px 1px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000;
-  background: rgba(0,0,0,0.28);
-  padding: 2px 6px;
+  background: rgba(0,0,0,.38);
+  padding: 4px 10px 4px 8px;
+  border-left: 2px solid rgba(255,255,255,.10);
 }
 
-/* ── Bottom HUD container ───────────────────────────────────────────────────── */
+/* Bottom HUD */
 #hud-bottom {
-  position: fixed;
-  bottom: 0; left: 50%;
+  position: fixed; bottom: 0; left: 50%;
   transform: translateX(-50%);
   display: flex; flex-direction: column; align-items: center;
-  gap: 2px;
-  padding-bottom: 6px;
+  gap: 3px; padding-bottom: 8px;
 }
+#hud-bars { display: flex; justify-content: space-between; width: 364px; margin-bottom: 2px; }
+#health-bar, #food-bar { display: flex; gap: 2px; }
 
-/* ── Health bar (10 hearts = 20 HP) ──────────────────────────────────────── */
-#hud-bars {
-  display: flex;
-  justify-content: space-between;
-  width: 364px;  /* same as hotbar width: 9×36px slots + 9×4px gaps */
-  margin-bottom: 1px;
-}
-#health-bar, #food-bar {
-  display: flex;
-  gap: 2px;
-}
 .heart, .food-icon {
-  width:  18px; height: 18px;
-  font-size: 14px;
-  line-height: 18px;
-  text-align: center;
-  image-rendering: pixelated;
-  text-shadow: 1px 1px #000;
+  width: 18px; height: 18px; font-size: 14px;
+  line-height: 18px; text-align: center;
+  image-rendering: pixelated; text-shadow: 1px 1px #000;
 }
-.heart      { color: #dd2222; }
-.heart.half { color: #882222; }
-.heart.empty{ color: #4a1515; }
-.food-icon  { color: #d4852d; }
-.food-icon.half { color: #7a4a15; }
-.food-icon.empty{ color: #3a2208; }
+.heart       { color: #ee3333; filter: drop-shadow(0 0 2px rgba(180,0,0,.5)); }
+.heart.half  { color: #882222; filter: none; }
+.heart.empty { color: #4a1515; filter: none; }
+.food-icon       { color: #d4852d; }
+.food-icon.half  { color: #7a4a15; }
+.food-icon.empty { color: #3a2208; }
 
-/* ── XP bar ───────────────────────────────────────────────────────────────── */
-#xp-bar {
-  width: 364px; height: 5px;
-  background: #000;
-  border: 1px solid #000;
-  box-shadow: 0 0 0 1px rgba(255,255,255,0.05);
-  margin-bottom: 2px;
-}
+/* XP bar */
+#xp-bar  { width: 364px; height: 5px; background: #111; border: 1px solid #000; }
 #xp-fill {
-  height: 100%;
-  width: 30%;  /* placeholder XP */
+  height: 100%; width: 30%;
   background: #80ff20;
-  box-shadow: 0 0 4px #80ff20;
+  box-shadow: 0 0 6px #80ff20;
+  transition: width .35s ease;
+  animation: xp-glow 2.5s ease-in-out infinite;
+}
+@keyframes xp-glow {
+  0%,100% { box-shadow: 0 0 4px #80ff20; }
+  50%     { box-shadow: 0 0 10px #80ff20, 0 0 20px rgba(128,255,32,.4); }
 }
 
-/* ── Hotbar ───────────────────────────────────────────────────────────────── */
+/* Block name — opacity fade (no display:none snap) */
+#block-name {
+  font-family: var(--font); font-size: 20px;
+  color: var(--yellow); text-shadow: 2px 2px #000;
+  text-align: center; pointer-events: none; min-height: 24px;
+  opacity: 1;
+  transition: opacity .3s ease;
+}
+#block-name.hidden {
+  display: block !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+/* Hotbar */
 #hotbar {
-  display: flex;
-  background: linear-gradient(to bottom, #434343 0%, #2a2a2a 100%);
+  display: flex; align-items: center; /* needed for scale overflow */
+  background: linear-gradient(to bottom, #3c3c3c 0%, #222 100%);
   border: 2px solid #000;
-  box-shadow:
-    inset 1px 1px 0 rgba(255,255,255,0.15),
-    inset -1px -1px 0 rgba(0,0,0,0.5);
-  padding: 2px;
-  gap: 2px;
-  image-rendering: pixelated;
+  box-shadow: inset 1px 1px 0 rgba(255,255,255,.12), inset -1px -1px 0 rgba(0,0,0,.5),
+              0 4px 18px rgba(0,0,0,.65);
+  padding: 2px; gap: 2px;
 }
 .hb-slot {
-  width:  36px; height: 36px;
-  background: linear-gradient(135deg, #4a4a4a 0%, #333 100%);
+  width: 36px; height: 36px;
+  background: linear-gradient(135deg, #454545 0%, #2e2e2e 100%);
   border: 2px solid #1a1a1a;
-  box-shadow:
-    inset  1px  1px 0 rgba(255,255,255,0.12),
-    inset -1px -1px 0 rgba(0,0,0,0.5);
+  box-shadow: inset 1px 1px 0 rgba(255,255,255,.10), inset -1px -1px 0 rgba(0,0,0,.5);
   position: relative;
+  transition: transform .12s ease, border-color .12s ease, box-shadow .12s ease;
+  z-index: 0;
 }
 .hb-slot.active {
-  border: 2px solid #fff;
-  box-shadow:
-    inset  1px  1px 0 rgba(255,255,255,0.4),
-    inset -1px -1px 0 rgba(0,0,0,0.3);
+  border: 2px solid rgba(255,255,255,.95);
+  box-shadow: inset 1px 1px 0 rgba(255,255,255,.35), inset -1px -1px 0 rgba(0,0,0,.3),
+              0 0 10px rgba(255,255,255,.25);
+  transform: scale(1.13);
+  z-index: 1;
 }
-/* Slot number badge */
 .hb-slot::after {
-  content: attr(data-n);
-  position: absolute;
-  bottom: 1px; right: 2px;
-  font-family: var(--font);
-  font-size: 11px;
-  color: rgba(255,255,255,0.4);
-  line-height: 1;
+  content: attr(data-n); position: absolute; bottom: 1px; right: 2px;
+  font-family: var(--font); font-size: 11px;
+  color: rgba(255,255,255,.32); line-height: 1;
 }
-
-/* Block color preview inside slot */
 .hb-slot .block-preview {
-  width: 20px; height: 20px;
-  margin: 6px auto;
+  width: 20px; height: 20px; margin: 6px auto;
   image-rendering: pixelated;
-  box-shadow: 2px 2px 0 rgba(0,0,0,0.5);
+  box-shadow: 2px 2px 0 rgba(0,0,0,.5);
 }
 
-/* ──────────────────────────────────────────────────────────────────────────────
-   UTILITY
-   ──────────────────────────────────────────────────────────────────────────── */
+/* ── Quit / farewell screen ───────────────────────────────────────────────── */
+.mc-panel--quit {
+  border-top: 3px solid rgba(200,145,10,0.70);
+  text-align: center;
+}
+.mc-heading--quit {
+  font-size: calc(42px * var(--scale));
+  color: #ffd040;
+  text-shadow: 0 3px 0 #7a5000, 3px 3px 0 #000;
+  margin-bottom: calc(8px * var(--scale));
+}
+.mc-farewell {
+  font-family: var(--font);
+  font-size: var(--fs-label);
+  color: #ccc;
+  text-shadow: 1px 1px #000;
+  margin-bottom: calc(4px * var(--scale));
+  line-height: 1.4;
+}
+.mc-farewell--sub {
+  font-size: calc(17px * var(--scale));
+  color: #999;
+  margin-bottom: calc(14px * var(--scale));
+}
+/* Site link button — gold, uses <a> but styled as a button */
+.mc-btn-site {
+  background: linear-gradient(to bottom, #c8920a 0%, #c8920a 50%, #8a6005 50%, #8a6005 100%);
+  color: #fff8d0;
+  text-shadow: 1px 1px #3a2500;
+  text-decoration: none;
+  display: flex; align-items: center; justify-content: center;
+  letter-spacing: 2px;
+}
+.mc-btn-site:hover {
+  background: linear-gradient(to bottom, #e0a81a 0%, #e0a81a 50%, #a07010 50%, #a07010 100%);
+  color: #fffce0;
+  filter: drop-shadow(0 0 10px rgba(220,160,20,.60));
+}
+
+/* ── Utility ───────────────────────────────────────────────────────────────── */
 .hidden { display: none !important; }
+
+/* ── Accessibility: no motion ─────────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
   </style>
 </head>
 <body>
 
-<!-- ── Three.js canvas (always present, rendered behind menus) ──────────────── -->
+<!-- GPU-accelerated animated panorama (hidden during gameplay) -->
+<div id="panorama" aria-hidden="true">
+  <div class="pano-sky"></div>
+  <div class="pano-sun"></div>
+  <div class="pano-clouds"></div>
+  <div class="pano-hills"></div>
+  <div class="pano-terrain"></div>
+</div>
+
 <canvas id="canvas"></canvas>
 
-<!-- ── Version / copyright corners ─────────────────────────────────────────── -->
 <div id="version-text">TomCraft Alpha 0.1.0</div>
 <div id="copyright-text">© 2025 TomCraft</div>
 
@@ -387,54 +612,124 @@ body {
      MAIN MENU
      ════════════════════════════════════════════════════════════════════════ -->
 <div id="screen-main" class="overlay">
-
-  <!-- Logo -->
   <div class="mc-title">TomCraft</div>
-
-  <!-- Splash text (randomised by menu.ts) -->
   <div id="splash">Maintenant avec 100% de voxels !</div>
 
-  <!-- Buttons -->
-  <button id="btn-play"          class="mc-btn">Solo</button>
-  <button id="btn-main-settings" class="mc-btn">Options...</button>
+  <div class="mc-panel">
+    <button id="btn-play"  class="mc-btn">Jouer en solo</button>
+    <button                class="mc-btn" disabled aria-disabled="true">Multijoueur (bientôt)</button>
+    <div class="mc-divider"></div>
+    <div class="mc-btn-row">
+      <button id="btn-main-settings" class="mc-btn">Options...</button>
+      <button id="btn-quit-game"     class="mc-btn mc-btn-danger">Quitter</button>
+    </div>
+  </div>
+</div>
 
+<!-- ════════════════════════════════════════════════════════════════════════════
+     QUIT / FAREWELL
+     ════════════════════════════════════════════════════════════════════════ -->
+<div id="screen-quit" class="overlay hidden">
+  <div class="mc-panel mc-panel--quit">
+    <div class="mc-heading mc-heading--quit">À bientôt !</div>
+
+    <p class="mc-farewell">Merci d'avoir joué à TomCraft.</p>
+    <p class="mc-farewell mc-farewell--sub">Curieux de voir ce que fait le développeur&nbsp;?</p>
+
+    <a href="https://tombp.fr" target="_blank" rel="noopener noreferrer"
+       class="mc-btn mc-btn-site" style="width:var(--btn-w);max-width:92vw;height:var(--btn-h);margin:var(--gap) 0;font-family:var(--font);font-size:var(--fs-btn);cursor:pointer;border:2px solid #000;box-shadow:inset 2px 2px 0 rgba(255,255,255,.22),inset -2px -2px 0 rgba(0,0,0,.45);">
+      ✦ &nbsp;tombp.fr&nbsp; ✦
+    </a>
+
+    <div class="mc-divider"></div>
+    <button id="btn-back-from-quit" class="mc-btn">‹ Retour au menu</button>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════════════════════
+     CREATE WORLD
+     ════════════════════════════════════════════════════════════════════════ -->
+<div id="screen-create-world" class="overlay hidden">
+  <div class="mc-panel mc-panel--create">
+    <div class="mc-heading">Créer un monde</div>
+
+    <div class="mc-field">
+      <label>Nom du monde</label>
+      <input type="text" id="setting-world-name" maxlength="32" placeholder="Mon monde" />
+    </div>
+
+    <div class="mc-field">
+      <label>Seed &nbsp;<span style="color:#aaa;font-size:calc(16px * var(--scale))">— vide = aléatoire</span></label>
+      <input type="number" id="setting-seed" placeholder="Aléatoire" min="-2147483648" max="2147483647" />
+    </div>
+
+    <div class="mc-field" style="margin-bottom: calc(8px * var(--scale));">
+      <label>Mode de jeu</label>
+      <div class="mc-mode-row">
+        <button class="mc-mode-btn active" data-mode="survival">Survie</button>
+        <button class="mc-mode-btn" disabled aria-disabled="true">Créatif (bientôt)</button>
+      </div>
+    </div>
+
+    <div class="mc-divider"></div>
+    <button id="btn-create-world" class="mc-btn mc-btn-primary">Créer le monde  ›</button>
+    <button id="btn-back-main"    class="mc-btn">‹ Retour</button>
+  </div>
 </div>
 
 <!-- ════════════════════════════════════════════════════════════════════════════
      OPTIONS
      ════════════════════════════════════════════════════════════════════════ -->
 <div id="screen-settings" class="overlay hidden">
+  <div class="mc-panel">
+    <div class="mc-heading">Options</div>
 
-  <div class="mc-heading">Options</div>
+    <div class="mc-field">
+      <label>Distance de rendu : <span class="range-val" id="setting-dist-label">4</span> chunks</label>
+      <input type="range" id="setting-dist" min="2" max="12" value="4" step="1"
+             oninput="document.getElementById('setting-dist-label').textContent=this.value" />
+    </div>
 
-  <div class="mc-field">
-    <label>Seed du monde</label>
-    <input type="number" id="setting-seed" value="42" min="-2147483648" max="2147483647" />
+    <div class="mc-field">
+      <label>Champ de vision (FOV) : <span class="range-val" id="setting-fov-label">75</span>°</label>
+      <input type="range" id="setting-fov" min="60" max="110" value="75" step="1"
+             oninput="document.getElementById('setting-fov-label').textContent=this.value" />
+    </div>
+
+    <div class="mc-field">
+      <label>Sensibilité souris : <span class="range-val" id="setting-sens-label">100</span>%</label>
+      <input type="range" id="setting-sens" min="20" max="250" value="100" step="5"
+             oninput="document.getElementById('setting-sens-label').textContent=this.value" />
+    </div>
+
+    <div class="mc-field" style="margin-bottom: calc(8px * var(--scale));">
+      <label>Échelle de l'interface</label>
+      <div class="mc-scale-row">
+        <button class="mc-scale-btn"        data-scale="75">75%</button>
+        <button class="mc-scale-btn active" data-scale="100">100%</button>
+        <button class="mc-scale-btn"        data-scale="125">125%</button>
+        <button class="mc-scale-btn"        data-scale="150">150%</button>
+      </div>
+    </div>
+
+    <div class="mc-divider"></div>
+    <button id="btn-settings-back" class="mc-btn">Terminé</button>
   </div>
-
-  <div class="mc-field" style="margin-bottom:16px;">
-    <label>
-      Distance de rendu : <span class="range-val" id="setting-dist-label">4</span> chunks
-    </label>
-    <input type="range" id="setting-dist" min="2" max="6" value="4" step="1"
-           oninput="document.getElementById('setting-dist-label').textContent=this.value" />
-  </div>
-
-  <button id="btn-settings-back" class="mc-btn">Terminé</button>
-
 </div>
 
 <!-- ════════════════════════════════════════════════════════════════════════════
-     PAUSE MENU
+     PAUSE MENU  (game canvas visible behind — no backdrop-filter)
      ════════════════════════════════════════════════════════════════════════ -->
 <div id="screen-paused" class="overlay hidden">
+  <div class="mc-panel mc-panel--pause">
+    <div class="mc-heading mc-heading--pause">⏸ Jeu en Pause</div>
 
-  <div class="mc-heading">Menu du jeu</div>
+    <button id="btn-resume"         class="mc-btn mc-btn-resume">▶&nbsp; Retour au jeu</button>
+    <button id="btn-pause-settings" class="mc-btn">Options...</button>
 
-  <button id="btn-resume"         class="mc-btn">Retour au jeu</button>
-  <button id="btn-pause-settings" class="mc-btn">Options...</button>
-  <button id="btn-quit"           class="mc-btn mc-btn-danger">Quitter la partie</button>
-
+    <div class="mc-divider"></div>
+    <button id="btn-quit" class="mc-btn mc-btn-danger">Quitter la partie</button>
+  </div>
 </div>
 
 <!-- ════════════════════════════════════════════════════════════════════════════
@@ -442,10 +737,9 @@ body {
      ════════════════════════════════════════════════════════════════════════ -->
 <div id="screen-hud" class="hidden">
 
-  <!-- Crosshair -->
   <div id="crosshair"></div>
+  <div id="break-bar-wrap"><div id="break-bar-fill"></div></div>
 
-  <!-- Debug info (F3 style) -->
   <div id="hud-debug">
     <div id="hud-fps">fps –</div>
     <div id="hud-pos">pos –</div>
@@ -453,10 +747,8 @@ body {
     <div id="hud-chunks">loaded –</div>
   </div>
 
-  <!-- Bottom: health + food + XP + hotbar -->
   <div id="hud-bottom">
     <div id="hud-bars">
-      <!-- Health (♥ × 10) -->
       <div id="health-bar">
         <span class="heart">♥</span><span class="heart">♥</span>
         <span class="heart">♥</span><span class="heart">♥</span>
@@ -464,7 +756,6 @@ body {
         <span class="heart">♥</span><span class="heart">♥</span>
         <span class="heart">♥</span><span class="heart">♥</span>
       </div>
-      <!-- Food (🍗 × 10) -->
       <div id="food-bar">
         <span class="food-icon">🍗</span><span class="food-icon">🍗</span>
         <span class="food-icon">🍗</span><span class="food-icon">🍗</span>
@@ -474,32 +765,40 @@ body {
       </div>
     </div>
 
-    <!-- XP bar -->
     <div id="xp-bar"><div id="xp-fill"></div></div>
+    <div id="block-name" class="hidden"></div>
 
-    <!-- Hotbar (9 slots) -->
     <div id="hotbar">
-      <div class="hb-slot active" data-n="1">
-        <div class="block-preview" style="background:#5a8a42;"></div>
-      </div>
-      <div class="hb-slot" data-n="2">
-        <div class="block-preview" style="background:#888;"></div>
-      </div>
-      <div class="hb-slot" data-n="3">
-        <div class="block-preview" style="background:#d4c068;"></div>
-      </div>
-      <div class="hb-slot" data-n="4">
-        <div class="block-preview" style="background:#8b5a2b;"></div>
-      </div>
-      <div class="hb-slot" data-n="5"></div>
-      <div class="hb-slot" data-n="6"></div>
-      <div class="hb-slot" data-n="7"></div>
-      <div class="hb-slot" data-n="8"></div>
-      <div class="hb-slot" data-n="9"></div>
+      <div class="hb-slot active" data-n="1"><div class="block-preview"></div></div>
+      <div class="hb-slot"        data-n="2"><div class="block-preview"></div></div>
+      <div class="hb-slot"        data-n="3"><div class="block-preview"></div></div>
+      <div class="hb-slot"        data-n="4"><div class="block-preview"></div></div>
+      <div class="hb-slot"        data-n="5"><div class="block-preview"></div></div>
+      <div class="hb-slot"        data-n="6"><div class="block-preview"></div></div>
+      <div class="hb-slot"        data-n="7"><div class="block-preview"></div></div>
+      <div class="hb-slot"        data-n="8"><div class="block-preview"></div></div>
+      <div class="hb-slot"        data-n="9"><div class="block-preview"></div></div>
     </div>
   </div>
 
 </div>
+
+<!-- Button ripple (non-module — runs before main.ts) -->
+<script>
+document.addEventListener('click', function (e) {
+  var btn = e.target && e.target.closest && e.target.closest('.mc-btn');
+  if (!btn || btn.disabled || btn.getAttribute('aria-disabled') === 'true') return;
+  var rect = btn.getBoundingClientRect();
+  var span = document.createElement('span');
+  var size = Math.max(rect.width, rect.height);
+  span.className = 'ripple';
+  span.style.cssText = 'width:' + size + 'px;height:' + size + 'px;'
+    + 'left:' + (e.clientX - rect.left  - size / 2) + 'px;'
+    + 'top:'  + (e.clientY - rect.top   - size / 2) + 'px;';
+  btn.appendChild(span);
+  setTimeout(function () { span.remove(); }, 600);
+});
+</script>
 
 <script type="module" src="/src/main.ts"></script>
 </body>

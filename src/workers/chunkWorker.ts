@@ -13,6 +13,7 @@ const CHUNK_VOL = CHUNK_W * CHUNK_D * CHUNK_H;
 
 // BlockType values (matches the enum in chunk.ts)
 const AIR = 0, GRASS = 1, DIRT = 2, STONE = 3, SAND = 4, WATER = 5, BEDROCK = 8;
+const GRAVEL = 10, COAL_ORE = 11, IRON_ORE = 12, SNOW_GRASS = 13;
 
 const SEA_LEVEL = 18;
 
@@ -90,22 +91,40 @@ function generateChunk(cx: number, cz: number, seed: number): Uint8Array {
         }
 
         if (y < surf - 3) {
-          // Cave generation using 3-D noise — threshold 0.62 gives ~15% void.
+          // Cave generation — threshold 0.62 gives ~15% void.
           const cave = noise3D(wx / 16, y / 10, wz / 16);
-          voxels[idx] = cave > 0.62 ? AIR : STONE;
+          if (cave > 0.62) { voxels[idx] = AIR; continue; }
+
+          // Ore veins within stone (use offset coords to avoid cave correlation).
+          if (y < 30) {
+            const coal = noise3D(wx / 5, y / 5 + 50, wz / 5);
+            if (coal > 0.76) { voxels[idx] = COAL_ORE; continue; }
+          }
+          if (y < 20) {
+            const iron = noise3D(wx / 4, y / 4 + 100, wz / 4);
+            if (iron > 0.82) { voxels[idx] = IRON_ORE; continue; }
+          }
+
+          voxels[idx] = STONE;
           continue;
         }
 
         if (y < surf) {
-          // Sub-surface: dirt normally, sand near sea level.
-          voxels[idx] = surf <= SEA_LEVEL + 1 ? SAND : DIRT;
+          // Sub-surface layers.
+          if (surf <= SEA_LEVEL + 1) {
+            // Underwater sub-surface: gravel patches, otherwise sand.
+            const gv = noise2D(wx / 10 + 500, wz / 10 + 500);
+            voxels[idx] = gv > 0.15 ? GRAVEL : SAND;
+          } else {
+            voxels[idx] = DIRT;
+          }
           continue;
         }
 
         if (y === surf) {
-          // Surface block.
-          if (surf <= SEA_LEVEL)     voxels[idx] = SAND;   // sandy seabed / beach
-          else                       voxels[idx] = GRASS;
+          if (surf <= SEA_LEVEL)  voxels[idx] = SAND;        // seabed / beach
+          else if (surf >= 34)    voxels[idx] = SNOW_GRASS;  // snowy peaks
+          else                    voxels[idx] = GRASS;
           continue;
         }
 

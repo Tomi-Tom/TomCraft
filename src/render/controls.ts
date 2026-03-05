@@ -9,11 +9,13 @@ const EYE_HEIGHT = 1.6;   // camera Y offset from feet
 const WALK_SPEED = 5.0;   // m/s
 const GRAVITY    = 22.0;  // m/s²
 const JUMP_V     = 7.5;   // m/s
-const MOUSE_SENS = 0.002; // radians per pixel
+const MOUSE_SENS = 0.002; // radians per pixel (default, 100%)
 
 export class Controls {
   /** Player feet position in world space. */
   readonly position = new THREE.Vector3(0, 50, 0);
+
+  sensitivity = MOUSE_SENS; // can be updated from settings
 
   private vel      = new THREE.Vector3();
   private yaw      = 0;
@@ -37,8 +39,8 @@ export class Controls {
 
   private onMouse = (e: MouseEvent): void => {
     if (!this.isLocked) return;
-    this.yaw   -= e.movementX * MOUSE_SENS;
-    this.pitch -= e.movementY * MOUSE_SENS;
+    this.yaw   -= e.movementX * this.sensitivity;
+    this.pitch -= e.movementY * this.sensitivity;
     this.pitch  = Math.max(-Math.PI / 2 + 0.01, Math.min(Math.PI / 2 - 0.01, this.pitch));
   };
 

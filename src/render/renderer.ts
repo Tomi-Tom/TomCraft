@@ -4,6 +4,7 @@ import type { Chunk } from '../engine/chunk';
 import { CHUNK_WIDTH, CHUNK_DEPTH } from '../engine/chunk';
 import { buildChunkMesh, type ChunkNeighbors } from '../engine/mesher';
 
+
 export interface RaycastHit {
   x: number; y: number; z: number;   // block position (integer)
   nx: number; ny: number; nz: number; // face normal  (+/-1)
@@ -15,7 +16,8 @@ export class Renderer {
   private readonly gl:       THREE.WebGLRenderer;
   private readonly scene:    THREE.Scene;
   private readonly material: THREE.MeshLambertMaterial;
-  private readonly highlight: THREE.Mesh;
+  private readonly highlight:    THREE.Mesh;
+  private readonly breakOverlay: THREE.Mesh;
   private readonly frustum   = new THREE.Frustum();
   private readonly projMat   = new THREE.Matrix4();
 
@@ -31,23 +33,37 @@ export class Renderer {
     this.scene = new THREE.Scene();
     this.scene.fog = new THREE.Fog(0x87ceeb, 60, 130);
 
-    const ambient = new THREE.AmbientLight(0xffffff, 0.45);
-    const sun     = new THREE.DirectionalLight(0xffffff, 0.8);
-    sun.position.set(0.6, 1, 0.4).normalize();
-    this.scene.add(ambient, sun);
+    // Directional shading is baked per-face into vertex colors by the mesher.
+    // MeshLambertMaterial still requires at least an ambient light to be visible.
+    this.scene.add(new THREE.AmbientLight(0xffffff, 1.0));
 
-    // ── Shared chunk material — one material for all chunks ───────────────────
+    // ── Shared chunk material ─────────────────────────────────────────────────
+    // Block colors and directional shading are baked into vertex colors by the
+    // mesher — no textures or custom shaders needed.
     this.material = new THREE.MeshLambertMaterial({
       vertexColors: true,
-      side: THREE.FrontSide,
+      fog:          true,
+      side:         THREE.FrontSide,
     });
 
-    // ── Block highlight ───────────────────────────────────────────────────────
+    // ── Block highlight (wireframe) ───────────────────────────────────────────
     const hlGeo = new THREE.BoxGeometry(1.002, 1.002, 1.002);
-    const hlMat = new THREE.MeshBasicMaterial({ color: 0x000000, wireframe: true });
+    const hlMat = new THREE.MeshBasicMaterial({ color: 0xffffff, wireframe: true });
     this.highlight = new THREE.Mesh(hlGeo, hlMat);
     this.highlight.visible = false;
     this.scene.add(this.highlight);
+
+    // ── Break overlay (darkens as the block is broken) ────────────────────────
+    const brGeo = new THREE.BoxGeometry(1.004, 1.004, 1.004);
+    const brMat = new THREE.MeshBasicMaterial({
+      color:      0x000000,
+      transparent: true,
+      opacity:    0,
+      depthWrite: false,
+    });
+    this.breakOverlay = new THREE.Mesh(brGeo, brMat);
+    this.breakOverlay.visible = false;
+    this.scene.add(this.breakOverlay);
   }
 
   // ── DDA voxel raycasting ───────────────────────────────────────────────────
@@ -73,7 +89,7 @@ export class Renderer {
     let dist = 0;
 
     while (dist < maxDist) {
-      if (this.world.isSolid(x, y, z)) return { x, y, z, nx, ny, nz };
+      if (this.world.isTargetable(x, y, z)) return { x, y, z, nx, ny, nz };
 
       if (tx < ty && tx < tz) {
         x += sx; dist = tx; tx += tdx; nx = -sx; ny = 0; nz = 0;
@@ -88,12 +104,29 @@ export class Renderer {
 
   // ── Public API ─────────────────────────────────────────────────────────────
 
-  setHighlight(hit: RaycastHit | null): void {
+  /**
+   * Show / hide the block highlight.
+   * @param progress  Break progress 0..1 — shifts wireframe white→red and adds dark overlay.
+   */
+  setHighlight(hit: RaycastHit | null, progress = 0): void {
     if (hit) {
       this.highlight.visible = true;
       this.highlight.position.set(hit.x + 0.5, hit.y + 0.5, hit.z + 0.5);
+
+      // Wireframe colour: white at 0 %, orange at 50 %, red at 100 %.
+      const mat = this.highlight.material as THREE.MeshBasicMaterial;
+      mat.color.setRGB(1, Math.max(0, 1 - progress * 1.6), 0);
+
+      // Dark overlay grows with progress.
+      const show = progress > 0.01;
+      this.breakOverlay.visible = show;
+      if (show) {
+        this.breakOverlay.position.copy(this.highlight.position);
+        (this.breakOverlay.material as THREE.MeshBasicMaterial).opacity = progress * 0.5;
+      }
     } else {
-      this.highlight.visible = false;
+      this.highlight.visible    = false;
+      this.breakOverlay.visible = false;
     }
   }
 
