@@ -54,6 +54,15 @@ export class Hotbar {
     return SLOTS[this.active]?.type ?? BlockType.AIR;
   }
 
+  /**
+   * Selects the first hotbar slot that matches `type` (middle-click pick block).
+   * Does nothing if the type isn't in the hotbar.
+   */
+  selectByType(type: BlockType): void {
+    const idx = SLOTS.findIndex(s => s.type === type);
+    if (idx !== -1) this.select(idx);
+  }
+
   /** Call once per frame with the elapsed time (seconds). */
   tick(dt: number): void {
     if (this.tooltipTimer > 0) {

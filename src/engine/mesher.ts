@@ -10,13 +10,55 @@ export interface ChunkNeighbors {
 }
 
 export interface MeshData {
-  positions: Float32Array;
-  normals:   Float32Array;
-  colors:    Float32Array; // per-vertex RGB, block color × face light
-  indices:   Uint32Array;
+  positions:   Float32Array;
+  normals:     Float32Array;
+  // Per-vertex color:
+  //   textured block  → (lm, lm, lm)   light-only factor, shader multiplies by texel
+  //   untextured block → (r*lm, g*lm, b*lm)  baked solid color
+  colors:      Float32Array;
+  // Per-vertex tile UV in "tile-space":
+  //   (0,0) → (w,0) → (w,h) → (0,h)  where w,h = quad size in blocks
+  //   shader does fract() to tile every block, then maps to atlas cell
+  tileUVs:     Float32Array;
+  // Per-vertex atlas tile index (0..15) or -1 to use vertex color instead
+  tileIndices: Float32Array;
+  indices:     Uint32Array;
 }
 
-// ─── Solid color per block type [r, g, b] in 0..1 ────────────────────────────
+// ─── Atlas tile index per block face ─────────────────────────────────────────
+//
+// Tile layout (4×4 atlas, 16 tiles):
+//  0 grass_top   1 grass_side   2 dirt        3 stone
+//  4 sand        5 water        6 wood_top    7 wood_side
+//  8 leaves      9 bedrock     10 cobblestone 11 gravel
+// 12 coal_ore   13 iron_ore    14 snow_top    15 snow_side
+//
+// d = axis (0=X, 1=Y, 2=Z), backFace = normal points in -d direction
+// Returns -1 to fall back to vertex color.
+
+function getTile(type: number, d: number, backFace: boolean): number {
+  const isTop    = d === 1 && !backFace; // +Y face
+  const isBottom = d === 1 &&  backFace; // -Y face
+
+  switch (type) {
+    case BlockType.GRASS:       return isTop ? 0 : isBottom ? 2 : 1;
+    case BlockType.DIRT:        return 2;
+    case BlockType.STONE:       return 3;
+    case BlockType.SAND:        return 4;
+    case BlockType.WATER:       return 5;
+    case BlockType.WOOD:        return (isTop || isBottom) ? 6 : 7;
+    case BlockType.LEAVES:      return 8;
+    case BlockType.BEDROCK:     return 9;
+    case BlockType.COBBLESTONE: return 10;
+    case BlockType.GRAVEL:      return 11;
+    case BlockType.COAL_ORE:    return 12;
+    case BlockType.IRON_ORE:    return 13;
+    case BlockType.SNOW_GRASS:  return isTop ? 14 : isBottom ? 2 : 15;
+    default:                    return -1;
+  }
+}
+
+// ─── Solid color per block type [r, g, b] in 0..1 (fallback / tileIndex=-1) ──
 const BLOCK_COLORS: Record<number, [number, number, number]> = {
   [BlockType.GRASS]:       [0.29, 0.55, 0.16],
   [BlockType.DIRT]:        [0.48, 0.30, 0.17],
@@ -33,28 +75,18 @@ const BLOCK_COLORS: Record<number, [number, number, number]> = {
   [BlockType.SNOW_GRASS]:  [0.78, 0.80, 0.88],
 };
 
-// Cheap directional shading per axis (simulates ambient occlusion cheaply).
-// d=0 (X): 0.75, d=1 (Y top): 1.0, d=1 (Y bottom): 0.55, d=2 (Z): 0.85
-const FACE_LIGHT      = [0.75, 1.00, 0.85]; // front faces per axis
-const FACE_LIGHT_BACK = [0.75, 0.55, 0.85]; // back  faces per axis
+// Cheap directional shading per axis.
+const FACE_LIGHT      = [0.75, 1.00, 0.85]; // front faces (normal +d)
+const FACE_LIGHT_BACK = [0.75, 0.55, 0.85]; // back  faces (normal -d)
 
-// Chunk dimension array [X, Y, Z] — for axis-generic iteration.
+// Chunk dimension array [X, Y, Z].
 const DIMS = [CHUNK_WIDTH, CHUNK_HEIGHT, CHUNK_DEPTH];
 
-// Max mask entries = max(u-dim * v-dim) across all 3 axes.
-// d=0 → u=Y(64) v=Z(16) = 1024; d=1 → u=Z(16) v=X(16) = 256; d=2 → u=X(16) v=Y(64) = 1024
+// Max mask entries = max(u-dim * v-dim).
 const MASK_SIZE = 1024;
 
 // ─── Face visibility ──────────────────────────────────────────────────────────
 
-/**
- * Returns true when block A's face toward block B should be rendered.
- * Rules:
- *  - AIR has no faces.
- *  - Any non-air face into AIR is always visible.
- *  - Solid face into WATER is visible (you can see through water).
- *  - Two same-type transparent blocks don't show internal faces.
- */
 function shouldRender(a: number, b: number): boolean {
   if (a === BlockType.AIR) return false;
   if (b === BlockType.AIR) return true;
@@ -64,36 +96,28 @@ function shouldRender(a: number, b: number): boolean {
 
 // ─── Greedy mesher ────────────────────────────────────────────────────────────
 
-/**
- * Greedy meshing algorithm (Mikola Lysenko, extended with neighbor chunk lookup).
- *
- * For each of the 3 axes, sweeps every slice and builds a 2-D mask of visible
- * faces.  Adjacent same-type faces are merged into the largest possible quad.
- * This dramatically reduces vertex count for flat terrain and solid walls.
- *
- * Returns null when the chunk contains no renderable geometry.
- */
 export function buildChunkMesh(chunk: Chunk, neighbors: ChunkNeighbors): MeshData | null {
-  // Neighbor-aware block getter — handles all 4 side boundaries + Y clamp.
   const getBlock = (x: number, y: number, z: number): number => {
     if (y < 0 || y >= CHUNK_HEIGHT) return BlockType.AIR;
-    if (x < 0)            return neighbors.nx?.getBlock(CHUNK_WIDTH  + x, y, z)            ?? BlockType.AIR;
-    if (x >= CHUNK_WIDTH) return neighbors.px?.getBlock(x - CHUNK_WIDTH, y, z)             ?? BlockType.AIR;
-    if (z < 0)            return neighbors.nz?.getBlock(x, y, CHUNK_DEPTH + z)            ?? BlockType.AIR;
-    if (z >= CHUNK_DEPTH) return neighbors.pz?.getBlock(x, y, z - CHUNK_DEPTH)            ?? BlockType.AIR;
+    if (x < 0)            return neighbors.nx?.getBlock(CHUNK_WIDTH  + x, y, z) ?? BlockType.AIR;
+    if (x >= CHUNK_WIDTH) return neighbors.px?.getBlock(x - CHUNK_WIDTH, y, z)  ?? BlockType.AIR;
+    if (z < 0)            return neighbors.nz?.getBlock(x, y, CHUNK_DEPTH + z)  ?? BlockType.AIR;
+    if (z >= CHUNK_DEPTH) return neighbors.pz?.getBlock(x, y, z - CHUNK_DEPTH)  ?? BlockType.AIR;
     return chunk.getBlock(x, y, z);
   };
 
   const pos: number[] = [];
   const nrm: number[] = [];
   const clr: number[] = [];
+  const tuv: number[] = []; // tile UV (u, v) — 2 floats per vertex
+  const tid: number[] = []; // tile index   — 1 float  per vertex
   const idx: number[] = [];
 
   const mask = new Int32Array(MASK_SIZE);
-  const q    = [0, 0, 0]; // unit step in d-direction
-  const qx   = [0, 0, 0]; // quad corner
-  const du   = [0, 0, 0]; // quad width  vector
-  const dv   = [0, 0, 0]; // quad height vector
+  const q    = [0, 0, 0];
+  const qx   = [0, 0, 0];
+  const du   = [0, 0, 0];
+  const dv   = [0, 0, 0];
 
   for (let d = 0; d < 3; d++) {
     const u = (d + 1) % 3;
@@ -102,10 +126,9 @@ export function buildChunkMesh(chunk: Chunk, neighbors: ChunkNeighbors): MeshDat
     q[0] = 0; q[1] = 0; q[2] = 0;
     q[d] = 1;
 
-    // Loop from slice -1 so we catch the chunk's outer boundary faces.
     for (let slice = -1; slice < DIMS[d]; slice++) {
 
-      // ── Build 2-D face mask ────────────────────────────────────────────────
+      // Build 2-D face mask
       let n = 0;
       for (let j = 0; j < DIMS[v]; j++) {
         for (let i = 0; i < DIMS[u]; i++, n++) {
@@ -115,24 +138,22 @@ export function buildChunkMesh(chunk: Chunk, neighbors: ChunkNeighbors): MeshDat
           const a = getBlock(c[0], c[1], c[2]);
           const b = getBlock(c[0] + q[0], c[1] + q[1], c[2] + q[2]);
 
-          if (shouldRender(a, b))      mask[n] =  a; // front face (normal +d)
-          else if (shouldRender(b, a)) mask[n] = -b; // back  face (normal -d)
+          if (shouldRender(a, b))      mask[n] =  a;
+          else if (shouldRender(b, a)) mask[n] = -b;
           else                         mask[n] =  0;
         }
       }
 
-      // ── Greedy merge + quad emission ──────────────────────────────────────
+      // Greedy merge + quad emission
       n = 0;
       for (let j = 0; j < DIMS[v]; j++) {
         for (let i = 0; i < DIMS[u]; ) {
           const c = mask[n];
           if (c === 0) { i++; n++; continue; }
 
-          // Max width
           let w = 1;
           while (i + w < DIMS[u] && mask[n + w] === c) w++;
 
-          // Max height
           let h = 1;
           outer: for (; j + h < DIMS[v]; h++) {
             for (let k = 0; k < w; k++) {
@@ -140,24 +161,22 @@ export function buildChunkMesh(chunk: Chunk, neighbors: ChunkNeighbors): MeshDat
             }
           }
 
-          // ── Emit quad ──────────────────────────────────────────────────────
           const backFace = c < 0;
           const type     = Math.abs(c);
           const lm       = backFace ? FACE_LIGHT_BACK[d] : FACE_LIGHT[d];
+          const tile     = getTile(type, d, backFace);
           const [cr, cg, cb] = BLOCK_COLORS[type] ?? [0.5, 0.5, 0.5];
 
           const nx = d === 0 ? (backFace ? -1 : 1) : 0;
           const ny = d === 1 ? (backFace ? -1 : 1) : 0;
           const nz = d === 2 ? (backFace ? -1 : 1) : 0;
 
-          // Face plane sits at slice+1 for both front and back faces.
           qx[d] = slice + 1; qx[u] = i; qx[v] = j;
           du[0] = 0; du[1] = 0; du[2] = 0; du[u] = w;
           dv[0] = 0; dv[1] = 0; dv[2] = 0; dv[v] = h;
 
           const vi = pos.length / 3;
 
-          // 4 vertices (CCW when viewed from the normal)
           pos.push(
             qx[0],              qx[1],              qx[2],
             qx[0]+du[0],        qx[1]+du[1],        qx[2]+du[2],
@@ -165,18 +184,28 @@ export function buildChunkMesh(chunk: Chunk, neighbors: ChunkNeighbors): MeshDat
             qx[0]+dv[0],        qx[1]+dv[1],         qx[2]+dv[2],
           );
           nrm.push(nx, ny, nz, nx, ny, nz, nx, ny, nz, nx, ny, nz);
-          clr.push(
-            cr*lm, cg*lm, cb*lm,
-            cr*lm, cg*lm, cb*lm,
-            cr*lm, cg*lm, cb*lm,
-            cr*lm, cg*lm, cb*lm,
-          );
 
-          // Winding reversed for back faces so normals face outward.
+          // Textured: emit light factor as grey so shader can multiply texture RGB.
+          // Vertex-color fallback: emit baked color.
+          if (tile >= 0) {
+            clr.push(lm, lm, lm,  lm, lm, lm,  lm, lm, lm,  lm, lm, lm);
+          } else {
+            clr.push(
+              cr*lm, cg*lm, cb*lm,
+              cr*lm, cg*lm, cb*lm,
+              cr*lm, cg*lm, cb*lm,
+              cr*lm, cg*lm, cb*lm,
+            );
+          }
+
+          // Tile UVs in tile-space (0..w, 0..h) — shader does fract() to tile.
+          tuv.push(0, 0,  w, 0,  w, h,  0, h);
+          tid.push(tile, tile, tile, tile);
+
           if (!backFace) idx.push(vi, vi+1, vi+2, vi, vi+2, vi+3);
           else           idx.push(vi, vi+2, vi+1, vi, vi+3, vi+2);
 
-          // ── Clear merged rectangle ────────────────────────────────────────
+          // Clear merged rectangle
           for (let l = 0; l < h; l++)
             for (let k = 0; k < w; k++)
               mask[n + k + l * DIMS[u]] = 0;
@@ -190,9 +219,11 @@ export function buildChunkMesh(chunk: Chunk, neighbors: ChunkNeighbors): MeshDat
   if (pos.length === 0) return null;
 
   return {
-    positions: new Float32Array(pos),
-    normals:   new Float32Array(nrm),
-    colors:    new Float32Array(clr),
-    indices:   new Uint32Array(idx),
+    positions:   new Float32Array(pos),
+    normals:     new Float32Array(nrm),
+    colors:      new Float32Array(clr),
+    tileUVs:     new Float32Array(tuv),
+    tileIndices: new Float32Array(tid),
+    indices:     new Uint32Array(idx),
   };
 }

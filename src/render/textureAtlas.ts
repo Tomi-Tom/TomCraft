@@ -1,11 +1,12 @@
 import * as THREE from 'three';
 
 // 4×4 grid of 16 px tiles → 64×64 canvas atlas.
-export const ATLAS_GRID = 4;
+export const ATLAS_COLS = 4;
 const TILE_SIZE = 16;
 
-// Tile index → SVG filename.  The index is what getTile() in mesher.ts returns.
-const TILE_NAMES = [
+// Tile index → PNG filename in public/assets/textures/blocks/.
+// The index is what getTile() in mesher.ts returns.
+export const TILE_NAMES = [
   'grass_top',   // 0
   'grass_side',  // 1
   'dirt',        // 2
@@ -24,26 +25,24 @@ const TILE_NAMES = [
   'snow_side',   // 15
 ];
 
-/**
- * Load an SVG via fetch → Blob URL → <img>.
- * Using a Blob URL prevents the browser from tainting the canvas
- * (which would block WebGL from using it as a texture).
- */
-async function loadSvgImage(url: string): Promise<HTMLImageElement> {
-  const res  = await fetch(url);
-  const blob = await res.blob();
-  const blobUrl = URL.createObjectURL(blob);
-
+function loadImage(url: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const img = new Image();
-    img.onload  = () => { URL.revokeObjectURL(blobUrl); resolve(img); };
-    img.onerror = () => { URL.revokeObjectURL(blobUrl); reject(new Error(`Cannot load texture: ${url}`)); };
-    img.src = blobUrl;
+    img.onload  = () => resolve(img);
+    img.onerror = () => reject(new Error(`Cannot load texture: ${url}`));
+    img.src = url;
   });
 }
 
+/**
+ * Pack all block PNGs into a single 64×64 CanvasTexture.
+ *
+ * PNG files load without tainting the canvas (same-origin, no SVG workaround
+ * needed).  UV (0,0) = top-left of the canvas = atlas row 0.
+ * tex.flipY = false keeps this convention consistent in the shader.
+ */
 export async function buildTextureAtlas(): Promise<THREE.CanvasTexture> {
-  const size   = TILE_SIZE * ATLAS_GRID; // 64 px
+  const size   = TILE_SIZE * ATLAS_COLS; // 64 px
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = size;
 
@@ -52,9 +51,9 @@ export async function buildTextureAtlas(): Promise<THREE.CanvasTexture> {
 
   await Promise.all(
     TILE_NAMES.map(async (name, i) => {
-      const col = i % ATLAS_GRID;
-      const row = Math.floor(i / ATLAS_GRID);
-      const img = await loadSvgImage(`/assets/textures/blocks/${name}.svg`);
+      const col = i % ATLAS_COLS;
+      const row = Math.floor(i / ATLAS_COLS);
+      const img = await loadImage(`/assets/textures/blocks/${name}.png`);
       ctx.drawImage(img, col * TILE_SIZE, row * TILE_SIZE, TILE_SIZE, TILE_SIZE);
     }),
   );
@@ -63,6 +62,8 @@ export async function buildTextureAtlas(): Promise<THREE.CanvasTexture> {
   tex.magFilter       = THREE.NearestFilter;
   tex.minFilter       = THREE.NearestFilter;
   tex.generateMipmaps = false;
-  tex.flipY           = false; // keep canvas y=0 at UV v=0 (atlas top-left)
+  // Keep canvas coordinate convention: canvas y=0 (top) = UV v=0.
+  // The shader computes atlasUV = (col + fract(u), row + fract(v)) / ATLAS_COLS.
+  tex.flipY = false;
   return tex;
 }

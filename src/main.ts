@@ -3,10 +3,12 @@ import { World }                      from './engine/world';
 import { Chunk, BlockType }           from './engine/chunk';
 import { Camera }                     from './render/camera';
 import { Controls }                   from './render/controls';
-import { Renderer, type RaycastHit }  from './render/renderer';
+import { Renderer }                   from './render/renderer';
 import { Menu }                       from './ui/menu';
 import { Hotbar }                     from './ui/hotbar';
+import { BlockInteraction }           from './engine/blockInteraction';
 import { openChunkDB, loadChunk, saveChunk } from './engine/storage';
+import { buildTextureAtlas }                from './render/textureAtlas';
 // Vite bundles the worker as a separate module; the ?worker suffix is mandatory.
 import ChunkWorkerCtor from './workers/chunkWorker?worker';
 
@@ -25,18 +27,6 @@ function updateHUD(pos: THREE.Vector3, world: World, fps: number): void {
   hudFps   .textContent = `fps ${fps}`;
 }
 
-// ─── Break times (seconds) per block type ────────────────────────────────────
-const BREAK_TIMES: Partial<Record<BlockType, number>> = {
-  [BlockType.GRASS]:   0.75,
-  [BlockType.DIRT]:    0.75,
-  [BlockType.STONE]:   1.50,
-  [BlockType.SAND]:    0.75,
-  [BlockType.WOOD]:    1.50,
-  [BlockType.LEAVES]:  0.40,
-  [BlockType.WATER]:   0,    // instant (fluid)
-  [BlockType.BEDROCK]: Infinity,
-};
-
 // ─── Player AABB overlap test ─────────────────────────────────────────────────
 function overlapsPlayer(pos: THREE.Vector3, bx: number, by: number, bz: number): boolean {
   return (
@@ -49,27 +39,16 @@ function overlapsPlayer(pos: THREE.Vector3, bx: number, by: number, bz: number):
 // ─── Bootstrap ────────────────────────────────────────────────────────────────
 
 async function boot(): Promise<void> {
-  const canvas = document.getElementById('canvas') as HTMLCanvasElement;
-  const db = await openChunkDB();
-  const hotbar = new Hotbar();
+  const canvas           = document.getElementById('canvas') as HTMLCanvasElement;
+  const [db, atlas]      = await Promise.all([openChunkDB(), buildTextureAtlas()]);
+  const hotbar           = new Hotbar();
+  const blockInteraction = new BlockInteraction(breakFill);
 
   let world:    World    | null = null;
   let controls: Controls | null = null;
   let renderer: Renderer | null = null;
   let camera:   Camera   | null = null;
   let worker:   Worker   | null = null;
-
-  // ── Hold-to-break state ───────────────────────────────────────────────────
-  let lmbHeld:      boolean         = false;
-  let breakTarget:  RaycastHit | null = null;
-  let breakProgress = 0;
-
-  // Resets the break-in-progress state WITHOUT touching lmbHeld.
-  // lmbHeld is managed exclusively by mousedown / mouseup.
-  function resetBreak(): void {
-    breakTarget = null; breakProgress = 0;
-    breakFill.style.width = '0%';
-  }
 
   // ── Menu ──────────────────────────────────────────────────────────────────
   const menu = new Menu({
@@ -86,7 +65,7 @@ async function boot(): Promise<void> {
       if (worker)   { worker.terminate(); worker = null; }
       if (renderer) { world!.forEachChunk(c => renderer!.removeChunk(c)); }
       world = controls = renderer = camera = null;
-      lmbHeld = false; resetBreak();
+      blockInteraction.stopBreak();
     },
   });
 
@@ -94,41 +73,44 @@ async function boot(): Promise<void> {
   document.addEventListener('pointerlockchange', () => {
     if (!document.pointerLockElement && menu.isPlaying()) {
       menu.showPause();
-      lmbHeld = false; resetBreak();
+      blockInteraction.stopBreak();
     }
   });
 
   // ── Block interaction ─────────────────────────────────────────────────────
   canvas.addEventListener('mousedown', (e) => {
-    if (!controls?.isLocked) return;
+    if (!controls?.isLocked || !world || !camera || !renderer) return;
 
     if (e.button === 0) {
-      lmbHeld = true;
+      // Left click — start breaking
+      blockInteraction.startBreak();
+
+    } else if (e.button === 1) {
+      // Middle click — pick block under cursor (like Minecraft)
+      e.preventDefault();
+      const hit = renderer.raycast(camera.position, controls.getLookDir());
+      if (hit) hotbar.selectByType(world.getBlock(hit.x, hit.y, hit.z));
 
     } else if (e.button === 2) {
-      const hit = renderer!.raycast(camera!.position, controls.getLookDir());
+      // Right click — place selected block
+      const hit = renderer.raycast(camera.position, controls.getLookDir());
       if (!hit) return;
 
-      const px = hit.x + hit.nx;
-      const py = hit.y + hit.ny;
-      const pz = hit.z + hit.nz;
-
-      if (overlapsPlayer(controls.position, px, py, pz)) return;
-
-      const type = hotbar.selectedBlock;
-      if (type === BlockType.AIR) return;
-
-      world!.setBlock(px, py, pz, type);
-      const chunk = world!.getChunkAt(px, pz);
-      if (chunk) saveChunk(db, chunk.cx, chunk.cz, chunk.serialize());
+      const placed = blockInteraction.placeBlock(
+        hit,
+        hotbar.selectedBlock,
+        world,
+        (px, py, pz) => overlapsPlayer(controls!.position, px, py, pz),
+      );
+      if (placed) {
+        const chunk = world.getChunkAt(placed.x, placed.z);
+        if (chunk) saveChunk(db, chunk.cx, chunk.cz, chunk.serialize());
+      }
     }
   });
 
-  canvas.addEventListener('mouseup', (e) => {
-    if (e.button === 0) { lmbHeld = false; resetBreak(); }
-  });
-
-  canvas.addEventListener('contextmenu', e => e.preventDefault());
+  canvas.addEventListener('mouseup',     (e) => { if (e.button === 0) blockInteraction.stopBreak(); });
+  canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
   // ── Game loop ─────────────────────────────────────────────────────────────
   let frameId  = 0;
@@ -154,31 +136,14 @@ async function boot(): Promise<void> {
         const hit = renderer.raycast(camera.position, controls.getLookDir());
 
         // ── Hold-to-break ───────────────────────────────────────────────────
-        if (lmbHeld && hit) {
-          const same = breakTarget &&
-            hit.x === breakTarget.x &&
-            hit.y === breakTarget.y &&
-            hit.z === breakTarget.z;
+        blockInteraction.update(dt, hit, world, (x, y, z) => {
+          world!.setBlock(x, y, z, BlockType.AIR);
+          const chunk = world!.getChunkAt(x, z);
+          if (chunk) saveChunk(db, chunk.cx, chunk.cz, chunk.serialize());
+        });
 
-          if (!same) { breakTarget = hit; breakProgress = 0; }
-
-          const btime = BREAK_TIMES[world.getBlock(hit.x, hit.y, hit.z)] ?? 1.0;
-          if (btime !== Infinity) {
-            breakProgress = Math.min(1, breakProgress + dt / btime);
-            if (breakProgress >= 1) {
-              world.setBlock(hit.x, hit.y, hit.z, BlockType.AIR);
-              const chunk = world.getChunkAt(hit.x, hit.z);
-              if (chunk) saveChunk(db, chunk.cx, chunk.cz, chunk.serialize());
-              resetBreak();
-            }
-          }
-        } else if (!hit) {
-          breakTarget = null; breakProgress = 0;
-        }
-
-        const progress = (lmbHeld && breakTarget) ? breakProgress : 0;
+        const progress = blockInteraction.isBreaking ? blockInteraction.progress : 0;
         renderer.setHighlight(hit, progress);
-        breakFill.style.width = `${Math.round(progress * 100)}%`;
 
         hotbar.tick(dt);
 
@@ -195,12 +160,12 @@ async function boot(): Promise<void> {
 
   function startGame(seed: number, fov = 75): void {
     if (frameId) cancelAnimationFrame(frameId);
-    resetBreak();
+    blockInteraction.reset();
 
     world    = new World(seed);
     camera   = new Camera(fov);
     controls = new Controls(camera, world);
-    renderer = new Renderer(canvas, world);
+    renderer = new Renderer(canvas, world, atlas);
 
     // Start player above terrain; gravity will drop them onto the surface.
     controls.position.set(0, 50, 0);
