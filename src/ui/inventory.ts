@@ -1,6 +1,19 @@
 import * as THREE from 'three';
 import { BlockType } from '../engine/chunk';
-import { matchRecipe } from '../engine/craftingRecipes';
+import { matchRecipe2x2 } from '../engine/craftingRecipes';
+
+// ─── Item stack ───────────────────────────────────────────────────────────────
+
+export type ItemStack = { type: BlockType; count: number };
+
+const NON_STACKABLE = new Set<BlockType>([
+  BlockType.WOODEN_PICKAXE, BlockType.WOODEN_AXE, BlockType.WOODEN_SWORD,
+  BlockType.STONE_PICKAXE,  BlockType.STONE_AXE,  BlockType.STONE_SWORD,
+]);
+
+export function maxStack(type: BlockType): number {
+  return NON_STACKABLE.has(type) ? 1 : 64;
+}
 
 // ─── Block catalog ────────────────────────────────────────────────────────────
 
@@ -10,6 +23,7 @@ export interface BlockDef {
   color:      string; // side/base CSS colour for the slot icon
   topColor?:  string; // optional different colour for the top face
   craftOnly?: true;   // not pre-populated in inventory; obtained by crafting
+  sprite?:    string; // texture filename (without .png) — uses flat sprite icon instead of iso cube
 }
 
 export const BLOCK_CATALOG: readonly BlockDef[] = [
@@ -33,11 +47,26 @@ export const BLOCK_CATALOG: readonly BlockDef[] = [
   { type: BlockType.IRON_ORE,      name: 'Minerai de fer',      color: '#886644' },
   { type: BlockType.SNOW_GRASS,    name: 'Herbe enneigée',      color: '#7a5c3c', topColor: '#e0e8f0' },
   { type: BlockType.BEDROCK,       name: 'Bedrock',             color: '#3d3d3d' },
+  // Cross-sprite decorative plants
+  { type: BlockType.TALL_GRASS,   name: 'Herbe haute',         color: '#4a8a28', sprite: 'tall_grass' },
+  { type: BlockType.ROSE,         name: 'Rose',                color: '#cc3333', sprite: 'rose' },
+  { type: BlockType.DANDELION,    name: 'Pissenlit',           color: '#e8c820', sprite: 'dandelion' },
+  { type: BlockType.FERN,         name: 'Fougère',             color: '#2a6a18', sprite: 'fern' },
+  { type: BlockType.POPPY,        name: 'Coquelicot',          color: '#dd2222', sprite: 'poppy' },
   // Craftable blocks (not pre-populated in inventory)
-  { type: BlockType.OAK_PLANKS,   name: 'Planches de chêne',   color: '#c89a56', craftOnly: true },
-  { type: BlockType.GLASS,        name: 'Verre',                color: '#aed6e0', craftOnly: true },
-  { type: BlockType.SANDSTONE,    name: 'Grès',                 color: '#d6c46a', craftOnly: true },
-  { type: BlockType.STONE_BRICKS, name: 'Briques de pierre',   color: '#848484', craftOnly: true },
+  { type: BlockType.OAK_PLANKS,     name: 'Planches de chêne',      color: '#c89a56', craftOnly: true },
+  { type: BlockType.GLASS,          name: 'Verre',                   color: '#aed6e0', craftOnly: true },
+  { type: BlockType.SANDSTONE,      name: 'Grès',                    color: '#d6c46a', craftOnly: true },
+  { type: BlockType.STONE_BRICKS,   name: 'Briques de pierre',       color: '#848484', craftOnly: true },
+  { type: BlockType.CRAFTING_TABLE, name: 'Établi',                  color: '#8b5a2b', topColor: '#c8a060', craftOnly: true },
+  // Tools (items, not blocks)
+  { type: BlockType.STICK,          name: 'Bâton',                   color: '#a06828', sprite: 'stick',          craftOnly: true },
+  { type: BlockType.WOODEN_PICKAXE, name: 'Pioche en bois',          color: '#c89a56', sprite: 'wooden_pickaxe', craftOnly: true },
+  { type: BlockType.WOODEN_AXE,     name: 'Hache en bois',           color: '#c89a56', sprite: 'wooden_axe',     craftOnly: true },
+  { type: BlockType.WOODEN_SWORD,   name: 'Épée en bois',            color: '#c89a56', sprite: 'wooden_sword',   craftOnly: true },
+  { type: BlockType.STONE_PICKAXE,  name: 'Pioche en pierre',        color: '#888888', sprite: 'stone_pickaxe',  craftOnly: true },
+  { type: BlockType.STONE_AXE,      name: 'Hache en pierre',         color: '#888888', sprite: 'stone_axe',      craftOnly: true },
+  { type: BlockType.STONE_SWORD,    name: 'Épée en pierre',          color: '#888888', sprite: 'stone_sword',    craftOnly: true },
 ];
 
 export function blockDef(type: BlockType): BlockDef | undefined {
@@ -46,29 +75,24 @@ export function blockDef(type: BlockType): BlockDef | undefined {
 
 // ─── Slot defaults ────────────────────────────────────────────────────────────
 
-const HOTBAR_INIT: (BlockType | null)[] = [
+const HOTBAR_TYPES: BlockType[] = [
   BlockType.GRASS, BlockType.DIRT, BlockType.STONE, BlockType.COBBLESTONE,
   BlockType.SAND,  BlockType.WOOD, BlockType.LEAVES, BlockType.SNOW_GRASS,
   BlockType.GRAVEL,
 ];
 
-const STORAGE_INIT: (BlockType | null)[] = (() => {
-  const inHotbar = new Set(HOTBAR_INIT);
-  const extras   = BLOCK_CATALOG
-    .filter(d => !d.craftOnly && !inHotbar.has(d.type))
-    .map(d => d.type);
-  const arr: (BlockType | null)[] = new Array(27).fill(null);
-  extras.forEach((t, i) => { arr[i] = t; });
-  return arr;
+const STORAGE_TYPES: BlockType[] = (() => {
+  const inHotbar = new Set(HOTBAR_TYPES);
+  return BLOCK_CATALOG.filter(d => !d.craftOnly && !inHotbar.has(d.type)).map(d => d.type);
 })();
 
 // ─── Inventory ────────────────────────────────────────────────────────────────
 
 export class Inventory {
-  private storage:    (BlockType | null)[] = [...STORAGE_INIT];
-  private hotbarData: (BlockType | null)[] = [...HOTBAR_INIT];
+  private storage:    (ItemStack | null)[];
+  private hotbarData: (ItemStack | null)[];
   private activeSlot  = 0;
-  private cursor:     BlockType | null = null;
+  private cursor:     ItemStack | null = null;
 
   private _isOpen = false;
 
@@ -76,8 +100,8 @@ export class Inventory {
   private readonly blockIcons: Map<BlockType, string> = new Map();
 
   // Crafting grid state
-  private craftGrid:      (BlockType | null)[] = [null, null, null, null];
-  private craftOutput:    BlockType | null      = null;
+  private craftGrid:   (ItemStack | null)[] = [null, null, null, null];
+  private craftOutput: ItemStack | null     = null;
 
   // DOM refs
   private readonly overlay:      HTMLElement;
@@ -105,7 +129,13 @@ export class Inventory {
   private readonly onResume: () => void;
 
   constructor(onResume: () => void) {
-    this.onResume  = onResume;
+    this.onResume = onResume;
+
+    this.hotbarData = HOTBAR_TYPES.map(type => ({ type, count: 1 }));
+    const storageFill: (ItemStack | null)[] = new Array(27).fill(null);
+    STORAGE_TYPES.forEach((type, i) => { if (i < 27) storageFill[i] = { type, count: 1 }; });
+    this.storage = storageFill;
+
     this.overlay   = document.getElementById('screen-inventory')!;
     this.cursorEl  = document.getElementById('inv-cursor')!;
     this.tooltipEl = document.getElementById('inv-tooltip')!;
@@ -120,27 +150,27 @@ export class Inventory {
 
   // ── Public API ───────────────────────────────────────────────────────────────
 
-  get isOpen():      boolean   { return this._isOpen; }
-  get selectedBlock(): BlockType { return this.hotbarData[this.activeSlot] ?? BlockType.AIR; }
-  get activeHotbarIndex(): number { return this.activeSlot; }
+  get isOpen():            boolean   { return this._isOpen; }
+  get selectedBlock():     BlockType { return this.hotbarData[this.activeSlot]?.type ?? BlockType.AIR; }
+  get activeHotbarIndex(): number    { return this.activeSlot; }
 
-  getHotbarSlots(): (BlockType | null)[] { return this.hotbarData; }
+  getHotbarSlots(): (ItemStack | null)[] { return this.hotbarData; }
+
+  getIcon(type: BlockType): string | undefined { return this.blockIcons.get(type); }
 
   open(): void {
     this._isOpen = true;
     this.overlay.classList.remove('hidden');
-    this.returnCursorToStorage(); // safety reset
+    this.returnCursorToStorage();
     this.refreshAll();
     this.startPlayerAnim();
   }
 
-  /** Close and resume game (re-locks pointer). */
   close(): void {
     this._close();
     this.onResume();
   }
 
-  /** Close without re-locking (e.g. ESC → goes to pause instead). */
   closeQuiet(): void {
     this._close();
   }
@@ -167,29 +197,60 @@ export class Inventory {
   }
 
   selectByType(type: BlockType): void {
-    const idx = this.hotbarData.findIndex(t => t === type);
+    const idx = this.hotbarData.findIndex(s => s?.type === type);
     if (idx !== -1) this.selectHotbarSlot(idx);
   }
 
   /**
-   * Add a block to the first free hotbar slot, then storage.
-   * Returns true if added, false if both are full.
+   * Add one item to inventory. Merges into an existing stack first, then
+   * fills an empty hotbar slot, then an empty storage slot.
    */
   addBlock(type: BlockType): boolean {
+    const max = maxStack(type);
+
+    for (let i = 0; i < 9; i++) {
+      const s = this.hotbarData[i];
+      if (s?.type === type && s.count < max) {
+        s.count++;
+        this.onHotbarChange?.();
+        if (this._isOpen) this.refreshSlot('hotbar', i);
+        return true;
+      }
+    }
+    for (let i = 0; i < 27; i++) {
+      const s = this.storage[i];
+      if (s?.type === type && s.count < max) {
+        s.count++;
+        if (this._isOpen) this.refreshSlot('storage', i);
+        return true;
+      }
+    }
     const hi = this.hotbarData.findIndex(s => s === null);
     if (hi !== -1) {
-      this.hotbarData[hi] = type;
+      this.hotbarData[hi] = { type, count: 1 };
       this.onHotbarChange?.();
       if (this._isOpen) this.refreshSlot('hotbar', hi);
       return true;
     }
     const si = this.storage.findIndex(s => s === null);
     if (si !== -1) {
-      this.storage[si] = type;
+      this.storage[si] = { type, count: 1 };
       if (this._isOpen) this.refreshSlot('storage', si);
       return true;
     }
     return false;
+  }
+
+  /** Remove one item from the active hotbar slot. Returns the type, or null if empty. */
+  dropFromActiveSlot(): BlockType | null {
+    const stack = this.hotbarData[this.activeSlot];
+    if (!stack) return null;
+    const type = stack.type;
+    stack.count--;
+    if (stack.count <= 0) this.hotbarData[this.activeSlot] = null;
+    this.onHotbarChange?.();
+    if (this._isOpen) this.refreshSlot('hotbar', this.activeSlot);
+    return type;
   }
 
   // ── DOM construction ─────────────────────────────────────────────────────────
@@ -216,7 +277,8 @@ export class Inventory {
 
     el.addEventListener('click', e => {
       e.stopPropagation();
-      this.handleSlotClick(kind, index);
+      if (e.shiftKey) this.handleSlotShiftClick(kind, index);
+      else            this.handleSlotClick(kind, index);
     });
     el.addEventListener('contextmenu', e => {
       e.preventDefault();
@@ -230,21 +292,38 @@ export class Inventory {
 
   // ── Slot interaction ─────────────────────────────────────────────────────────
 
+  /**
+   * Left-click:
+   *   cursor empty + slot item  → pick up whole stack
+   *   cursor item + slot empty  → place whole stack
+   *   same type                 → merge (overflow stays on cursor)
+   *   different types           → swap
+   */
   private handleSlotClick(kind: 'storage' | 'hotbar', idx: number): void {
     const data    = kind === 'storage' ? this.storage : this.hotbarData;
     const current = data[idx];
 
     if (this.cursor === null) {
-      if (current === null) return; // both empty
-      this.cursor = current;
+      if (current === null) return;
+      this.cursor = { ...current };
       data[idx]   = null;
     } else if (current === null) {
-      data[idx]   = this.cursor;
+      data[idx]   = { ...this.cursor };
       this.cursor = null;
+    } else if (current.type === this.cursor.type) {
+      const max   = maxStack(current.type);
+      const total = current.count + this.cursor.count;
+      if (total <= max) {
+        data[idx]   = { type: current.type, count: total };
+        this.cursor = null;
+      } else {
+        data[idx]   = { type: current.type, count: max };
+        this.cursor = { type: this.cursor.type, count: total - max };
+      }
     } else {
-      // swap
-      data[idx]   = this.cursor;
-      this.cursor = current;
+      const tmp   = { ...current };
+      data[idx]   = { ...this.cursor };
+      this.cursor = tmp;
     }
 
     this.refreshSlot(kind, idx);
@@ -252,9 +331,80 @@ export class Inventory {
     if (kind === 'hotbar') this.onHotbarChange?.();
   }
 
+  /**
+   * Right-click:
+   *   cursor empty + slot item     → pick up half (ceiling)
+   *   cursor item + slot empty     → place 1
+   *   cursor same type + not full  → place 1
+   *   different types              → swap
+   */
   private handleSlotRightClick(kind: 'storage' | 'hotbar', idx: number): void {
-    // No stacks → right-click = left-click
-    this.handleSlotClick(kind, idx);
+    const data    = kind === 'storage' ? this.storage : this.hotbarData;
+    const current = data[idx];
+
+    if (this.cursor === null) {
+      if (current === null) return;
+      const half   = Math.ceil(current.count / 2);
+      const remain = current.count - half;
+      this.cursor  = { type: current.type, count: half };
+      data[idx]    = remain > 0 ? { type: current.type, count: remain } : null;
+    } else {
+      const ctype = this.cursor.type;
+      if (current === null || (current.type === ctype && current.count < maxStack(ctype))) {
+        data[idx] = { type: ctype, count: (current?.count ?? 0) + 1 };
+        this.cursor.count--;
+        if (this.cursor.count <= 0) this.cursor = null;
+      } else if (current.type !== ctype) {
+        const tmp   = { ...current };
+        data[idx]   = { ...this.cursor };
+        this.cursor = tmp;
+      }
+    }
+
+    this.refreshSlot(kind, idx);
+    this.refreshCursor();
+    if (kind === 'hotbar') this.onHotbarChange?.();
+  }
+
+  /**
+   * Shift+click: move entire stack between storage ↔ hotbar.
+   * Merges into existing same-type stacks first, then fills empty slots.
+   */
+  private handleSlotShiftClick(kind: 'storage' | 'hotbar', idx: number): void {
+    const srcData = kind === 'storage' ? this.storage    : this.hotbarData;
+    const dstData = kind === 'storage' ? this.hotbarData : this.storage;
+    const dstKind = (kind === 'storage' ? 'hotbar' : 'storage') as 'storage' | 'hotbar';
+    const dstSize = kind === 'storage' ? 9 : 27;
+
+    const stack = srcData[idx];
+    if (stack === null) return;
+
+    const max = maxStack(stack.type);
+    let remaining = stack.count;
+
+    for (let i = 0; i < dstSize && remaining > 0; i++) {
+      const s = dstData[i];
+      if (s?.type === stack.type && s.count < max) {
+        const transfer = Math.min(remaining, max - s.count);
+        s.count   += transfer;
+        remaining -= transfer;
+        this.refreshSlot(dstKind, i);
+      }
+    }
+    for (let i = 0; i < dstSize && remaining > 0; i++) {
+      if (dstData[i] === null) {
+        const take = Math.min(remaining, max);
+        dstData[i] = { type: stack.type, count: take };
+        remaining -= take;
+        this.refreshSlot(dstKind, i);
+      }
+    }
+
+    if (remaining <= 0) srcData[idx] = null;
+    else                stack.count  = remaining;
+    this.refreshSlot(kind, idx);
+
+    if (kind === 'hotbar' || dstKind === 'hotbar') this.onHotbarChange?.();
   }
 
   // ── Cursor + backdrop ────────────────────────────────────────────────────────
@@ -270,26 +420,22 @@ export class Inventory {
     if (!target.closest('.inv-panel')) this.returnCursorToStorage();
   };
 
-  /** Put the held item back in the first free storage slot (or lose it). */
   private returnCursorToStorage(): void {
     if (this.cursor === null) return;
-    const idx = this.storage.findIndex(s => s === null);
-    if (idx !== -1) {
-      this.storage[idx] = this.cursor;
-      this.refreshSlot('storage', idx);
-    }
+    const { type, count } = this.cursor;
     this.cursor = null;
+    for (let i = 0; i < count; i++) this.addBlock(type);
     this.refreshCursor();
   }
 
   // ── Tooltip ──────────────────────────────────────────────────────────────────
 
   private showTooltip(kind: 'storage' | 'hotbar', idx: number, e: MouseEvent): void {
-    const type = kind === 'storage' ? this.storage[idx] : this.hotbarData[idx];
-    if (type === null) { this.hideTooltip(); return; }
-    const def = blockDef(type);
+    const stack = kind === 'storage' ? this.storage[idx] : this.hotbarData[idx];
+    if (stack === null) { this.hideTooltip(); return; }
+    const def = blockDef(stack.type);
     if (!def) { this.hideTooltip(); return; }
-    this.tooltipEl.textContent = def.name;
+    this.tooltipEl.textContent   = def.name + (stack.count > 1 ? ` ×${stack.count}` : '');
     this.tooltipEl.style.display = 'block';
     this.tooltipEl.style.left    = `${e.clientX + 10}px`;
     this.tooltipEl.style.top     = `${e.clientY - 30}px`;
@@ -311,19 +457,26 @@ export class Inventory {
   }
 
   private refreshSlot(kind: 'storage' | 'hotbar', idx: number): void {
-    const el   = kind === 'storage' ? this.storageEls[idx] : this.hotbarEls[idx];
-    const type = kind === 'storage' ? this.storage[idx]    : this.hotbarData[idx];
+    const el    = kind === 'storage' ? this.storageEls[idx] : this.hotbarEls[idx];
+    const stack = kind === 'storage' ? this.storage[idx]    : this.hotbarData[idx];
 
     el.innerHTML = '';
+    if (stack === null) return;
 
-    if (type === null) return;
-    const src = this.blockIcons.get(type);
+    const src = this.blockIcons.get(stack.type);
     if (!src) return;
 
     const icon = document.createElement('img');
     icon.className = 'inv-item-icon';
     icon.src = src;
     el.appendChild(icon);
+
+    if (stack.count > 1) {
+      const badge = document.createElement('span');
+      badge.className = 'inv-count';
+      badge.textContent = String(stack.count);
+      el.appendChild(badge);
+    }
   }
 
   refreshCursor(): void {
@@ -331,14 +484,23 @@ export class Inventory {
       this.cursorEl.style.display = 'none';
       return;
     }
-    const src = this.blockIcons.get(this.cursor);
+    const src = this.blockIcons.get(this.cursor.type);
     if (!src) { this.cursorEl.style.display = 'none'; return; }
+
     this.cursorEl.style.display = 'block';
     this.cursorEl.innerHTML = '';
+
     const icon = document.createElement('img');
     icon.className = 'inv-item-icon';
     icon.src = src;
     this.cursorEl.appendChild(icon);
+
+    if (this.cursor.count > 1) {
+      const badge = document.createElement('span');
+      badge.className = 'inv-count';
+      badge.textContent = String(this.cursor.count);
+      this.cursorEl.appendChild(badge);
+    }
   }
 
   syncActiveOutline(): void {
@@ -356,7 +518,16 @@ export class Inventory {
       const el = document.createElement('div');
       el.className = 'inv-slot';
       const idx = i;
-      el.addEventListener('click', e => { e.stopPropagation(); this.handleCraftClick(idx); });
+      el.addEventListener('click', e => {
+        e.stopPropagation();
+        if (e.shiftKey) this.handleCraftShiftClick(idx);
+        else            this.handleCraftClick(idx);
+      });
+      el.addEventListener('contextmenu', e => {
+        e.preventDefault();
+        e.stopPropagation();
+        this.handleCraftRightClick(idx);
+      });
       el.addEventListener('mouseenter', e => this.showCraftTooltip(idx, e));
       el.addEventListener('mouseleave', () => this.hideTooltip());
       grid.appendChild(el);
@@ -366,7 +537,7 @@ export class Inventory {
     this.craftResultEl = document.getElementById('inv-craft-result');
     this.craftResultEl?.addEventListener('click', e => {
       e.stopPropagation();
-      this.takeCraftResult();
+      this.takeCraftResult(e.shiftKey);
     });
     this.craftResultEl?.addEventListener('mouseenter', e => this.showResultTooltip(e));
     this.craftResultEl?.addEventListener('mouseleave', () => this.hideTooltip());
@@ -377,14 +548,25 @@ export class Inventory {
 
     if (this.cursor === null) {
       if (current === null) return;
-      this.cursor          = current;
-      this.craftGrid[idx]  = null;
+      this.cursor         = { ...current };
+      this.craftGrid[idx] = null;
     } else if (current === null) {
-      this.craftGrid[idx] = this.cursor;
-      this.cursor          = null;
+      this.craftGrid[idx] = { ...this.cursor };
+      this.cursor         = null;
+    } else if (current.type === this.cursor.type) {
+      const max   = maxStack(current.type);
+      const total = current.count + this.cursor.count;
+      if (total <= max) {
+        this.craftGrid[idx] = { type: current.type, count: total };
+        this.cursor         = null;
+      } else {
+        this.craftGrid[idx] = { type: current.type, count: max };
+        this.cursor         = { type: this.cursor.type, count: total - max };
+      }
     } else {
-      this.craftGrid[idx] = this.cursor;
-      this.cursor          = current;
+      const tmp           = { ...current };
+      this.craftGrid[idx] = { ...this.cursor };
+      this.cursor         = tmp;
     }
 
     this.refreshCraftSlot(idx);
@@ -392,35 +574,107 @@ export class Inventory {
     this.recomputeCraft();
   }
 
-  private takeCraftResult(): void {
-    if (this.craftOutput === null || this.cursor !== null) return;
-    this.cursor = this.craftOutput;
-    for (let i = 0; i < 4; i++) {
-      if (this.craftGrid[i] !== null) {
-        this.craftGrid[i] = null;
-        this.refreshCraftSlot(i);
+  private handleCraftRightClick(idx: number): void {
+    const current = this.craftGrid[idx];
+
+    if (this.cursor === null) {
+      if (current === null) return;
+      const half          = Math.ceil(current.count / 2);
+      const remain        = current.count - half;
+      this.cursor         = { type: current.type, count: half };
+      this.craftGrid[idx] = remain > 0 ? { type: current.type, count: remain } : null;
+    } else {
+      const ctype = this.cursor.type;
+      if (current === null || (current.type === ctype && current.count < maxStack(ctype))) {
+        this.craftGrid[idx] = { type: ctype, count: (current?.count ?? 0) + 1 };
+        this.cursor.count--;
+        if (this.cursor.count <= 0) this.cursor = null;
+      } else if (current.type !== ctype) {
+        const tmp           = { ...current };
+        this.craftGrid[idx] = { ...this.cursor };
+        this.cursor         = tmp;
       }
     }
+
+    this.refreshCraftSlot(idx);
     this.refreshCursor();
     this.recomputeCraft();
   }
 
+  private handleCraftShiftClick(idx: number): void {
+    const stack = this.craftGrid[idx];
+    if (!stack) return;
+    for (let i = 0; i < stack.count; i++) this.addBlock(stack.type);
+    this.craftGrid[idx] = null;
+    this.refreshCraftSlot(idx);
+    this.recomputeCraft();
+  }
+
+  /** Take the craft result. Shift+click dumps the result straight to inventory repeatedly. */
+  private takeCraftResult(shiftKey = false): void {
+    if (this.craftOutput === null) return;
+
+    const takeOnce = (): boolean => {
+      if (this.craftOutput === null) return false;
+      const { type, count: outCount } = this.craftOutput;
+      const maxS = maxStack(type);
+      if (this.cursor !== null && (this.cursor.type !== type || this.cursor.count + outCount > maxS)) return false;
+
+      this.cursor = this.cursor === null
+        ? { type, count: outCount }
+        : { type, count: this.cursor.count + outCount };
+
+      for (let i = 0; i < 4; i++) {
+        const s = this.craftGrid[i];
+        if (s !== null) {
+          s.count--;
+          if (s.count <= 0) this.craftGrid[i] = null;
+          this.refreshCraftSlot(i);
+        }
+      }
+      this.recomputeCraft();
+      return true;
+    };
+
+    if (shiftKey) {
+      const targetType = this.craftOutput?.type;
+      while (this.craftOutput?.type === targetType) {
+        if (!takeOnce()) break;
+        if (this.cursor) {
+          for (let i = 0; i < this.cursor.count; i++) this.addBlock(this.cursor.type);
+          this.cursor = null;
+        }
+      }
+    } else {
+      takeOnce();
+    }
+
+    this.refreshCursor();
+  }
+
   private recomputeCraft(): void {
-    this.craftOutput = matchRecipe(this.craftGrid);
+    const types = this.craftGrid.map(s => s?.type ?? null);
+    this.craftOutput = matchRecipe2x2(types);
     this.refreshCraftResult();
   }
 
   private refreshCraftSlot(idx: number): void {
-    const el   = this.craftEls[idx];
-    const type = this.craftGrid[idx];
+    const el    = this.craftEls[idx];
+    const stack = this.craftGrid[idx];
     el.innerHTML = '';
-    if (type === null) return;
-    const src = this.blockIcons.get(type);
+    if (stack === null) return;
+    const src = this.blockIcons.get(stack.type);
     if (!src) return;
     const icon = document.createElement('img');
     icon.className = 'inv-item-icon';
     icon.src = src;
     el.appendChild(icon);
+    if (stack.count > 1) {
+      const badge = document.createElement('span');
+      badge.className = 'inv-count';
+      badge.textContent = String(stack.count);
+      el.appendChild(badge);
+    }
   }
 
   private refreshCraftResult(): void {
@@ -428,20 +682,26 @@ export class Inventory {
     this.craftResultEl.innerHTML = '';
     this.craftResultEl.classList.toggle('inv-slot--has-result', this.craftOutput !== null);
     if (this.craftOutput === null) return;
-    const src = this.blockIcons.get(this.craftOutput);
+    const src = this.blockIcons.get(this.craftOutput.type);
     if (!src) return;
     const icon = document.createElement('img');
     icon.className = 'inv-item-icon';
     icon.src = src;
     this.craftResultEl.appendChild(icon);
+    if (this.craftOutput.count > 1) {
+      const badge = document.createElement('span');
+      badge.className = 'inv-count';
+      badge.textContent = String(this.craftOutput.count);
+      this.craftResultEl.appendChild(badge);
+    }
   }
 
   private showCraftTooltip(idx: number, e: MouseEvent): void {
-    const type = this.craftGrid[idx];
-    if (type === null) { this.hideTooltip(); return; }
-    const def = blockDef(type);
+    const stack = this.craftGrid[idx];
+    if (stack === null) { this.hideTooltip(); return; }
+    const def = blockDef(stack.type);
     if (!def) { this.hideTooltip(); return; }
-    this.tooltipEl.textContent = def.name;
+    this.tooltipEl.textContent   = def.name + (stack.count > 1 ? ` ×${stack.count}` : '');
     this.tooltipEl.style.display = 'block';
     this.tooltipEl.style.left    = `${e.clientX + 10}px`;
     this.tooltipEl.style.top     = `${e.clientY - 30}px`;
@@ -449,19 +709,19 @@ export class Inventory {
 
   private showResultTooltip(e: MouseEvent): void {
     if (this.craftOutput === null) { this.hideTooltip(); return; }
-    const def = blockDef(this.craftOutput);
+    const def = blockDef(this.craftOutput.type);
     if (!def) { this.hideTooltip(); return; }
-    this.tooltipEl.textContent = def.name;
+    this.tooltipEl.textContent   = def.name + (this.craftOutput.count > 1 ? ` ×${this.craftOutput.count}` : '');
     this.tooltipEl.style.display = 'block';
     this.tooltipEl.style.left    = `${e.clientX + 10}px`;
     this.tooltipEl.style.top     = `${e.clientY - 30}px`;
   }
 
-  /** Return all craft grid items to storage (called on inventory close). */
   private returnCraftToStorage(): void {
     for (let i = 0; i < 4; i++) {
-      if (this.craftGrid[i] !== null) {
-        this.addBlock(this.craftGrid[i]!);
+      const s = this.craftGrid[i];
+      if (s !== null) {
+        for (let j = 0; j < s.count; j++) this.addBlock(s.type);
         this.craftGrid[i] = null;
         this.refreshCraftSlot(i);
       }
@@ -469,7 +729,7 @@ export class Inventory {
     this.recomputeCraft();
   }
 
-  // ── Isometric block icon generation ──────────────────────────────────────
+  // ── Isometric block icon generation ──────────────────────────────────────────
 
   private initBlockIcons(): void {
     const canvas = document.createElement('canvas');
@@ -477,23 +737,16 @@ export class Inventory {
     canvas.height = 32;
     const ctx = canvas.getContext('2d')!;
     for (const def of BLOCK_CATALOG) {
-      ctx.clearRect(0, 0, 32, 32);
-      this.drawIsoCube(ctx, def.color, def.topColor);
-      this.blockIcons.set(def.type, canvas.toDataURL());
+      if (def.sprite) {
+        this.blockIcons.set(def.type, `/assets/textures/blocks/${def.sprite}.png`);
+      } else {
+        ctx.clearRect(0, 0, 32, 32);
+        this.drawIsoCube(ctx, def.color, def.topColor);
+        this.blockIcons.set(def.type, canvas.toDataURL());
+      }
     }
   }
 
-  /**
-   * Draws a pixel-art isometric cube into a 32×32 canvas context.
-   * Vertices (fits in 32×32 with 1px margin):
-   *   top    = (16, 2)
-   *   right  = (30, 9)   mid-right
-   *   center = (16,16)   front corner
-   *   left   = ( 2, 9)   mid-left
-   *   bl     = ( 2,23)   bottom-left
-   *   br     = (30,23)   bottom-right
-   *   bottom = (16,30)
-   */
   private drawIsoCube(ctx: CanvasRenderingContext2D, sideHex: string, topHex?: string): void {
     const [sr, sg, sb] = this.parseHex(sideHex);
     const [tr, tg, tb] = topHex ? this.parseHex(topHex) : [sr, sg, sb];
@@ -511,24 +764,18 @@ export class Inventory {
       ctx.fill();
     };
 
-    // Top face — bright (uses topHex if supplied)
-    poly([[16,2],[30,9],[16,16],[2,9]],       rgb(tr, tg, tb, 1.45));
-    // Left face — mid-bright
-    poly([[2,9],[16,16],[16,30],[2,23]],       rgb(sr, sg, sb, 1.0));
-    // Right face — dark
-    poly([[30,9],[30,23],[16,30],[16,16]],     rgb(sr, sg, sb, 0.62));
+    poly([[16,2],[30,9],[16,16],[2,9]],     rgb(tr, tg, tb, 1.45));
+    poly([[2,9],[16,16],[16,30],[2,23]],     rgb(sr, sg, sb, 1.0));
+    poly([[30,9],[30,23],[16,30],[16,16]],   rgb(sr, sg, sb, 0.62));
 
-    // Edge lines
     ctx.strokeStyle = 'rgba(0,0,0,0.45)';
     ctx.lineWidth   = 0.7;
     ctx.lineJoin    = 'round';
 
-    // Top rhombus outline
     ctx.beginPath();
     ctx.moveTo(16,2); ctx.lineTo(30,9); ctx.lineTo(16,16); ctx.lineTo(2,9); ctx.closePath();
     ctx.stroke();
 
-    // Vertical edges
     const vEdge = (x1: number, y1: number, x2: number, y2: number) => {
       ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
     };
@@ -536,7 +783,6 @@ export class Inventory {
     vEdge(30, 9, 30, 23);
     vEdge(16, 16, 16, 30);
 
-    // Bottom edges
     ctx.beginPath();
     ctx.moveTo(2,23); ctx.lineTo(16,30); ctx.lineTo(30,23);
     ctx.stroke();
@@ -559,7 +805,7 @@ export class Inventory {
 
     const W = 120, H = 158;
     this.playerRenderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-    this.playerRenderer.setSize(W, H, false); // false = don't override CSS size
+    this.playerRenderer.setSize(W, H, false);
     this.playerRenderer.setClearColor(0x000000, 0);
 
     this.playerScene  = new THREE.Scene();
@@ -567,7 +813,6 @@ export class Inventory {
     this.playerCamera.position.set(0, 5, 52);
     this.playerCamera.lookAt(0, 5, 0);
 
-    // Lighting: main sun from front-right + soft fill from left + ambient
     this.playerScene.add(new THREE.AmbientLight(0xffffff, 0.55));
     const sun = new THREE.DirectionalLight(0xffffff, 0.9);
     sun.position.set(4, 8, 12);
@@ -601,40 +846,38 @@ export class Inventory {
     head.add(part(8, 3, 8.2, 0x7A4010,  0,    2.5  )); // hair top cap
     head.add(part(2, 4, 8.2, 0x7A4010, -3,    0.5  )); // hair left side
     head.add(part(2, 4, 8.2, 0x7A4010,  3,    0.5  )); // hair right side
-    // Eyes on front face (z=4)
-    head.add(part(2,   1.5, 0.15, 0xFFFFFF, -1.5, -0.3, 4.08)); // white L
-    head.add(part(2,   1.5, 0.15, 0xFFFFFF,  1.5, -0.3, 4.08)); // white R
-    head.add(part(1.5, 1,   0.2,  0x4444DD, -1.5, -0.3, 4.18)); // pupil L
-    head.add(part(1.5, 1,   0.2,  0x4444DD,  1.5, -0.3, 4.18)); // pupil R
-    // Nose / mouth
-    head.add(part(2,   0.8, 0.15, 0xD4905A,  0,   -1.2, 4.08)); // nose shadow
-    head.add(part(1.2, 0.6, 0.15, 0x7A3820, -1.1, -2.5, 4.08)); // mouth L
-    head.add(part(1.2, 0.6, 0.15, 0x7A3820,  1.1, -2.5, 4.08)); // mouth R
+    head.add(part(2,   1.5, 0.15, 0xFFFFFF, -1.5, -0.3, 4.08));
+    head.add(part(2,   1.5, 0.15, 0xFFFFFF,  1.5, -0.3, 4.08));
+    head.add(part(1.5, 1,   0.2,  0x4444DD, -1.5, -0.3, 4.18));
+    head.add(part(1.5, 1,   0.2,  0x4444DD,  1.5, -0.3, 4.18));
+    head.add(part(2,   0.8, 0.15, 0xD4905A,  0,   -1.2, 4.08));
+    head.add(part(1.2, 0.6, 0.15, 0x7A3820, -1.1, -2.5, 4.08));
+    head.add(part(1.2, 0.6, 0.15, 0x7A3820,  1.1, -2.5, 4.08));
     head.position.set(0, 18, 0);
     group.add(head);
 
     // ── Body ────────────────────────────────────────────────────────────────
-    group.add(part(8, 8,   4,   0x406CB0,  0,  8   )); // torso upper (shirt)
-    group.add(part(8, 4,   4,   0x2A4A80,  0,  2   )); // torso lower (darker)
-    group.add(part(8, 1.5, 4.1, 0x5A3A1A,  0,  0   )); // belt
+    group.add(part(8, 8,   4,   0x406CB0,  0,  8   ));
+    group.add(part(8, 4,   4,   0x2A4A80,  0,  2   ));
+    group.add(part(8, 1.5, 4.1, 0x5A3A1A,  0,  0   ));
 
-    // ── Arms (pivot at shoulder = top of arm group) ──────────────────────
+    // ── Arms ────────────────────────────────────────────────────────────────
     const armL = new THREE.Group();
-    armL.add(part(4, 10, 4,   0x406CB0, 0, -5    )); // sleeve
-    armL.add(part(4,  2, 4,   0xF5C07A, 0, -10.5 )); // hand skin
-    armL.position.set(-6, 12, 0); // shoulder
+    armL.add(part(4, 10, 4,   0x406CB0, 0, -5    ));
+    armL.add(part(4,  2, 4,   0xF5C07A, 0, -10.5 ));
+    armL.position.set(-6, 12, 0);
     group.add(armL);
 
     const armR = new THREE.Group();
-    armR.add(part(4, 10, 4,   0x406CB0, 0, -5    )); // sleeve
-    armR.add(part(4,  2, 4,   0xF5C07A, 0, -10.5 )); // hand skin
-    armR.position.set(6, 12, 0); // shoulder
+    armR.add(part(4, 10, 4,   0x406CB0, 0, -5    ));
+    armR.add(part(4,  2, 4,   0xF5C07A, 0, -10.5 ));
+    armR.position.set(6, 12, 0);
     group.add(armR);
 
-    // ── Legs (pivot at hip = top of leg group) ───────────────────────────
+    // ── Legs ────────────────────────────────────────────────────────────────
     const legL = new THREE.Group();
-    legL.add(part(4, 10, 4,   0x2A4090, 0, -5   )); // pants
-    legL.add(part(4,  2, 4.2, 0x7B5030, 0, -10.5)); // boot
+    legL.add(part(4, 10, 4,   0x2A4090, 0, -5   ));
+    legL.add(part(4,  2, 4.2, 0x7B5030, 0, -10.5));
     legL.position.set(-2, 0, 0);
     group.add(legL);
 
@@ -654,10 +897,8 @@ export class Inventory {
       this.playerTime += 0.016;
 
       if (this.playerGroup) {
-        // Slow Y rotation
         this.playerGroup.rotation.y = Math.sin(this.playerTime * 0.5) * 0.6 + 0.3;
       }
-      // Arm swing (idle breathing-style)
       if (this.armL) this.armL.rotation.x = Math.sin(this.playerTime * 1.2) * 0.15;
       if (this.armR) this.armR.rotation.x = -Math.sin(this.playerTime * 1.2) * 0.15;
 

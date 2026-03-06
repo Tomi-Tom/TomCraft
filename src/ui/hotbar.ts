@@ -55,14 +55,27 @@ export class Hotbar {
       const preview = el.querySelector<HTMLElement>('.block-preview');
       if (!preview) return;
 
-      const type = slots[i];
-      if (type == null) {
-        preview.style.background = '';
+      const stack = slots[i];
+      preview.innerHTML = '';
+      if (stack == null) {
         preview.style.visibility = 'hidden';
       } else {
-        const def = blockDef(type);
-        preview.style.background = def?.color ?? '';
-        preview.style.visibility = def ? 'visible' : 'hidden';
+        const src = this.inventory.getIcon(stack.type);
+        if (src) {
+          preview.style.visibility = 'visible';
+          const img = document.createElement('img');
+          img.src = src;
+          img.style.cssText = 'width:100%;height:100%;display:block;image-rendering:pixelated;';
+          preview.appendChild(img);
+          if (stack.count > 1) {
+            const badge = document.createElement('span');
+            badge.className = 'hb-count';
+            badge.textContent = String(stack.count);
+            preview.appendChild(badge);
+          }
+        } else {
+          preview.style.visibility = 'hidden';
+        }
       }
     });
   }

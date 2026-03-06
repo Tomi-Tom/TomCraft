@@ -458,10 +458,28 @@ html, body { width: 100%; height: 100%; overflow: hidden; }
   border-left: 2px solid rgba(255,255,255,.10);
 }
 
+/* Sprint / crouch state badge */
+#hud-state {
+  position: fixed; bottom: 84px; left: 8px;
+  font-family: var(--font); font-size: 19px;
+  color: #fff;
+  text-shadow: 1px 1px 0 #000, -1px -1px 0 #000;
+  background: rgba(0,0,0,.45);
+  padding: 2px 10px;
+  border-left: 2px solid rgba(255,255,255,.15);
+  opacity: 0;
+  transition: opacity 0.15s ease;
+  pointer-events: none;
+}
+#hud-state.visible { opacity: 1; }
+#hud-state.sprint  { color: #ffff55; border-left-color: #ffff55; }
+#hud-state.crouch  { color: #aaddff; border-left-color: #aaddff; }
+
 /* Bottom HUD */
 #hud-bottom {
   position: fixed; bottom: 0; left: 50%;
-  transform: translateX(-50%);
+  transform: translateX(-50%) scale(var(--scale));
+  transform-origin: bottom center;
   display: flex; flex-direction: column; align-items: center;
   gap: 3px; padding-bottom: 8px;
 }
@@ -539,9 +557,9 @@ html, body { width: 100%; height: 100%; overflow: hidden; }
   color: rgba(255,255,255,.32); line-height: 1;
 }
 .hb-slot .block-preview {
-  width: 20px; height: 20px; margin: 6px auto;
+  width: 28px; height: 28px; margin: 3px auto;
   image-rendering: pixelated;
-  box-shadow: 2px 2px 0 rgba(0,0,0,.5);
+  overflow: hidden;
 }
 
 /* ── Quit / farewell screen ───────────────────────────────────────────────── */
@@ -613,6 +631,7 @@ html, body { width: 100%; height: 100%; overflow: hidden; }
   font-family: var(--font);
   user-select: none;
   position: relative;
+  transform: scale(var(--scale));
 }
 
 /* ── Section labels (like "Inventaire", "Craft") ─────────────────────────── */
@@ -771,6 +790,32 @@ html, body { width: 100%; height: 100%; overflow: hidden; }
   pointer-events: none;
 }
 
+/* ── Stack count badges ──────────────────────────────────────────────────── */
+.inv-slot { position: relative; }
+.inv-count {
+  position: absolute;
+  bottom: 1px; right: 2px;
+  font-family: var(--font);
+  font-size: 11px;
+  line-height: 1;
+  color: #fff;
+  text-shadow: 1px 1px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000;
+  pointer-events: none;
+  z-index: 2;
+}
+.block-preview { position: relative; }
+.hb-count {
+  position: absolute;
+  bottom: 0; right: 1px;
+  font-family: var(--font);
+  font-size: 10px;
+  line-height: 1;
+  color: #fff;
+  text-shadow: 1px 1px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000;
+  pointer-events: none;
+  z-index: 2;
+}
+
 /* ── Storage grid (3×9) ──────────────────────────────────────────────────── */
 .inv-grid-storage {
   display: grid;
@@ -798,10 +843,11 @@ html, body { width: 100%; height: 100%; overflow: hidden; }
   pointer-events: none;
   z-index: 30;
   display: none;
+  transform: scale(var(--scale));
 }
 
 /* ── Tooltip ─────────────────────────────────────────────────────────────── */
-#inv-tooltip {
+#inv-tooltip, #ct-tooltip {
   position: fixed;
   background: #100010;
   border: 1px solid #5000a0;
@@ -814,6 +860,71 @@ html, body { width: 100%; height: 100%; overflow: hidden; }
   z-index: 31;
   display: none;
   white-space: nowrap;
+}
+
+/* ══════════════════════════════════════════════════════════════════════════════
+   CRAFTING TABLE UI
+   ══════════════════════════════════════════════════════════════════════════ */
+
+#screen-crafting-table { background: rgba(0,0,0,0.30); z-index: 20; cursor: default; }
+
+.ct-panel {
+  background: #c6c6c6;
+  padding: 14px 16px;
+  box-shadow: inset 2px 2px 0 #fff, inset -2px -2px 0 #555, 0 0 0 2px #373737;
+  font-family: var(--font);
+  user-select: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  transform: scale(var(--scale));
+}
+
+.ct-title {
+  font-family: var(--font);
+  font-size: 20px;
+  color: #333;
+  text-shadow: 1px 1px 0 rgba(255,255,255,0.5);
+  align-self: flex-start;
+}
+
+.ct-body {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.ct-left { display: flex; flex-direction: column; gap: 4px; }
+
+.ct-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 36px);
+  grid-template-rows:    repeat(3, 36px);
+  gap: 2px;
+}
+
+.ct-arrow {
+  font-size: 24px;
+  color: #555;
+  text-shadow: 1px 1px 0 rgba(255,255,255,0.6);
+  padding: 0 6px;
+}
+
+.ct-hint {
+  font-family: var(--font);
+  font-size: 14px;
+  color: #666;
+  text-shadow: 1px 1px 0 rgba(255,255,255,0.4);
+}
+
+.ct-cursor-el {
+  position: fixed;
+  width: 36px; height: 36px;
+  pointer-events: none;
+  z-index: 30;
+  display: none;
+  transform: scale(var(--scale));
 }
   </style>
 </head>
@@ -972,6 +1083,8 @@ html, body { width: 100%; height: 100%; overflow: hidden; }
     <div id="hud-chunks">loaded –</div>
   </div>
 
+  <div id="hud-state"></div>
+
   <div id="hud-bottom">
     <div id="hud-bars">
       <div id="health-bar">
@@ -1063,6 +1176,26 @@ html, body { width: 100%; height: 100%; overflow: hidden; }
   <div id="inv-cursor"></div>
   <!-- Tooltip -->
   <div id="inv-tooltip"></div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════════════════════
+     CRAFTING TABLE  (right-click crafting table block to open)
+     ════════════════════════════════════════════════════════════════════════ -->
+<div id="screen-crafting-table" class="overlay hidden">
+  <div class="ct-panel">
+    <span class="ct-title">Établi</span>
+    <div class="ct-body">
+      <div class="ct-left">
+        <span class="inv-label">Craft 3×3</span>
+        <div class="ct-grid" id="ct-grid"></div>
+      </div>
+      <div class="ct-arrow">▶</div>
+      <div class="inv-slot inv-slot--result" id="ct-result"></div>
+    </div>
+    <span class="ct-hint">E ou Échap pour fermer</span>
+  </div>
+  <div id="ct-cursor"  class="ct-cursor-el"></div>
+  <div id="ct-tooltip" class="inv-tooltip-el"></div>
 </div>
 
 <!-- Button ripple (non-module — runs before main.ts) -->

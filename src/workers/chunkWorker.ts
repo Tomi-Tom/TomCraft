@@ -64,8 +64,9 @@ function mulberry32(seed: number): () => number {
 let cachedSeed  = NaN;
 let noise2D:    NoiseFunction2D;
 let noise3D:    NoiseFunction3D;
-let tempNoise:  NoiseFunction2D; // slow temperature map
-let humidNoise: NoiseFunction2D; // slow humidity map
+let caveNoise:  NoiseFunction3D; // independent cave worm noise
+let tempNoise:  NoiseFunction2D;
+let humidNoise: NoiseFunction2D;
 
 function initNoise(seed: number) {
   if (seed === cachedSeed) return;
@@ -73,6 +74,7 @@ function initNoise(seed: number) {
   const rng  = mulberry32(seed);
   noise2D    = createNoise2D(rng);
   noise3D    = createNoise3D(rng);
+  caveNoise  = createNoise3D(rng); // seeded after noise3D → independent
   tempNoise  = createNoise2D(rng);
   humidNoise = createNoise2D(rng);
 }
@@ -195,97 +197,174 @@ function placeCactus(
   }
 }
 
+// ─── Cave system ─────────────────────────────────────────────────────────────
+//
+// "Worm cave" technique: two independent 3D noise samples A and B.
+// Where A² + B² < threshold → tunnel centre (air).
+// This creates continuous winding tube-shaped caves unlike a plain threshold
+// on a single field which yields disconnected Swiss-cheese holes.
+//
+// Three overlapping systems at different scales:
+//   1. Wide worms  (λ≈22 blocks) – main galleries, 3–6 blocks across
+//   2. Noodles     (λ≈12 blocks) – thin connecting passages, 1–2 blocks
+//   3. Room zones  (λ≈52 blocks) – occasional large open chambers
+//
+// Depth taper: caves fade out near bedrock (y<4) and are absent near surface.
+
+function caveTest(wx: number, y: number, wz: number, surf: number): boolean {
+  if (y >= surf - 4) return false; // no sky-holes
+  if (y <= 1)        return false; // keep bedrock intact
+
+  // Depth fade: ramp 0→1 over y=2..12 (no caves touching bedrock)
+  const depthFade = Math.min(1.0, (y - 2) / 10.0);
+
+  // ── Wide worm tunnels ────────────────────────────────────────────────────
+  const wSc = 1 / 22;
+  const wA  = caveNoise(wx * wSc,          y * wSc * 0.75,       wz * wSc);
+  const wB  = caveNoise(wx * wSc + 531.7,  y * wSc * 0.75 + 243, wz * wSc + 761.9);
+  const worm = wA * wA + wB * wB;
+
+  // ── Narrow noodle passages ───────────────────────────────────────────────
+  const nSc = 1 / 12;
+  const nA  = caveNoise(wx * nSc + 1000, y * nSc * 0.65 + 500, wz * nSc + 1000);
+  const nB  = caveNoise(wx * nSc + 1300, y * nSc * 0.65 + 750, wz * nSc + 1300);
+  const noodle = nA * nA + nB * nB;
+
+  // ── Room zones (low-frequency boost to worm threshold) ───────────────────
+  const rSc  = 1 / 52;
+  const room = caveNoise(wx * rSc + 300, y * rSc * 0.6 + 300, wz * rSc + 300);
+  const roomBoost = room > 0.58 ? 0.048 : 0.0;
+
+  return worm    < (0.048 * depthFade + roomBoost)
+      || noodle  <  0.007 * depthFade;
+}
+
+// ─── Ravine helper ────────────────────────────────────────────────────────────
+// Returns [bottom, top] for ravine carving in this column, or null.
+// Ravines are thin vertical slits detected by a 2D noise ridge-crossing.
+function ravineRange(wx: number, wz: number, surf: number): [number, number] | null {
+  const sc  = 1 / 80;
+  const rA  = noise2D(wx * sc + 800, wz * sc + 800);
+  const rB  = noise2D(wx * sc + 920, wz * sc + 920);
+  const halfW = 0.028 + (rB * 0.5 + 0.5) * 0.018; // [0.028, 0.046]
+  if (Math.abs(rA) > halfW) return null;
+
+  const bottom = Math.max(3, Math.floor(
+    SEA_LEVEL - 8 + noise2D(wx / 40 + 700, wz / 40 + 700) * 6,
+  ));
+  const top = surf - 3;
+  if (top <= bottom + 3) return null;
+  return [bottom, top];
+}
+
 // ─── Main generation ──────────────────────────────────────────────────────────
 function generateChunk(cx: number, cz: number, seed: number): Uint8Array {
   initNoise(seed);
   const voxels = new Uint8Array(CHUNK_VOL);
 
-  // ── Pass 1: compute surface height and biome per column ──────────────────
+  // ── Pass 1: surface height, biome, and ravine ranges per column ───────────
   const surface = new Int32Array(CHUNK_W * CHUNK_D);
   const biomes  = new Uint8Array(CHUNK_W * CHUNK_D);
+  const ravBot  = new Int32Array(CHUNK_W * CHUNK_D).fill(-1);
+  const ravTop  = new Int32Array(CHUNK_W * CHUNK_D).fill(-1);
 
   for (let z = 0; z < CHUNK_D; z++) {
     for (let x = 0; x < CHUNK_W; x++) {
       const wx = cx * CHUNK_W + x;
       const wz = cz * CHUNK_D + z;
 
-      // Very-large-scale biome maps (sampled raw, no FBM needed).
+      // Biome
       const temp  = tempNoise(wx / 600, wz / 600);
       const humid = humidNoise(wx / 500 + 200, wz / 500 + 200);
       const biome = getBiome(temp, humid);
       biomes[x + z * CHUNK_W] = biome;
 
-      // Two-scale height: continental plate + local detail.
-      const continental = fbm2D(noise2D, wx / 512, wz / 512, 2) * 0.4;
-      const detail      = fbm2D(noise2D, wx / 80,  wz / 80,  4) * 0.6;
-      const n = continental + detail; // ≈ [-1, 1]
-      const t = (n + 1) * 0.5;       // [0, 1]
+      // Three-scale height: continental plate + medium hills + fine detail
+      const continental = fbm2D(noise2D, wx / 512, wz / 512, 2) * 0.35;
+      const medium      = fbm2D(noise2D, wx / 140, wz / 140, 3) * 0.35;
+      const detail      = fbm2D(noise2D, wx / 45,  wz / 45,  3) * 0.30;
+      const t = ((continental + medium + detail) + 1) * 0.5; // [0, 1]
 
       let surf: number;
       switch (biome) {
-        case BIOME_SNOW:   surf = Math.round(20 + t * 36); break; // [20, 56]
-        case BIOME_TAIGA:  surf = Math.round(16 + t * 26); break; // [16, 42]
-        case BIOME_DESERT: surf = Math.round(15 + t * 10); break; // [15, 25] — flat dunes
-        case BIOME_MESA:   surf = Math.round(22 + t * 10); break; // [22, 32] — plateaus
-        case BIOME_PLAINS: surf = Math.round(14 + t * 16); break; // [14, 30] — rolling
-        default:           surf = Math.round(14 + t * 26); break; // [14, 40] — forest/birch
+        case BIOME_SNOW:   surf = Math.round(22 + t * 36); break; // [22, 58]
+        case BIOME_TAIGA:  surf = Math.round(18 + t * 24); break; // [18, 42]
+        case BIOME_DESERT: surf = Math.round(16 + t * 12); break; // [16, 28] — flat dunes
+        case BIOME_MESA:   surf = Math.round(24 + t * 14); break; // [24, 38] — plateaus
+        case BIOME_PLAINS: surf = Math.round(16 + t * 14); break; // [16, 30] — rolling
+        default:           surf = Math.round(16 + t * 28); break; // [16, 44] — forest/birch
       }
-      surface[x + z * CHUNK_W] = Math.min(surf, CHUNK_H - 3);
+      surf = Math.min(surf, CHUNK_H - 4);
+      surface[x + z * CHUNK_W] = surf;
+
+      // Ravine precompute
+      const rv = ravineRange(wx, wz, surf);
+      if (rv) { ravBot[x + z * CHUNK_W] = rv[0]; ravTop[x + z * CHUNK_W] = rv[1]; }
     }
   }
 
-  // ── Pass 2: fill voxels ──────────────────────────────────────────────────
+  // ── Pass 2: fill voxels ───────────────────────────────────────────────────
   for (let z = 0; z < CHUNK_D; z++) {
     for (let x = 0; x < CHUNK_W; x++) {
-      const wx    = cx * CHUNK_W + x;
-      const wz    = cz * CHUNK_D + z;
-      const surf  = surface[x + z * CHUNK_W];
-      const biome = biomes[x + z * CHUNK_W];
+      const wx         = cx * CHUNK_W + x;
+      const wz         = cz * CHUNK_D + z;
+      const surf       = surface [x + z * CHUNK_W];
+      const biome      = biomes  [x + z * CHUNK_W];
       const underwater = surf <= SEA_LEVEL;
+      const rBot       = ravBot  [x + z * CHUNK_W];
+      const rTop       = ravTop  [x + z * CHUNK_W];
 
       for (let y = 0; y < CHUNK_H; y++) {
         const i = x + z * CHUNK_W + y * CHUNK_W * CHUNK_D;
 
-        // Bedrock floor.
+        // ── Bedrock (uneven 1–2 layer floor) ──────────────────────────────
         if (y === 0) { voxels[i] = BEDROCK; continue; }
+        if (y === 1 && noise3D(wx / 4, 0, wz / 4) > 0.30) {
+          voxels[i] = BEDROCK; continue;
+        }
 
+        // ── Deep stone zone (y < surf-3) ──────────────────────────────────
         if (y < surf - 3) {
-          // ── Deep stone + caves + ores ────────────────────────────────────
-          const cave = noise3D(wx / 16, y / 10, wz / 16);
-          if (cave > 0.62) continue; // air (cave)
+          // Ravine carving
+          if (rBot >= 0 && y >= rBot && y <= rTop) {
+            if (y <= SEA_LEVEL) voxels[i] = WATER;
+            continue; // else AIR
+          }
 
-          if (y < 30) {
-            if (noise3D(wx / 5, y / 5 + 50, wz / 5) > 0.76) {
-              voxels[i] = COAL_ORE; continue;
-            }
+          // Cave carving
+          if (caveTest(wx, y, wz, surf)) {
+            if (y <= SEA_LEVEL) voxels[i] = WATER; // underground lake
+            continue; // else AIR
           }
-          if (y < 20) {
-            if (noise3D(wx / 4, y / 4 + 100, wz / 4) > 0.82) {
-              voxels[i] = IRON_ORE; continue;
-            }
+
+          // Ore veins
+          if (y < 32 && noise3D(wx / 5, y / 5 + 50,  wz / 5) > 0.76) {
+            voxels[i] = COAL_ORE; continue;
           }
+          if (y < 20 && noise3D(wx / 4, y / 4 + 100, wz / 4) > 0.82) {
+            voxels[i] = IRON_ORE; continue;
+          }
+
           voxels[i] = STONE;
           continue;
         }
 
+        // ── Sub-surface fill ──────────────────────────────────────────────
         if (y < surf) {
-          // ── Sub-surface fill ─────────────────────────────────────────────
           if (underwater) {
-            // Seafloor: gravel patches under water, otherwise sand.
-            const gv = noise2D(wx / 10 + 500, wz / 10 + 500);
-            voxels[i] = gv > 0.15 ? GRAVEL : SAND;
+            voxels[i] = noise2D(wx / 10 + 500, wz / 10 + 500) > 0.15 ? GRAVEL : SAND;
           } else {
             switch (biome) {
               case BIOME_DESERT: voxels[i] = SAND;    break;
               case BIOME_MESA:   voxels[i] = RED_SAND; break;
-              default:           voxels[i] = DIRT;    break;
+              default:           voxels[i] = DIRT;     break;
             }
           }
           continue;
         }
 
+        // ── Surface block ─────────────────────────────────────────────────
         if (y === surf) {
-          // ── Surface block ─────────────────────────────────────────────────
           if (underwater) {
             voxels[i] = (biome === BIOME_MESA) ? RED_SAND : SAND;
           } else {
@@ -300,14 +379,33 @@ function generateChunk(cx: number, cz: number, seed: number): Uint8Array {
           continue;
         }
 
-        // ── Above surface: water fill ──────────────────────────────────────
+        // ── Above surface ──────────────────────────────────────────────────
         if (y <= SEA_LEVEL) voxels[i] = WATER;
-        // else remains AIR (Uint8Array default = 0)
+        // else remains AIR
       }
     }
   }
 
-  // ── Pass 3: trees and surface features ──────────────────────────────────
+  // ── Pass 3: cave floor dressing (gravel / dirt on cave floors) ───────────
+  // When a stone block is the floor of a cave (air above it), replace with
+  // gravel or dirt for a natural, lived-in cave feel.
+  for (let z = 0; z < CHUNK_D; z++) {
+    for (let x = 0; x < CHUNK_W; x++) {
+      for (let y = 3; y < CHUNK_H - 1; y++) {
+        const above = x + z * CHUNK_W + y * CHUNK_W * CHUNK_D;
+        if (voxels[above] !== AIR) continue;
+        const floor = x + z * CHUNK_W + (y - 1) * CHUNK_W * CHUNK_D;
+        if (voxels[floor] !== STONE) continue;
+        const wx = cx * CHUNK_W + x;
+        const wz = cz * CHUNK_D + z;
+        const gn = noise2D(wx / 9 + 330, wz / 9 + 330);
+        if      (gn > 0.40) voxels[floor] = GRAVEL;
+        else if (gn < -0.35) voxels[floor] = DIRT;
+      }
+    }
+  }
+
+  // ── Pass 4: trees and surface features ────────────────────────────────────
   for (let z = 0; z < CHUNK_D; z++) {
     for (let x = 0; x < CHUNK_W; x++) {
       const wx    = cx * CHUNK_W + x;
@@ -315,12 +413,11 @@ function generateChunk(cx: number, cz: number, seed: number): Uint8Array {
       const surf  = surface[x + z * CHUNK_W];
       const biome = biomes[x + z * CHUNK_W];
 
-      // No features underwater.
       if (surf <= SEA_LEVEL) continue;
 
       const hash = columnHash(wx, wz, seed);
-      const r1   = (hash & 0xFFFF)         / 0xFFFF; // placement probability
-      const r2   = ((hash >>> 16) & 0xFFFF) / 0xFFFF; // height jitter
+      const r1   = (hash & 0xFFFF)          / 0xFFFF;
+      const r2   = ((hash >>> 16) & 0xFFFF) / 0xFFFF;
 
       switch (biome) {
         case BIOME_FOREST:
@@ -341,19 +438,14 @@ function generateChunk(cx: number, cz: number, seed: number): Uint8Array {
         case BIOME_DESERT:
           if (r1 < 0.018) placeCactus(voxels, x, surf, z, 1 + Math.floor(r2 * 3));
           break;
-        // BIOME_MESA: no vegetation
       }
 
-      // ── Decorative flora (flowers + tall grass) ────────────────────────────
-      // Only on grassy biomes, only where there's no tree above.
+      // ── Decorative flora ──────────────────────────────────────────────────
       if (biome === BIOME_PLAINS || biome === BIOME_FOREST || biome === BIOME_BIRCH_FOREST) {
-        // Check that the block above the surface is still air (no tree placed here).
         const aboveSurf = surf + 1;
         if (aboveSurf < CHUNK_H && voxels[x + z * CHUNK_W + aboveSurf * CHUNK_W * CHUNK_D] === AIR) {
           const rng3 = columnHash(wx + 7919, wz + 6271, seed);
-          const p = (rng3 & 0xFF) / 255;
-          if (p < 0.10) {
-            // Pick flora type based on a second hash nibble
+          if ((rng3 & 0xFF) / 255 < 0.10) {
             const kind = (rng3 >>> 8) & 0x7;
             let flora: number;
             if      (kind < 3) flora = TALL_GRASS;

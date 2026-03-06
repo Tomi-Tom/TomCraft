@@ -5,27 +5,28 @@
 TomCraft is a single-page browser application with no server component. All terrain generation, physics, and rendering runs client-side. The design separates concerns into four layers:
 
 ```
-┌─────────────────────────────────────────────────────────────┐
-│                          main.ts                            │
-│         Bootstrap · Game loop · Block interaction           │
-└──────────┬─────────────────┬───────────────────────────────-┘
-           │                 │
-   ┌───────▼──────┐  ┌───────▼──────────────────────────────┐
-   │   UI Layer   │  │           Engine Layer                │
-   │  menu.ts     │  │  world.ts · chunk.ts · storage.ts     │
-   │  hotbar.ts   │  └──────────────────┬────────────────────┘
-   └──────────────┘                     │
-                                ┌───────▼──────────────────────┐
-                                │        Worker Layer           │
-                                │      chunkWorker.ts           │
-                                │  (separate JS bundle, no DOM) │
-                                └──────────────────────────────┘
-                    ┌─────────────────────────────────────────┐
-                    │          Render Layer                    │
-                    │  renderer.ts · mesher.ts                 │
-                    │  textureAtlas.ts · camera.ts             │
-                    │  controls.ts                             │
-                    └─────────────────────────────────────────┘
+┌──────────────────────────────────────────────────────────────────────┐
+│                             main.ts                                  │
+│           Bootstrap · Game loop · Block interaction · HUD            │
+└──────────┬──────────────────────┬───────────────────────────────────-┘
+           │                      │
+   ┌───────▼──────────┐  ┌────────▼──────────────────────────────────┐
+   │    UI Layer      │  │              Engine Layer                  │
+   │  menu.ts         │  │  world.ts · chunk.ts · storage.ts          │
+   │  hotbar.ts       │  │  craftingRecipes.ts · itemEntity.ts        │
+   │  inventory.ts    │  │  blockInteraction.ts                       │
+   │  craftingTable.ts│  └─────────────────────┬─────────────────────┘
+   └──────────────────┘                         │
+                                       ┌────────▼─────────────────────┐
+                                       │        Worker Layer           │
+                                       │      chunkWorker.ts           │
+                                       │  (separate JS bundle, no DOM) │
+                                       └──────────────────────────────┘
+                    ┌──────────────────────────────────────────────────┐
+                    │               Render Layer                       │
+                    │  renderer.ts · mesher.ts                         │
+                    │  textureAtlas.ts · camera.ts · controls.ts       │
+                    └──────────────────────────────────────────────────┘
 ```
 
 ---
@@ -36,10 +37,13 @@ TomCraft is a single-page browser application with no server component. All terr
 
 Pure logic — no Three.js, no DOM. Responsible for:
 
-- The **voxel data model** (`Chunk`, `BlockType`, coordinate math)
+- The **voxel data model** (`Chunk`, `BlockType`, block property tables, coordinate math)
 - The **world simulation** (`World`: load/unload chunks, block read/write)
 - **Persistence** (`storage.ts`: IndexedDB read/write)
 - **Noise utilities** (`noise.ts`: seeded PRNG, 2D/3D simplex wrappers)
+- **Block interaction** (`blockInteraction.ts`: hold-to-break timing and progress)
+- **Crafting recipes** (`craftingRecipes.ts`: shaped/shapeless matching for 2×2 and 3×3 grids)
+- **Item entity simulation** (`itemEntity.ts`: drop physics, bobbing, pickup detection)
 
 The `Mesher` (`mesher.ts`) sits in the engine layer because it only reads voxel data and returns plain typed arrays — it has no rendering dependency.
 
@@ -68,7 +72,12 @@ Owns all Three.js objects. Reads from `World` and `Chunk` but never writes voxel
 
 ### UI (`src/ui/`)
 
-Manages HTML overlay elements only. No Three.js, no voxel reads. Communicates with `main.ts` via callbacks.
+Manages HTML overlay elements only. No voxel reads. Communicates with `main.ts` via callbacks.
+
+- `menu.ts` — main/pause/settings state machine
+- `hotbar.ts` — slot selection, block name tooltip
+- `inventory.ts` — full 27-slot storage + hotbar + 2×2 crafting + 3D player preview (`THREE.WebGLRenderer` on a dedicated `<canvas>`)
+- `craftingTable.ts` — 3×3 crafting grid opened when the player right-clicks a Crafting Table block
 
 ---
 
@@ -92,13 +101,16 @@ boot()
 
 ```
 requestAnimationFrame(loop)
-  ├── controls.update(dt)          — physics, AABB sweep, camera sync
+  ├── controls.update(dt)            — physics, AABB sweep, sprint/crouch, camera sync
   ├── world.update(playerX, playerZ) — request/unload chunks
-  ├── renderer.raycast()           — DDA block targeting
-  ├── hold-to-break logic          — breakProgress accumulation
-  ├── renderer.setHighlight()      — wireframe + overlay
-  ├── renderer.render(camera)      — frustum cull + mesh rebuild + draw
-  └── updateHUD()                  — position, FPS, chunk counts
+  ├── renderer.raycast()             — DDA block targeting
+  ├── blockInteraction.update(dt)    — break progress, place/interact on click
+  │     └── on break: itemEntityManager.spawn()
+  │     └── on right-click crafting table: craftingTableUI.open()
+  ├── itemEntityManager.update(dt)   — drop physics, bobbing, pickup detection
+  ├── renderer.setHighlight()        — wireframe + overlay
+  ├── renderer.render(camera)        — frustum cull + mesh rebuild + draw
+  └── updateHUD()                    — position, FPS, chunk counts
 ```
 
 ### Chunk Lifecycle

@@ -11,15 +11,16 @@ import { BlockInteraction }           from './engine/blockInteraction';
 import { openChunkDB, loadChunk, saveChunk } from './engine/storage';
 import { buildTextureAtlas }                from './render/textureAtlas';
 import { ItemEntityManager }               from './engine/itemEntity';
-import { blockDef }                        from './ui/inventory';
+import { CraftingTableUI }                 from './ui/craftingTable';
 // Vite bundles the worker as a separate module; the ?worker suffix is mandatory.
 import ChunkWorkerCtor from './workers/chunkWorker?worker';
 
 // ─── HUD elements ─────────────────────────────────────────────────────────────
-const hudPos    = document.getElementById('hud-pos')       as HTMLElement;
-const hudChunk  = document.getElementById('hud-chunk')     as HTMLElement;
-const hudChunks = document.getElementById('hud-chunks')    as HTMLElement;
-const hudFps    = document.getElementById('hud-fps')       as HTMLElement;
+const hudPos    = document.getElementById('hud-pos')        as HTMLElement;
+const hudChunk  = document.getElementById('hud-chunk')      as HTMLElement;
+const hudChunks = document.getElementById('hud-chunks')     as HTMLElement;
+const hudFps    = document.getElementById('hud-fps')        as HTMLElement;
+const hudState  = document.getElementById('hud-state')      as HTMLElement;
 const breakFill = document.getElementById('break-bar-fill') as HTMLElement;
 
 function updateHUD(pos: THREE.Vector3, world: World, fps: number): void {
@@ -28,6 +29,19 @@ function updateHUD(pos: THREE.Vector3, world: World, fps: number): void {
   hudChunk .textContent = `chunk ${cx}, ${cz}`;
   hudChunks.textContent = `loaded ${world.chunkCount} / pending ${world.pendingCount}`;
   hudFps   .textContent = `fps ${fps}`;
+}
+
+function updateStateHUD(sprinting: boolean, crouching: boolean): void {
+  if (sprinting) {
+    hudState.textContent = '▶▶ Sprint';
+    hudState.className = 'visible sprint';
+  } else if (crouching) {
+    hudState.textContent = '▼ Accroupi';
+    hudState.className = 'visible crouch';
+  } else {
+    hudState.textContent = '';
+    hudState.className = '';
+  }
 }
 
 // ─── Player AABB overlap test ─────────────────────────────────────────────────
@@ -46,6 +60,7 @@ async function boot(): Promise<void> {
   const [db, atlas]      = await Promise.all([openChunkDB(), buildTextureAtlas()]);
   const inventory        = new Inventory(() => controls?.lock());
   const hotbar           = new Hotbar(inventory);
+  const craftingTable    = new CraftingTableUI(inventory, () => controls?.lock());
   const blockInteraction = new BlockInteraction(breakFill);
 
   let world:    World              | null = null;
@@ -77,7 +92,7 @@ async function boot(): Promise<void> {
 
   // ── Pointer-lock ─────────────────────────────────────────────────────────
   document.addEventListener('pointerlockchange', () => {
-    if (!document.pointerLockElement && menu.isPlaying() && !inventory.isOpen) {
+    if (!document.pointerLockElement && menu.isPlaying() && !inventory.isOpen && !craftingTable.isOpen) {
       menu.showPause();
       blockInteraction.stopBreak();
     }
@@ -86,18 +101,34 @@ async function boot(): Promise<void> {
   // ── Inventory (E key) ─────────────────────────────────────────────────────
   document.addEventListener('keydown', (e) => {
     if (e.code === 'KeyE' && menu.isPlaying()) {
-      if (inventory.isOpen) {
-        inventory.close();       // re-locks pointer via onResume callback
+      if (craftingTable.isOpen) {
+        craftingTable.close();
+      } else if (inventory.isOpen) {
+        inventory.close();
       } else if (controls?.isLocked) {
         document.exitPointerLock();
         inventory.open();
       }
     }
 
-    // ESC while inventory open → close inventory + go to pause (no re-lock)
+    if (e.code === 'Escape' && craftingTable.isOpen) {
+      craftingTable.closeQuiet();
+      menu.showPause();
+    }
+
     if (e.code === 'Escape' && inventory.isOpen) {
       inventory.closeQuiet();
       menu.showPause();
+    }
+
+    // Drop item from active hotbar slot (Q on QWERTY = A on AZERTY, same physical key = KeyQ)
+    if (e.code === 'KeyQ' && controls?.isLocked && menu.isPlaying()) {
+      const type = inventory.dropFromActiveSlot();
+      if (type !== null && items) {
+        const pos = controls.position;
+        const dir = controls.getLookDir();
+        items.spawn(pos.x + dir.x * 0.4, pos.y + 1.4, pos.z + dir.z * 0.4, type);
+      }
     }
   });
 
@@ -119,9 +150,16 @@ async function boot(): Promise<void> {
       if (hit) hotbar.selectByType(world.getBlock(hit.x, hit.y, hit.z));
 
     } else if (e.button === 2) {
-      // Right click — place selected block
+      // Right click — interact with block or place
       const hit = renderer.raycast(camera.position, controls.getLookDir());
       if (!hit) return;
+
+      // Crafting table interaction
+      if (world.getBlock(hit.x, hit.y, hit.z) === BlockType.CRAFTING_TABLE) {
+        document.exitPointerLock();
+        craftingTable.open();
+        return;
+      }
 
       const placed = blockInteraction.placeBlock(
         hit,
@@ -163,14 +201,13 @@ async function boot(): Promise<void> {
         const hit = renderer.raycast(camera.position, controls.getLookDir());
 
         // ── Hold-to-break ───────────────────────────────────────────────────
-        blockInteraction.update(dt, hit, world, (x, y, z) => {
+        blockInteraction.update(dt, hit, world, hotbar.selectedBlock, (x, y, z) => {
           const brokenType = world!.getBlock(x, y, z);
           world!.setBlock(x, y, z, BlockType.AIR);
           const chunk = world!.getChunkAt(x, z);
           if (chunk) saveChunk(db, chunk.cx, chunk.cz, chunk.serialize());
           if (items && brokenType !== BlockType.AIR) {
-            const color = blockDef(brokenType)?.color ?? '#888888';
-            items.spawn(x, y, z, brokenType, color);
+            items.spawn(x, y, z, brokenType);
           }
         });
 
@@ -187,6 +224,7 @@ async function boot(): Promise<void> {
 
       renderer.render(camera.camera);
       updateHUD(camera.position, world, fps);
+      updateStateHUD(controls.isSprinting, controls.isCrouching);
     }
 
     frameId = requestAnimationFrame(loop);
@@ -199,6 +237,7 @@ async function boot(): Promise<void> {
     world    = new World(seed);
     camera   = new Camera(fov);
     controls = new Controls(camera, world);
+    controls.baseFov = fov;
     renderer = new Renderer(canvas, world, atlas);
     items    = new ItemEntityManager(renderer.threeScene);
 

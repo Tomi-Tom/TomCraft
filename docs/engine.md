@@ -30,24 +30,40 @@ X varies fastest (within a row), then Z (within a Y-slice), then Y. This makes h
 
 ```ts
 enum BlockType {
-  AIR         = 0,
-  GRASS       = 1,
-  DIRT        = 2,
-  STONE       = 3,
-  SAND        = 4,
-  WATER       = 5,
-  WOOD        = 6,
-  LEAVES      = 7,
-  BEDROCK     = 8,
-  COBBLESTONE = 9,
-  GRAVEL      = 10,
-  COAL_ORE    = 11,
-  IRON_ORE    = 12,
-  SNOW_GRASS  = 13,
+  AIR            = 0,
+  // Natural world blocks
+  GRASS          = 1,   DIRT           = 2,   STONE          = 3,
+  SAND           = 4,   WATER          = 5,   WOOD           = 6,  // oak
+  LEAVES         = 7,   BEDROCK        = 8,   COBBLESTONE    = 9,
+  GRAVEL         = 10,  COAL_ORE       = 11,  IRON_ORE       = 12,
+  SNOW_GRASS     = 13,
+  // Trees
+  BIRCH_WOOD     = 14,  BIRCH_LEAVES   = 15,
+  SPRUCE_WOOD    = 16,  SPRUCE_LEAVES  = 17,
+  // Biome ground
+  PODZOL         = 18,  CACTUS         = 19,  RED_SAND       = 20,
+  // Decorative cross-sprites (rendered as two crossed planes)
+  TALL_GRASS     = 21,  ROSE           = 22,  DANDELION      = 23,
+  FERN           = 24,  POPPY          = 25,
+  // Craftable blocks
+  OAK_PLANKS     = 26,  GLASS          = 27,  SANDSTONE      = 28,
+  STONE_BRICKS   = 29,  CRAFTING_TABLE = 30,
+  // Tool items (inventory-only, never placed in the world)
+  STICK          = 31,
+  WOODEN_PICKAXE = 32,  WOODEN_AXE     = 33,  WOODEN_SWORD   = 34,
+  STONE_PICKAXE  = 35,  STONE_AXE      = 36,  STONE_SWORD    = 37,
 }
 ```
 
-Block properties (solidity, transparency) are stored in flat `Uint8Array` lookup tables (`BLOCK_SOLID`, `BLOCK_TRANSPARENT`) rather than per-block switch statements — one array access instead of branching.
+Block properties are stored in flat `Uint8Array` lookup tables rather than per-block switch statements:
+
+| Table | Meaning |
+|---|---|
+| `BLOCK_SOLID` | 1 = collidable and occludes adjacent faces |
+| `BLOCK_TRANSPARENT` | 1 = face is not drawn against same type (leaves, water, glass) |
+| `BLOCK_CROSS` | 1 = rendered as two crossed planes (plants) |
+
+Tool items (STICK … STONE_SWORD) have no properties set — they cannot be placed and are excluded from world rendering and collision.
 
 ### Coordinate Helpers
 
@@ -163,6 +179,62 @@ iron: noise3D(wx/4,  y/4  + 100, wz/4)   // offset +100 on Y
 ### Seeded PRNG
 
 A `mulberry32` function provides a deterministic PRNG from the world seed. The same seed always produces the same world.
+
+---
+
+## Crafting Recipes (`src/engine/craftingRecipes.ts`)
+
+The crafting system supports two recipe grids (2×2 and 3×3) and two recipe kinds.
+
+### Recipe Kinds
+
+```ts
+interface ShapedRecipe    { kind: 'shaped';    inputs: (BlockType | null)[]; output: BlockType; }
+interface ShapelessRecipe { kind: 'shapeless'; inputs: BlockType[];           output: BlockType; }
+```
+
+**Shaped** — `inputs` is a flat array matching the grid left-to-right, top-to-bottom. Every position (including `null` for empty) must match exactly.
+
+**Shapeless** — only the multiset of non-null ingredients is compared; position is irrelevant.
+
+### Public API
+
+```ts
+matchRecipe2x2(grid: (BlockType | null)[4]): BlockType | null
+matchRecipe3x3(grid: (BlockType | null)[9]): BlockType | null
+```
+
+Both functions iterate their recipe table and return the first matching output, or `null` if no recipe matches. The match helper sorts both the grid items and recipe inputs before comparing, making shapeless matching order-independent.
+
+---
+
+## Item Entity Manager (`src/engine/itemEntity.ts`)
+
+`ItemEntityManager` tracks all item drops in the scene and updates their physics, bobbing, rotation, and pickup detection each frame.
+
+### Key Constants
+
+| Constant | Value | Description |
+|---|---|---|
+| `GRAVITY` | 18.0 m/s² | Applied while airborne |
+| `PICKUP_DELAY` | 0.5 s | Item is immune to pickup after spawn |
+| `ATTRACT_DIST` | 2.5 blocks | Distance at which item flies toward player |
+| `PICKUP_DIST` | 0.7 blocks | Distance at which item is collected |
+| `ATTRACT_SPEED` | 8.0 m/s | Max speed while attracted |
+| `DESPAWN_TIME` | 300 s | Auto-removed after 5 minutes |
+| `BOB_HEIGHT` | 0.08 blocks | Vertical oscillation amplitude |
+| `ROTATE_SPEED` | 1.8 rad/s | Continuous Y-axis rotation |
+| `ITEM_SIZE` | 0.25 blocks | Mesh bounding box size |
+
+### `update(dt, playerPos, world, onPickup)`
+
+Called once per frame. For each item:
+
+1. Advance `age`; despawn if over limit.
+2. If not landed: apply gravity, move, check ground block → land if solid below and falling.
+3. If landed: advance bob phase, set Y position.
+4. Rotate on Y axis.
+5. If past pickup delay: check distance to player; attract if within `ATTRACT_DIST`; call `onPickup` if within `PICKUP_DIST` (removes item on success).
 
 ---
 

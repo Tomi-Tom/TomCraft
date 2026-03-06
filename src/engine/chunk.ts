@@ -39,10 +39,19 @@ export enum BlockType {
   FERN         = 24,
   POPPY        = 25,
   // Craftable blocks
-  OAK_PLANKS   = 26,
-  GLASS        = 27,
-  SANDSTONE    = 28,
-  STONE_BRICKS = 29,
+  OAK_PLANKS     = 26,
+  GLASS          = 27,
+  SANDSTONE      = 28,
+  STONE_BRICKS   = 29,
+  CRAFTING_TABLE = 30,
+  // Items (inventory-only, never placed in the world)
+  STICK          = 31,
+  WOODEN_PICKAXE = 32,
+  WOODEN_AXE     = 33,
+  WOODEN_SWORD   = 34,
+  STONE_PICKAXE  = 35,
+  STONE_AXE      = 36,
+  STONE_SWORD    = 37,
 }
 
 // ─── Block property tables ────────────────────────────────────────────────────
@@ -72,7 +81,9 @@ BLOCK_SOLID[BlockType.RED_SAND]     = 1;
 BLOCK_SOLID[BlockType.OAK_PLANKS]   = 1;
 BLOCK_SOLID[BlockType.GLASS]        = 1;
 BLOCK_SOLID[BlockType.SANDSTONE]    = 1;
-BLOCK_SOLID[BlockType.STONE_BRICKS] = 1;
+BLOCK_SOLID[BlockType.STONE_BRICKS]   = 1;
+BLOCK_SOLID[BlockType.CRAFTING_TABLE] = 1;
+// Items are NOT solid
 // Cross sprites are NOT solid (walkable-through)
 
 /** 1 = the block is a cross sprite (rendered as two diagonal quads, not a cube). */

@@ -6,14 +6,16 @@
 
 The player is represented as an axis-aligned bounding box (AABB):
 
-| Property | Value |
-|---|---|
-| Half-width | 0.3 m (total width = 0.6 m) |
-| Height | 1.8 m |
-| Eye height | 1.6 m above feet |
-| Walk speed | 5.0 m/s |
-| Gravity | 22.0 m/s² |
-| Jump velocity | 7.5 m/s |
+| Property | Standing | Crouching |
+|---|---|---|
+| Half-width | 0.3 m (total = 0.6 m) | 0.3 m |
+| Height | 1.8 m | 1.5 m |
+| Eye height | 1.6 m | 1.27 m |
+| Walk speed | 5.0 m/s | — |
+| Sprint speed | 8.0 m/s | — |
+| Crouch speed | — | 2.2 m/s |
+| Gravity | 22.0 m/s² | 22.0 m/s² |
+| Jump velocity | 7.5 m/s | — |
 
 ### Movement
 
@@ -22,10 +24,22 @@ Horizontal movement is computed from the keyboard state (WASD) and the current y
 ```
 fwd   = (-sin(yaw), 0, -cos(yaw))
 right = ( cos(yaw), 0, -sin(yaw))
-wish  = normalise(fwd*W + right*D + ...) * WALK_SPEED
+wish  = normalise(fwd*W + right*D + ...) * speed
 ```
 
 Velocity is set directly each frame — there is no air-control friction, but the sweep will stop horizontal movement on collision.
+
+### Sprint
+
+Sprint is triggered by **double-tapping W** within 300 ms. It activates only while `KeyW` is held and the player is not crouching. Releasing W, pressing crouch, or stopping forward movement all cancel sprint.
+
+While sprinting the FOV increases by 12° (smoothly interpolated). The transition back to base FOV is also smoothed.
+
+### Crouch
+
+Holding **Left Shift** (`ShiftLeft` or `ShiftRight`) activates crouch. The player AABB shrinks to 1.5 m, the camera drops to 1.27 m, and FOV decreases by 4°. Eye height and FOV are interpolated with a fast lerp (`dt * 14` and `dt * 8` respectively) for a snappy feel.
+
+Crouching automatically cancels sprint.
 
 ### Collision (Axis Sweep)
 
@@ -54,7 +68,7 @@ Mouse sensitivity is adjustable from the settings menu. The default is 0.002 rad
 
 ---
 
-## Block Interaction (`src/main.ts`)
+## Block Interaction (`src/engine/blockInteraction.ts`, `src/main.ts`)
 
 ### Raycasting
 
@@ -72,23 +86,41 @@ per frame:
     breakProgress += dt / BREAK_TIMES[blockType]
     if breakProgress >= 1:
       world.setBlock(hit, AIR)
+      itemEntityManager.spawn(hit position, blockType)
       saveChunk(db, ...)
       reset
 ```
 
-Break times per block type:
+Break times per block type (no tool):
 
-| Block | Time (seconds) |
+| Block | Time (s) |
 |---|---|
-| Grass | 0.75 |
-| Dirt | 0.75 |
-| Sand | 0.75 |
-| Leaves | 0.40 |
-| Wood | 1.50 |
-| Stone | 1.50 |
+| Grass / Dirt / Sand / Red Sand / Gravel / Snow Grass / Podzol | 0.75 |
+| Leaves (all) / Birch / Spruce | 0.40 |
+| Cactus | 0.50 |
+| Glass | 0.45 |
+| Sandstone | 1.25 |
+| Wood (all) / Stone / Cobblestone / Oak Planks / Stone Bricks / Crafting Table | 1.50 |
+| Coal Ore | 2.25 |
+| Iron Ore | 3.00 |
 | Water | 0 (instant) |
 | Bedrock | Infinity (indestructible) |
-| All others (Cobblestone, Gravel, Ores…) | 1.0 (default) |
+
+### Tool Efficiency
+
+Holding the right tool divides the break time by a multiplier:
+
+| Tool | Effective on | Multiplier |
+|---|---|---|
+| Wooden Pickaxe | Stone, Cobblestone, Gravel, Coal Ore, Iron Ore, Sandstone, Stone Bricks | ÷ 2 |
+| Stone Pickaxe | (same) | ÷ 4 |
+| Wooden Axe | Oak Wood, Birch Wood, Spruce Wood, Oak Planks, Crafting Table | ÷ 2 |
+| Stone Axe | (same) | ÷ 4 |
+| Wooden Sword | Leaves (all), Tall Grass, Rose, Dandelion, Fern, Poppy, Cactus | ÷ 1.5 |
+| Stone Sword | (same) | ÷ 2 |
+
+Using an incorrect tool (e.g. pickaxe on wood) gives no bonus — the base break time applies.
+Instant-break and indestructible blocks ignore tool bonuses entirely.
 
 The break progress bar in the HUD (`#break-bar-fill`) and the dark overlay on the targeted block both reflect the current progress.
 
@@ -104,25 +136,130 @@ pz = hit.z + hit.nz
 
 Placement is cancelled if the resulting position overlaps the player AABB (prevents the player from trapping themselves). The selected block type is read from the hotbar.
 
+If the targeted block is a **Crafting Table**, right-click opens the 3×3 crafting UI instead of placing a block.
+
+Tool items (Stick, Pickaxe, Axe, Sword) cannot be placed in the world — right-clicking while holding one has no effect.
+
+---
+
+## Item Entities (`src/engine/itemEntity.ts`)
+
+When a block is broken, `ItemEntityManager.spawn()` creates a small item entity at the block's position.
+
+### Physics
+
+Each item is given a random horizontal kick and an upward velocity on spawn:
+
+```
+angle = random() * 2π
+speed = 2.0 + random() * 2.0
+vel   = (cos(angle)*speed, 4.0 + random()*2.0, sin(angle)*speed)
+```
+
+Gravity (18 m/s²) is applied each frame. A simple ground check stops the item when `vel.y < 0` and the block directly below is solid — the item then bobs in place.
+
+### Bobbing & Rotation
+
+Once landed, the item oscillates vertically:
+
+```
+y = landY + sin(bobPhase) * 0.08
+bobPhase += π * dt
+```
+
+All items rotate continuously on the Y axis at 1.8 rad/s.
+
+### Pickup
+
+| Constant | Value |
+|---|---|
+| Pickup delay | 0.5 s (can't pick up immediately after spawn) |
+| Attract distance | 2.5 blocks |
+| Pickup distance | 0.7 blocks |
+| Attract speed | 8.0 m/s (scales with proximity) |
+| Despawn time | 300 s (5 minutes) |
+
+When the player is within the attract distance, the item flies toward the player's torso. On reaching the pickup distance, `onPickup(type)` is called — if the inventory accepts it (not full), the item entity is removed.
+
+### Rendering
+
+Items use a `THREE.BoxGeometry` (solid blocks) or `THREE.PlaneGeometry` (cross-sprite plants). The material is a `MeshBasicMaterial` with the block's PNG texture, `alphaTest: 0.1`, and `DoubleSide` for sprites. Textures are cached per `BlockType`.
+
+---
+
+## Inventory (`src/ui/inventory.ts`)
+
+Press **`E`** to open the inventory. The pointer lock is released.
+
+### Layout
+
+- **27-slot storage grid** — drag items with left-click (pick up / put down / swap)
+- **9-slot hotbar** — mirrors the in-game hotbar; changes here reflect immediately
+- **2×2 crafting grid** with output slot — personal crafting, no Crafting Table required
+- **3D player preview** — animated Steve model rendered with a dedicated `WebGLRenderer` on a `<canvas>`; slow Y rotation + idle arm swing
+
+Items are represented as isometric cube icons (rendered to a 32×32 canvas) for solid blocks, or as flat PNG sprites for plants and tools.
+
+### Item Cursor
+
+Clicking a non-empty slot picks up its item onto the cursor. The cursor icon follows the mouse. Clicking another slot puts the item down (or swaps). Clicking the backdrop returns the cursor item to storage.
+
+### Closing
+
+Pressing `E` or `Esc` closes the inventory. Any items left in the crafting grid are returned to storage automatically. The pointer is re-locked (unless `Esc` was used, which goes to the pause menu instead).
+
+---
+
+## Crafting (`src/engine/craftingRecipes.ts`)
+
+Two recipe grids are supported:
+
+| Grid | Size | Where |
+|---|---|---|
+| 2×2 | 4 slots | Inventory crafting section |
+| 3×3 | 9 slots | Crafting Table block (right-click to open) |
+
+### Recipe Types
+
+**Shaped** — inputs must match a specific pattern in the grid (position matters).
+
+**Shapeless** — only the set of ingredients matters, not their positions.
+
+### 2×2 Recipes
+
+| Output | Inputs | Type |
+|---|---|---|
+| Oak Planks | Any wood log | Shapeless |
+| Stick | 2× Oak Planks (column) | Shaped |
+| Glass | Sand | Shapeless |
+| Sandstone | 4× Sand | Shaped (2×2) |
+| Stone Bricks | 4× Stone | Shaped (2×2) |
+| Stone | 4× Cobblestone | Shaped (2×2) |
+| Crafting Table | 4× Oak Planks | Shaped (2×2) |
+
+### 3×3 Recipes (Crafting Table only)
+
+| Output | Pattern |
+|---|---|
+| Wooden Pickaxe | `PPP / _S_ / _S_` |
+| Wooden Axe | `PP_ / PS_ / _S_` (or mirrored) |
+| Wooden Sword | `_P_ / _P_ / _S_` |
+| Stone Pickaxe | `WWW / _S_ / _S_` |
+| Stone Axe | `WW_ / WS_ / _S_` (or mirrored) |
+| Stone Sword | `_W_ / _W_ / _S_` |
+| Stick | 2× Oak Planks (shapeless) |
+
+`P` = Oak Planks, `S` = Stick, `W` = Stone, `_` = empty.
+
+### Crafting Table UI (`src/ui/craftingTable.ts`)
+
+Right-clicking a placed Crafting Table block opens the 3×3 crafting screen. The grid works the same as the inventory crafting grid: click to pick up / put down items, click the output slot to take the result (consuming all grid inputs). Closing the screen (Esc or E) returns any grid items to the inventory.
+
 ---
 
 ## Hotbar (`src/ui/hotbar.ts`)
 
-The hotbar has **9 slots** corresponding to keyboard keys `1`–`9` and mouse wheel scroll.
-
-### Slot Definitions
-
-| Slot | Block | French name | Preview colour |
-|---|---|---|---|
-| 1 | Grass | Herbe | `#5a8a42` |
-| 2 | Dirt | Terre | `#7a5c3c` |
-| 3 | Stone | Pierre | `#888888` |
-| 4 | Cobblestone | Pavés | `#6a6a6a` |
-| 5 | Sand | Sable | `#d4c068` |
-| 6 | Wood | Bois | `#8b5a2b` |
-| 7 | Leaves | Feuilles | `#3d7a1e` |
-| 8 | Snow Grass | Herbe enneigée | `#c8cce0` |
-| 9 | Gravel | Gravier | `#787060` |
+The hotbar has **9 slots** backed by the `Inventory` class. Slots can hold any block or tool item.
 
 ### Input Bindings
 
@@ -135,7 +272,7 @@ Slot selection uses modular arithmetic: `((index % 9) + 9) % 9` correctly wraps 
 
 ### Block Name Tooltip
 
-When a slot is selected, the block name appears in `#block-name` for **2.0 seconds**, then fades out. The timer counts down in `hotbar.tick(dt)`, called once per frame.
+When a slot is selected, the block/item name appears in `#block-name` for **2.0 seconds**, then fades out. The timer counts down in `hotbar.tick(dt)`, called once per frame.
 
 ---
 
