@@ -78,7 +78,10 @@ async function boot(): Promise<void> {
   });
 
   // ── Block interaction ─────────────────────────────────────────────────────
-  canvas.addEventListener('mousedown', (e) => {
+  // NOTE: listeners on `document`, not `canvas` — pointer lock is requested on
+  // document.body so mouse events are dispatched there and bubble to document,
+  // not down to canvas (a child element).
+  document.addEventListener('mousedown', (e) => {
     if (!controls?.isLocked || !world || !camera || !renderer) return;
 
     if (e.button === 0) {
@@ -109,8 +112,8 @@ async function boot(): Promise<void> {
     }
   });
 
-  canvas.addEventListener('mouseup',     (e) => { if (e.button === 0) blockInteraction.stopBreak(); });
-  canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+  document.addEventListener('mouseup',     (e) => { if (e.button === 0) blockInteraction.stopBreak(); });
+  document.addEventListener('contextmenu', (e) => e.preventDefault());
 
   // ── Game loop ─────────────────────────────────────────────────────────────
   let frameId  = 0;

@@ -9,20 +9,29 @@ export const CHUNK_VOLUME = CHUNK_WIDTH * CHUNK_DEPTH * CHUNK_HEIGHT; // 16 384
 // ─── Block types ──────────────────────────────────────────────────────────────
 // Regular enum — const enum is not safe across Vite/esbuild module boundaries.
 export enum BlockType {
-  AIR        = 0,
-  GRASS      = 1,
-  DIRT       = 2,
-  STONE      = 3,
-  SAND       = 4,
-  WATER      = 5,
-  WOOD       = 6,
-  LEAVES     = 7,
-  BEDROCK    = 8,
-  COBBLESTONE = 9,
-  GRAVEL     = 10,
-  COAL_ORE   = 11,
-  IRON_ORE   = 12,
-  SNOW_GRASS = 13,
+  AIR          = 0,
+  GRASS        = 1,
+  DIRT         = 2,
+  STONE        = 3,
+  SAND         = 4,
+  WATER        = 5,
+  WOOD         = 6,   // oak
+  LEAVES       = 7,   // oak leaves
+  BEDROCK      = 8,
+  COBBLESTONE  = 9,
+  GRAVEL       = 10,
+  COAL_ORE     = 11,
+  IRON_ORE     = 12,
+  SNOW_GRASS   = 13,
+  // Trees
+  BIRCH_WOOD   = 14,
+  BIRCH_LEAVES = 15,
+  SPRUCE_WOOD  = 16,
+  SPRUCE_LEAVES= 17,
+  // Biome ground
+  PODZOL       = 18,
+  CACTUS       = 19,
+  RED_SAND     = 20,
 }
 
 // ─── Block property tables ────────────────────────────────────────────────────
@@ -30,24 +39,33 @@ export enum BlockType {
 
 /** 1 = the block is solid (collidable, occludes faces). */
 export const BLOCK_SOLID = new Uint8Array(256);
-BLOCK_SOLID[BlockType.GRASS]       = 1;
-BLOCK_SOLID[BlockType.DIRT]        = 1;
-BLOCK_SOLID[BlockType.STONE]       = 1;
-BLOCK_SOLID[BlockType.SAND]        = 1;
-BLOCK_SOLID[BlockType.WOOD]        = 1;
-BLOCK_SOLID[BlockType.LEAVES]      = 1;
-BLOCK_SOLID[BlockType.BEDROCK]     = 1;
-BLOCK_SOLID[BlockType.COBBLESTONE] = 1;
-BLOCK_SOLID[BlockType.GRAVEL]      = 1;
-BLOCK_SOLID[BlockType.COAL_ORE]    = 1;
-BLOCK_SOLID[BlockType.IRON_ORE]    = 1;
-BLOCK_SOLID[BlockType.SNOW_GRASS]  = 1;
+BLOCK_SOLID[BlockType.GRASS]        = 1;
+BLOCK_SOLID[BlockType.DIRT]         = 1;
+BLOCK_SOLID[BlockType.STONE]        = 1;
+BLOCK_SOLID[BlockType.SAND]         = 1;
+BLOCK_SOLID[BlockType.WOOD]         = 1;
+BLOCK_SOLID[BlockType.LEAVES]       = 1;
+BLOCK_SOLID[BlockType.BEDROCK]      = 1;
+BLOCK_SOLID[BlockType.COBBLESTONE]  = 1;
+BLOCK_SOLID[BlockType.GRAVEL]       = 1;
+BLOCK_SOLID[BlockType.COAL_ORE]     = 1;
+BLOCK_SOLID[BlockType.IRON_ORE]     = 1;
+BLOCK_SOLID[BlockType.SNOW_GRASS]   = 1;
+BLOCK_SOLID[BlockType.BIRCH_WOOD]   = 1;
+BLOCK_SOLID[BlockType.BIRCH_LEAVES] = 1;
+BLOCK_SOLID[BlockType.SPRUCE_WOOD]  = 1;
+BLOCK_SOLID[BlockType.SPRUCE_LEAVES]= 1;
+BLOCK_SOLID[BlockType.PODZOL]       = 1;
+BLOCK_SOLID[BlockType.CACTUS]       = 1;
+BLOCK_SOLID[BlockType.RED_SAND]     = 1;
 
 /** 1 = the block is transparent (don't cull the face behind it). */
 export const BLOCK_TRANSPARENT = new Uint8Array(256);
-BLOCK_TRANSPARENT[BlockType.AIR]    = 1;
-BLOCK_TRANSPARENT[BlockType.WATER]  = 1;
-BLOCK_TRANSPARENT[BlockType.LEAVES] = 1;
+BLOCK_TRANSPARENT[BlockType.AIR]           = 1;
+BLOCK_TRANSPARENT[BlockType.WATER]         = 1;
+BLOCK_TRANSPARENT[BlockType.LEAVES]        = 1;
+BLOCK_TRANSPARENT[BlockType.BIRCH_LEAVES]  = 1;
+BLOCK_TRANSPARENT[BlockType.SPRUCE_LEAVES] = 1;
 
 // ─── Wire-transfer type (Worker → main thread) ────────────────────────────────
 

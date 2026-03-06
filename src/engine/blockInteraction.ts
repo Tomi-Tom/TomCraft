@@ -5,19 +5,26 @@ import type { RaycastHit } from '../render/renderer';
 // ─── Break times (seconds) per block type ─────────────────────────────────────
 // 0 = instant, Infinity = unbreakable (bedrock).
 const BREAK_TIMES: Partial<Record<BlockType, number>> = {
-  [BlockType.GRASS]:       0.75,
-  [BlockType.DIRT]:        0.75,
-  [BlockType.STONE]:       1.50,
-  [BlockType.SAND]:        0.75,
-  [BlockType.WOOD]:        1.50,
-  [BlockType.LEAVES]:      0.40,
-  [BlockType.WATER]:       0,      // instant
-  [BlockType.BEDROCK]:     Infinity,
-  [BlockType.COBBLESTONE]: 1.50,
-  [BlockType.GRAVEL]:      0.75,
-  [BlockType.COAL_ORE]:    2.25,
-  [BlockType.IRON_ORE]:    3.00,
-  [BlockType.SNOW_GRASS]:  0.75,
+  [BlockType.GRASS]:         0.75,
+  [BlockType.DIRT]:          0.75,
+  [BlockType.STONE]:         1.50,
+  [BlockType.SAND]:          0.75,
+  [BlockType.WOOD]:          1.50,
+  [BlockType.LEAVES]:        0.40,
+  [BlockType.WATER]:         0,       // instant
+  [BlockType.BEDROCK]:       Infinity,
+  [BlockType.COBBLESTONE]:   1.50,
+  [BlockType.GRAVEL]:        0.75,
+  [BlockType.COAL_ORE]:      2.25,
+  [BlockType.IRON_ORE]:      3.00,
+  [BlockType.SNOW_GRASS]:    0.75,
+  [BlockType.BIRCH_WOOD]:    1.50,
+  [BlockType.BIRCH_LEAVES]:  0.40,
+  [BlockType.SPRUCE_WOOD]:   1.50,
+  [BlockType.SPRUCE_LEAVES]: 0.40,
+  [BlockType.PODZOL]:        0.75,
+  [BlockType.CACTUS]:        0.50,
+  [BlockType.RED_SAND]:      0.75,
 };
 
 // ─── BlockInteraction ─────────────────────────────────────────────────────────

@@ -1,28 +1,44 @@
 import * as THREE from 'three';
 
-// 4×4 grid of 16 px tiles → 64×64 canvas atlas.
-export const ATLAS_COLS = 4;
+// 8×4 grid of 16 px tiles → 128×64 canvas atlas.
+export const ATLAS_COLS = 8;
+export const ATLAS_ROWS = 4;
 const TILE_SIZE = 16;
 
 // Tile index → PNG filename in public/assets/textures/blocks/.
-// The index is what getTile() in mesher.ts returns.
+// Layout: row 0 = tiles 0-7, row 1 = tiles 8-15, row 2 = tiles 16-23, row 3 = tiles 24-31
 export const TILE_NAMES = [
-  'grass_top',   // 0
-  'grass_side',  // 1
-  'dirt',        // 2
-  'stone',       // 3
-  'sand',        // 4
-  'water',       // 5
-  'wood_top',    // 6
-  'wood_side',   // 7
-  'leaves',      // 8
-  'bedrock',     // 9
-  'cobblestone', // 10
-  'gravel',      // 11
-  'coal_ore',    // 12
-  'iron_ore',    // 13
-  'snow_top',    // 14
-  'snow_side',   // 15
+  // Row 0 — original blocks
+  'grass_top',    //  0
+  'grass_side',   //  1
+  'dirt',         //  2
+  'stone',        //  3
+  'sand',         //  4
+  'water',        //  5
+  'wood_top',     //  6  (oak)
+  'wood_side',    //  7  (oak)
+  // Row 1 — original blocks continued
+  'leaves',       //  8  (oak)
+  'bedrock',      //  9
+  'cobblestone',  // 10
+  'gravel',       // 11
+  'coal_ore',     // 12
+  'iron_ore',     // 13
+  'snow_top',     // 14  (snow_grass top face)
+  'snow_side',    // 15  (snow_grass side face)
+  // Row 2 — birch & spruce trees
+  'birch_top',    // 16
+  'birch_side',   // 17
+  'birch_leaves', // 18
+  'spruce_top',   // 19
+  'spruce_side',  // 20
+  'spruce_leaves',// 21
+  'podzol_top',   // 22  (taiga forest floor)
+  'podzol_side',  // 23
+  // Row 3 — biome blocks
+  'cactus_top',   // 24
+  'cactus_side',  // 25
+  'red_sand',     // 26  (mesa biome)
 ];
 
 function loadImage(url: string): Promise<HTMLImageElement> {
@@ -42,9 +58,9 @@ function loadImage(url: string): Promise<HTMLImageElement> {
  * tex.flipY = false keeps this convention consistent in the shader.
  */
 export async function buildTextureAtlas(): Promise<THREE.CanvasTexture> {
-  const size   = TILE_SIZE * ATLAS_COLS; // 64 px
   const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = size;
+  canvas.width  = TILE_SIZE * ATLAS_COLS; // 128 px
+  canvas.height = TILE_SIZE * ATLAS_ROWS; //  64 px
 
   const ctx = canvas.getContext('2d')!;
   ctx.imageSmoothingEnabled = false;
