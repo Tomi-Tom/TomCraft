@@ -499,4 +499,122 @@ save('red_sand', tex('#B05C28', [
   { x: 2,  y: 15, w: 1, h: 1, c: '#883C18' },
 ]));
 
+// ── Oak planks (32) ───────────────────────────────────────────────────────────
+// Horizontal plank boards with subtle grain and edge shadows
+save('oak_planks', tex('#C89A56', [
+  // Plank dividers (dark horizontal lines)
+  { x: 0, y: 3,  w: 16, h: 1, c: '#8A6030' },
+  { x: 0, y: 7,  w: 16, h: 1, c: '#8A6030' },
+  { x: 0, y: 11, w: 16, h: 1, c: '#8A6030' },
+  // Subtle vertical grain within each plank
+  { x: 2,  y: 0,  w: 1, h: 3,  c: '#B88840' },
+  { x: 6,  y: 0,  w: 1, h: 3,  c: '#D4A85E' },
+  { x: 11, y: 0,  w: 1, h: 3,  c: '#B88840' },
+  { x: 4,  y: 4,  w: 1, h: 3,  c: '#D4A85E' },
+  { x: 9,  y: 4,  w: 1, h: 3,  c: '#B88840' },
+  { x: 14, y: 4,  w: 1, h: 3,  c: '#D4A85E' },
+  { x: 1,  y: 8,  w: 1, h: 3,  c: '#B88840' },
+  { x: 7,  y: 8,  w: 1, h: 3,  c: '#D4A85E' },
+  { x: 12, y: 8,  w: 1, h: 3,  c: '#B88840' },
+  { x: 3,  y: 12, w: 1, h: 4,  c: '#D4A85E' },
+  { x: 8,  y: 12, w: 1, h: 4,  c: '#B88840' },
+  { x: 13, y: 12, w: 1, h: 4,  c: '#D4A85E' },
+  // Highlight above each divider
+  { x: 0, y: 4,  w: 16, h: 1, c: '#DEB870' },
+  { x: 0, y: 8,  w: 16, h: 1, c: '#DEB870' },
+  { x: 0, y: 12, w: 16, h: 1, c: '#DEB870' },
+  // Edge shadow
+  { x: 0,  y: 0, w: 1, h: 16, c: '#8A6030' },
+  { x: 15, y: 0, w: 1, h: 16, c: '#8A6030' },
+  { x: 0,  y: 15, w: 16, h: 1, c: '#8A6030' },
+]));
+
+// ── Glass (33) ────────────────────────────────────────────────────────────────
+// Light cyan-blue with only the border opaque; centre is nearly transparent
+save('glass', tex('#00000000', [
+  // Outer frame (fully opaque)
+  { x: 0,  y: 0,  w: 16, h: 1,  c: '#B0D8E0FF' },
+  { x: 0,  y: 15, w: 16, h: 1,  c: '#88B8C8FF' },
+  { x: 0,  y: 1,  w: 1,  h: 14, c: '#B0D8E0FF' },
+  { x: 15, y: 1,  w: 1,  h: 14, c: '#88B8C8FF' },
+  // Inner frame (slightly transparent)
+  { x: 1,  y: 1,  w: 14, h: 1,  c: '#A0C8D880' },
+  { x: 1,  y: 14, w: 14, h: 1,  c: '#80B0C080' },
+  { x: 1,  y: 2,  w: 1,  h: 12, c: '#A0C8D880' },
+  { x: 14, y: 2,  w: 1,  h: 12, c: '#80B0C080' },
+  // Corner glints
+  { x: 1,  y: 1,  w: 2, h: 2, c: '#D8F0F8FF' },
+  { x: 13, y: 1,  w: 2, h: 2, c: '#C0E0ECFF' },
+  // Faint diagonal highlight across the pane
+  { x: 4,  y: 3,  w: 1, h: 1, c: '#C0E8F040' },
+  { x: 6,  y: 5,  w: 1, h: 1, c: '#C0E8F040' },
+  { x: 8,  y: 7,  w: 1, h: 1, c: '#C0E8F040' },
+  { x: 10, y: 9,  w: 1, h: 1, c: '#C0E8F040' },
+]));
+
+// ── Sandstone (34) ────────────────────────────────────────────────────────────
+// Tan / sandy beige with subtle horizontal banding
+save('sandstone', tex('#D6C46A', [
+  // Top/bottom edge shadow
+  { x: 0, y: 0,  w: 16, h: 1, c: '#A89840' },
+  { x: 0, y: 15, w: 16, h: 1, c: '#A89840' },
+  // Subtle horizontal bands
+  { x: 0, y: 4,  w: 16, h: 1, c: '#C8B85E' },
+  { x: 0, y: 8,  w: 16, h: 1, c: '#BCA85A' },
+  { x: 0, y: 12, w: 16, h: 1, c: '#C8B85E' },
+  // Noisy highlights
+  { x: 2,  y: 1,  w: 2, h: 1, c: '#E8D880' },
+  { x: 7,  y: 2,  w: 1, h: 1, c: '#E8D880' },
+  { x: 12, y: 1,  w: 2, h: 1, c: '#E8D880' },
+  { x: 4,  y: 5,  w: 1, h: 1, c: '#E8D880' },
+  { x: 10, y: 6,  w: 2, h: 1, c: '#E8D880' },
+  { x: 1,  y: 9,  w: 2, h: 1, c: '#E8D880' },
+  { x: 8,  y: 10, w: 1, h: 1, c: '#E8D880' },
+  { x: 13, y: 9,  w: 2, h: 1, c: '#E8D880' },
+  { x: 3,  y: 13, w: 2, h: 1, c: '#E8D880' },
+  { x: 9,  y: 14, w: 1, h: 1, c: '#E8D880' },
+  // Dark pits
+  { x: 5,  y: 1,  w: 1, h: 1, c: '#A89840' },
+  { x: 14, y: 3,  w: 1, h: 1, c: '#A89840' },
+  { x: 2,  y: 7,  w: 1, h: 1, c: '#A89840' },
+  { x: 11, y: 5,  w: 1, h: 1, c: '#A89840' },
+  { x: 6,  y: 11, w: 1, h: 1, c: '#A89840' },
+  { x: 15, y: 13, w: 1, h: 1, c: '#A89840' },
+  // Side edges
+  { x: 0,  y: 0, w: 1, h: 16, c: '#BCA85A' },
+  { x: 15, y: 0, w: 1, h: 16, c: '#A89840' },
+]));
+
+// ── Stone bricks (35) ────────────────────────────────────────────────────────
+// Classic Minecraft stone brick pattern: offset rows of 8×4 bricks
+save('stone_bricks', tex('#848484', [
+  // Mortar lines (horizontal, full width)
+  { x: 0, y: 0,  w: 16, h: 1, c: '#585858' },
+  { x: 0, y: 5,  w: 16, h: 1, c: '#585858' },
+  { x: 0, y: 10, w: 16, h: 1, c: '#585858' },
+  { x: 0, y: 15, w: 16, h: 1, c: '#585858' },
+  // Vertical mortar lines — row 1 (bricks at x=0..7, 8..15)
+  { x: 8,  y: 1, w: 1, h: 4, c: '#585858' },
+  // Vertical mortar lines — row 2 (offset: bricks at x=-4..3, 4..11, 12..15)
+  { x: 4,  y: 6, w: 1, h: 4, c: '#585858' },
+  { x: 12, y: 6, w: 1, h: 4, c: '#585858' },
+  // Vertical mortar lines — row 3 (same as row 1)
+  { x: 8,  y: 11, w: 1, h: 4, c: '#585858' },
+  // Brick surface noise — row 1 left brick
+  { x: 2,  y: 2, w: 2, h: 1, c: '#909090' },
+  { x: 5,  y: 3, w: 1, h: 1, c: '#707070' },
+  // row 1 right brick
+  { x: 10, y: 2, w: 2, h: 1, c: '#909090' },
+  { x: 14, y: 3, w: 1, h: 1, c: '#707070' },
+  // row 2 bricks
+  { x: 1,  y: 7, w: 1, h: 1, c: '#909090' },
+  { x: 6,  y: 8, w: 2, h: 1, c: '#707070' },
+  { x: 9,  y: 7, w: 1, h: 1, c: '#909090' },
+  { x: 14, y: 8, w: 1, h: 1, c: '#909090' },
+  // row 3 bricks
+  { x: 3,  y: 12, w: 2, h: 1, c: '#909090' },
+  { x: 6,  y: 13, w: 1, h: 1, c: '#707070' },
+  { x: 11, y: 12, w: 2, h: 1, c: '#909090' },
+]));
+
 console.log('\nDone.');

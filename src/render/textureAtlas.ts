@@ -2,7 +2,7 @@ import * as THREE from 'three';
 
 // 8×4 grid of 16 px tiles → 128×64 canvas atlas.
 export const ATLAS_COLS = 8;
-export const ATLAS_ROWS = 4;
+export const ATLAS_ROWS = 5;
 const TILE_SIZE = 16;
 
 // Tile index → PNG filename in public/assets/textures/blocks/.
@@ -44,6 +44,11 @@ export const TILE_NAMES = [
   'dandelion',    // 29
   'fern',         // 30
   'poppy',        // 31
+  // Row 4 — craftable blocks
+  'oak_planks',   // 32
+  'glass',        // 33
+  'sandstone',    // 34
+  'stone_bricks', // 35
 ];
 
 function loadImage(url: string): Promise<HTMLImageElement> {

@@ -63,16 +63,16 @@ void main() {
 
   } else {
     // Atlas path.
-    // Atlas is 8×4 tiles (128×64 px).  UV convention: (0,0) = top-left of canvas
+    // Atlas is 8×5 tiles (128×80 px).  UV convention: (0,0) = top-left of canvas
     // (flipY=false), so tile (col, row) occupies:
-    //   u ∈ [col/8, (col+1)/8],  v ∈ [row/4, (row+1)/4]
+    //   u ∈ [col/8, (col+1)/8],  v ∈ [row/5, (row+1)/5]
     float idx = floor(vTileIndex + 0.5);
     float col = mod(idx, 8.0);
     float row = floor(idx / 8.0);
 
     // fract() tiles the texture every 1 block across greedy-merged quads.
     vec2 uv       = fract(vTileUV);
-    vec2 atlasUV  = vec2((col + uv.x) / 8.0, (row + uv.y) / 4.0);
+    vec2 atlasUV  = vec2((col + uv.x) / 8.0, (row + uv.y) / 5.0);
     vec4 texel    = texture2D(uAtlas, atlasUV);
 
     // Discard fully transparent pixels (leaves holes).

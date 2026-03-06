@@ -64,6 +64,10 @@ function getTile(type: number, d: number, backFace: boolean): number {
     case BlockType.PODZOL:       return isTop ? 22 : isBottom ? 2 : 23;
     case BlockType.CACTUS:       return (isTop || isBottom) ? 24 : 25;
     case BlockType.RED_SAND:     return 26;
+    case BlockType.OAK_PLANKS:   return 32;
+    case BlockType.GLASS:        return 33;
+    case BlockType.SANDSTONE:    return 34;
+    case BlockType.STONE_BRICKS: return 35;
     // Cross sprites — tile index used by buildCrossQuads, not the greedy mesher.
     case BlockType.TALL_GRASS:   return 27;
     case BlockType.ROSE:         return 28;
@@ -96,6 +100,10 @@ const BLOCK_COLORS: Record<number, [number, number, number]> = {
   [BlockType.PODZOL]:        [0.29, 0.19, 0.10],
   [BlockType.CACTUS]:        [0.23, 0.44, 0.13],
   [BlockType.RED_SAND]:      [0.69, 0.36, 0.16],
+  [BlockType.OAK_PLANKS]:   [0.78, 0.62, 0.37],
+  [BlockType.GLASS]:        [0.67, 0.80, 0.87],
+  [BlockType.SANDSTONE]:    [0.82, 0.72, 0.38],
+  [BlockType.STONE_BRICKS]: [0.52, 0.52, 0.52],
 };
 
 // Cheap directional shading per axis.

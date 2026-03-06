@@ -38,6 +38,11 @@ export enum BlockType {
   DANDELION    = 23,
   FERN         = 24,
   POPPY        = 25,
+  // Craftable blocks
+  OAK_PLANKS   = 26,
+  GLASS        = 27,
+  SANDSTONE    = 28,
+  STONE_BRICKS = 29,
 }
 
 // ─── Block property tables ────────────────────────────────────────────────────
@@ -64,6 +69,10 @@ BLOCK_SOLID[BlockType.SPRUCE_LEAVES]= 1;
 BLOCK_SOLID[BlockType.PODZOL]       = 1;
 BLOCK_SOLID[BlockType.CACTUS]       = 1;
 BLOCK_SOLID[BlockType.RED_SAND]     = 1;
+BLOCK_SOLID[BlockType.OAK_PLANKS]   = 1;
+BLOCK_SOLID[BlockType.GLASS]        = 1;
+BLOCK_SOLID[BlockType.SANDSTONE]    = 1;
+BLOCK_SOLID[BlockType.STONE_BRICKS] = 1;
 // Cross sprites are NOT solid (walkable-through)
 
 /** 1 = the block is a cross sprite (rendered as two diagonal quads, not a cube). */
@@ -81,6 +90,7 @@ BLOCK_TRANSPARENT[BlockType.WATER]         = 1;
 BLOCK_TRANSPARENT[BlockType.LEAVES]        = 1;
 BLOCK_TRANSPARENT[BlockType.BIRCH_LEAVES]  = 1;
 BLOCK_TRANSPARENT[BlockType.SPRUCE_LEAVES] = 1;
+BLOCK_TRANSPARENT[BlockType.GLASS]         = 1;
 // Cross sprites are transparent so adjacent cube faces stay visible.
 BLOCK_TRANSPARENT[BlockType.TALL_GRASS] = 1;
 BLOCK_TRANSPARENT[BlockType.ROSE]       = 1;

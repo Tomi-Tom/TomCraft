@@ -25,6 +25,10 @@ const BREAK_TIMES: Partial<Record<BlockType, number>> = {
   [BlockType.PODZOL]:        0.75,
   [BlockType.CACTUS]:        0.50,
   [BlockType.RED_SAND]:      0.75,
+  [BlockType.OAK_PLANKS]:   1.50,
+  [BlockType.GLASS]:        0.45,
+  [BlockType.SANDSTONE]:    1.25,
+  [BlockType.STONE_BRICKS]: 1.50,
 };
 
 // ─── BlockInteraction ─────────────────────────────────────────────────────────

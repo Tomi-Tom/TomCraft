@@ -1,35 +1,43 @@
 import * as THREE from 'three';
 import { BlockType } from '../engine/chunk';
+import { matchRecipe } from '../engine/craftingRecipes';
 
 // ─── Block catalog ────────────────────────────────────────────────────────────
 
 export interface BlockDef {
-  type:  BlockType;
-  name:  string;
-  color: string; // CSS colour for the slot icon
+  type:       BlockType;
+  name:       string;
+  color:      string; // side/base CSS colour for the slot icon
+  topColor?:  string; // optional different colour for the top face
+  craftOnly?: true;   // not pre-populated in inventory; obtained by crafting
 }
 
 export const BLOCK_CATALOG: readonly BlockDef[] = [
-  { type: BlockType.GRASS,         name: 'Herbe',               color: '#5a8a42' },
+  { type: BlockType.GRASS,         name: 'Herbe',               color: '#7a5c3c', topColor: '#5a8a42' },
   { type: BlockType.DIRT,          name: 'Terre',               color: '#7a5c3c' },
   { type: BlockType.STONE,         name: 'Pierre',              color: '#888888' },
   { type: BlockType.COBBLESTONE,   name: 'Pavés',               color: '#6a6a6a' },
   { type: BlockType.SAND,          name: 'Sable',               color: '#d4c068' },
   { type: BlockType.RED_SAND,      name: 'Sable rouge',         color: '#b85c28' },
   { type: BlockType.GRAVEL,        name: 'Gravier',             color: '#787060' },
-  { type: BlockType.WATER,         name: 'Eau',                 color: '#2a50cc' },
-  { type: BlockType.WOOD,          name: 'Bois de chêne',       color: '#8b5a2b' },
-  { type: BlockType.BIRCH_WOOD,    name: 'Bois de bouleau',     color: '#c8b870' },
-  { type: BlockType.SPRUCE_WOOD,   name: "Bois d'épicéa",       color: '#5c3c1c' },
+  { type: BlockType.WATER,         name: 'Eau',                 color: '#1a3aaa', topColor: '#3a6aee' },
+  { type: BlockType.WOOD,          name: 'Bois de chêne',       color: '#6a4420', topColor: '#a07840' },
+  { type: BlockType.BIRCH_WOOD,    name: 'Bois de bouleau',     color: '#a89858', topColor: '#d4c87a' },
+  { type: BlockType.SPRUCE_WOOD,   name: "Bois d'épicéa",       color: '#3c2810', topColor: '#6a4c28' },
   { type: BlockType.LEAVES,        name: 'Feuilles de chêne',   color: '#3d7a1e' },
   { type: BlockType.BIRCH_LEAVES,  name: 'Feuilles de bouleau', color: '#4a9018' },
   { type: BlockType.SPRUCE_LEAVES, name: "Feuilles d'épicéa",   color: '#263a14' },
-  { type: BlockType.PODZOL,        name: 'Podzol',              color: '#4a3018' },
+  { type: BlockType.PODZOL,        name: 'Podzol',              color: '#4a3018', topColor: '#6a4820' },
   { type: BlockType.CACTUS,        name: 'Cactus',              color: '#3a7020' },
   { type: BlockType.COAL_ORE,      name: 'Minerai de charbon',  color: '#555555' },
   { type: BlockType.IRON_ORE,      name: 'Minerai de fer',      color: '#886644' },
-  { type: BlockType.SNOW_GRASS,    name: 'Herbe enneigée',      color: '#c8cce0' },
+  { type: BlockType.SNOW_GRASS,    name: 'Herbe enneigée',      color: '#7a5c3c', topColor: '#e0e8f0' },
   { type: BlockType.BEDROCK,       name: 'Bedrock',             color: '#3d3d3d' },
+  // Craftable blocks (not pre-populated in inventory)
+  { type: BlockType.OAK_PLANKS,   name: 'Planches de chêne',   color: '#c89a56', craftOnly: true },
+  { type: BlockType.GLASS,        name: 'Verre',                color: '#aed6e0', craftOnly: true },
+  { type: BlockType.SANDSTONE,    name: 'Grès',                 color: '#d6c46a', craftOnly: true },
+  { type: BlockType.STONE_BRICKS, name: 'Briques de pierre',   color: '#848484', craftOnly: true },
 ];
 
 export function blockDef(type: BlockType): BlockDef | undefined {
@@ -46,7 +54,9 @@ const HOTBAR_INIT: (BlockType | null)[] = [
 
 const STORAGE_INIT: (BlockType | null)[] = (() => {
   const inHotbar = new Set(HOTBAR_INIT);
-  const extras   = BLOCK_CATALOG.map(d => d.type).filter(t => !inHotbar.has(t));
+  const extras   = BLOCK_CATALOG
+    .filter(d => !d.craftOnly && !inHotbar.has(d.type))
+    .map(d => d.type);
   const arr: (BlockType | null)[] = new Array(27).fill(null);
   extras.forEach((t, i) => { arr[i] = t; });
   return arr;
@@ -62,12 +72,21 @@ export class Inventory {
 
   private _isOpen = false;
 
+  // Pre-rendered isometric block icons (BlockType → data URL)
+  private readonly blockIcons: Map<BlockType, string> = new Map();
+
+  // Crafting grid state
+  private craftGrid:      (BlockType | null)[] = [null, null, null, null];
+  private craftOutput:    BlockType | null      = null;
+
   // DOM refs
-  private readonly overlay:    HTMLElement;
-  private readonly cursorEl:   HTMLElement;
-  private readonly tooltipEl:  HTMLElement;
-  private readonly storageEls: HTMLElement[] = [];
-  private readonly hotbarEls:  HTMLElement[] = [];
+  private readonly overlay:      HTMLElement;
+  private readonly cursorEl:     HTMLElement;
+  private readonly tooltipEl:    HTMLElement;
+  private readonly storageEls:   HTMLElement[] = [];
+  private readonly hotbarEls:    HTMLElement[] = [];
+  private readonly craftEls:     HTMLElement[] = [];
+  private craftResultEl:         HTMLElement | null = null;
 
   // 3D player preview
   private playerRenderer: THREE.WebGLRenderer | null = null;
@@ -91,7 +110,9 @@ export class Inventory {
     this.cursorEl  = document.getElementById('inv-cursor')!;
     this.tooltipEl = document.getElementById('inv-tooltip')!;
 
+    this.initBlockIcons();
     this.buildSlots();
+    this.buildCraftSlots();
     this.setupPlayerCanvas();
     this.overlay.addEventListener('mousemove', this.onMouseMove);
     this.overlay.addEventListener('click',     this.onBackdropClick);
@@ -128,6 +149,7 @@ export class Inventory {
     this._isOpen = false;
     this.overlay.classList.add('hidden');
     this.returnCursorToStorage();
+    this.returnCraftToStorage();
     this.hideTooltip();
     this.stopPlayerAnim();
   }
@@ -282,6 +304,8 @@ export class Inventory {
   private refreshAll(): void {
     for (let i = 0; i < 27; i++) this.refreshSlot('storage', i);
     for (let i = 0; i < 9;  i++) this.refreshSlot('hotbar',  i);
+    for (let i = 0; i < 4;  i++) this.refreshCraftSlot(i);
+    this.refreshCraftResult();
     this.refreshCursor();
     this.syncActiveOutline();
   }
@@ -293,12 +317,12 @@ export class Inventory {
     el.innerHTML = '';
 
     if (type === null) return;
-    const def = blockDef(type);
-    if (!def) return;
+    const src = this.blockIcons.get(type);
+    if (!src) return;
 
-    const icon = document.createElement('div');
+    const icon = document.createElement('img');
     icon.className = 'inv-item-icon';
-    icon.style.setProperty('--c', def.color);
+    icon.src = src;
     el.appendChild(icon);
   }
 
@@ -307,19 +331,224 @@ export class Inventory {
       this.cursorEl.style.display = 'none';
       return;
     }
-    const def = blockDef(this.cursor);
-    if (!def) { this.cursorEl.style.display = 'none'; return; }
+    const src = this.blockIcons.get(this.cursor);
+    if (!src) { this.cursorEl.style.display = 'none'; return; }
     this.cursorEl.style.display = 'block';
     this.cursorEl.innerHTML = '';
-    const icon = document.createElement('div');
+    const icon = document.createElement('img');
     icon.className = 'inv-item-icon';
-    icon.style.setProperty('--c', def.color);
+    icon.src = src;
     this.cursorEl.appendChild(icon);
   }
 
   syncActiveOutline(): void {
     this.hotbarEls.forEach((el, i) =>
       el.classList.toggle('inv-slot--active', i === this.activeSlot));
+  }
+
+  // ── Crafting grid ────────────────────────────────────────────────────────────
+
+  private buildCraftSlots(): void {
+    const grid = document.getElementById('inv-craft-grid');
+    if (!grid) return;
+
+    for (let i = 0; i < 4; i++) {
+      const el = document.createElement('div');
+      el.className = 'inv-slot';
+      const idx = i;
+      el.addEventListener('click', e => { e.stopPropagation(); this.handleCraftClick(idx); });
+      el.addEventListener('mouseenter', e => this.showCraftTooltip(idx, e));
+      el.addEventListener('mouseleave', () => this.hideTooltip());
+      grid.appendChild(el);
+      this.craftEls.push(el);
+    }
+
+    this.craftResultEl = document.getElementById('inv-craft-result');
+    this.craftResultEl?.addEventListener('click', e => {
+      e.stopPropagation();
+      this.takeCraftResult();
+    });
+    this.craftResultEl?.addEventListener('mouseenter', e => this.showResultTooltip(e));
+    this.craftResultEl?.addEventListener('mouseleave', () => this.hideTooltip());
+  }
+
+  private handleCraftClick(idx: number): void {
+    const current = this.craftGrid[idx];
+
+    if (this.cursor === null) {
+      if (current === null) return;
+      this.cursor          = current;
+      this.craftGrid[idx]  = null;
+    } else if (current === null) {
+      this.craftGrid[idx] = this.cursor;
+      this.cursor          = null;
+    } else {
+      this.craftGrid[idx] = this.cursor;
+      this.cursor          = current;
+    }
+
+    this.refreshCraftSlot(idx);
+    this.refreshCursor();
+    this.recomputeCraft();
+  }
+
+  private takeCraftResult(): void {
+    if (this.craftOutput === null || this.cursor !== null) return;
+    this.cursor = this.craftOutput;
+    for (let i = 0; i < 4; i++) {
+      if (this.craftGrid[i] !== null) {
+        this.craftGrid[i] = null;
+        this.refreshCraftSlot(i);
+      }
+    }
+    this.refreshCursor();
+    this.recomputeCraft();
+  }
+
+  private recomputeCraft(): void {
+    this.craftOutput = matchRecipe(this.craftGrid);
+    this.refreshCraftResult();
+  }
+
+  private refreshCraftSlot(idx: number): void {
+    const el   = this.craftEls[idx];
+    const type = this.craftGrid[idx];
+    el.innerHTML = '';
+    if (type === null) return;
+    const src = this.blockIcons.get(type);
+    if (!src) return;
+    const icon = document.createElement('img');
+    icon.className = 'inv-item-icon';
+    icon.src = src;
+    el.appendChild(icon);
+  }
+
+  private refreshCraftResult(): void {
+    if (!this.craftResultEl) return;
+    this.craftResultEl.innerHTML = '';
+    this.craftResultEl.classList.toggle('inv-slot--has-result', this.craftOutput !== null);
+    if (this.craftOutput === null) return;
+    const src = this.blockIcons.get(this.craftOutput);
+    if (!src) return;
+    const icon = document.createElement('img');
+    icon.className = 'inv-item-icon';
+    icon.src = src;
+    this.craftResultEl.appendChild(icon);
+  }
+
+  private showCraftTooltip(idx: number, e: MouseEvent): void {
+    const type = this.craftGrid[idx];
+    if (type === null) { this.hideTooltip(); return; }
+    const def = blockDef(type);
+    if (!def) { this.hideTooltip(); return; }
+    this.tooltipEl.textContent = def.name;
+    this.tooltipEl.style.display = 'block';
+    this.tooltipEl.style.left    = `${e.clientX + 10}px`;
+    this.tooltipEl.style.top     = `${e.clientY - 30}px`;
+  }
+
+  private showResultTooltip(e: MouseEvent): void {
+    if (this.craftOutput === null) { this.hideTooltip(); return; }
+    const def = blockDef(this.craftOutput);
+    if (!def) { this.hideTooltip(); return; }
+    this.tooltipEl.textContent = def.name;
+    this.tooltipEl.style.display = 'block';
+    this.tooltipEl.style.left    = `${e.clientX + 10}px`;
+    this.tooltipEl.style.top     = `${e.clientY - 30}px`;
+  }
+
+  /** Return all craft grid items to storage (called on inventory close). */
+  private returnCraftToStorage(): void {
+    for (let i = 0; i < 4; i++) {
+      if (this.craftGrid[i] !== null) {
+        this.addBlock(this.craftGrid[i]!);
+        this.craftGrid[i] = null;
+        this.refreshCraftSlot(i);
+      }
+    }
+    this.recomputeCraft();
+  }
+
+  // ── Isometric block icon generation ──────────────────────────────────────
+
+  private initBlockIcons(): void {
+    const canvas = document.createElement('canvas');
+    canvas.width  = 32;
+    canvas.height = 32;
+    const ctx = canvas.getContext('2d')!;
+    for (const def of BLOCK_CATALOG) {
+      ctx.clearRect(0, 0, 32, 32);
+      this.drawIsoCube(ctx, def.color, def.topColor);
+      this.blockIcons.set(def.type, canvas.toDataURL());
+    }
+  }
+
+  /**
+   * Draws a pixel-art isometric cube into a 32×32 canvas context.
+   * Vertices (fits in 32×32 with 1px margin):
+   *   top    = (16, 2)
+   *   right  = (30, 9)   mid-right
+   *   center = (16,16)   front corner
+   *   left   = ( 2, 9)   mid-left
+   *   bl     = ( 2,23)   bottom-left
+   *   br     = (30,23)   bottom-right
+   *   bottom = (16,30)
+   */
+  private drawIsoCube(ctx: CanvasRenderingContext2D, sideHex: string, topHex?: string): void {
+    const [sr, sg, sb] = this.parseHex(sideHex);
+    const [tr, tg, tb] = topHex ? this.parseHex(topHex) : [sr, sg, sb];
+
+    const clamp  = (v: number) => Math.min(255, Math.max(0, Math.round(v)));
+    const rgb    = (r: number, g: number, b: number, f: number) =>
+      `rgb(${clamp(r*f)},${clamp(g*f)},${clamp(b*f)})`;
+
+    const poly = (pts: number[][], color: string) => {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(pts[0][0], pts[0][1]);
+      for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+      ctx.closePath();
+      ctx.fill();
+    };
+
+    // Top face — bright (uses topHex if supplied)
+    poly([[16,2],[30,9],[16,16],[2,9]],       rgb(tr, tg, tb, 1.45));
+    // Left face — mid-bright
+    poly([[2,9],[16,16],[16,30],[2,23]],       rgb(sr, sg, sb, 1.0));
+    // Right face — dark
+    poly([[30,9],[30,23],[16,30],[16,16]],     rgb(sr, sg, sb, 0.62));
+
+    // Edge lines
+    ctx.strokeStyle = 'rgba(0,0,0,0.45)';
+    ctx.lineWidth   = 0.7;
+    ctx.lineJoin    = 'round';
+
+    // Top rhombus outline
+    ctx.beginPath();
+    ctx.moveTo(16,2); ctx.lineTo(30,9); ctx.lineTo(16,16); ctx.lineTo(2,9); ctx.closePath();
+    ctx.stroke();
+
+    // Vertical edges
+    const vEdge = (x1: number, y1: number, x2: number, y2: number) => {
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+    };
+    vEdge(2, 9, 2, 23);
+    vEdge(30, 9, 30, 23);
+    vEdge(16, 16, 16, 30);
+
+    // Bottom edges
+    ctx.beginPath();
+    ctx.moveTo(2,23); ctx.lineTo(16,30); ctx.lineTo(30,23);
+    ctx.stroke();
+  }
+
+  private parseHex(hex: string): [number, number, number] {
+    const h = hex.replace('#', '');
+    return [
+      parseInt(h.substring(0, 2), 16),
+      parseInt(h.substring(2, 4), 16),
+      parseInt(h.substring(4, 6), 16),
+    ];
   }
 
   // ── 3D Player Preview ─────────────────────────────────────────────────────
