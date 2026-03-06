@@ -1,4 +1,4 @@
-import { Chunk, BlockType, BLOCK_TRANSPARENT, CHUNK_WIDTH, CHUNK_HEIGHT, CHUNK_DEPTH } from './chunk';
+import { Chunk, BlockType, BLOCK_TRANSPARENT, BLOCK_CROSS, CHUNK_WIDTH, CHUNK_HEIGHT, CHUNK_DEPTH } from './chunk';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -64,6 +64,12 @@ function getTile(type: number, d: number, backFace: boolean): number {
     case BlockType.PODZOL:       return isTop ? 22 : isBottom ? 2 : 23;
     case BlockType.CACTUS:       return (isTop || isBottom) ? 24 : 25;
     case BlockType.RED_SAND:     return 26;
+    // Cross sprites — tile index used by buildCrossQuads, not the greedy mesher.
+    case BlockType.TALL_GRASS:   return 27;
+    case BlockType.ROSE:         return 28;
+    case BlockType.DANDELION:    return 29;
+    case BlockType.FERN:         return 30;
+    case BlockType.POPPY:        return 31;
     default:                     return -1;
   }
 }
@@ -106,12 +112,77 @@ const MASK_SIZE = 1024;
 
 function shouldRender(a: number, b: number): boolean {
   if (a === BlockType.AIR) return false;
+  if (BLOCK_CROSS[a]) return false; // cross sprites have no cube faces
   if (BLOCK_TRANSPARENT[b]) {
     // Render the face of `a` if `b` is transparent, unless both are the same
     // transparent type (e.g. water-water or leaves-leaves interfaces are hidden).
     return a !== b;
   }
   return false;
+}
+
+// ─── Greedy mesher ────────────────────────────────────────────────────────────
+
+// ─── Cross-sprite quad emitter ────────────────────────────────────────────────
+// Emits two diagonal quads (forming an X) for each cross-block in the chunk.
+// Both quads are double-sided and share the same tile texture.
+
+function buildCrossQuads(
+  chunk:   Chunk,
+  pos: number[], nrm: number[], clr: number[],
+  tuv: number[], tid: number[], idx: number[],
+): void {
+  const lm = 0.95; // slightly below max brightness for gentle shading
+
+  for (let y = 0; y < CHUNK_HEIGHT; y++) {
+    for (let z = 0; z < CHUNK_DEPTH; z++) {
+      for (let x = 0; x < CHUNK_WIDTH; x++) {
+        const type = chunk.getBlock(x, y, z);
+        if (!BLOCK_CROSS[type]) continue;
+        const tile = getTile(type, 1, false);
+        if (tile < 0) continue;
+
+        // Two quads:
+        //   Q1: (x,y,z)→(x+1,y,z+1)→(x+1,y+1,z+1)→(x,y+1,z)   NW-SE diagonal
+        //   Q2: (x+1,y,z)→(x,y,z+1)→(x,y+1,z+1)→(x+1,y+1,z)   NE-SW diagonal
+        // Both rendered front+back (double-sided) for visibility from all angles.
+
+        for (let q = 0; q < 2; q++) {
+          const vi = pos.length / 3;
+
+          if (q === 0) {
+            pos.push(
+              x,   y,   z,
+              x+1, y,   z+1,
+              x+1, y+1, z+1,
+              x,   y+1, z,
+            );
+          } else {
+            pos.push(
+              x+1, y,   z,
+              x,   y,   z+1,
+              x,   y+1, z+1,
+              x+1, y+1, z,
+            );
+          }
+
+          // Normals pointing upward — gives consistent Y-face brightness.
+          nrm.push(0,1,0, 0,1,0, 0,1,0, 0,1,0);
+          clr.push(lm,lm,lm, lm,lm,lm, lm,lm,lm, lm,lm,lm);
+
+          // UV: bottom-left→bottom-right→top-right→top-left of the sprite.
+          // v=1 at bottom (ground), v=0 at top (tips) — matches atlas convention.
+          tuv.push(0,1, 1,1, 1,0, 0,0);
+          tid.push(tile, tile, tile, tile);
+
+          // Front face
+          idx.push(vi, vi+1, vi+2, vi, vi+2, vi+3);
+          // Back face (reversed winding for double-sided rendering)
+          idx.push(vi, vi+2, vi+1, vi, vi+3, vi+2);
+        }
+      }
+    }
+  }
 }
 
 // ─── Greedy mesher ────────────────────────────────────────────────────────────
@@ -248,6 +319,9 @@ export function buildChunkMesh(chunk: Chunk, neighbors: ChunkNeighbors): MeshDat
       }
     }
   }
+
+  // Emit cross-sprite quads (flowers, tall grass, etc.)
+  buildCrossQuads(chunk, pos, nrm, clr, tuv, tid, idx);
 
   if (pos.length === 0) return null;
 

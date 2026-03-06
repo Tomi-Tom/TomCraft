@@ -1,4 +1,4 @@
-import { Chunk, BlockType, CHUNK_WIDTH, CHUNK_DEPTH, CHUNK_HEIGHT } from './chunk';
+import { Chunk, BlockType, BLOCK_CROSS, CHUNK_WIDTH, CHUNK_DEPTH, CHUNK_HEIGHT } from './chunk';
 
 // ─── Config ───────────────────────────────────────────────────────────────────
 
@@ -140,7 +140,7 @@ export class World {
    */
   isSolid(wx: number, wy: number, wz: number): boolean {
     const block = this.getBlock(Math.floor(wx), Math.floor(wy), Math.floor(wz));
-    return block !== BlockType.AIR && block !== BlockType.WATER;
+    return block !== BlockType.AIR && block !== BlockType.WATER && !BLOCK_CROSS[block];
   }
 
   /**

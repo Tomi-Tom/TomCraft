@@ -190,6 +190,8 @@ export class Renderer {
 
   // ── Public API ─────────────────────────────────────────────────────────────
 
+  get threeScene(): THREE.Scene { return this.scene; }
+
   setHighlight(hit: RaycastHit | null, progress = 0): void {
     if (hit) {
       this.highlight.visible = true;

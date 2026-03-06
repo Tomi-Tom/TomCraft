@@ -32,6 +32,12 @@ export enum BlockType {
   PODZOL       = 18,
   CACTUS       = 19,
   RED_SAND     = 20,
+  // Decorative cross sprites
+  TALL_GRASS   = 21,
+  ROSE         = 22,
+  DANDELION    = 23,
+  FERN         = 24,
+  POPPY        = 25,
 }
 
 // ─── Block property tables ────────────────────────────────────────────────────
@@ -58,6 +64,15 @@ BLOCK_SOLID[BlockType.SPRUCE_LEAVES]= 1;
 BLOCK_SOLID[BlockType.PODZOL]       = 1;
 BLOCK_SOLID[BlockType.CACTUS]       = 1;
 BLOCK_SOLID[BlockType.RED_SAND]     = 1;
+// Cross sprites are NOT solid (walkable-through)
+
+/** 1 = the block is a cross sprite (rendered as two diagonal quads, not a cube). */
+export const BLOCK_CROSS = new Uint8Array(256);
+BLOCK_CROSS[BlockType.TALL_GRASS] = 1;
+BLOCK_CROSS[BlockType.ROSE]       = 1;
+BLOCK_CROSS[BlockType.DANDELION]  = 1;
+BLOCK_CROSS[BlockType.FERN]       = 1;
+BLOCK_CROSS[BlockType.POPPY]      = 1;
 
 /** 1 = the block is transparent (don't cull the face behind it). */
 export const BLOCK_TRANSPARENT = new Uint8Array(256);
@@ -66,6 +81,12 @@ BLOCK_TRANSPARENT[BlockType.WATER]         = 1;
 BLOCK_TRANSPARENT[BlockType.LEAVES]        = 1;
 BLOCK_TRANSPARENT[BlockType.BIRCH_LEAVES]  = 1;
 BLOCK_TRANSPARENT[BlockType.SPRUCE_LEAVES] = 1;
+// Cross sprites are transparent so adjacent cube faces stay visible.
+BLOCK_TRANSPARENT[BlockType.TALL_GRASS] = 1;
+BLOCK_TRANSPARENT[BlockType.ROSE]       = 1;
+BLOCK_TRANSPARENT[BlockType.DANDELION]  = 1;
+BLOCK_TRANSPARENT[BlockType.FERN]       = 1;
+BLOCK_TRANSPARENT[BlockType.POPPY]      = 1;
 
 // ─── Wire-transfer type (Worker → main thread) ────────────────────────────────
 

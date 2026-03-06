@@ -35,10 +35,15 @@ export const TILE_NAMES = [
   'spruce_leaves',// 21
   'podzol_top',   // 22  (taiga forest floor)
   'podzol_side',  // 23
-  // Row 3 — biome blocks
+  // Row 3 — biome blocks + decorative cross sprites
   'cactus_top',   // 24
   'cactus_side',  // 25
   'red_sand',     // 26  (mesa biome)
+  'tall_grass',   // 27
+  'rose',         // 28
+  'dandelion',    // 29
+  'fern',         // 30
+  'poppy',        // 31
 ];
 
 function loadImage(url: string): Promise<HTMLImageElement> {

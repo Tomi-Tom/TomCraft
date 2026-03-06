@@ -6,9 +6,12 @@ import { Controls }                   from './render/controls';
 import { Renderer }                   from './render/renderer';
 import { Menu }                       from './ui/menu';
 import { Hotbar }                     from './ui/hotbar';
+import { Inventory }                  from './ui/inventory';
 import { BlockInteraction }           from './engine/blockInteraction';
 import { openChunkDB, loadChunk, saveChunk } from './engine/storage';
 import { buildTextureAtlas }                from './render/textureAtlas';
+import { ItemEntityManager }               from './engine/itemEntity';
+import { blockDef }                        from './ui/inventory';
 // Vite bundles the worker as a separate module; the ?worker suffix is mandatory.
 import ChunkWorkerCtor from './workers/chunkWorker?worker';
 
@@ -41,14 +44,16 @@ function overlapsPlayer(pos: THREE.Vector3, bx: number, by: number, bz: number):
 async function boot(): Promise<void> {
   const canvas           = document.getElementById('canvas') as HTMLCanvasElement;
   const [db, atlas]      = await Promise.all([openChunkDB(), buildTextureAtlas()]);
-  const hotbar           = new Hotbar();
+  const inventory        = new Inventory(() => controls?.lock());
+  const hotbar           = new Hotbar(inventory);
   const blockInteraction = new BlockInteraction(breakFill);
 
-  let world:    World    | null = null;
-  let controls: Controls | null = null;
-  let renderer: Renderer | null = null;
-  let camera:   Camera   | null = null;
-  let worker:   Worker   | null = null;
+  let world:    World              | null = null;
+  let controls: Controls           | null = null;
+  let renderer: Renderer           | null = null;
+  let camera:   Camera             | null = null;
+  let worker:   Worker             | null = null;
+  let items:    ItemEntityManager  | null = null;
 
   // ── Menu ──────────────────────────────────────────────────────────────────
   const menu = new Menu({
@@ -63,6 +68,7 @@ async function boot(): Promise<void> {
     },
     onQuit() {
       if (worker)   { worker.terminate(); worker = null; }
+      if (items)    { items.clear(); items = null; }
       if (renderer) { world!.forEachChunk(c => renderer!.removeChunk(c)); }
       world = controls = renderer = camera = null;
       blockInteraction.stopBreak();
@@ -71,9 +77,27 @@ async function boot(): Promise<void> {
 
   // ── Pointer-lock ─────────────────────────────────────────────────────────
   document.addEventListener('pointerlockchange', () => {
-    if (!document.pointerLockElement && menu.isPlaying()) {
+    if (!document.pointerLockElement && menu.isPlaying() && !inventory.isOpen) {
       menu.showPause();
       blockInteraction.stopBreak();
+    }
+  });
+
+  // ── Inventory (E key) ─────────────────────────────────────────────────────
+  document.addEventListener('keydown', (e) => {
+    if (e.code === 'KeyE' && menu.isPlaying()) {
+      if (inventory.isOpen) {
+        inventory.close();       // re-locks pointer via onResume callback
+      } else if (controls?.isLocked) {
+        document.exitPointerLock();
+        inventory.open();
+      }
+    }
+
+    // ESC while inventory open → close inventory + go to pause (no re-lock)
+    if (e.code === 'Escape' && inventory.isOpen) {
+      inventory.closeQuiet();
+      menu.showPause();
     }
   });
 
@@ -140,13 +164,20 @@ async function boot(): Promise<void> {
 
         // ── Hold-to-break ───────────────────────────────────────────────────
         blockInteraction.update(dt, hit, world, (x, y, z) => {
+          const brokenType = world!.getBlock(x, y, z);
           world!.setBlock(x, y, z, BlockType.AIR);
           const chunk = world!.getChunkAt(x, z);
           if (chunk) saveChunk(db, chunk.cx, chunk.cz, chunk.serialize());
+          if (items && brokenType !== BlockType.AIR) {
+            const color = blockDef(brokenType)?.color ?? '#888888';
+            items.spawn(x, y, z, brokenType, color);
+          }
         });
 
         const progress = blockInteraction.isBreaking ? blockInteraction.progress : 0;
         renderer.setHighlight(hit, progress);
+
+        items?.update(dt, controls.position, world, (type) => inventory.addBlock(type));
 
         hotbar.tick(dt);
 
@@ -169,6 +200,7 @@ async function boot(): Promise<void> {
     camera   = new Camera(fov);
     controls = new Controls(camera, world);
     renderer = new Renderer(canvas, world, atlas);
+    items    = new ItemEntityManager(renderer.threeScene);
 
     // Start player above terrain; gravity will drop them onto the surface.
     controls.position.set(0, 50, 0);

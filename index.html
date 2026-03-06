@@ -590,6 +590,215 @@ html, body { width: 100%; height: 100%; overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+/* ══════════════════════════════════════════════════════════════════════════════
+   INVENTORY — Minecraft faithful reproduction
+   ══════════════════════════════════════════════════════════════════════════════ */
+
+#screen-inventory {
+  background: rgba(0, 0, 0, 0.30);
+  z-index: 20;
+  cursor: default;
+}
+
+/* ── Panel container ─────────────────────────────────────────────────────── */
+.inv-panel {
+  background: #c6c6c6;
+  padding: 8px 8px 8px 8px;
+  /* Pixel-perfect Minecraft GUI border */
+  box-shadow:
+    inset  2px  2px 0 #fff,          /* bright top-left  */
+    inset -2px -2px 0 #555,          /* dark  btm-right  */
+    0 0 0 2px #373737;               /* outer border     */
+  font-family: var(--font);
+  user-select: none;
+  position: relative;
+}
+
+/* ── Section labels (like "Inventaire", "Craft") ─────────────────────────── */
+.inv-label {
+  font-family: var(--font);
+  font-size: 16px;
+  color: #404040;
+  text-shadow: 1px 1px 0 rgba(255,255,255,0.5);
+  margin-bottom: 4px;
+  display: block;
+}
+
+/* ── Top section: armor + player + crafting ──────────────────────────────── */
+.inv-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+/* Armor column (4 slots stacked) */
+.inv-armor {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* Player figure box */
+.inv-player-box {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 70px;
+  height: 158px;
+  background: #8b8b8b;
+  box-shadow:
+    inset 2px 2px 0 #373737,
+    inset -2px -2px 0 #c8c8c8;
+  overflow: hidden;
+  padding: 0;
+}
+
+#inv-player-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+
+/* Crafting area */
+.inv-craft-area {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.inv-craft-label {
+  font-family: var(--font);
+  font-size: 14px;
+  color: #404040;
+  text-shadow: 1px 1px 0 rgba(255,255,255,0.5);
+  margin-bottom: 2px;
+}
+
+.inv-craft-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.inv-craft-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 36px);
+  grid-template-rows:    repeat(2, 36px);
+  gap: 2px;
+}
+
+.inv-craft-arrow {
+  font-size: 20px;
+  color: #555;
+  text-shadow: 1px 1px 0 rgba(255,255,255,0.6);
+  padding: 0 4px;
+}
+
+/* Armor slot icons — empty state shows a grey icon hint */
+.inv-slot-armor-icon {
+  position: absolute;
+  inset: 6px;
+  opacity: 0.35;
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+}
+.inv-slot-armor-icon.helmet   { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='2' y='3' width='12' height='8' fill='%23555'/%3E%3Crect x='1' y='4' width='2' height='6' fill='%23555'/%3E%3Crect x='13' y='4' width='2' height='6' fill='%23555'/%3E%3C/svg%3E"); }
+.inv-slot-armor-icon.chest    { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='4' y='1' width='8' height='4' fill='%23555'/%3E%3Crect x='1' y='5' width='14' height='9' fill='%23555'/%3E%3Crect x='1' y='5' width='4' height='9' fill='%23666'/%3E%3Crect x='11' y='5' width='4' height='9' fill='%23666'/%3E%3C/svg%3E"); }
+.inv-slot-armor-icon.leggings { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='1' y='1' width='14' height='4' fill='%23555'/%3E%3Crect x='1' y='5' width='6' height='10' fill='%23555'/%3E%3Crect x='9' y='5' width='6' height='10' fill='%23555'/%3E%3C/svg%3E"); }
+.inv-slot-armor-icon.boots    { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='2' y='1' width='5' height='9' fill='%23555'/%3E%3Crect x='9' y='1' width='5' height='9' fill='%23555'/%3E%3Crect x='1' y='10' width='7' height='4' fill='%23555'/%3E%3Crect x='8' y='10' width='7' height='4' fill='%23555'/%3E%3C/svg%3E"); }
+
+/* ── Generic slot ────────────────────────────────────────────────────────── */
+.inv-slot {
+  width: 36px;
+  height: 36px;
+  background: #8b8b8b;
+  box-shadow:
+    inset  2px  2px 0 #373737,   /* top-left dark  = dug in */
+    inset -2px -2px 0 #c8c8c8;  /* btm-right light = raised */
+  position: relative;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.inv-slot:hover {
+  background: #9f9f9f;
+}
+
+/* Active hotbar slot in the inventory panel */
+.inv-slot--active {
+  background: #efefef;
+  box-shadow:
+    inset  2px  2px 0 #373737,
+    inset -2px -2px 0 #c8c8c8,
+    0 0 0 1px rgba(255,255,255,0.5);
+}
+
+/* ── Item icon inside a slot ─────────────────────────────────────────────── */
+.inv-item-icon {
+  position: absolute;
+  inset: 4px;
+  background-color: var(--c, #888);
+  image-rendering: pixelated;
+  /* Directional shading: top-left lighter, btm-right darker → block illusion */
+  background-image:
+    linear-gradient(135deg,
+      rgba(255,255,255,0.28) 0%,
+      rgba(255,255,255,0.08) 40%,
+      rgba(0,0,0,0.00)       50%,
+      rgba(0,0,0,0.22)      100%);
+  box-shadow: 2px 2px 0 rgba(0,0,0,0.55);
+}
+
+/* ── Storage grid (3×9) ──────────────────────────────────────────────────── */
+.inv-grid-storage {
+  display: grid;
+  grid-template-columns: repeat(9, 36px);
+  grid-template-rows:    repeat(3, 36px);
+  gap: 2px;
+  margin-bottom: 2px;
+}
+
+/* ── Hotbar row in panel (1×9), separated by a small extra gap ───────────── */
+.inv-grid-hotbar {
+  display: grid;
+  grid-template-columns: repeat(9, 36px);
+  gap: 2px;
+  margin-top: 4px;   /* the Minecraft gap between storage and hotbar */
+  padding-top: 4px;
+  border-top: 2px solid #aaa; /* subtle separator, like Minecraft */
+}
+
+/* ── Cursor item — floats over everything ────────────────────────────────── */
+#inv-cursor {
+  position: fixed;
+  width: 36px;
+  height: 36px;
+  pointer-events: none;
+  z-index: 30;
+  display: none;
+}
+
+/* ── Tooltip ─────────────────────────────────────────────────────────────── */
+#inv-tooltip {
+  position: fixed;
+  background: #100010;
+  border: 1px solid #5000a0;
+  box-shadow: 2px 2px 0 #100010, inset 0 0 0 1px rgba(80,0,160,0.5);
+  color: #fff;
+  font-family: var(--font);
+  font-size: 16px;
+  padding: 4px 8px;
+  pointer-events: none;
+  z-index: 31;
+  display: none;
+  white-space: nowrap;
+}
   </style>
 </head>
 <body>
@@ -781,6 +990,68 @@ html, body { width: 100%; height: 100%; overflow: hidden; }
     </div>
   </div>
 
+</div>
+
+<!-- ════════════════════════════════════════════════════════════════════════════
+     INVENTORY  (E to open/close)
+     ════════════════════════════════════════════════════════════════════════ -->
+<div id="screen-inventory" class="overlay hidden">
+  <div class="inv-panel">
+
+    <!-- ── Top section: armor · player · crafting ── -->
+    <div class="inv-top">
+
+      <!-- Armor column -->
+      <div class="inv-armor">
+        <div class="inv-slot" title="Casque">
+          <span class="inv-slot-armor-icon helmet"></span>
+        </div>
+        <div class="inv-slot" title="Plastron">
+          <span class="inv-slot-armor-icon chest"></span>
+        </div>
+        <div class="inv-slot" title="Jambières">
+          <span class="inv-slot-armor-icon leggings"></span>
+        </div>
+        <div class="inv-slot" title="Bottes">
+          <span class="inv-slot-armor-icon boots"></span>
+        </div>
+      </div>
+
+      <!-- Player 3D preview -->
+      <div class="inv-player-box">
+        <canvas id="inv-player-canvas"></canvas>
+      </div>
+
+      <!-- Crafting area -->
+      <div class="inv-craft-area">
+        <span class="inv-craft-label">Craft</span>
+        <div class="inv-craft-row">
+          <div class="inv-craft-grid">
+            <div class="inv-slot"></div>
+            <div class="inv-slot"></div>
+            <div class="inv-slot"></div>
+            <div class="inv-slot"></div>
+          </div>
+          <div class="inv-craft-arrow">▶</div>
+          <div class="inv-slot inv-slot--result"></div>
+        </div>
+      </div>
+
+    </div><!-- /inv-top -->
+
+    <!-- ── Storage 3×9 ── -->
+    <span class="inv-label">Inventaire</span>
+    <div id="inv-storage-grid" class="inv-grid-storage"></div>
+
+    <!-- ── Hotbar row (synced with HUD) ── -->
+    <div id="inv-hotbar-grid" class="inv-grid-hotbar"></div>
+
+  </div><!-- /inv-panel -->
+
+  <!-- Floating cursor item -->
+  <div id="inv-cursor"></div>
+  <!-- Tooltip -->
+  <div id="inv-tooltip"></div>
 </div>
 
 <!-- Button ripple (non-module — runs before main.ts) -->
