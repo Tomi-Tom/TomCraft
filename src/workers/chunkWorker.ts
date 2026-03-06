@@ -24,6 +24,8 @@ const GRAVEL       = 10;
 const COAL_ORE     = 11;
 const IRON_ORE     = 12;
 const SNOW_GRASS   = 13;
+const GOLD_ORE     = 38;
+const DIAMOND_ORE  = 39;
 const BIRCH_WOOD   = 14;
 const BIRCH_LEAVES = 15;
 const SPRUCE_WOOD  = 16;
@@ -36,6 +38,12 @@ const ROSE         = 22;
 const DANDELION    = 23;
 const FERN         = 24;
 const POPPY        = 25;
+const COBBLESTONE      = 9;
+const OAK_PLANKS       = 26;
+const GLASS            = 27;
+const SANDSTONE        = 28;
+const STONE_BRICKS     = 29;
+const CRAFTING_TABLE_ID = 30;
 
 const SEA_LEVEL = 18;
 
@@ -197,6 +205,184 @@ function placeCactus(
   }
 }
 
+// ─── Structure generators ─────────────────────────────────────────────────────
+//
+// All functions use LOCAL chunk coords (lx, lz ∈ [0..15]) as the anchor.
+// setV bounds-checks silently, so blocks outside 16×16 are just skipped.
+// Anchors are kept within [4..11], so ±3 = [1..14] — fully in-bounds.
+
+/** Desert well: 3×3 sandstone frame with water in the centre. */
+function placeWell(voxels: Uint8Array, lx: number, surf: number, lz: number): void {
+  for (let dz = -1; dz <= 1; dz++) {
+    for (let dx = -1; dx <= 1; dx++) {
+      setV(voxels, lx + dx, surf, lz + dz, dx === 0 && dz === 0 ? WATER : SANDSTONE);
+    }
+  }
+  for (const [dx, dz] of [[-1,-1],[-1,1],[1,-1],[1,1]] as [number,number][]) {
+    setV(voxels, lx + dx, surf + 1, lz + dz, SANDSTONE);
+    setV(voxels, lx + dx, surf + 2, lz + dz, SANDSTONE);
+  }
+  for (let dx = -1; dx <= 1; dx++) setV(voxels, lx + dx, surf + 3, lz,     SANDSTONE);
+  for (let dz = -1; dz <= 1; dz++) setV(voxels, lx,     surf + 3, lz + dz, SANDSTONE);
+}
+
+/** Desert temple: four-step sandstone pyramid 7×7 → 1×1 with a hidden chamber. */
+function placeDesertTemple(voxels: Uint8Array, lx: number, surf: number, lz: number): void {
+  for (let li = 0; li < 4; li++) {
+    const r = 3 - li;
+    const y = surf + li;
+    for (let dz = -r; dz <= r; dz++) {
+      for (let dx = -r; dx <= r; dx++) {
+        setV(voxels, lx + dx, y, lz + dz, SANDSTONE);
+      }
+    }
+  }
+  // Hollow chamber under base
+  for (let dz = -1; dz <= 1; dz++) {
+    for (let dx = -1; dx <= 1; dx++) {
+      setV(voxels, lx + dx, surf - 1, lz + dz, AIR);
+      setV(voxels, lx + dx, surf - 2, lz + dz, AIR);
+    }
+  }
+  setV(voxels, lx, surf - 1, lz, CRAFTING_TABLE_ID);
+}
+
+/** Plains ruin: 5×5 broken stone-brick walls, cobblestone floor. */
+function placeRuin(voxels: Uint8Array, lx: number, surf: number, lz: number, hash: number): void {
+  for (let dz = -2; dz <= 2; dz++) {
+    for (let dx = -2; dx <= 2; dx++) {
+      setV(voxels, lx + dx, surf, lz + dz, COBBLESTONE);
+    }
+  }
+  let h = hash;
+  for (let dz = -2; dz <= 2; dz++) {
+    for (let dx = -2; dx <= 2; dx++) {
+      if (Math.abs(dx) < 2 && Math.abs(dz) < 2) continue;
+      h = (Math.imul(h ^ (h >>> 16), 0x45d9f3b)) >>> 0;
+      const wallH = h & 3;
+      for (let dy = 1; dy <= wallH; dy++) {
+        setV(voxels, lx + dx, surf + dy, lz + dz, STONE_BRICKS);
+      }
+    }
+  }
+  for (let i = 0; i < 4; i++) {
+    h = (Math.imul(h ^ (h >>> 16), 0x45d9f3b)) >>> 0;
+    const ox = ((h       & 0xF) % 7) - 3;
+    const oz = ((h >>> 8 & 0xF) % 7) - 3;
+    setV(voxels, lx + ox, surf + 1, lz + oz, COBBLESTONE);
+  }
+}
+
+/** Forest hut: 5×5 oak-planks box with glass windows and a front door gap. */
+function placeForestHut(voxels: Uint8Array, lx: number, surf: number, lz: number): void {
+  for (let dz = -2; dz <= 2; dz++) {
+    for (let dx = -2; dx <= 2; dx++) {
+      setV(voxels, lx + dx, surf, lz + dz, OAK_PLANKS);
+    }
+  }
+  for (let dy = 1; dy <= 3; dy++) {
+    for (let dz = -2; dz <= 2; dz++) {
+      for (let dx = -2; dx <= 2; dx++) {
+        if (Math.abs(dx) < 2 && Math.abs(dz) < 2) continue;
+        if (dz === 2 && dx === 0 && dy <= 2) continue;         // door
+        if (Math.abs(dx) === 2 && dz === 0 && dy === 2) {      // side windows
+          setV(voxels, lx + dx, surf + dy, lz + dz, GLASS); continue;
+        }
+        setV(voxels, lx + dx, surf + dy, lz + dz, OAK_PLANKS);
+      }
+    }
+  }
+  for (let dz = -2; dz <= 2; dz++) {
+    for (let dx = -2; dx <= 2; dx++) {
+      setV(voxels, lx + dx, surf + 4, lz + dz, OAK_PLANKS);
+    }
+  }
+  setV(voxels, lx + 1, surf + 1, lz + 1, CRAFTING_TABLE_ID);
+}
+
+/** Taiga / Snow boulder: rough rounded stone cluster. */
+function placeBoulder(voxels: Uint8Array, lx: number, surf: number, lz: number): void {
+  for (let dz = -1; dz <= 1; dz++) {
+    for (let dx = -1; dx <= 1; dx++) {
+      setV(voxels, lx + dx, surf,     lz + dz, STONE);
+      setV(voxels, lx + dx, surf + 1, lz + dz, STONE);
+    }
+  }
+  for (const [dx, dz] of [[1,1],[1,-1],[-1,1],[-1,-1]] as [number,number][]) {
+    setV(voxels, lx + dx, surf + 1, lz + dz, AIR);
+  }
+  for (const [dx, dz] of [[0,0],[1,0],[-1,0],[0,1],[0,-1]] as [number,number][]) {
+    setV(voxels, lx + dx, surf + 2, lz + dz, STONE);
+  }
+}
+
+/** Snow igloo: stone-brick dome with a snow floor and a door gap. */
+function placeIgloo(voxels: Uint8Array, lx: number, surf: number, lz: number): void {
+  for (let dz = -2; dz <= 2; dz++) {
+    for (let dx = -2; dx <= 2; dx++) {
+      setV(voxels, lx + dx, surf, lz + dz, SNOW_GRASS);
+    }
+  }
+  for (let dz = -2; dz <= 2; dz++) {
+    for (let dx = -2; dx <= 2; dx++) {
+      if (Math.abs(dx) === 2 || Math.abs(dz) === 2) {
+        setV(voxels, lx + dx, surf + 1, lz + dz, STONE_BRICKS);
+      }
+    }
+  }
+  setV(voxels, lx, surf + 1, lz + 2, AIR); // door
+  for (let dz = -1; dz <= 1; dz++) {
+    for (let dx = -1; dx <= 1; dx++) {
+      if (Math.abs(dx) === 1 || Math.abs(dz) === 1) {
+        setV(voxels, lx + dx, surf + 2, lz + dz, STONE_BRICKS);
+      }
+    }
+  }
+  setV(voxels, lx, surf + 3, lz, STONE_BRICKS);
+}
+
+/** Mesa stone arch: two double-wide cobblestone pillars with a sandstone bridge. */
+function placeArch(voxels: Uint8Array, lx: number, surf: number, lz: number): void {
+  for (let dy = 0; dy <= 5; dy++) {
+    for (const dz of [-1, 0] as const) {
+      setV(voxels, lx - 2, surf + dy, lz + dz, COBBLESTONE);
+      setV(voxels, lx + 2, surf + dy, lz + dz, COBBLESTONE);
+    }
+  }
+  for (let dx = -2; dx <= 2; dx++) {
+    for (const dz of [-1, 0] as const) {
+      setV(voxels, lx + dx, surf + 6, lz + dz, STONE_BRICKS);
+    }
+  }
+  for (let dz = -2; dz <= 1; dz++) {
+    setV(voxels, lx - 2, surf, lz + dz, STONE_BRICKS);
+    setV(voxels, lx + 2, surf, lz + dz, STONE_BRICKS);
+  }
+}
+
+/** Birch-forest shrine: four birch pillars, connecting beams, birch-leaf canopy, stone altar. */
+function placeBirchShrine(voxels: Uint8Array, lx: number, surf: number, lz: number): void {
+  for (const [dx, dz] of [[-2,-2],[-2,2],[2,-2],[2,2]] as [number,number][]) {
+    for (let dy = 1; dy <= 4; dy++) {
+      setV(voxels, lx + dx, surf + dy, lz + dz, BIRCH_WOOD);
+    }
+  }
+  for (let dx = -2; dx <= 2; dx++) {
+    setVIfAir(voxels, lx + dx, surf + 5, lz - 2, BIRCH_WOOD);
+    setVIfAir(voxels, lx + dx, surf + 5, lz + 2, BIRCH_WOOD);
+  }
+  for (let dz = -1; dz <= 1; dz++) {
+    setVIfAir(voxels, lx - 2, surf + 5, lz + dz, BIRCH_WOOD);
+    setVIfAir(voxels, lx + 2, surf + 5, lz + dz, BIRCH_WOOD);
+  }
+  for (let dz = -2; dz <= 2; dz++) {
+    for (let dx = -2; dx <= 2; dx++) {
+      setVIfAir(voxels, lx + dx, surf + 5, lz + dz, BIRCH_LEAVES);
+    }
+  }
+  setV(voxels, lx, surf + 1, lz, STONE_BRICKS);
+}
+
 // ─── Cave system ─────────────────────────────────────────────────────────────
 //
 // "Worm cave" technique: two independent 3D noise samples A and B.
@@ -344,6 +530,12 @@ function generateChunk(cx: number, cz: number, seed: number): Uint8Array {
           if (y < 20 && noise3D(wx / 4, y / 4 + 100, wz / 4) > 0.82) {
             voxels[i] = IRON_ORE; continue;
           }
+          if (y < 14 && noise3D(wx / 4, y / 4 + 150, wz / 4) > 0.88) {
+            voxels[i] = GOLD_ORE; continue;
+          }
+          if (y < 8 && noise3D(wx / 4, y / 4 + 200, wz / 4) > 0.93) {
+            voxels[i] = DIAMOND_ORE; continue;
+          }
 
           voxels[i] = STONE;
           continue;
@@ -457,6 +649,42 @@ function generateChunk(cx: number, cz: number, seed: number): Uint8Array {
           }
         }
       }
+    }
+  }
+
+  // ── Pass 5: biome structures (one per chunk, seed-deterministic) ─────────
+  // Anchor is an interior point [4..11] so ±3 always stays within [1..14].
+  const cHash   = columnHash(cx * 73856093, cz * 19349663, seed);
+  const sRoll   = (cHash & 0xFFFF) / 0xFFFF;
+  const structLX = 4 + ((cHash >>>  4) & 7); // [4..11]
+  const structLZ = 4 + ((cHash >>> 12) & 7); // [4..11]
+  const sSurf   = surface[structLX + structLZ * CHUNK_W];
+  const sBiome  = biomes [structLX + structLZ * CHUNK_W];
+
+  if (sSurf > SEA_LEVEL + 2) {
+    switch (sBiome) {
+      case BIOME_PLAINS:
+        if (sRoll < 0.06) placeRuin(voxels, structLX, sSurf, structLZ, cHash);
+        break;
+      case BIOME_FOREST:
+        if (sRoll < 0.04) placeForestHut(voxels, structLX, sSurf, structLZ);
+        break;
+      case BIOME_BIRCH_FOREST:
+        if (sRoll < 0.05) placeBirchShrine(voxels, structLX, sSurf, structLZ);
+        break;
+      case BIOME_TAIGA:
+        if (sRoll < 0.08) placeBoulder(voxels, structLX, sSurf, structLZ);
+        break;
+      case BIOME_SNOW:
+        if (sRoll < 0.04) placeIgloo(voxels, structLX, sSurf, structLZ);
+        break;
+      case BIOME_DESERT:
+        if      (sRoll < 0.025) placeDesertTemple(voxels, structLX, sSurf, structLZ);
+        else if (sRoll < 0.065) placeWell(voxels, structLX, sSurf, structLZ);
+        break;
+      case BIOME_MESA:
+        if (sRoll < 0.05) placeArch(voxels, structLX, sSurf, structLZ);
+        break;
     }
   }
 

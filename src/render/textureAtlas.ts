@@ -18,6 +18,8 @@ export const TILE_NAMES = [
   'cactus_top', 'cactus_side', 'red_sand', 'tall_grass', 'rose', 'dandelion', 'fern', 'poppy',
   // Row 4
   'oak_planks', 'glass', 'sandstone', 'stone_bricks', 'crafting_table_top', 'crafting_table_side',
+  // Slots 38–39
+  'gold_ore', 'diamond_ore',
 ];
 
 // ─── Seamless PRNG ─────────────────────────────────────────────────────────────
@@ -494,8 +496,6 @@ const TILES: Record<string, () => HTMLCanvasElement> = {
         const n = rng(x, y, 270) * 10;
         p(x, y, 84 + n, 84 + n, 84 + n);
       } else {
-        stoneNoise(138, 138, 138, 14)(p);
-        // Re-draw just this pixel using stoneNoise colors inline
         const n  = rng(x, y, 271);
         const n2 = rng(x, y, 272);
         if      (n  < 0.04) p(x, y, 90,  90,  90);
@@ -527,6 +527,38 @@ const TILES: Record<string, () => HTMLCanvasElement> = {
       p(i, 3, 80, 54, 26); p(i, 12, 80, 54, 26); // horizontal grid
       p(3, i, 80, 54, 26); p(12, i, 80, 54, 26);  // vertical grid
     }
+  }),
+
+  gold_ore: () => tile(p => {
+    stoneNoise(158, 158, 158, 20)(p);
+    const blob = (cx: number, cy: number, r: number, seed: number) => {
+      for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+        const d = Math.sqrt((x - cx) ** 2 + (y - cy) ** 2);
+        const j = rng(x, y, seed) * 1.2;
+        if (d < r - 0.5 + j) {
+          const n = rng(x, y, seed + 50) * 24;
+          p(x, y, 210 + n * 0.3, 168 + n * 0.4, 30 + n * 0.2); // golden yellow
+        }
+      }
+    };
+    blob(4,  5,  3.2, 130);
+    blob(11, 10, 2.8, 131);
+  }),
+
+  diamond_ore: () => tile(p => {
+    stoneNoise(158, 158, 158, 20)(p);
+    const blob = (cx: number, cy: number, r: number, seed: number) => {
+      for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+        const d = Math.sqrt((x - cx) ** 2 + (y - cy) ** 2);
+        const j = rng(x, y, seed) * 1.0;
+        if (d < r - 0.5 + j) {
+          const n = rng(x, y, seed + 50) * 28;
+          p(x, y, 48 + n * 0.3, 196 + n * 0.2, 210 + n * 0.2); // cyan/aqua
+        }
+      }
+    };
+    blob(5,  4,  2.8, 140);
+    blob(11, 11, 2.4, 141);
   }),
 
   crafting_table_side: () => tile(p => {

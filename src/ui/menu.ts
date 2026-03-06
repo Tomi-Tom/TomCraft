@@ -1,15 +1,32 @@
 // ─── Menu state machine ────────────────────────────────────────────────────────
-// main → create-world → playing
-//      ↘ settings ↙
+// main → (world-select | create-world) → loading → playing
 //              playing ← ESC → paused → main
 
-export type MenuState = 'main' | 'quit' | 'create-world' | 'settings' | 'paused' | 'playing';
+import type { WorldMeta } from '../engine/storage';
+
+export type MenuState = 'main' | 'quit' | 'world-select' | 'create-world' | 'settings' | 'paused' | 'loading' | 'playing';
 
 export interface MenuCallbacks {
-  onPlay:   (seed: number, renderDist: number, fov: number) => void;
-  onResume: () => void;
-  onQuit:   () => void;
+  onPlay:        (seed: number, name: string, renderDist: number, fov: number) => void;
+  onContinue:    (seed: number, renderDist: number, fov: number) => void;
+  onDeleteWorld: () => void;
+  onResume:      () => void;
+  onQuit:        () => void;
 }
+
+// ─── Loading tips ──────────────────────────────────────────────────────────────
+const LOADING_TIPS = [
+  'Génération du terrain en cours...',
+  'Astuce : maintenez Shift pour ne pas tomber des blocs.',
+  'Astuce : faites un clic droit sur un établi pour crafter en 3×3.',
+  'Astuce : appuyez sur Q pour jeter un objet.',
+  'Astuce : double-tapez Ctrl pour sprinter.',
+  'Astuce : utilisez une pioche sur la pierre, une hache sur le bois.',
+  'Les arbres ne se régénèrent pas... pour l\'instant.',
+  'Conseil : variez vos seeds pour explorer de nouveaux terrains.',
+  'Génération des structures souterraines...',
+  'Conseil : craftez des outils en pierre dès que possible.',
+];
 
 export interface GameSettings {
   seed:        number;
@@ -42,25 +59,37 @@ export class Menu {
   private state: MenuState = 'main';
   private settingsOrigin: 'main' | 'paused' = 'main';
   private currentScale = 100;
+  private worldMeta: WorldMeta | null = null;
+  private tipTimer: ReturnType<typeof setInterval> | null = null;
+  private tipIdx = 0;
+
+  /** Called by main.ts once the world is loaded and the game is ready to start. */
+  onLoadingComplete: (() => void) | null = null;
 
   constructor(private readonly cb: MenuCallbacks) {
     // Main menu
-    this.bind('btn-play',           () => this.goto('create-world'));
-    this.bind('btn-main-settings',  () => { this.settingsOrigin = 'main';   this.goto('settings'); });
-    this.bind('btn-quit-game',      () => this.goto('quit'));
-    this.bind('btn-back-from-quit', () => this.goto('main'));
+    this.bind('btn-play',             () => this.handlePlayClick());
+    this.bind('btn-main-settings',    () => { this.settingsOrigin = 'main'; this.goto('settings'); });
+    this.bind('btn-quit-game',        () => this.goto('quit'));
+    this.bind('btn-back-from-quit',   () => this.goto('main'));
+
+    // World select
+    this.bind('btn-continue-world',   () => this.handleContinue());
+    this.bind('btn-new-world',        () => this.goto('create-world'));
+    this.bind('btn-delete-world',     () => this.handleDelete());
+    this.bind('btn-back-from-select', () => this.goto('main'));
 
     // Create world
-    this.bind('btn-create-world',   () => this.handleCreate());
-    this.bind('btn-back-main',      () => this.goto('main'));
+    this.bind('btn-create-world',     () => this.handleCreate());
+    this.bind('btn-back-main',        () => this.gotoBack());
 
     // Settings
-    this.bind('btn-settings-back',  () => this.goto(this.settingsOrigin));
+    this.bind('btn-settings-back',    () => this.goto(this.settingsOrigin));
 
     // Pause
-    this.bind('btn-resume',         () => this.handleResume());
-    this.bind('btn-pause-settings', () => { this.settingsOrigin = 'paused'; this.goto('settings'); });
-    this.bind('btn-quit',           () => this.handleQuit());
+    this.bind('btn-resume',           () => this.handleResume());
+    this.bind('btn-pause-settings',   () => { this.settingsOrigin = 'paused'; this.goto('settings'); });
+    this.bind('btn-quit',             () => this.handleQuit());
 
     this.bindScaleButtons();
     this.randomiseSplash();
@@ -71,6 +100,56 @@ export class Menu {
 
   showPause(): void    { this.goto('paused'); }
   isPlaying(): boolean { return this.state === 'playing'; }
+  isLoading(): boolean { return this.state === 'loading'; }
+
+  showLoading(worldName: string): void {
+    const nameEl = document.getElementById('loading-world-name');
+    if (nameEl) nameEl.textContent = worldName;
+    this.setLoadingProgress(0, 1);
+    this.goto('loading');
+    this.startTipRotation();
+  }
+
+  setLoadingProgress(current: number, total: number): void {
+    const fill = document.getElementById('loading-bar-fill') as HTMLElement | null;
+    if (fill) fill.style.width = `${Math.round((current / total) * 100)}%`;
+  }
+
+  startPlaying(): void {
+    this.stopTipRotation();
+    this.setLoadingProgress(1, 1);
+    setTimeout(() => {
+      this.goto('playing');
+      this.onLoadingComplete?.();
+    }, 350);
+  }
+
+  private startTipRotation(): void {
+    this.stopTipRotation();
+    this.tipIdx = Math.floor(Math.random() * LOADING_TIPS.length);
+    this.setTip(LOADING_TIPS[this.tipIdx]);
+    this.tipTimer = setInterval(() => {
+      this.tipIdx = (this.tipIdx + 1) % LOADING_TIPS.length;
+      this.setTip(LOADING_TIPS[this.tipIdx]);
+    }, 3000);
+  }
+
+  private stopTipRotation(): void {
+    if (this.tipTimer !== null) { clearInterval(this.tipTimer); this.tipTimer = null; }
+  }
+
+  private setTip(text: string): void {
+    const el = document.getElementById('loading-tip');
+    if (!el) return;
+    el.style.opacity = '0';
+    setTimeout(() => { el.textContent = text; el.style.opacity = '1'; }, 230);
+  }
+
+  /** Called by main.ts after boot once world metadata is loaded from IDB. */
+  setWorldInfo(meta: WorldMeta | null): void {
+    this.worldMeta = meta;
+    if (meta) this.updateWorldSelectUI(meta);
+  }
 
   getSettings(): GameSettings {
     return {
@@ -112,10 +191,44 @@ export class Menu {
 
   // ── Handlers ─────────────────────────────────────────────────────────────────
 
-  private handleCreate(): void {
-    this.goto('playing');
+  private handlePlayClick(): void {
+    this.goto(this.worldMeta ? 'world-select' : 'create-world');
+  }
+
+  private handleContinue(): void {
     const s = this.getSettings();
-    this.cb.onPlay(s.seed, s.renderDist, s.fov);
+    this.showLoading(this.worldMeta?.name ?? 'Mon monde');
+    this.cb.onContinue(this.worldMeta!.seed, s.renderDist, s.fov);
+  }
+
+  private handleDelete(): void {
+    const btn = document.getElementById('btn-delete-world');
+    if (!btn) return;
+
+    if (btn.dataset['confirm'] !== '1') {
+      btn.dataset['confirm'] = '1';
+      btn.textContent = 'Confirmer la suppression ?';
+      setTimeout(() => {
+        if (btn.dataset['confirm'] === '1') {
+          btn.dataset['confirm'] = '0';
+          btn.textContent = 'Effacer ce monde';
+        }
+      }, 3000);
+      return;
+    }
+
+    btn.dataset['confirm'] = '0';
+    btn.textContent = 'Effacer ce monde';
+    this.worldMeta = null;
+    this.cb.onDeleteWorld();
+    this.goto('create-world');
+  }
+
+  private handleCreate(): void {
+    const s = this.getSettings();
+    const name = this.getWorldName();
+    this.showLoading(name);
+    this.cb.onPlay(s.seed, name, s.renderDist, s.fov);
   }
 
   private handleResume(): void {
@@ -126,6 +239,24 @@ export class Menu {
   private handleQuit(): void {
     this.goto('main');
     this.cb.onQuit();
+  }
+
+  /** Back from create-world: go to world-select if a world exists, else main. */
+  private gotoBack(): void {
+    this.goto(this.worldMeta ? 'world-select' : 'main');
+  }
+
+  // ── World select UI ───────────────────────────────────────────────────────────
+
+  private updateWorldSelectUI(meta: WorldMeta): void {
+    const nameEl = document.getElementById('world-select-name');
+    const metaEl = document.getElementById('world-select-meta');
+    if (nameEl) nameEl.textContent = meta.name;
+    if (metaEl) {
+      const d    = new Date(meta.created);
+      const date = `${d.getDate().toString().padStart(2,'0')}/${(d.getMonth()+1).toString().padStart(2,'0')}/${d.getFullYear()}`;
+      metaEl.textContent = `Seed : ${meta.seed} · Créé le ${date}`;
+    }
   }
 
   // ── UI Scale ──────────────────────────────────────────────────────────────────
@@ -157,8 +288,10 @@ export class Menu {
     const screens: Record<string, MenuState[]> = {
       'screen-main':         ['main'],
       'screen-quit':         ['quit'],
+      'screen-world-select': ['world-select'],
       'screen-create-world': ['create-world'],
       'screen-settings':     ['settings'],
+      'screen-loading':      ['loading'],
       'screen-paused':       ['paused'],
       'screen-hud':          ['playing'],
     };
@@ -168,10 +301,15 @@ export class Menu {
       if (el) el.classList.toggle('hidden', !activeStates.includes(this.state));
     }
 
-    // Show panorama only on menu screens, not during gameplay
     const panorama = document.getElementById('panorama');
-    const hidePanorama = this.state === 'playing' || this.state === 'paused';
+    const hidePanorama = this.state === 'playing' || this.state === 'paused' || this.state === 'loading';
     if (panorama) panorama.style.display = hidePanorama ? 'none' : '';
+
+    // Show world name on pause screen
+    if (this.state === 'paused') {
+      const el = document.getElementById('pause-world-name');
+      if (el) el.textContent = this.worldMeta?.name ?? '';
+    }
   }
 
   // ── Helpers ───────────────────────────────────────────────────────────────────

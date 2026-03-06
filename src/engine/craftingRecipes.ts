@@ -28,6 +28,9 @@ type Recipe = ShapedRecipe | ShapelessRecipe;
 const P  = BlockType.OAK_PLANKS;
 const S  = BlockType.STICK;
 const CB = BlockType.COBBLESTONE;  // stone tools use cobblestone in Minecraft
+const II = BlockType.IRON_INGOT;
+const GI = BlockType.GOLD_INGOT;
+const D  = BlockType.DIAMOND;
 const _  = null;
 
 // ─── Shared basic recipes (work in both 2×2 and 3×3) ────────────────────────
@@ -56,6 +59,11 @@ const BASIC: Recipe[] = [
 
   // Sand → glass  (smelting substitute, no furnace yet)
   { kind: 'shapeless', inputs: [BlockType.SAND], output: BlockType.GLASS, count: 1 },
+
+  // Ore smelting substitutes (1 ore → 1 ingot/gem, no furnace needed)
+  { kind: 'shapeless', inputs: [BlockType.IRON_ORE],    output: BlockType.IRON_INGOT, count: 1 },
+  { kind: 'shapeless', inputs: [BlockType.GOLD_ORE],    output: BlockType.GOLD_INGOT, count: 1 },
+  { kind: 'shapeless', inputs: [BlockType.DIAMOND_ORE], output: BlockType.DIAMOND,    count: 1 },
 ];
 
 // ─── 3×3-only tool recipes ────────────────────────────────────────────────────
@@ -77,10 +85,34 @@ const TOOLS: Recipe[] = [
   //           _ S _
   { kind: 'shaped', pattern: [[_, P, _], [_, P, _], [_, S, _]], output: BlockType.WOODEN_SWORD, count: 1 },
 
+  // Shovel:   _ P _
+  //           _ S _
+  //           _ S _
+  { kind: 'shaped', pattern: [[P],  [S], [S]], output: BlockType.WOODEN_SHOVEL, count: 1 },
+
   // ── Stone tools (use cobblestone, like Minecraft) ─────────────────────────
   { kind: 'shaped', pattern: [[CB, CB, CB], [_, S, _], [_, S, _]], output: BlockType.STONE_PICKAXE, count: 1 },
   { kind: 'shaped', pattern: [[CB, CB, _], [CB, S, _], [_, S, _]], output: BlockType.STONE_AXE,     count: 1, mirror: true },
   { kind: 'shaped', pattern: [[_, CB, _], [_, CB, _], [_, S, _]],  output: BlockType.STONE_SWORD,   count: 1 },
+  { kind: 'shaped', pattern: [[CB], [S], [S]],                      output: BlockType.STONE_SHOVEL,  count: 1 },
+
+  // ── Iron tools ────────────────────────────────────────────────────────────
+  { kind: 'shaped', pattern: [[II, II, II], [_, S, _], [_, S, _]], output: BlockType.IRON_PICKAXE,  count: 1 },
+  { kind: 'shaped', pattern: [[II, II, _], [II, S, _], [_, S, _]], output: BlockType.IRON_AXE,      count: 1, mirror: true },
+  { kind: 'shaped', pattern: [[_, II, _], [_, II, _], [_, S, _]],  output: BlockType.IRON_SWORD,    count: 1 },
+  { kind: 'shaped', pattern: [[II], [S], [S]],                      output: BlockType.IRON_SHOVEL,   count: 1 },
+
+  // ── Gold tools ────────────────────────────────────────────────────────────
+  { kind: 'shaped', pattern: [[GI, GI, GI], [_, S, _], [_, S, _]], output: BlockType.GOLD_PICKAXE,  count: 1 },
+  { kind: 'shaped', pattern: [[GI, GI, _], [GI, S, _], [_, S, _]], output: BlockType.GOLD_AXE,      count: 1, mirror: true },
+  { kind: 'shaped', pattern: [[_, GI, _], [_, GI, _], [_, S, _]],  output: BlockType.GOLD_SWORD,    count: 1 },
+  { kind: 'shaped', pattern: [[GI], [S], [S]],                      output: BlockType.GOLD_SHOVEL,   count: 1 },
+
+  // ── Diamond tools ─────────────────────────────────────────────────────────
+  { kind: 'shaped', pattern: [[D, D, D], [_, S, _], [_, S, _]], output: BlockType.DIAMOND_PICKAXE, count: 1 },
+  { kind: 'shaped', pattern: [[D, D, _], [D, S, _], [_, S, _]], output: BlockType.DIAMOND_AXE,     count: 1, mirror: true },
+  { kind: 'shaped', pattern: [[_, D, _], [_, D, _], [_, S, _]], output: BlockType.DIAMOND_SWORD,   count: 1 },
+  { kind: 'shaped', pattern: [[D], [S], [S]],                    output: BlockType.DIAMOND_SHOVEL,  count: 1 },
 ];
 
 // ─── Per-grid recipe tables ───────────────────────────────────────────────────

@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import type { World } from '../engine/world';
 import type { Camera } from './camera';
+import { type SoundEngine, blockToFootstep } from '../audio/soundEngine';
+import { BlockType } from '../engine/chunk';
 
 // ─── Player constants ─────────────────────────────────────────────────────────
 const HALF_W      = 0.3;   // AABB half-width  (total = 0.6)
@@ -42,6 +44,12 @@ export class Controls {
   private wWasUp     = true;
 
   isLocked = false;
+
+  /** Plug in after construction to enable spatial sounds. */
+  sound: SoundEngine | null = null;
+
+  private stepTimer  = 0;
+  private wasGrounded = false;
 
   get isSprinting(): boolean { return this._isSprinting; }
   get isCrouching(): boolean { return this._isCrouching; }
@@ -125,15 +133,38 @@ export class Controls {
     if (this.keys.has('Space') && this.grounded && !this._isCrouching) {
       this.vel.y    = JUMP_V;
       this.grounded = false;
+      this.sound?.playJump();
     }
 
     // ── Sweep AABB along each axis independently ──────────────────────────────
-    const wasGrounded = this.grounded;
+    this.wasGrounded = this.grounded;
     this.grounded = false;
-    const edgeGuard = this._isCrouching && wasGrounded;
+    const edgeGuard = this._isCrouching && this.wasGrounded;
     this.sweepAxis(0, this.vel.x * dt, collH, edgeGuard);
     this.sweepAxis(1, this.vel.y * dt, collH, false);
     this.sweepAxis(2, this.vel.z * dt, collH, edgeGuard);
+
+    // ── Land sound ───────────────────────────────────────────────────────────
+    if (!this.wasGrounded && this.grounded) this.sound?.playLand();
+
+    // ── Footsteps ────────────────────────────────────────────────────────────
+    const isMovingH = (wish.lengthSq() > 0) && this.grounded;
+    if (isMovingH) {
+      const rate = this._isSprinting ? 0.28 : this._isCrouching ? 0.60 : 0.43;
+      this.stepTimer -= dt;
+      if (this.stepTimer <= 0) {
+        this.stepTimer = rate;
+        if (this.sound) {
+          const bx = Math.floor(this.position.x);
+          const by = Math.floor(this.position.y) - 1;
+          const bz = Math.floor(this.position.z);
+          const bt = this.world.getBlock(bx, by, bz) as BlockType;
+          this.sound.playFootstep(blockToFootstep(bt));
+        }
+      }
+    } else {
+      this.stepTimer = 0;
+    }
 
     // ── Sync camera ───────────────────────────────────────────────────────────
     const eyePos = this.position.clone();

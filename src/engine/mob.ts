@@ -3,7 +3,7 @@ import type { World } from './world';
 
 // ─── Types ─────────────────────────────────────────────────────────────────────
 
-export type MobState = 'idle' | 'wander' | 'chase' | 'attack';
+export type MobState = 'idle' | 'wander' | 'chase' | 'flee' | 'attack';
 
 export interface MobStats {
   maxHp:         number;
@@ -13,12 +13,19 @@ export interface MobStats {
   attackRange:   number;  // blocks — mob deals damage
   attackDamage:  number;
   attackCooldown: number; // seconds between attacks
+  idleSoundInterval?: number;  // seconds between random idle vocalisations (0 = none)
+  // Optional overrides
+  halfW?:           number;   // AABB half-width  (default 0.3)
+  height?:          number;   // AABB full height  (default 1.8)
+  passive?:         boolean;  // flees from player, never attacks
+  fleeRange?:       number;   // distance at which passive mob starts fleeing (default = detectRange)
+  rangedAttack?:    boolean;  // keep distance and attack from range
+  keepRange?:       number;   // optimal combat distance for ranged mobs (default 5)
+  suicideOnAttack?: boolean;  // mob dies after first hit (Creeper explosion)
 }
 
 // ─── Physics constants ────────────────────────────────────────────────────────
 
-const HALF_W  = 0.3;   // AABB half-width
-const MOB_H   = 1.8;   // AABB full height
 const GRAVITY = 22.0;
 const JUMP_V  = 6.5;   // used to un-stick from walls
 
@@ -62,12 +69,18 @@ export abstract class Mob {
   private readonly prevPos  = new THREE.Vector3();
   private stuckTimer        = 0;
 
+  // Cached AABB dimensions (set from stats in constructor)
+  private aabbHalfW = 0.3;
+  private aabbH     = 1.8;
+
   // Animation
   protected walkPhase   = 0;
 
   // Limb references (set by subclass in buildMesh for automatic walk anim)
   protected legLPivot:  THREE.Object3D | null = null;
   protected legRPivot:  THREE.Object3D | null = null;
+  protected leg3Pivot:  THREE.Object3D | null = null;  // back-left  (4-legged)
+  protected leg4Pivot:  THREE.Object3D | null = null;  // back-right (4-legged)
   protected armLPivot:  THREE.Object3D | null = null;
   protected armRPivot:  THREE.Object3D | null = null;
 
@@ -76,6 +89,15 @@ export abstract class Mob {
 
   /** Called when this mob lands an attack. Wire up via MobManager. */
   onAttack: ((damage: number) => void) | null = null;
+
+  /** Called for sound events: idle vocalisations, hurt, death, attack. */
+  onSoundEvent: ((kind: string, event: 'idle' | 'hurt' | 'death' | 'attack') => void) | null = null;
+
+  /** Sound kind string — subclasses set this (e.g. 'zombie', 'cow'). */
+  protected kind = 'mob';
+
+  private soundTimer  = 3 + Math.random() * 6;
+  private deathFired  = false;
 
   // ── Abstract interface ──────────────────────────────────────────────────────
 
@@ -92,9 +114,11 @@ export abstract class Mob {
   // ── Constructor ─────────────────────────────────────────────────────────────
 
   constructor(x: number, y: number, z: number, scene: THREE.Scene) {
-    const s     = this.stats();
-    this.maxHp  = s.maxHp;
-    this.hp     = s.maxHp;
+    const s        = this.stats();
+    this.maxHp     = s.maxHp;
+    this.hp        = s.maxHp;
+    this.aabbHalfW = s.halfW  ?? 0.3;
+    this.aabbH     = s.height ?? 1.8;
 
     this.position.set(x, y, z);
     this.prevPos.copy(this.position);
@@ -102,6 +126,13 @@ export abstract class Mob {
     // buildMesh() is safe here because subclass prototypes are set up
     this.group = this.buildMesh();
     this.group.position.copy(this.position);
+    // Enable shadow casting / receiving on every mesh part of the mob.
+    this.group.traverse(obj => {
+      if (obj instanceof THREE.Mesh) {
+        obj.castShadow    = true;
+        obj.receiveShadow = true;
+      }
+    });
     scene.add(this.group);
 
     // Randomise initial state timer so mobs don't all act in sync
@@ -117,6 +148,11 @@ export abstract class Mob {
   damage(amount: number): boolean {
     if (this.isDead) return false;
     this.hp = Math.max(0, this.hp - amount);
+    if (this.isDead) {
+      if (!this.deathFired) { this.deathFired = true; this.onSoundEvent?.(this.kind, 'death'); }
+    } else {
+      this.onSoundEvent?.(this.kind, 'hurt');
+    }
     return this.isDead;
   }
 
@@ -126,6 +162,7 @@ export abstract class Mob {
     this.updatePhysics(dt, world);
     this.updateAI(dt, playerPos);
     this.updateAnimation(dt);
+    this.updateIdleSound(dt);
     // Sync scene node
     this.group.position.copy(this.position);
     this.group.rotation.y = this.facingYaw;
@@ -164,12 +201,14 @@ export abstract class Mob {
   }
 
   private overlapsWorld(pos: THREE.Vector3, world: World): boolean {
-    const x0 = Math.floor(pos.x - HALF_W);
-    const x1 = Math.floor(pos.x + HALF_W - 0.001);
+    const hw = this.aabbHalfW;
+    const h  = this.aabbH;
+    const x0 = Math.floor(pos.x - hw);
+    const x1 = Math.floor(pos.x + hw - 0.001);
     const y0 = Math.floor(pos.y);
-    const y1 = Math.floor(pos.y + MOB_H  - 0.001);
-    const z0 = Math.floor(pos.z - HALF_W);
-    const z1 = Math.floor(pos.z + HALF_W - 0.001);
+    const y1 = Math.floor(pos.y + h  - 0.001);
+    const z0 = Math.floor(pos.z - hw);
+    const z1 = Math.floor(pos.z + hw - 0.001);
 
     for (let bx = x0; bx <= x1; bx++)
       for (let by = y0; by <= y1; by++)
@@ -190,19 +229,42 @@ export abstract class Mob {
     this.attackTimer = Math.max(0, this.attackTimer - dt);
 
     // ── State transitions (priority order) ────────────────────────────────────
-    if (distXZ <= s.attackRange) {
-      if (this.state !== 'attack') {
-        this.state = 'attack';
-        this.vel.x = this.vel.z = 0;
+    if (s.passive) {
+      const fleeR = s.fleeRange ?? s.detectRange;
+      if (distXZ < fleeR) {
+        if (this.state !== 'flee') this.state = 'flee';
+      } else if (this.state === 'flee' && distXZ > fleeR * 1.5) {
+        this.enterIdle();
       }
-    } else if (distXZ <= s.detectRange) {
-      if (this.state !== 'chase') this.state = 'chase';
-    } else if (this.state === 'chase' && distXZ > s.forgetRange) {
-      this.enterIdle();
+    } else if (s.rangedAttack) {
+      const keepR = s.keepRange ?? 5;
+      if (distXZ <= s.detectRange) {
+        if (distXZ < keepR * 0.55) {
+          if (this.state !== 'flee') this.state = 'flee';
+        } else if (distXZ <= keepR * 1.4) {
+          if (this.state !== 'attack') { this.state = 'attack'; this.vel.x = this.vel.z = 0; }
+        } else {
+          if (this.state !== 'chase') this.state = 'chase';
+        }
+      } else if (distXZ > s.forgetRange && this.state !== 'idle' && this.state !== 'wander') {
+        this.enterIdle();
+      }
+    } else {
+      // Hostile melee
+      if (distXZ <= s.attackRange) {
+        if (this.state !== 'attack') {
+          this.state = 'attack';
+          this.vel.x = this.vel.z = 0;
+        }
+      } else if (distXZ <= s.detectRange) {
+        if (this.state !== 'chase') this.state = 'chase';
+      } else if (this.state === 'chase' && distXZ > s.forgetRange) {
+        this.enterIdle();
+      }
     }
 
     // ── Stuck detection (only while actively moving) ───────────────────────────
-    if (this.state === 'chase' || this.state === 'wander') {
+    if (this.state === 'chase' || this.state === 'wander' || this.state === 'flee') {
       const moved = this.position.distanceTo(this.prevPos);
       if (moved < dt * 0.3) {
         this.stuckTimer += dt;
@@ -236,6 +298,14 @@ export abstract class Mob {
         if (this.stateTimer <= 0) this.enterIdle();
         break;
 
+      case 'flee':
+        if (distXZ > 0.001) {
+          this.vel.x     = -(dx / distXZ) * s.walkSpeed * 1.3;
+          this.vel.z     = -(dz / distXZ) * s.walkSpeed * 1.3;
+          this.facingYaw = Math.atan2(dx, dz);  // face away from player
+        }
+        break;
+
       case 'chase':
         if (distXZ > 0.001) {
           this.vel.x     = (dx / distXZ) * s.walkSpeed;
@@ -249,9 +319,21 @@ export abstract class Mob {
         if (distXZ > 0.001) this.facingYaw = Math.atan2(-dx, -dz);
         if (this.attackTimer <= 0) {
           this.onAttack?.(s.attackDamage);
+          this.onSoundEvent?.(this.kind, 'attack');
           this.attackTimer = s.attackCooldown;
+          if (s.suicideOnAttack) { this.hp = 0; this.deathFired = false; }
         }
         break;
+    }
+  }
+
+  private updateIdleSound(dt: number): void {
+    const interval = this.stats().idleSoundInterval;
+    if (!interval) return;
+    this.soundTimer -= dt;
+    if (this.soundTimer <= 0) {
+      this.soundTimer = interval * (0.7 + Math.random() * 0.8);  // jitter
+      this.onSoundEvent?.(this.kind, 'idle');
     }
   }
 
@@ -264,12 +346,14 @@ export abstract class Mob {
   // ── Animation ────────────────────────────────────────────────────────────────
 
   private updateAnimation(dt: number): void {
-    const moving = this.state === 'chase' || this.state === 'wander';
+    const moving = this.state === 'chase' || this.state === 'wander' || this.state === 'flee';
     this.walkPhase += (moving ? 5.5 : 0) * dt;
     const swing = Math.sin(this.walkPhase) * (moving ? 0.55 : 0);
 
     if (this.legLPivot) this.legLPivot.rotation.x  =  swing;
     if (this.legRPivot) this.legRPivot.rotation.x  = -swing;
+    if (this.leg3Pivot) this.leg3Pivot.rotation.x  = -swing;  // back-left: opposite front-left
+    if (this.leg4Pivot) this.leg4Pivot.rotation.x  =  swing;  // back-right: opposite front-right
     if (this.armLPivot) this.armLPivot.rotation.x  = this.armBaseRotX - swing;
     if (this.armRPivot) this.armRPivot.rotation.x  = this.armBaseRotX + swing;
   }

@@ -10,11 +10,13 @@ export class CraftingTableUI {
   private cursor:  ItemStack | null     = null;
   private _isOpen                       = false;
 
-  private readonly overlay:   HTMLElement;
-  private readonly cursorEl:  HTMLElement;
-  private readonly tooltipEl: HTMLElement;
-  private readonly gridEls:   HTMLElement[] = [];
-  private resultEl:           HTMLElement | null = null;
+  private readonly overlay:    HTMLElement;
+  private readonly cursorEl:   HTMLElement;
+  private readonly tooltipEl:  HTMLElement;
+  private readonly gridEls:    HTMLElement[] = [];
+  private readonly storageEls: HTMLElement[] = [];
+  private readonly hotbarEls:  HTMLElement[] = [];
+  private resultEl:            HTMLElement | null = null;
 
   constructor(
     private readonly inventory: Inventory,
@@ -50,6 +52,33 @@ export class CraftingTableUI {
     this.resultEl?.addEventListener('mouseenter', e => this.showTooltip(this.output?.type ?? null, e));
     this.resultEl?.addEventListener('mouseleave', () => this.hideTooltip());
 
+    // ── Inventory storage + hotbar slots ──────────────────────────────────────
+    const storageGrid = document.getElementById('ct-inv-storage')!;
+    for (let i = 0; i < 27; i++) {
+      const el  = document.createElement('div');
+      el.className = 'inv-slot';
+      const idx = i;
+      el.addEventListener('click', e => { e.stopPropagation(); this.handleInvClick('storage', idx); });
+      el.addEventListener('contextmenu', e => { e.preventDefault(); e.stopPropagation(); this.handleInvRightClick('storage', idx); });
+      el.addEventListener('mouseenter', e => this.showTooltip(this.inventory.getStorageSlots()[idx]?.type ?? null, e));
+      el.addEventListener('mouseleave', () => this.hideTooltip());
+      storageGrid.appendChild(el);
+      this.storageEls.push(el);
+    }
+
+    const hotbarGrid = document.getElementById('ct-inv-hotbar')!;
+    for (let i = 0; i < 9; i++) {
+      const el  = document.createElement('div');
+      el.className = 'inv-slot';
+      const idx = i;
+      el.addEventListener('click', e => { e.stopPropagation(); this.handleInvClick('hotbar', idx); });
+      el.addEventListener('contextmenu', e => { e.preventDefault(); e.stopPropagation(); this.handleInvRightClick('hotbar', idx); });
+      el.addEventListener('mouseenter', e => this.showTooltip(this.inventory.getHotbarSlots()[idx]?.type ?? null, e));
+      el.addEventListener('mouseleave', () => this.hideTooltip());
+      hotbarGrid.appendChild(el);
+      this.hotbarEls.push(el);
+    }
+
     this.overlay.addEventListener('mousemove', this.onMouseMove);
     this.overlay.addEventListener('click',     this.onBackdropClick);
   }
@@ -62,6 +91,7 @@ export class CraftingTableUI {
     this._isOpen = true;
     this.overlay.classList.remove('hidden');
     this.refreshAll();
+    this.refreshInv();
   }
 
   close(): void {
@@ -148,6 +178,7 @@ export class CraftingTableUI {
     this.grid[idx] = null;
     this.refreshSlot(idx);
     this.recompute();
+    this.refreshInv();
   }
 
   private takeResult(shiftKey = false): void {
@@ -184,6 +215,7 @@ export class CraftingTableUI {
           this.cursor = null;
         }
       }
+      this.refreshInv();
     } else {
       takeOnce();
     }
@@ -211,6 +243,7 @@ export class CraftingTableUI {
     this.cursor = null;
     for (let i = 0; i < count; i++) this.inventory.addBlock(type);
     this.refreshCursor();
+    this.refreshInv();
   }
 
   private returnGridToInventory(): void {
@@ -284,6 +317,47 @@ export class CraftingTableUI {
       this.cursorEl.appendChild(badge);
     }
   }
+
+  // ── Inventory slot interaction ───────────────────────────────────────────────
+
+  private handleInvClick(kind: 'storage' | 'hotbar', idx: number): void {
+    this.cursor = this.inventory.interactSlot(kind, idx, this.cursor);
+    this.refreshInvSlot(kind, idx);
+    this.refreshCursor();
+  }
+
+  private handleInvRightClick(kind: 'storage' | 'hotbar', idx: number): void {
+    this.cursor = this.inventory.interactSlotRight(kind, idx, this.cursor);
+    this.refreshInvSlot(kind, idx);
+    this.refreshCursor();
+  }
+
+  private refreshInvSlot(kind: 'storage' | 'hotbar', idx: number): void {
+    const el    = kind === 'storage' ? this.storageEls[idx] : this.hotbarEls[idx];
+    const stack = kind === 'storage'
+      ? this.inventory.getStorageSlots()[idx]
+      : this.inventory.getHotbarSlots()[idx];
+    el.innerHTML = '';
+    if (!stack) return;
+    const src = this.inventory.getIcon(stack.type);
+    if (!src) return;
+    const img = document.createElement('img');
+    img.className = 'inv-item-icon'; img.src = src;
+    el.appendChild(img);
+    if (stack.count > 1) {
+      const badge = document.createElement('span');
+      badge.className = 'inv-count';
+      badge.textContent = String(stack.count);
+      el.appendChild(badge);
+    }
+  }
+
+  private refreshInv(): void {
+    for (let i = 0; i < 27; i++) this.refreshInvSlot('storage', i);
+    for (let i = 0; i < 9;  i++) this.refreshInvSlot('hotbar',  i);
+  }
+
+  // ── Full refresh ─────────────────────────────────────────────────────────────
 
   private refreshAll(): void {
     for (let i = 0; i < 9; i++) this.refreshSlot(i);

@@ -10,6 +10,7 @@ const C_HAIR   = 0x3a2a14;  // dark brown / black hair
 // ─── Zombie ───────────────────────────────────────────────────────────────────
 
 export class Zombie extends Mob {
+  protected kind = 'zombie';
 
   stats(): MobStats {
     return {
@@ -20,6 +21,7 @@ export class Zombie extends Mob {
       attackRange:    1.3,
       attackDamage:   1.0,
       attackCooldown: 1.0,
+      idleSoundInterval: 8,
     };
   }
 

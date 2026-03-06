@@ -52,6 +52,31 @@ export enum BlockType {
   STONE_PICKAXE  = 35,
   STONE_AXE      = 36,
   STONE_SWORD    = 37,
+  // New ores (also rendered in the world — atlas slots 38 & 39)
+  GOLD_ORE       = 38,
+  DIAMOND_ORE    = 39,
+  // Smelted materials (inventory-only)
+  IRON_INGOT     = 40,
+  GOLD_INGOT     = 41,
+  DIAMOND        = 42,
+  // Shovel tools
+  WOODEN_SHOVEL  = 43,
+  STONE_SHOVEL   = 44,
+  // Iron tools
+  IRON_PICKAXE   = 45,
+  IRON_AXE       = 46,
+  IRON_SWORD     = 47,
+  IRON_SHOVEL    = 48,
+  // Gold tools
+  GOLD_PICKAXE   = 49,
+  GOLD_AXE       = 50,
+  GOLD_SWORD     = 51,
+  GOLD_SHOVEL    = 52,
+  // Diamond tools
+  DIAMOND_PICKAXE = 53,
+  DIAMOND_AXE    = 54,
+  DIAMOND_SWORD  = 55,
+  DIAMOND_SHOVEL = 56,
 }
 
 // ─── Block property tables ────────────────────────────────────────────────────
@@ -83,6 +108,8 @@ BLOCK_SOLID[BlockType.GLASS]        = 1;
 BLOCK_SOLID[BlockType.SANDSTONE]    = 1;
 BLOCK_SOLID[BlockType.STONE_BRICKS]   = 1;
 BLOCK_SOLID[BlockType.CRAFTING_TABLE] = 1;
+BLOCK_SOLID[BlockType.GOLD_ORE]       = 1;
+BLOCK_SOLID[BlockType.DIAMOND_ORE]    = 1;
 // Items are NOT solid
 // Cross sprites are NOT solid (walkable-through)
 

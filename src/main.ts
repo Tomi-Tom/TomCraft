@@ -7,11 +7,14 @@ import { Renderer }                   from './render/renderer';
 import { Menu }                       from './ui/menu';
 import { Hotbar }                     from './ui/hotbar';
 import { Inventory }                  from './ui/inventory';
-import { BlockInteraction }           from './engine/blockInteraction';
-import { openChunkDB, loadChunk, saveChunk } from './engine/storage';
+import { BlockInteraction, canDrop, DROP_TABLE }  from './engine/blockInteraction';
+import { openChunkDB, loadChunk, saveChunk, saveWorldMeta, loadWorldMeta, clearWorld } from './engine/storage';
 import { buildTextureAtlas }                from './render/textureAtlas';
 import { ItemEntityManager }               from './engine/itemEntity';
 import { CraftingTableUI }                 from './ui/craftingTable';
+import { MobManager }                     from './engine/mobManager';
+import { DayNight }                        from './engine/dayNight';
+import { sound, blockToMaterial }         from './audio/soundEngine';
 // Vite bundles the worker as a separate module; the ?worker suffix is mandatory.
 import ChunkWorkerCtor from './workers/chunkWorker?worker';
 
@@ -21,7 +24,15 @@ const hudChunk  = document.getElementById('hud-chunk')      as HTMLElement;
 const hudChunks = document.getElementById('hud-chunks')     as HTMLElement;
 const hudFps    = document.getElementById('hud-fps')        as HTMLElement;
 const hudState  = document.getElementById('hud-state')      as HTMLElement;
-const breakFill = document.getElementById('break-bar-fill') as HTMLElement;
+const breakFill  = document.getElementById('break-bar-fill') as HTMLElement;
+const heartEls   = Array.from(document.querySelectorAll('#health-bar .heart')) as HTMLElement[];
+
+function updateHealthHUD(hp: number): void {
+  heartEls.forEach((el, i) => {
+    const filled = hp - i * 2;
+    el.className = filled >= 2 ? 'heart' : filled >= 1 ? 'heart half' : 'heart empty';
+  });
+}
 
 function updateHUD(pos: THREE.Vector3, world: World, fps: number): void {
   const [cx, cz] = World.worldToChunk(pos.x, pos.z);
@@ -69,13 +80,28 @@ async function boot(): Promise<void> {
   let camera:   Camera             | null = null;
   let worker:   Worker             | null = null;
   let items:    ItemEntityManager  | null = null;
+  let mobs:     MobManager         | null = null;
+  let dayNight: DayNight           | null = null;
+
+  let playerHp = 20;
+  const maxHp  = 20;
 
   // ── Menu ──────────────────────────────────────────────────────────────────
   const menu = new Menu({
-    onPlay(seed, _renderDist, fov) {
+    async onPlay(seed, name, _renderDist, fov) {
+      // Clear any previous world so stale chunks don't bleed into the new seed
+      await clearWorld(db);
+      await saveWorldMeta(db, seed, name);
+      menu.setWorldInfo({ seed, name, created: Date.now() });
       startGame(seed, fov);
-      controls!.sensitivity = 0.002 * (menu.getSensitivity() / 100);
-      controls!.lock();
+      // controls.lock() is called by onLoadingComplete once chunks are ready
+    },
+    onContinue(seed, _renderDist, fov) {
+      startGame(seed, fov);
+      // controls.lock() is called by onLoadingComplete once chunks are ready
+    },
+    async onDeleteWorld() {
+      await clearWorld(db);
     },
     onResume() {
       controls!.sensitivity = 0.002 * (menu.getSensitivity() / 100);
@@ -85,10 +111,20 @@ async function boot(): Promise<void> {
       if (worker)   { worker.terminate(); worker = null; }
       if (items)    { items.clear(); items = null; }
       if (renderer) { world!.forEachChunk(c => renderer!.removeChunk(c)); }
+      mobs?.clear(); mobs = null;
+      dayNight = null;
       world = controls = renderer = camera = null;
       blockInteraction.stopBreak();
     },
   });
+
+  menu.onLoadingComplete = () => {
+    controls!.sensitivity = 0.002 * (menu.getSensitivity() / 100);
+    controls!.lock();
+  };
+
+  // Check for a saved world and inform the menu
+  loadWorldMeta(db).then(meta => menu.setWorldInfo(meta)).catch(() => {});
 
   // ── Pointer-lock ─────────────────────────────────────────────────────────
   document.addEventListener('pointerlockchange', () => {
@@ -103,11 +139,14 @@ async function boot(): Promise<void> {
     if (e.code === 'KeyE' && menu.isPlaying()) {
       if (craftingTable.isOpen) {
         craftingTable.close();
+        sound.playInventoryClose();
       } else if (inventory.isOpen) {
         inventory.close();
+        sound.playInventoryClose();
       } else if (controls?.isLocked) {
         document.exitPointerLock();
         inventory.open();
+        sound.playInventoryOpen();
       }
     }
 
@@ -168,6 +207,7 @@ async function boot(): Promise<void> {
         (px, py, pz) => overlapsPlayer(controls!.position, px, py, pz),
       );
       if (placed) {
+        sound.playBlockPlace(blockToMaterial(hotbar.selectedBlock as BlockType));
         const chunk = world.getChunkAt(placed.x, placed.z);
         if (chunk) saveChunk(db, chunk.cx, chunk.cz, chunk.serialize());
       }
@@ -178,11 +218,12 @@ async function boot(): Promise<void> {
   document.addEventListener('contextmenu', (e) => e.preventDefault());
 
   // ── Game loop ─────────────────────────────────────────────────────────────
-  let frameId  = 0;
-  let lastTime = 0;
-  let frames   = 0;
-  let fpsAcc   = 0;
-  let fps      = 0;
+  let frameId       = 0;
+  let lastTime      = 0;
+  let frames        = 0;
+  let fpsAcc        = 0;
+  let fps           = 0;
+  let loadingStartMs = 0;
 
   function loop(now: number): void {
     const dt = Math.min((now - lastTime) / 1000, 0.05);
@@ -197,30 +238,53 @@ async function boot(): Promise<void> {
 
       world.update(controls.position.x, controls.position.z);
 
+      // ── Loading screen progress ──────────────────────────────────────────
+      if (menu.isLoading()) {
+        const loaded  = world.chunkCount;
+        const pending = world.pendingCount;
+        const total   = Math.max(loaded + pending, 9);
+        menu.setLoadingProgress(loaded, total);
+        const elapsed = now - loadingStartMs;
+        if (loaded >= 9 && elapsed >= 1500 && pending === 0) {
+          menu.startPlaying();
+        }
+      }
+
       if (controls.isLocked) {
         const hit = renderer.raycast(camera.position, controls.getLookDir());
 
         // ── Hold-to-break ───────────────────────────────────────────────────
         blockInteraction.update(dt, hit, world, hotbar.selectedBlock, (x, y, z) => {
           const brokenType = world!.getBlock(x, y, z);
+          sound.playBlockBreak(blockToMaterial(brokenType as BlockType));
           world!.setBlock(x, y, z, BlockType.AIR);
           const chunk = world!.getChunkAt(x, z);
           if (chunk) saveChunk(db, chunk.cx, chunk.cz, chunk.serialize());
-          if (items && brokenType !== BlockType.AIR) {
-            items.spawn(x, y, z, brokenType);
+          if (items && brokenType !== BlockType.AIR && canDrop(brokenType, hotbar.selectedBlock)) {
+            const dropType = DROP_TABLE[brokenType as BlockType] ?? brokenType;
+            items.spawn(x, y, z, dropType as BlockType);
           }
         });
 
         const progress = blockInteraction.isBreaking ? blockInteraction.progress : 0;
         renderer.setHighlight(hit, progress);
 
-        items?.update(dt, controls.position, world, (type) => inventory.addBlock(type));
+        items?.update(dt, controls.position, world, (type) => { const added = inventory.addBlock(type); if (added) sound.playPickup(); return added; });
+        mobs?.update(dt, world, controls.position, dayNight?.isNight ?? false);
 
         hotbar.tick(dt);
 
       } else {
         renderer.setHighlight(null);
       }
+
+      dayNight?.update(dt);
+      renderer.updateSky(
+        dayNight?.daylight ?? 1,
+        dayNight?.time     ?? 0,
+        camera.position,
+        dt,
+      );
 
       renderer.render(camera.camera);
       updateHUD(camera.position, world, fps);
@@ -233,13 +297,26 @@ async function boot(): Promise<void> {
   function startGame(seed: number, fov = 75): void {
     if (frameId) cancelAnimationFrame(frameId);
     blockInteraction.reset();
+    inventory.reset();
 
     world    = new World(seed);
     camera   = new Camera(fov);
     controls = new Controls(camera, world);
     controls.baseFov = fov;
+    controls.sound   = sound;
     renderer = new Renderer(canvas, world, atlas);
     items    = new ItemEntityManager(renderer.threeScene);
+    mobs     = new MobManager(renderer.threeScene);
+    mobs.sound = sound;
+    mobs.onPlayerDamage = (amount) => {
+      playerHp = Math.max(0, playerHp - amount);
+      updateHealthHUD(playerHp);
+      sound.playPlayerHurt();
+    };
+
+    dayNight = new DayNight(600);
+    playerHp = maxHp;
+    updateHealthHUD(playerHp);
 
     // Start player above terrain; gravity will drop them onto the surface.
     controls.position.set(0, 50, 0);
@@ -262,8 +339,9 @@ async function boot(): Promise<void> {
 
     world.onChunkUnloaded = (chunk: Chunk) => renderer!.removeChunk(chunk);
 
-    lastTime = performance.now();
-    frameId  = requestAnimationFrame(loop);
+    lastTime      = performance.now();
+    loadingStartMs = lastTime;
+    frameId        = requestAnimationFrame(loop);
   }
 }
 

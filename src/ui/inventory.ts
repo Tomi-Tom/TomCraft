@@ -7,8 +7,11 @@ import { matchRecipe2x2 } from '../engine/craftingRecipes';
 export type ItemStack = { type: BlockType; count: number };
 
 const NON_STACKABLE = new Set<BlockType>([
-  BlockType.WOODEN_PICKAXE, BlockType.WOODEN_AXE, BlockType.WOODEN_SWORD,
-  BlockType.STONE_PICKAXE,  BlockType.STONE_AXE,  BlockType.STONE_SWORD,
+  BlockType.WOODEN_PICKAXE,  BlockType.WOODEN_AXE,  BlockType.WOODEN_SWORD,  BlockType.WOODEN_SHOVEL,
+  BlockType.STONE_PICKAXE,   BlockType.STONE_AXE,   BlockType.STONE_SWORD,   BlockType.STONE_SHOVEL,
+  BlockType.IRON_PICKAXE,    BlockType.IRON_AXE,    BlockType.IRON_SWORD,    BlockType.IRON_SHOVEL,
+  BlockType.GOLD_PICKAXE,    BlockType.GOLD_AXE,    BlockType.GOLD_SWORD,    BlockType.GOLD_SHOVEL,
+  BlockType.DIAMOND_PICKAXE, BlockType.DIAMOND_AXE, BlockType.DIAMOND_SWORD, BlockType.DIAMOND_SHOVEL,
 ]);
 
 export function maxStack(type: BlockType): number {
@@ -59,32 +62,42 @@ export const BLOCK_CATALOG: readonly BlockDef[] = [
   { type: BlockType.SANDSTONE,      name: 'Grès',                    color: '#d6c46a', craftOnly: true },
   { type: BlockType.STONE_BRICKS,   name: 'Briques de pierre',       color: '#848484', craftOnly: true },
   { type: BlockType.CRAFTING_TABLE, name: 'Établi',                  color: '#8b5a2b', topColor: '#c8a060', craftOnly: true },
+  // New ores
+  { type: BlockType.GOLD_ORE,       name: "Minerai d'or",            color: '#9a7010', topColor: '#d4a020' },
+  { type: BlockType.DIAMOND_ORE,    name: 'Minerai de diamant',      color: '#206878', topColor: '#40c8d8' },
+  // Smelted materials
+  { type: BlockType.IRON_INGOT,     name: 'Lingot de fer',           color: '#b8a898', craftOnly: true },
+  { type: BlockType.GOLD_INGOT,     name: "Lingot d'or",             color: '#e8b820', craftOnly: true },
+  { type: BlockType.DIAMOND,        name: 'Diamant',                 color: '#40d8e0', craftOnly: true },
   // Tools (items, not blocks)
-  { type: BlockType.STICK,          name: 'Bâton',                   color: '#a06828', sprite: 'stick',          craftOnly: true },
-  { type: BlockType.WOODEN_PICKAXE, name: 'Pioche en bois',          color: '#c89a56', sprite: 'wooden_pickaxe', craftOnly: true },
-  { type: BlockType.WOODEN_AXE,     name: 'Hache en bois',           color: '#c89a56', sprite: 'wooden_axe',     craftOnly: true },
-  { type: BlockType.WOODEN_SWORD,   name: 'Épée en bois',            color: '#c89a56', sprite: 'wooden_sword',   craftOnly: true },
-  { type: BlockType.STONE_PICKAXE,  name: 'Pioche en pierre',        color: '#888888', sprite: 'stone_pickaxe',  craftOnly: true },
-  { type: BlockType.STONE_AXE,      name: 'Hache en pierre',         color: '#888888', sprite: 'stone_axe',      craftOnly: true },
-  { type: BlockType.STONE_SWORD,    name: 'Épée en pierre',          color: '#888888', sprite: 'stone_sword',    craftOnly: true },
+  { type: BlockType.STICK,          name: 'Bâton',                   color: '#a06828', sprite: 'stick',            craftOnly: true },
+  { type: BlockType.WOODEN_PICKAXE, name: 'Pioche en bois',          color: '#c89a56', sprite: 'wooden_pickaxe',   craftOnly: true },
+  { type: BlockType.WOODEN_AXE,     name: 'Hache en bois',           color: '#c89a56', sprite: 'wooden_axe',       craftOnly: true },
+  { type: BlockType.WOODEN_SWORD,   name: 'Épée en bois',            color: '#c89a56', sprite: 'wooden_sword',     craftOnly: true },
+  { type: BlockType.WOODEN_SHOVEL,  name: 'Pelle en bois',           color: '#c89a56', sprite: 'wooden_shovel',    craftOnly: true },
+  { type: BlockType.STONE_PICKAXE,  name: 'Pioche en pierre',        color: '#888888', sprite: 'stone_pickaxe',    craftOnly: true },
+  { type: BlockType.STONE_AXE,      name: 'Hache en pierre',         color: '#888888', sprite: 'stone_axe',        craftOnly: true },
+  { type: BlockType.STONE_SWORD,    name: 'Épée en pierre',          color: '#888888', sprite: 'stone_sword',      craftOnly: true },
+  { type: BlockType.STONE_SHOVEL,   name: 'Pelle en pierre',         color: '#888888', sprite: 'stone_shovel',     craftOnly: true },
+  { type: BlockType.IRON_PICKAXE,   name: 'Pioche en fer',           color: '#c0c0c0', sprite: 'iron_pickaxe',     craftOnly: true },
+  { type: BlockType.IRON_AXE,       name: 'Hache en fer',            color: '#c0c0c0', sprite: 'iron_axe',         craftOnly: true },
+  { type: BlockType.IRON_SWORD,     name: 'Épée en fer',             color: '#c0c0c0', sprite: 'iron_sword',       craftOnly: true },
+  { type: BlockType.IRON_SHOVEL,    name: 'Pelle en fer',            color: '#c0c0c0', sprite: 'iron_shovel',      craftOnly: true },
+  { type: BlockType.GOLD_PICKAXE,   name: "Pioche en or",            color: '#e8c020', sprite: 'gold_pickaxe',     craftOnly: true },
+  { type: BlockType.GOLD_AXE,       name: "Hache en or",             color: '#e8c020', sprite: 'gold_axe',         craftOnly: true },
+  { type: BlockType.GOLD_SWORD,     name: "Épée en or",              color: '#e8c020', sprite: 'gold_sword',       craftOnly: true },
+  { type: BlockType.GOLD_SHOVEL,    name: "Pelle en or",             color: '#e8c020', sprite: 'gold_shovel',      craftOnly: true },
+  { type: BlockType.DIAMOND_PICKAXE,name: 'Pioche en diamant',       color: '#40d8e0', sprite: 'diamond_pickaxe',  craftOnly: true },
+  { type: BlockType.DIAMOND_AXE,    name: 'Hache en diamant',        color: '#40d8e0', sprite: 'diamond_axe',      craftOnly: true },
+  { type: BlockType.DIAMOND_SWORD,  name: 'Épée en diamant',         color: '#40d8e0', sprite: 'diamond_sword',    craftOnly: true },
+  { type: BlockType.DIAMOND_SHOVEL, name: 'Pelle en diamant',        color: '#40d8e0', sprite: 'diamond_shovel',   craftOnly: true },
 ];
 
 export function blockDef(type: BlockType): BlockDef | undefined {
   return BLOCK_CATALOG.find(d => d.type === type);
 }
 
-// ─── Slot defaults ────────────────────────────────────────────────────────────
 
-const HOTBAR_TYPES: BlockType[] = [
-  BlockType.GRASS, BlockType.DIRT, BlockType.STONE, BlockType.COBBLESTONE,
-  BlockType.SAND,  BlockType.WOOD, BlockType.LEAVES, BlockType.SNOW_GRASS,
-  BlockType.GRAVEL,
-];
-
-const STORAGE_TYPES: BlockType[] = (() => {
-  const inHotbar = new Set(HOTBAR_TYPES);
-  return BLOCK_CATALOG.filter(d => !d.craftOnly && !inHotbar.has(d.type)).map(d => d.type);
-})();
 
 // ─── Inventory ────────────────────────────────────────────────────────────────
 
@@ -131,10 +144,8 @@ export class Inventory {
   constructor(onResume: () => void) {
     this.onResume = onResume;
 
-    this.hotbarData = HOTBAR_TYPES.map(type => ({ type, count: 1 }));
-    const storageFill: (ItemStack | null)[] = new Array(27).fill(null);
-    STORAGE_TYPES.forEach((type, i) => { if (i < 27) storageFill[i] = { type, count: 1 }; });
-    this.storage = storageFill;
+    this.hotbarData = new Array(9).fill(null);
+    this.storage    = new Array(27).fill(null);
 
     this.overlay   = document.getElementById('screen-inventory')!;
     this.cursorEl  = document.getElementById('inv-cursor')!;
@@ -155,6 +166,72 @@ export class Inventory {
   get activeHotbarIndex(): number    { return this.activeSlot; }
 
   getHotbarSlots(): (ItemStack | null)[] { return this.hotbarData; }
+  getStorageSlots(): readonly (ItemStack | null)[] { return this.storage; }
+
+  /**
+   * Left-click interaction between an external cursor (e.g. CraftingTableUI)
+   * and an inventory slot. Handles merge, swap, and place. Returns new cursor.
+   */
+  interactSlot(kind: 'storage' | 'hotbar', idx: number, cursor: ItemStack | null): ItemStack | null {
+    const data    = kind === 'storage' ? this.storage : this.hotbarData;
+    const current = data[idx];
+    let   nc      = cursor;
+
+    if (cursor === null) {
+      if (current === null) return null;
+      nc = { ...current };
+      data[idx] = null;
+    } else if (current === null) {
+      data[idx] = { ...cursor };
+      nc = null;
+    } else if (current.type === cursor.type) {
+      const max   = maxStack(current.type);
+      const total = current.count + cursor.count;
+      if (total <= max) {
+        data[idx] = { type: current.type, count: total };
+        nc = null;
+      } else {
+        data[idx] = { type: current.type, count: max };
+        nc = { type: cursor.type, count: total - max };
+      }
+    } else {
+      data[idx] = { ...cursor };
+      nc = { ...current };
+    }
+
+    if (kind === 'hotbar') this.onHotbarChange?.();
+    return nc;
+  }
+
+  /**
+   * Right-click interaction: pick half or place 1. Returns new cursor.
+   */
+  interactSlotRight(kind: 'storage' | 'hotbar', idx: number, cursor: ItemStack | null): ItemStack | null {
+    const data    = kind === 'storage' ? this.storage : this.hotbarData;
+    const current = data[idx];
+    let   nc      = cursor;
+
+    if (cursor === null) {
+      if (current === null) return null;
+      const half = Math.ceil(current.count / 2);
+      const left = current.count - half;
+      nc       = { type: current.type, count: half };
+      data[idx] = left > 0 ? { type: current.type, count: left } : null;
+    } else {
+      const ctype = cursor.type;
+      if (current === null || (current.type === ctype && current.count < maxStack(ctype))) {
+        data[idx] = { type: ctype, count: (current?.count ?? 0) + 1 };
+        nc = { ...cursor, count: cursor.count - 1 };
+        if (nc.count <= 0) nc = null;
+      } else if (current.type !== ctype) {
+        data[idx] = { ...cursor };
+        nc        = { ...current };
+      }
+    }
+
+    if (kind === 'hotbar') this.onHotbarChange?.();
+    return nc;
+  }
 
   getIcon(type: BlockType): string | undefined { return this.blockIcons.get(type); }
 
@@ -173,6 +250,18 @@ export class Inventory {
 
   closeQuiet(): void {
     this._close();
+  }
+
+  /** Clear all slots and cursor — called when starting a new world. */
+  reset(): void {
+    this.hotbarData  = new Array(9).fill(null);
+    this.storage     = new Array(27).fill(null);
+    this.craftGrid   = [null, null, null, null];
+    this.craftOutput = null;
+    this.cursor      = null;
+    this.activeSlot  = 0;
+    this.onHotbarChange?.();
+    if (this._isOpen) this.refreshAll();
   }
 
   private _close(): void {
