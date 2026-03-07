@@ -317,6 +317,7 @@ async function boot(): Promise<void> {
     dayNight = new DayNight(600);
     playerHp = maxHp;
     updateHealthHUD(playerHp);
+    sound.preload();
 
     // Start player above terrain; gravity will drop them onto the surface.
     controls.position.set(0, 50, 0);
