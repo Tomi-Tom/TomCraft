@@ -1,8 +1,17 @@
 #!/usr/bin/env node
 /**
- * generate-textures.js — single source of truth for all 32 block textures.
- * Generates 16×16 RGBA PNGs. Always overwrites existing files.
- * Usage: node scripts/generate-textures.js  /  pnpm gen-textures
+ * generate-textures.js
+ *
+ * Generates one cube-net PNG per block type into public/assets/textures/blocks/.
+ * Each image is 64×48 px — a 4×3 grid of 16×16 face tiles in the cross layout:
+ *
+ *   col:  0     1     2     3
+ *   row 0:      [Top ]
+ *   row 1: [Lt] [Fr]  [Rt]  [Bk]
+ *   row 2:      [Bot]
+ *
+ * Old individual-face PNGs are deleted automatically.
+ * Usage: node scripts/generate-textures.js   (or: npm run gen-textures)
  */
 
 import zlib from 'zlib';
@@ -12,9 +21,11 @@ import { fileURLToPath } from 'url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const OUT_DIR   = path.join(__dirname, '..', 'public', 'assets', 'textures', 'blocks');
-const S = 16;
+const S  = 16;           // face tile size
+const NW = S * 4;        // cube-net width  = 64 px
+const NH = S * 3;        // cube-net height = 48 px
 
-// ─── PNG encoder ──────────────────────────────────────────────────────────────
+// ─── PNG encoder (arbitrary W×H RGBA) ─────────────────────────────────────────
 
 const CRC_TABLE = (() => {
   const t = new Uint32Array(256);
@@ -32,12 +43,13 @@ function crc32(buf) {
   return (c ^ 0xffffffff) >>> 0;
 }
 
-function encodePNG(pixels) {
-  const raw = Buffer.alloc(S * (1 + S * 4));
-  for (let y = 0; y < S; y++) {
-    raw[y * (1 + S * 4)] = 0;
-    for (let x = 0; x < S; x++) {
-      const s = (y * S + x) * 4, d = y * (1 + S * 4) + 1 + x * 4;
+function encodePNG(pixels, W, H) {
+  const raw = Buffer.alloc(H * (1 + W * 4));
+  for (let y = 0; y < H; y++) {
+    raw[y * (1 + W * 4)] = 0;
+    for (let x = 0; x < W; x++) {
+      const s = (y * W + x) * 4;
+      const d =  y * (1 + W * 4) + 1 + x * 4;
       raw[d] = pixels[s]; raw[d+1] = pixels[s+1]; raw[d+2] = pixels[s+2]; raw[d+3] = pixels[s+3];
     }
   }
@@ -50,7 +62,7 @@ function encodePNG(pixels) {
     return Buffer.concat([len, t, d, crc]);
   }
   const ihdr = Buffer.alloc(13);
-  ihdr.writeUInt32BE(S, 0); ihdr.writeUInt32BE(S, 4);
+  ihdr.writeUInt32BE(W, 0); ihdr.writeUInt32BE(H, 4);
   ihdr[8] = 8; ihdr[9] = 6; ihdr.fill(0, 10);
   return Buffer.concat([
     Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
@@ -58,1173 +70,318 @@ function encodePNG(pixels) {
   ]);
 }
 
-// ─── Pixel helpers ────────────────────────────────────────────────────────────
+// ─── Drawing helpers ───────────────────────────────────────────────────────────
 
-function newPx() { return new Uint8Array(S * S * 4); }
+const clamp = v => (v < 0 ? 0 : v > 255 ? 255 : v) | 0;
 
-function spx(buf, x, y, r, g, b, a = 255) {
-  if (x < 0 || x >= S || y < 0 || y >= S) return;
-  const i = (y * S + x) * 4;
-  buf[i] = clamp(r); buf[i+1] = clamp(g); buf[i+2] = clamp(b); buf[i+3] = clamp(a);
+function rng(x, y, seed = 0) {
+  let v = ((x & 15) * 374761393) ^ ((y & 15) * 1482907) ^ (seed * 2654435769);
+  v = Math.imul(v ^ (v >>> 13), 0x85ebca77);
+  v = Math.imul(v ^ (v >>> 16), 0xc2b2ae3d);
+  return ((v ^ (v >>> 13)) >>> 0) / 0x100000000;
 }
 
-function gpx(buf, x, y) {
-  const i = (y * S + x) * 4;
-  return [buf[i], buf[i+1], buf[i+2], buf[i+3]];
-}
-
-function clamp(v) { return Math.max(0, Math.min(255, Math.round(v))); }
-
-// Lerp two colors, returns [r,g,b]
-function lerp(r0,g0,b0, r1,g1,b1, t) {
-  return [r0+(r1-r0)*t, g0+(g1-g0)*t, b0+(b1-b0)*t];
-}
-
-// Multi-stop gradient: stops = [[t, r, g, b], ...]
-function gradient(t, stops) {
-  t = Math.max(0, Math.min(1, t));
-  for (let i = 0; i < stops.length - 1; i++) {
-    const [t0,r0,g0,b0] = stops[i];
-    const [t1,r1,g1,b1] = stops[i+1];
-    if (t <= t1) {
-      const f = (t - t0) / (t1 - t0);
-      return lerp(r0,g0,b0, r1,g1,b1, f);
-    }
-  }
-  return stops[stops.length-1].slice(1);
-}
-
-// Blend src onto dst with alpha
-function blend(buf, x, y, r, g, b, a) {
-  const [dr, dg, db, da] = gpx(buf, x, y);
-  const af = a / 255, df = 1 - af;
-  spx(buf, x, y, r*af + dr*df, g*af + dg*df, b*af + db*df, Math.max(da, a));
-}
-
-// ─── PRNG ─────────────────────────────────────────────────────────────────────
-
-function makePRNG(seed) {
-  let s = seed >>> 0;
-  return () => {
-    s += 0x6d2b79f5; s >>>= 0;
-    let t = Math.imul(s ^ (s >>> 15), 1 | s);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 0x100000000;
+/**
+ * Draw a single 16×16 face into the full cube-net pixel buffer.
+ * netCol/netRow are the face's position in the 4×3 grid.
+ */
+function drawFace(buf, drawFn, netCol, netRow) {
+  const face = new Uint8Array(S * S * 4); // transparent by default
+  const p = (x, y, r, g, b, a = 255) => {
+    const i = (y * S + x) << 2;
+    face[i] = clamp(r); face[i+1] = clamp(g); face[i+2] = clamp(b); face[i+3] = clamp(a);
   };
-}
-
-// ─── Smooth value noise ───────────────────────────────────────────────────────
-// Bilinear-interpolated random grid — gives coherent smooth variation.
-// scale controls how many noise "waves" span the 16-pixel canvas.
-
-function makeValueNoise(seed, scale = 3) {
-  const rng = makePRNG(seed);
-  const N = 32;
-  const grid = new Float32Array(N * N);
-  for (let i = 0; i < N * N; i++) grid[i] = rng();
-
-  return (nx, ny) => {
-    const gx = nx * scale, gy = ny * scale;
-    const x0 = Math.floor(gx) & (N - 1), x1 = (x0 + 1) & (N - 1);
-    const y0 = Math.floor(gy) & (N - 1), y1 = (y0 + 1) & (N - 1);
-    const fx = gx - Math.floor(gx), fy = gy - Math.floor(gy);
-    // Smoothstep
-    const u = fx * fx * (3 - 2 * fx);
-    const v = fy * fy * (3 - 2 * fy);
-    const n00 = grid[y0*N+x0], n10 = grid[y0*N+x1];
-    const n01 = grid[y1*N+x0], n11 = grid[y1*N+x1];
-    return n00*(1-u)*(1-v) + n10*u*(1-v) + n01*(1-u)*v + n11*u*v;
-  };
-}
-
-// Fractional-Brownian-Motion on top of value noise (octaves > 1 → more detail)
-function makeFBM(seed, scale = 3, octaves = 2) {
-  const noises = Array.from({ length: octaves }, (_, i) =>
-    makeValueNoise(seed + i * 1000, scale * Math.pow(2, i)));
-  return (nx, ny) => {
-    let v = 0, amp = 1, total = 0;
-    for (const n of noises) { v += n(nx, ny) * amp; total += amp; amp *= 0.5; }
-    return v / total;
-  };
-}
-
-// Mild blur pass: softens hard edges. strength ∈ [0,1].
-// Only blurs opaque pixels; transparent pixels are untouched.
-function softBlur(buf, strength = 0.3) {
-  const out = new Uint8Array(buf);
-  for (let y = 0; y < S; y++) {
-    for (let x = 0; x < S; x++) {
-      const ai = (y * S + x) * 4 + 3;
-      if (buf[ai] < 128) continue; // skip transparent
-      let r = 0, g = 0, b = 0, cnt = 0;
-      for (let dy = -1; dy <= 1; dy++) {
-        for (let dx = -1; dx <= 1; dx++) {
-          const nx = x+dx, ny = y+dy;
-          if (nx < 0 || nx >= S || ny < 0 || ny >= S) continue;
-          const ni = (ny * S + nx) * 4;
-          if (buf[ni+3] < 128) continue; // only blend with opaque neighbors
-          r += buf[ni]; g += buf[ni+1]; b += buf[ni+2]; cnt++;
-        }
-      }
-      if (cnt < 2) continue;
-      const i = (y * S + x) * 4;
-      out[i]   = clamp(buf[i]   * (1-strength) + (r/cnt) * strength);
-      out[i+1] = clamp(buf[i+1] * (1-strength) + (g/cnt) * strength);
-      out[i+2] = clamp(buf[i+2] * (1-strength) + (b/cnt) * strength);
-    }
-  }
-  return out;
-}
-
-// Soft-paint pixel: blends toward target color (for aa-like strokes)
-function softPx(buf, x, y, r, g, b, a = 255, opacity = 1) {
-  if (x < 0 || x >= S || y < 0 || y >= S) return;
-  const i = (y * S + x) * 4;
-  const t = opacity;
-  buf[i]   = clamp(buf[i]   * (1-t) + r * t);
-  buf[i+1] = clamp(buf[i+1] * (1-t) + g * t);
-  buf[i+2] = clamp(buf[i+2] * (1-t) + b * t);
-  buf[i+3] = clamp(Math.max(buf[i+3], a * opacity));
-}
-
-// ─── Texture definitions ──────────────────────────────────────────────────────
-
-const textures = {};
-
-// ── 0: grass_top ─────────────────────────────────────────────────────────────
-textures['grass_top'] = () => {
-  const buf = newPx();
-  const broad  = makeFBM(100, 2, 2);
-  const detail = makeFBM(200, 5, 2);
-  for (let y = 0; y < S; y++) {
-    for (let x = 0; x < S; x++) {
-      const t = broad(x/S, y/S) * 0.55 + detail(x/S, y/S) * 0.45;
-      const [r,g,b] = gradient(t, [
-        [0,   32,  82, 16],
-        [0.3, 50, 112, 24],
-        [0.6, 68, 142, 34],
-        [0.8, 86, 164, 44],
-        [1,  108, 188, 56],
-      ]);
-      spx(buf, x, y, r, g, b);
-    }
-  }
-  return softBlur(buf, 0.25);
-};
-
-// ── 1: grass_side ────────────────────────────────────────────────────────────
-textures['grass_side'] = () => {
-  const buf = newPx();
-  const dirtN  = makeFBM(101, 4, 2);
-  const grassN = makeFBM(102, 4, 2);
-  // Dirt body (rows 4-15)
-  for (let y = 4; y < S; y++) {
-    for (let x = 0; x < S; x++) {
-      const t = dirtN(x/S, y/S);
-      const [r,g,b] = gradient(t, [
-        [0,  90, 54, 26],
-        [0.4,118, 74, 38],
-        [0.7,136, 88, 48],
-        [1,  152,100, 58],
-      ]);
-      spx(buf, x, y, r, g, b);
-    }
-  }
-  // Grass strip (rows 0-3)
-  for (let y = 0; y < 4; y++) {
-    for (let x = 0; x < S; x++) {
-      const t = grassN(x/S, y/S);
-      const [r,g,b] = gradient(t, [
-        [0,  40, 100, 22],
-        [0.5, 64, 132, 34],
-        [1,   88, 158, 46],
-      ]);
-      spx(buf, x, y, r, g, b);
-    }
-  }
-  // Soft transition row — blend grass into dirt at y=4
-  for (let x = 0; x < S; x++) {
-    const [dr,dg,db] = gpx(buf, x, 4);
-    const [gr,gg,gb] = gpx(buf, x, 3);
-    spx(buf, x, 4, dr*0.5+gr*0.5, dg*0.5+gg*0.5, db*0.5+gb*0.5);
-  }
-  // Grass tendrils (smooth droplets into dirt)
-  const rng = makePRNG(103);
-  for (let x = 0; x < S; x++) {
-    const depth = Math.floor(rng() * 3);
-    const [gr,gg,gb] = gpx(buf, x, 3);
-    for (let d = 0; d <= depth; d++) {
-      const f = 1 - d / (depth + 1);
-      const [dr,dg,db] = gpx(buf, x, 5+d);
-      spx(buf, x, 4+d, gr*f+dr*(1-f), gg*f+dg*(1-f), gb*f+db*(1-f));
-    }
-  }
-  return softBlur(buf, 0.2);
-};
-
-// ── 2: dirt ──────────────────────────────────────────────────────────────────
-textures['dirt'] = () => {
-  const buf = newPx();
-  const n1 = makeFBM(300, 3, 2);
-  const n2 = makeFBM(301, 6, 2);
-  for (let y = 0; y < S; y++) {
-    for (let x = 0; x < S; x++) {
-      const t = n1(x/S, y/S) * 0.6 + n2(x/S, y/S) * 0.4;
-      const [r,g,b] = gradient(t, [
-        [0,   80, 44, 18],
-        [0.35,108, 64, 30],
-        [0.65,128, 80, 42],
-        [1,   152, 98, 56],
-      ]);
-      spx(buf, x, y, r, g, b);
-    }
-  }
-  return softBlur(buf, 0.3);
-};
-
-// ── 3: stone ─────────────────────────────────────────────────────────────────
-textures['stone'] = () => {
-  const buf = newPx();
-  const base   = makeFBM(400, 2.5, 2);
-  const detail = makeFBM(401, 7,   2);
-  for (let y = 0; y < S; y++) {
-    for (let x = 0; x < S; x++) {
-      const t = base(x/S, y/S) * 0.6 + detail(x/S, y/S) * 0.4;
-      const [r,g,b] = gradient(t, [
-        [0,   82,  82,  84],
-        [0.3, 108, 108, 110],
-        [0.6, 132, 132, 134],
-        [0.8, 150, 150, 152],
-        [1,   168, 168, 170],
-      ]);
-      spx(buf, x, y, r, g, b);
-    }
-  }
-  // Soft crack lines — drawn as gradient paths
-  const rng = makePRNG(402);
-  for (let c = 0; c < 4; c++) {
-    let cx = Math.floor(rng() * S), cy = Math.floor(rng() * S);
-    for (let s = 0; s < 7; s++) {
-      // Dark center + lighter edges for depth
-      spx(buf, cx, cy,   78, 78, 80);
-      softPx(buf, cx-1, cy, 100, 100, 102, 255, 0.4);
-      softPx(buf, cx+1, cy, 100, 100, 102, 255, 0.4);
-      softPx(buf, cx, cy-1, 100, 100, 102, 255, 0.4);
-      softPx(buf, cx, cy+1, 100, 100, 102, 255, 0.4);
-      cx = clamp(cx + Math.floor(rng() * 3) - 1);
-      cy = clamp(cy + Math.floor(rng() * 3) - 1);
-    }
-  }
-  return softBlur(buf, 0.25);
-};
-
-// ── 4: sand ──────────────────────────────────────────────────────────────────
-textures['sand'] = () => {
-  const buf = newPx();
-  const base   = makeFBM(500, 2.5, 2);
-  const ripple = makeValueNoise(501, 1.2);
-  for (let y = 0; y < S; y++) {
-    for (let x = 0; x < S; x++) {
-      const r1 = Math.sin((y + ripple(x/S, y/S) * 2) * 1.1) * 0.5 + 0.5;
-      const t = base(x/S, y/S) * 0.5 + r1 * 0.5;
-      const [r,g,b] = gradient(t, [
-        [0,   176, 154, 76],
-        [0.3, 200, 178, 96],
-        [0.6, 216, 196, 112],
-        [0.8, 228, 210, 128],
-        [1,   242, 226, 148],
-      ]);
-      spx(buf, x, y, r, g, b);
-    }
-  }
-  return softBlur(buf, 0.3);
-};
-
-// ── 5: water ─────────────────────────────────────────────────────────────────
-textures['water'] = () => {
-  const buf = newPx();
-  const wn = makeFBM(600, 2, 2);
-  for (let y = 0; y < S; y++) {
-    for (let x = 0; x < S; x++) {
-      const w1 = Math.sin((x * 0.62 + y * 0.38) * 0.75) * 0.5 + 0.5;
-      const w2 = Math.sin((x * 0.28 - y * 0.55) * 1.1 + 1.4) * 0.5 + 0.5;
-      const t = w1 * 0.35 + w2 * 0.25 + wn(x/S, y/S) * 0.4;
-      const [r,g,b] = gradient(t, [
-        [0,   22,  62, 152],
-        [0.3, 36,  84, 178],
-        [0.6, 52, 108, 196],
-        [0.8, 68, 128, 210],
-        [1,   90, 152, 226],
-      ]);
-      spx(buf, x, y, r, g, b, 205);
-    }
-  }
-  // Highlight glints
-  const rng = makePRNG(601);
-  for (let i = 0; i < 5; i++) {
-    const bx = Math.floor(rng() * S), by = Math.floor(rng() * S);
-    softPx(buf, bx, by, 160, 210, 240, 230, 0.65);
-    softPx(buf, bx+1, by, 120, 180, 220, 220, 0.35);
-  }
-  return softBlur(buf, 0.35);
-};
-
-// ── 6: wood_top ──────────────────────────────────────────────────────────────
-textures['wood_top'] = () => {
-  const buf = newPx();
-  const rng = makePRNG(700);
-  const cx = 7.5, cy = 7.5;
-  for (let y = 0; y < S; y++) {
-    for (let x = 0; x < S; x++) {
-      const r  = Math.sqrt((x-cx)**2 + (y-cy)**2);
-      // Soft ring pattern using sin to avoid hard bands
-      const ring = (Math.sin(r * 0.85 + (rng() - 0.5) * 0.2) * 0.5 + 0.5);
-      const [rv,gv,bv] = gradient(ring, [
-        [0,  90, 54, 22],
-        [0.4,118, 74, 32],
-        [0.7,144, 96, 46],
-        [1,  158,108, 54],
-      ]);
-      spx(buf, x, y, rv, gv, bv);
-    }
-  }
-  // Dark bark ring at the outer edge
-  for (let y = 0; y < S; y++) {
-    for (let x = 0; x < S; x++) {
-      const r = Math.sqrt((x-cx)**2 + (y-cy)**2);
-      if (r > 7.0) {
-        const t = Math.min(1, (r - 7.0) / 0.8);
-        const [dr,dg,db] = gpx(buf, x, y);
-        spx(buf, x, y, dr*(1-t*0.5)+66*t*0.5, dg*(1-t*0.4)+40*t*0.4, db*(1-t*0.4)+18*t*0.4);
-      }
-    }
-  }
-  return softBlur(buf, 0.3);
-};
-
-// ── 7: wood_side ─────────────────────────────────────────────────────────────
-textures['wood_side'] = () => {
-  const buf = newPx();
-  const grain = makeFBM(800, 8, 2); // fine horizontal grain
-  const shade = makeValueNoise(801, 2); // large-scale shading
-  for (let y = 0; y < S; y++) {
-    for (let x = 0; x < S; x++) {
-      // Vertical stripes via sin + noise
-      const stripe = (Math.sin(x * 1.1 + grain(x/S, y/S) * 1.4) * 0.5 + 0.5);
-      const broad  = shade(x/S, y/S);
-      const t = stripe * 0.55 + broad * 0.45;
-      const [r,g,b] = gradient(t, [
-        [0,   86, 50, 18],
-        [0.3, 110, 66, 28],
-        [0.6, 136, 86, 40],
-        [0.8, 152, 98, 48],
-        [1,   164,110, 56],
-      ]);
-      spx(buf, x, y, r, g, b);
-    }
-  }
-  // Knot with soft gradient
-  for (let dy = -1; dy <= 1; dy++) {
-    for (let dx = -2; dx <= 2; dx++) {
-      const d = Math.sqrt(dx*dx + dy*dy*1.5);
-      const f = Math.max(0, 1 - d / 2.2);
-      const [br,bg,bb] = gpx(buf, 4+dx, 7+dy);
-      spx(buf, 4+dx, 7+dy, br*(1-f)+66*f, bg*(1-f)+36*f, bb*(1-f)+14*f);
-    }
-  }
-  // Top and bottom bark shadow
-  for (let x = 0; x < S; x++) {
-    spx(buf, x, 0, 76, 44, 16);
-    spx(buf, x, S-1, 72, 42, 14);
-  }
-  return softBlur(buf, 0.25);
-};
-
-// ── 8: leaves ────────────────────────────────────────────────────────────────
-textures['leaves'] = () => {
-  const buf = newPx(); // transparent base
-  const density = makeFBM(900, 3, 2);
-  const shade   = makeFBM(901, 5, 2);
-  for (let y = 0; y < S; y++) {
-    for (let x = 0; x < S; x++) {
-      const d = density(x/S, y/S);
-      if (d < 0.28) continue; // transparent gap
-      const t = shade(x/S, y/S);
-      const [r,g,b] = gradient(t, [
-        [0,   32, 76, 12],
-        [0.4, 52, 108, 22],
-        [0.7, 68, 134, 30],
-        [1,   92, 162, 42],
-      ]);
-      spx(buf, x, y, r, g, b);
-    }
-  }
-  return buf; // no blur for transparent textures (would spread alpha)
-};
-
-// ── 9: bedrock ────────────────────────────────────────────────────────────────
-textures['bedrock'] = () => {
-  const buf = newPx();
-  const n1 = makeFBM(1000, 3, 2);
-  const n2 = makeFBM(1001, 7, 2);
-  for (let y = 0; y < S; y++) {
-    for (let x = 0; x < S; x++) {
-      const t = n1(x/S, y/S) * 0.6 + n2(x/S, y/S) * 0.4;
-      const [r,g,b] = gradient(t, [
-        [0,   28, 28, 30],
-        [0.4, 46, 46, 48],
-        [0.7, 62, 62, 64],
-        [1,   78, 78, 80],
-      ]);
-      spx(buf, x, y, r, g, b);
-    }
-  }
-  return softBlur(buf, 0.3);
-};
-
-// ── 10: cobblestone ──────────────────────────────────────────────────────────
-textures['cobblestone'] = () => {
-  const buf = newPx();
-  // Per-brick value noise
-  const brickN = makeFBM(1100, 6, 2);
-
-  // Draw stones with gradient shading (light top-left, dark bottom-right)
-  function drawBrick(x, y, w, h, baseSeed) {
-    const rng = makePRNG(baseSeed);
-    const baseT = rng() * 0.5 + 0.25; // each brick has a slightly different shade
-    for (let dy = 0; dy < h; dy++) {
-      for (let dx = 0; dx < w; dx++) {
-        const bx = x + dx, by = y + dy;
-        if (bx >= S || by >= S) continue;
-        // Gradient: lighter top-left, darker bottom-right
-        const shadow = (dx / w * 0.3 + dy / h * 0.3);
-        const noise  = brickN(bx/S, by/S) * 0.3;
-        const t = clamp((baseT - shadow + noise) * 255 / 1) / 255;
-        const [r,g,b] = gradient(Math.max(0,Math.min(1,t + baseT * 0.2)), [
-          [0,   74,  74,  76],
-          [0.4, 102, 102, 104],
-          [0.7, 124, 124, 126],
-          [1,   148, 148, 150],
-        ]);
-        spx(buf, bx, by, r, g, b);
-      }
-    }
-  }
-
-  // Row 0, y=1..3
-  drawBrick(1, 1, 6, 3, 1101);
-  drawBrick(8, 1, 4, 3, 1102);
-  drawBrick(13,1, 3, 3, 1103);
-  // Row 1, y=5..7
-  drawBrick(1, 5, 3, 3, 1104);
-  drawBrick(5, 5, 5, 3, 1105);
-  drawBrick(11,5, 5, 3, 1106);
-  // Row 2, y=9..11
-  drawBrick(1, 9, 6, 3, 1107);
-  drawBrick(8, 9, 4, 3, 1108);
-  drawBrick(13,9, 3, 3, 1109);
-  // Row 3, y=13..15
-  drawBrick(1, 13,3, 3, 1110);
-  drawBrick(5, 13,5, 3, 1111);
-  drawBrick(11,13,5, 3, 1112);
-
-  // Mortar (dark background)
-  for (let y = 0; y < S; y++) {
-    for (let x = 0; x < S; x++) {
-      const [,,, a] = gpx(buf, x, y);
-      if (a === 0) spx(buf, x, y, 52, 52, 54); // unfilled = mortar
-    }
-  }
-  // Fill any remaining with mortar
-  for (let y = 0; y < S; y++) {
-    for (let x = 0; x < S; x++) {
-      const [r] = gpx(buf, x, y);
-      if (r === 0) spx(buf, x, y, 52, 52, 54);
-    }
-  }
-  return softBlur(buf, 0.2);
-};
-
-// ── 11: gravel ────────────────────────────────────────────────────────────────
-textures['gravel'] = () => {
-  const buf = newPx();
-  const base = makeFBM(1200, 4, 2);
-  for (let y = 0; y < S; y++) {
-    for (let x = 0; x < S; x++) {
-      const t = base(x/S, y/S);
-      const [r,g,b] = gradient(t, [
-        [0,   72,  66,  56],
-        [0.3, 96,  90,  76],
-        [0.6, 118, 110, 94],
-        [0.8, 136, 128, 110],
-        [1,   154, 146, 128],
-      ]);
-      spx(buf, x, y, r, g, b);
-    }
-  }
-  // Pebble highlights: small bright spots
-  const rng = makePRNG(1201);
-  for (let i = 0; i < 12; i++) {
-    const bx = Math.floor(rng() * S), by = Math.floor(rng() * S);
-    const bright = rng() > 0.5;
-    softPx(buf, bx, by, bright ? 168 : 52, bright ? 160 : 46, bright ? 142 : 38, 255, 0.7);
-    softPx(buf, bx+1, by, bright ? 158 : 62, bright ? 150 : 56, bright ? 132 : 48, 255, 0.35);
-  }
-  return softBlur(buf, 0.3);
-};
-
-// ── Ore helper: stone base + smooth ore veins ─────────────────────────────────
-function makeOre(seed, oreColor) {
-  const buf = newPx();
-  // Stone base
-  const base   = makeFBM(seed,   2.5, 2);
-  const detail = makeFBM(seed+1, 7,   2);
-  for (let y = 0; y < S; y++) {
-    for (let x = 0; x < S; x++) {
-      const t = base(x/S, y/S) * 0.6 + detail(x/S, y/S) * 0.4;
-      const [r,g,b] = gradient(t, [
-        [0,   82,  82,  84],
-        [0.5, 120, 120, 122],
-        [1,   152, 152, 154],
-      ]);
-      spx(buf, x, y, r, g, b);
-    }
-  }
-  // Ore veins using smooth noise threshold
-  const oreN = makeValueNoise(seed+2, 5);
-  const [or, og, ob] = oreColor;
-  for (let y = 0; y < S; y++) {
-    for (let x = 0; x < S; x++) {
-      const v = oreN(x/S, y/S);
-      if (v > 0.62) {
-        const t = (v - 0.62) / 0.38; // fade in smoothly
-        const [sr,sg,sb] = gpx(buf, x, y);
-        spx(buf, x, y, sr*(1-t)+or*t, sg*(1-t)+og*t, sb*(1-t)+ob*t);
-        // Lighter edge on ore
-        softPx(buf, x-1, y, or*0.7+sr*0.3+20, og*0.7+sg*0.3+20, ob*0.7+sb*0.3+20, 255, t*0.4);
-        softPx(buf, x, y-1, or*0.7+sr*0.3+20, og*0.7+sg*0.3+20, ob*0.7+sb*0.3+20, 255, t*0.4);
-      }
-    }
-  }
-  return softBlur(buf, 0.2);
-}
-
-// ── 12: coal_ore ─────────────────────────────────────────────────────────────
-textures['coal_ore'] = () => makeOre(1300, [28, 28, 30]);
-
-// ── 13: iron_ore ─────────────────────────────────────────────────────────────
-textures['iron_ore'] = () => makeOre(1400, [210, 158, 106]);
-
-// ── 14: snow_top ─────────────────────────────────────────────────────────────
-textures['snow_top'] = () => {
-  const buf = newPx();
-  const n = makeFBM(1500, 3, 2);
-  for (let y = 0; y < S; y++) {
-    for (let x = 0; x < S; x++) {
-      const t = n(x/S, y/S);
-      const [r,g,b] = gradient(t, [
-        [0,   196, 208, 228],
-        [0.4, 216, 224, 240],
-        [0.7, 232, 238, 250],
-        [1,   248, 252, 255],
-      ]);
-      spx(buf, x, y, r, g, b);
-    }
-  }
-  // Sparkles with soft glow
-  const rng = makePRNG(1501);
-  for (let i = 0; i < 8; i++) {
-    const bx = Math.floor(rng() * S), by = Math.floor(rng() * S);
-    spx(buf, bx, by, 255, 255, 255);
-    softPx(buf, bx-1, by, 240, 246, 255, 255, 0.4);
-    softPx(buf, bx+1, by, 240, 246, 255, 255, 0.4);
-    softPx(buf, bx, by-1, 240, 246, 255, 255, 0.4);
-    softPx(buf, bx, by+1, 240, 246, 255, 255, 0.4);
-  }
-  return softBlur(buf, 0.3);
-};
-
-// ── 15: snow_side ────────────────────────────────────────────────────────────
-textures['snow_side'] = () => {
-  const buf = newPx();
-  const snowN = makeFBM(1600, 4, 2);
-  const grassN= makeFBM(1601, 5, 2);
-  // Grass base (rows 2-15)
-  for (let y = 2; y < S; y++) {
-    for (let x = 0; x < S; x++) {
-      const t = grassN(x/S, y/S);
-      const [r,g,b] = gradient(t, [
-        [0,  40, 100, 22],
-        [0.5, 62, 128, 32],
-        [1,   82, 150, 42],
-      ]);
-      spx(buf, x, y, r, g, b);
-    }
-  }
-  // Snow cap (rows 0-2)
-  for (let y = 0; y < 3; y++) {
-    for (let x = 0; x < S; x++) {
-      const t = snowN(x/S, y/S);
-      const [r,g,b] = gradient(t, [
-        [0,  196, 208, 228],
-        [0.5,224, 232, 246],
-        [1,  244, 250, 255],
-      ]);
-      spx(buf, x, y, r, g, b);
-    }
-  }
-  // Blend transition row
-  for (let x = 0; x < S; x++) {
-    const [sr,sg,sb] = gpx(buf, x, 2);
-    const [gr,gg,gb] = gpx(buf, x, 3);
-    spx(buf, x, 3, sr*0.35+gr*0.65, sg*0.35+gg*0.65, sb*0.35+gb*0.65);
-  }
-  return softBlur(buf, 0.2);
-};
-
-// ── 16: birch_top ────────────────────────────────────────────────────────────
-textures['birch_top'] = () => {
-  const buf = newPx();
-  const cx = 7.5, cy = 7.5;
-  for (let y = 0; y < S; y++) {
-    for (let x = 0; x < S; x++) {
-      const r  = Math.sqrt((x-cx)**2 + (y-cy)**2);
-      const ring = (Math.sin(r * 0.9) * 0.5 + 0.5);
-      const [rv,gv,bv] = gradient(ring, [
-        [0,   112, 94, 52],
-        [0.4, 158,138, 82],
-        [0.7, 192,170,104],
-        [1,   212,192,118],
-      ]);
-      spx(buf, x, y, rv, gv, bv);
-    }
-  }
-  // Dark bark edge
-  for (let y = 0; y < S; y++) {
-    for (let x = 0; x < S; x++) {
-      const r = Math.sqrt((x-cx)**2 + (y-cy)**2);
-      if (r > 7.0) {
-        const t = Math.min(1, (r - 7.0) / 0.8);
-        const [dr,dg,db] = gpx(buf, x, y);
-        spx(buf, x, y, dr*(1-t)+86*t, dg*(1-t)+68*t, db*(1-t)+34*t);
-      }
-    }
-  }
-  return softBlur(buf, 0.3);
-};
-
-// ── 17: birch_side ───────────────────────────────────────────────────────────
-textures['birch_side'] = () => {
-  const buf = newPx();
-  const barkN = makeFBM(1700, 3, 2);
-  // Cream-white bark base
-  for (let y = 0; y < S; y++) {
-    for (let x = 0; x < S; x++) {
-      const t = barkN(x/S, y/S);
-      const [r,g,b] = gradient(t, [
-        [0,   178,172,158],
-        [0.5, 204,198,182],
-        [1,   224,218,202],
-      ]);
-      spx(buf, x, y, r, g, b);
-    }
-  }
-  // Dark edge columns
-  for (let y = 0; y < S; y++) {
-    softPx(buf, 0, y, 100, 96, 84, 255, 0.7);
-    softPx(buf, S-1, y, 100, 96, 84, 255, 0.7);
-  }
-  // Birch marks — soft dark dashes with smooth edges
-  const marks = [[2,2,4],[8,2,3],[5,6,5],[1,7,3],[11,7,3],[3,11,4],[9,11,4],[6,14,3]];
-  for (const [mx, my, mw] of marks) {
-    for (let dx = 0; dx < mw; dx++) {
-      spx(buf, mx+dx, my, 28, 26, 18);
-      // Soft glow above/below
-      softPx(buf, mx+dx, my-1, 210, 206, 192, 255, 0.5);
-      softPx(buf, mx+dx, my+1, 140, 134, 118, 255, 0.3);
-    }
-    // Soft fade at the ends
-    softPx(buf, mx-1, my, 80, 74, 60, 255, 0.4);
-    softPx(buf, mx+mw, my, 80, 74, 60, 255, 0.4);
-  }
-  return softBlur(buf, 0.2);
-};
-
-// ── 18: birch_leaves ─────────────────────────────────────────────────────────
-textures['birch_leaves'] = () => {
-  const buf = newPx();
-  const density = makeFBM(1800, 3.5, 2);
-  const shade   = makeFBM(1801, 6,   2);
-  for (let y = 0; y < S; y++) {
-    for (let x = 0; x < S; x++) {
-      const d = density(x/S, y/S);
-      if (d < 0.25) continue;
-      const t = shade(x/S, y/S);
-      const [r,g,b] = gradient(t, [
-        [0,   44, 98, 16],
-        [0.4, 68, 136, 28],
-        [0.7, 88, 162, 38],
-        [1,  112, 188, 50],
-      ]);
-      spx(buf, x, y, r, g, b);
-    }
-  }
-  return buf;
-};
-
-// ── 19: spruce_top ───────────────────────────────────────────────────────────
-textures['spruce_top'] = () => {
-  const buf = newPx();
-  const cx = 7.5, cy = 7.5;
-  for (let y = 0; y < S; y++) {
-    for (let x = 0; x < S; x++) {
-      const r  = Math.sqrt((x-cx)**2 + (y-cy)**2);
-      const ring = (Math.sin(r * 1.05) * 0.5 + 0.5);
-      const [rv,gv,bv] = gradient(ring, [
-        [0,   36, 20,  8],
-        [0.4, 62, 36, 16],
-        [0.7, 86, 52, 24],
-        [1,  104, 66, 30],
-      ]);
-      spx(buf, x, y, rv, gv, bv);
-    }
-  }
-  // Bark ring
-  for (let y = 0; y < S; y++) {
-    for (let x = 0; x < S; x++) {
-      const r = Math.sqrt((x-cx)**2 + (y-cy)**2);
-      if (r > 6.8) {
-        const t = Math.min(1, (r - 6.8) / 0.9);
-        const [dr,dg,db] = gpx(buf, x, y);
-        spx(buf, x, y, dr*(1-t)+26*t, dg*(1-t)+14*t, db*(1-t)+5*t);
-      }
-    }
-  }
-  return softBlur(buf, 0.3);
-};
-
-// ── 20: spruce_side ──────────────────────────────────────────────────────────
-textures['spruce_side'] = () => {
-  const buf = newPx();
-  const grain = makeFBM(2000, 8, 2);
-  const broad  = makeValueNoise(2001, 2);
-  for (let y = 0; y < S; y++) {
-    for (let x = 0; x < S; x++) {
-      const stripe = (Math.sin(x * 1.4 + grain(x/S, y/S) * 1.2) * 0.5 + 0.5);
-      const t = stripe * 0.5 + broad(x/S, y/S) * 0.5;
-      const [r,g,b] = gradient(t, [
-        [0,   38, 20,  8],
-        [0.3, 64, 36, 16],
-        [0.6, 88, 52, 22],
-        [0.8,104, 64, 28],
-        [1,  118, 74, 34],
-      ]);
-      spx(buf, x, y, r, g, b);
-    }
-  }
-  for (let y = 0; y < S; y++) {
-    softPx(buf, 0, y, 22, 12, 4, 255, 0.7);
-    softPx(buf, S-1, y, 22, 12, 4, 255, 0.7);
-  }
-  return softBlur(buf, 0.25);
-};
-
-// ── 21: spruce_leaves ────────────────────────────────────────────────────────
-textures['spruce_leaves'] = () => {
-  const buf = newPx();
-  const density = makeFBM(2100, 3, 2);
-  const shade   = makeFBM(2101, 6, 2);
-  for (let y = 0; y < S; y++) {
-    for (let x = 0; x < S; x++) {
-      const d = density(x/S, y/S);
-      if (d < 0.2) continue;
-      const t = shade(x/S, y/S);
-      const [r,g,b] = gradient(t, [
-        [0,   14, 26,  8],
-        [0.4, 28, 46, 14],
-        [0.7, 42, 66, 20],
-        [1,   58, 88, 28],
-      ]);
-      spx(buf, x, y, r, g, b);
-    }
-  }
-  return buf;
-};
-
-// ── 22: podzol_top ───────────────────────────────────────────────────────────
-textures['podzol_top'] = () => {
-  const buf = newPx();
-  const soil  = makeFBM(2200, 3, 2);
-  const moss  = makeFBM(2201, 5, 2);
-  for (let y = 0; y < S; y++) {
-    for (let x = 0; x < S; x++) {
-      const ts = soil(x/S, y/S);
-      const tm = moss(x/S, y/S);
-      const [sr,sg,sb] = gradient(ts, [
-        [0,   44, 26, 10],
-        [0.5, 70, 44, 20],
-        [1,   92, 58, 28],
-      ]);
-      // Blend in moss patches where moss noise is high
-      if (tm > 0.58) {
-        const mf = (tm - 0.58) / 0.42;
-        const [mr,mg,mb] = gradient(tm, [
-          [0.58, 40, 70, 18],
-          [1,    68,108, 30],
-        ]);
-        spx(buf, x, y, sr*(1-mf)+mr*mf, sg*(1-mf)+mg*mf, sb*(1-mf)+mb*mf);
-      } else {
-        spx(buf, x, y, sr, sg, sb);
-      }
-    }
-  }
-  return softBlur(buf, 0.3);
-};
-
-// ── 23: podzol_side ──────────────────────────────────────────────────────────
-textures['podzol_side'] = () => {
-  const buf = newPx();
-  const dirtN = makeFBM(2300, 4, 2);
-  const mosN  = makeFBM(2301, 5, 2);
-  // Dirt body
-  for (let y = 2; y < S; y++) {
-    for (let x = 0; x < S; x++) {
-      const t = dirtN(x/S, y/S);
-      const [r,g,b] = gradient(t, [
-        [0,   88, 52, 22],
-        [0.5, 116, 72, 36],
-        [1,   140, 90, 48],
-      ]);
-      spx(buf, x, y, r, g, b);
-    }
-  }
-  // Dark podzol top strip with moss
-  for (let y = 0; y < 2; y++) {
-    for (let x = 0; x < S; x++) {
-      const t = mosN(x/S, y/S);
-      const [r,g,b] = gradient(t, [
-        [0,   36, 22, 8],
-        [0.4, 58, 38, 16],
-        [0.6, 48, 66, 18],
-        [1,   62, 88, 24],
-      ]);
-      spx(buf, x, y, r, g, b);
-    }
-  }
-  // Smooth blend at transition
-  for (let x = 0; x < S; x++) {
-    const [tr,tg,tb] = gpx(buf, x, 1);
-    const [br,bg,bb] = gpx(buf, x, 2);
-    spx(buf, x, 2, tr*0.3+br*0.7, tg*0.3+bg*0.7, tb*0.3+bb*0.7);
-  }
-  return softBlur(buf, 0.2);
-};
-
-// ── 24: cactus_top ───────────────────────────────────────────────────────────
-textures['cactus_top'] = () => {
-  const buf = newPx();
-  const cx = 7.5, cy = 7.5;
-  for (let y = 0; y < S; y++) {
-    for (let x = 0; x < S; x++) {
-      const r = Math.sqrt((x-cx)**2 + (y-cy)**2);
-      const t = r / 8;
-      const [rv,gv,bv] = gradient(Math.min(1,t), [
-        [0,   24, 52, 12],
-        [0.4, 44, 88, 22],
-        [0.7, 56,108, 28],
-        [1,   38, 70, 18],
-      ]);
-      spx(buf, x, y, rv, gv, bv);
-    }
-  }
-  return softBlur(buf, 0.25);
-};
-
-// ── 25: cactus_side ──────────────────────────────────────────────────────────
-textures['cactus_side'] = () => {
-  const buf = newPx();
-  const shade = makeValueNoise(2500, 2);
-  for (let y = 0; y < S; y++) {
-    for (let x = 0; x < S; x++) {
-      // Lighter centre, darker edges
-      const edgeDist = Math.min(x, S-1-x) / 7;
-      const t = shade(x/S, y/S) * 0.4 + edgeDist * 0.6;
-      const [r,g,b] = gradient(Math.min(1,t), [
-        [0,   22, 44, 10],
-        [0.3, 38, 76, 18],
-        [0.6, 54,104, 26],
-        [1,   66,122, 32],
-      ]);
-      spx(buf, x, y, r, g, b);
-    }
-  }
-  // Dark edge shadow
-  for (let y = 0; y < S; y++) {
-    softPx(buf, 0, y,   14, 30, 6, 255, 0.8);
-    softPx(buf, 1, y,   18, 38, 8, 255, 0.5);
-    softPx(buf, S-1, y, 14, 30, 6, 255, 0.8);
-    softPx(buf, S-2, y, 18, 38, 8, 255, 0.5);
-  }
-  // Spine bumps — tiny dark nubs with soft highlight
-  const spines = [3, 7, 11];
-  for (const sy of spines) {
-    softPx(buf, 0, sy, 12, 24, 5, 255, 0.9);
-    softPx(buf, S-1, sy, 12, 24, 5, 255, 0.9);
-  }
-  return softBlur(buf, 0.2);
-};
-
-// ── 26: red_sand ─────────────────────────────────────────────────────────────
-textures['red_sand'] = () => {
-  const buf = newPx();
-  const base   = makeFBM(2600, 2.5, 2);
-  const ripple = makeValueNoise(2601, 1.2);
-  for (let y = 0; y < S; y++) {
-    for (let x = 0; x < S; x++) {
-      const r1 = Math.sin((y + ripple(x/S, y/S) * 2) * 1.05) * 0.5 + 0.5;
-      const t = base(x/S, y/S) * 0.5 + r1 * 0.5;
-      const [r,g,b] = gradient(t, [
-        [0,   118, 52, 18],
-        [0.3, 152, 72, 28],
-        [0.6, 180, 92, 38],
-        [0.8, 202,112, 48],
-        [1,   218,130, 58],
-      ]);
-      spx(buf, x, y, r, g, b);
-    }
-  }
-  return softBlur(buf, 0.3);
-};
-
-// ─── Cross sprite helpers ─────────────────────────────────────────────────────
-// Sprites are viewed at 45°: draw as a front-facing plant, transparent background.
-// Use softPx for aa-like transitions at edges.
-
-// Draw a smooth stem from (sx, sy) to (ex, ey), width 1-2px, color with gradient
-function drawStem(buf, x0, y0, x1, y1, r0,g0,b0, r1,g1,b1, width = 1) {
-  const dx = x1 - x0, dy = y1 - y0;
-  const len = Math.sqrt(dx*dx + dy*dy);
-  const steps = Math.ceil(len * 2);
-  for (let i = 0; i <= steps; i++) {
-    const t = i / steps;
-    const x = x0 + dx * t, y = y0 + dy * t;
-    const [r,g,b] = lerp(r0,g0,b0, r1,g1,b1, t);
-    const xi = Math.round(x), yi = Math.round(y);
-    spx(buf, xi, yi, r, g, b);
-    if (width >= 2) {
-      softPx(buf, xi+1, yi, r, g, b, 255, 0.7);
-      softPx(buf, xi-1, yi, r, g, b, 255, 0.5);
-    }
-    // Soft aa fringe
-    softPx(buf, xi+1, yi, r,g,b, 255, 0.25);
-    softPx(buf, xi-1, yi, r,g,b, 255, 0.25);
+  drawFn(p);
+  const ox = netCol * S, oy = netRow * S;
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const src = (y * S + x) << 2;
+    const dst = ((oy + y) * NW + (ox + x)) << 2;
+    buf[dst] = face[src]; buf[dst+1] = face[src+1]; buf[dst+2] = face[src+2]; buf[dst+3] = face[src+3];
   }
 }
 
-// Draw a circle of petals centered at (cx,cy) with given radius
-function drawPetals(buf, cx, cy, radius, r0,g0,b0, r1,g1,b1) {
-  for (let py = Math.floor(cy-radius-1); py <= Math.ceil(cy+radius+1); py++) {
-    for (let px = Math.floor(cx-radius-1); px <= Math.ceil(cx+radius+1); px++) {
-      const d = Math.sqrt((px-cx)**2 + (py-cy)**2);
-      if (d <= radius) {
-        const t = d / radius;
-        const [r,g,b] = lerp(r0,g0,b0, r1,g1,b1, t);
-        spx(buf, px, py, r, g, b);
-      } else if (d <= radius + 1) {
-        // aa fringe
-        const a = Math.max(0, 1 - (d - radius)) * 200;
-        const [r,g,b] = lerp(r0,g0,b0, r1,g1,b1, 1);
-        softPx(buf, px, py, r, g, b, a, 0.7);
-      }
-    }
+/**
+ * Build a 64×48 RGBA buffer from a cube-net descriptor and encode it as PNG.
+ * net = { top, bottom, front, back, right, left }  for cubes
+ * net = { cross }                                  for cross-sprite blocks
+ */
+function buildNet(net) {
+  const buf = new Uint8Array(NW * NH * 4); // all transparent
+  if (net.cross) {
+    drawFace(buf, net.cross, 1, 1);        // front slot only
+  } else {
+    drawFace(buf, net.top,    1, 0);
+    drawFace(buf, net.left,   0, 1);
+    drawFace(buf, net.front,  1, 1);
+    drawFace(buf, net.right,  2, 1);
+    drawFace(buf, net.back,   3, 1);
+    drawFace(buf, net.bottom, 1, 2);
   }
+  return encodePNG(buf, NW, NH);
 }
 
-// ── 27: tall_grass (cross sprite) ────────────────────────────────────────────
-textures['tall_grass'] = () => {
-  const buf = newPx();
-  const grassN = makeFBM(2700, 6, 1);
+// ─── Shared face generators (mirrors textureAtlas.ts logic) ───────────────────
 
-  // Helper: draw a smooth blade from base to tip
-  function blade(bx, by, tx, ty, dark) {
-    const r0 = dark ? 28 : 34, g0 = dark ? 78 : 96, b0 = dark ? 12 : 18;
-    const r1 = dark ? 48 :  62, g1 = dark ? 128 : 158, b1 = dark ? 22 : 34;
-    drawStem(buf, bx, by, tx, ty, r0,g0,b0, r1,g1,b1);
-    // Tip highlight
-    softPx(buf, tx, ty-1, 88, 186, 46, 255, 0.6);
-    softPx(buf, tx, ty,   88, 186, 46, 255, 0.4);
+const stoneFace = (R, G, B, seed) => p => {
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const n  = rng(x, y, seed);
+    const n2 = rng(x, y, seed + 1000);
+    if      (n  < 0.04) p(x, y, R-62, G-62, B-62);
+    else if (n2 < 0.09) p(x, y, R-28, G-28, B-28);
+    else if (n2 > 0.92) p(x, y, R+18, G+18, B+18);
+    else { const v=(rng(x,y,seed+2000)*2-1)*14; p(x,y,R+v,G+v,B+v); }
   }
-
-  // Three blades with different curves
-  blade(5, 15, 2,  2, true);   // left blade, curves left
-  blade(8, 15, 8,  3, false);  // center blade, straight up
-  blade(10,15, 13, 2, true);   // right blade, curves right
-
-  // Extra thin blades for fullness
-  drawStem(buf, 7,  15, 4,  6,  32,86,14, 54,130,26);
-  drawStem(buf, 9,  15, 12, 7,  32,86,14, 54,130,26);
-
-  // Slight noise variation on each pixel
-  for (let y = 0; y < S; y++) {
-    for (let x = 0; x < S; x++) {
-      const [r,g,b,a] = gpx(buf, x, y);
-      if (a < 10) continue;
-      const v = (grassN(x/S, y/S) - 0.5) * 14;
-      spx(buf, x, y, r+v, g+v*0.8, b+v*0.5, a);
-    }
-  }
-  return buf;
 };
 
-// ── 28: rose (cross sprite) ───────────────────────────────────────────────────
-textures['rose'] = () => {
-  const buf = newPx();
-  // Stem with small leaf
-  drawStem(buf, 8, 15, 8, 8, 26, 72, 12, 42, 104, 20);
-  // Leaf
-  drawStem(buf, 8, 12, 5, 10, 34, 88, 16, 54, 120, 24);
-  drawStem(buf, 8, 12, 11, 10, 34, 88, 16, 54, 120, 24);
-  // Rose head: outer petals (red), inner lighter
-  drawPetals(buf, 7.5, 5.5, 3.8, 148, 18, 18, 200, 38, 38);
-  // Darker outer edges
-  for (let py = 2; py <= 9; py++) {
-    for (let px = 4; px <= 11; px++) {
-      const d = Math.sqrt((px-7.5)**2 + (py-5.5)**2);
-      if (d >= 3.2 && d <= 3.8) {
-        const [r,g,b,a] = gpx(buf, px, py);
-        if (a > 10) spx(buf, px, py, r*0.7, g*0.7, b*0.7, a);
+const logTopFace = (lR,lG,lB, dR,dG,dB, seed) => p => {
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const dist = Math.sqrt((x-7.5)**2+(y-7.5)**2);
+    const ring = (dist*1.15 + rng(x,y,seed)*0.4) % 2;
+    const n    = (rng(x,y,seed+100)*2-1)*12;
+    if (ring < 0.35) p(x,y,dR+n*0.4,dG+n*0.4,dB+n*0.3);
+    else             p(x,y,lR+n*0.7, lG+n*0.8, lB+n*0.5);
+  }
+};
+
+const logSideFace = (lR,lG,lB, dR,dG,dB, seed) => p => {
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    if (x===4||x===12) { p(x,y,dR,dG,dB); }
+    else if (x===3||x===5||x===11||x===13) {
+      const n=rng(x,y,seed)*14;
+      p(x,y,(lR+dR)/2+n,(lG+dG)/2+n*0.8,(lB+dB)/2+n*0.5);
+    } else {
+      const n=(rng(x,y,seed+1)*2-1)*12;
+      p(x,y,lR+n,lG+n*0.8,lB+n*0.5);
+    }
+  }
+};
+
+const leavesFace = (R,G,B,seed) => p => {
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const n=rng(x,y,seed), n2=rng(x,y,seed+500);
+    if (n < 0.12) { p(x,y,0,0,0,0); continue; }
+    const v=(n2*2-1)*22; p(x,y,R+v*0.6,G+v,B+v*0.4);
+  }
+};
+
+const dirtFace = p => {
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const n=rng(x,y,10), n2=rng(x,y,11);
+    if (n2<0.05) p(x,y,100,70,46);
+    else { const v=(n*2-1)*18; p(x,y,134+v,96+v*0.75,67+v*0.55); }
+  }
+};
+
+const planksFace = p => {
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const hLine=(y%8===7), groupB=(y>>3)&1, vSeam=groupB?(x===3||x===11):(x===7);
+    const n=rng(x,y,250);
+    if (hLine||vSeam) { p(x,y,118,82,44); }
+    else { const grain=Math.sin((y%8)*0.9)*6, v=(n*2-1)*14+grain; p(x,y,196+v*0.65,142+v*0.75,82+v*0.45); }
+  }
+};
+
+const isMortar = (x,y) => y%8===7 || (((y>>3)&1) ? x%8===6 : x%8===2);
+const isBrickMortar = (x,y) => y%8===7 || (((y>>3)&1) ? x===3||x===11 : x===7);
+
+const cobbleFace = p => {
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    if (isMortar(x,y)) { const n=rng(x,y,90)*12; p(x,y,70+n,70+n,70+n); }
+    else { const n=rng(x,y,91),n2=rng(x,y,92); if(n<0.05)p(x,y,98,98,98); else{const v=(n2*2-1)*20;p(x,y,153+v,153+v,153+v);} }
+  }
+};
+
+const gravelFace = p => {
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const base=94+rng(x>>2,y>>2,100)*64, n=(rng(x,y,101)*2-1)*16;
+    p(x,y,base+n,base+n-2,base+n-5);
+  }
+};
+
+const oreFace = (base, blobs, color) => p => {
+  base(p);
+  for (const [cx,cy,r,seed] of blobs) {
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+      const d=Math.sqrt((x-cx)**2+(y-cy)**2), j=rng(x,y,seed)*1.2;
+      if (d < r-0.5+j) { const n=rng(x,y,seed+50)*30; const [r2,g,b]=color(n); p(x,y,r2,g,b); }
+      else if (d < r+0.5+j) p(x,y,58,58,58);
+    }
+  }
+};
+
+// Helper: all 4 sides share one DrawFn
+const cube  = (top, side, bottom = side) => ({ top, bottom, front:side, back:side, right:side, left:side });
+const unif  = fn => cube(fn, fn);
+
+// ─── Block cube-net definitions ────────────────────────────────────────────────
+
+const BLOCKS = {
+
+  grass: cube(
+    p => {
+      for (let y=0;y<S;y++) for (let x=0;x<S;x++) {
+        const n=rng(x,y,1),n2=rng(x,y,2),b=n<0.18?-18:n>0.82?14:(n*2-1)*10;
+        p(x,y,89+b*0.55,148+b,55+b*0.3); if(n2<0.05)p(x,y,64,112,36);
       }
-    }
-  }
-  // Yellow-orange center
-  drawPetals(buf, 7.5, 5.5, 1.2, 255, 210, 20, 240, 160, 10);
-  // Anti-alias around petals
-  for (let py = 1; py <= 10; py++) {
-    for (let px = 3; px <= 12; px++) {
-      const d = Math.sqrt((px-7.5)**2 + (py-5.5)**2);
-      if (d > 3.8 && d < 5.0) {
-        const [r,g,b,a] = gpx(buf, px, py);
-        if (a < 10) softPx(buf, px, py, 168, 28, 28, 180, Math.max(0, (5.0-d)/1.2 * 0.4));
+    },
+    p => {
+      for (let y=0;y<S;y++) for (let x=0;x<S;x++) {
+        if (y<=2){const n=(rng(x,y,3)*2-1)*10;p(x,y,89+n*0.5,148+n,55+n*0.3);}
+        else if(y===3){const n=rng(x,y,4)*12;p(x,y,110+n,130+n,70+n*0.5);}
+        else{const n=(rng(x,y,5)*2-1)*18;p(x,y,134+n,96+n*0.75,67+n*0.55);}
       }
+    },
+    dirtFace,
+  ),
+
+  dirt:    unif(dirtFace),
+  stone:   unif(stoneFace(158,158,158,20)),
+  sand:    unif(p=>{ for(let y=0;y<S;y++)for(let x=0;x<S;x++){const n=(rng(x,y,30)*2-1)*14;p(x,y,219+n,194+n*0.9,119+n*0.6);} }),
+  water:   unif(p=>{ for(let y=0;y<S;y++)for(let x=0;x<S;x++){const w=(Math.sin((x-y*0.6)*0.7)*0.5+0.5)*22,n=rng(x,y,40)*8;p(x,y,44+w*0.3+n,102+w*0.5+n,176+w*0.25+n*0.5);} }),
+
+  wood: cube(
+    logTopFace(163,133,79,101,73,35,50),
+    logSideFace(162,129,75,71,51,28,60),
+    logTopFace(163,133,79,101,73,35,50),
+  ),
+
+  leaves:  unif(leavesFace(57,115,38,70)),
+  bedrock: unif(p=>{ for(let y=0;y<S;y++)for(let x=0;x<S;x++){const n=rng(x,y,80);if(n<0.14)p(x,y,32,32,32);else if(n<0.30)p(x,y,68,68,68);else p(x,y,52,52,52);} }),
+  cobblestone: unif(cobbleFace),
+  gravel:  unif(gravelFace),
+
+  coal_ore:    unif(oreFace(stoneFace(158,158,158,20),[[4,4,3.2,110],[11,11,2.8,111]],()=>[22,22,22])),
+  iron_ore:    unif(oreFace(stoneFace(158,158,158,20),[[5,3,3.0,120],[11,11,2.6,121]],n=>[196+n,138+n*0.6,82+n*0.3])),
+
+  snow_grass: cube(
+    p=>{ for(let y=0;y<S;y++)for(let x=0;x<S;x++){const n=rng(x,y,130)*14;p(x,y,234+n*0.5,237+n*0.5,244+n*0.3);} },
+    p=>{ for(let y=0;y<S;y++)for(let x=0;x<S;x++){if(y<=2){const n=rng(x,y,131)*12;p(x,y,232+n*0.5,236+n*0.5,244+n*0.3);}else{const n=(rng(x,y,132)*2-1)*18;p(x,y,134+n,96+n*0.75,67+n*0.55);}} },
+    dirtFace,
+  ),
+
+  birch_wood: cube(
+    logTopFace(210,196,152,135,110,60,140),
+    p=>{ for(let y=0;y<S;y++)for(let x=0;x<S;x++){const n=rng(x,y,150),row=y>>2,mx=(rng(row,0,152)*10+3)|0,mw=(rng(row,1,153)*6+3)|0,inM=x>=mx&&x<mx+mw&&(y&3)>=2&&rng(row,2,154)<0.55;if(inM)p(x,y,30,25,20);else{const v=(n*2-1)*10+Math.sin(x*0.9)*8;p(x,y,218+v,208+v*0.9,168+v*0.6);}} },
+    logTopFace(210,196,152,135,110,60,140),
+  ),
+
+  birch_leaves:  unif(leavesFace(138,178,100,160)),
+
+  spruce_wood: cube(
+    logTopFace(100,73,42,52,34,18,170),
+    logSideFace(92,67,40,40,26,14,180),
+    logTopFace(100,73,42,52,34,18,170),
+  ),
+
+  spruce_leaves: unif(leavesFace(44,78,30,190)),
+
+  podzol: cube(
+    p=>{ for(let y=0;y<S;y++)for(let x=0;x<S;x++){const n=rng(x,y,200),n2=rng(x,y,201);if(n2<0.06)p(x,y,75,48,22);else{const v=(n*2-1)*16;p(x,y,108+v,74+v*0.65,36+v*0.35);}} },
+    p=>{ for(let y=0;y<S;y++)for(let x=0;x<S;x++){if(y<=2){const n=rng(x,y,202)*14;p(x,y,108+n,74+n*0.65,36+n*0.35);}else{const n=(rng(x,y,203)*2-1)*18;p(x,y,134+n,96+n*0.75,67+n*0.55);}} },
+    dirtFace,
+  ),
+
+  cactus: cube(
+    p=>{ for(let y=0;y<S;y++)for(let x=0;x<S;x++){const d=Math.sqrt((x-7.5)**2+(y-7.5)**2),n=rng(x,y,210)*14;if(d<3.5)p(x,y,90+n,162+n,60+n*0.5);else p(x,y,56+n,120+n,38+n*0.4);} },
+    p=>{ for(let y=0;y<S;y++)for(let x=0;x<S;x++){const s=(x%4===1||x%4===2),n=rng(x,y,220)*14;if(s)p(x,y,82+n,148+n,50+n*0.4);else p(x,y,56+n,116+n,36+n*0.35);} },
+  ),
+
+  red_sand:    unif(p=>{ for(let y=0;y<S;y++)for(let x=0;x<S;x++){const n=(rng(x,y,230)*2-1)*16;p(x,y,190+n,96+n*0.45,38+n*0.25);} }),
+  oak_planks:  unif(planksFace),
+
+  glass: unif(p=>{
+    for(let y=0;y<S;y++)for(let x=0;x<S;x++){
+      const e=x===0||x===S-1||y===0||y===S-1, e2=x===1||x===S-2||y===1||y===S-2;
+      if(e)p(x,y,158,172,182,225); else if(e2)p(x,y,185,200,212,185);
+      else{const g=(x<5&&y<5)?(5-x)*(5-y)*5:0;p(x,y,188,208,224,38+g*2);}
     }
-  }
-  return buf;
-};
+  }),
 
-// ── 29: dandelion (cross sprite) ──────────────────────────────────────────────
-textures['dandelion'] = () => {
-  const buf = newPx();
-  // Stem
-  drawStem(buf, 8, 15, 8, 8, 26, 72, 12, 42, 104, 20);
-  // Leaf
-  drawStem(buf, 8, 12, 4, 10, 34, 88, 16, 54, 120, 24);
-  drawStem(buf, 8, 12, 12, 10, 34, 88, 16, 54, 120, 24);
-  // Dandelion head: round fluffy yellow
-  drawPetals(buf, 7.5, 5, 4.2, 250, 220, 30, 240, 180, 10);
-  // Orange center
-  drawPetals(buf, 7.5, 5, 1.4, 255, 160, 10, 240, 120, 5);
-  // Petal tips (brighter)
-  const rng = makePRNG(2900);
-  for (let i = 0; i < 10; i++) {
-    const angle = rng() * Math.PI * 2;
-    const r = 3.5 + rng() * 0.5;
-    const px = 7.5 + Math.cos(angle) * r;
-    const py = 5   + Math.sin(angle) * r;
-    softPx(buf, Math.round(px), Math.round(py), 255, 240, 80, 255, 0.8);
-  }
-  // Soft aa fringe
-  for (let py = 1; py <= 10; py++) {
-    for (let px = 3; px <= 12; px++) {
-      const d = Math.sqrt((px-7.5)**2 + (py-5)**2);
-      if (d > 4.2 && d < 5.5) {
-        softPx(buf, px, py, 248, 212, 40, 180, Math.max(0,(5.5-d)/1.3 * 0.35));
-      }
+  sandstone: unif(p=>{ for(let y=0;y<S;y++)for(let x=0;x<S;x++){const n=(rng(x,y,260)*2-1)*12,l=y%4===3;if(l)p(x,y,188+n*0.5,168+n*0.5,102+n*0.35);else p(x,y,216+n,196+n,122+n*0.55);} }),
+
+  stone_bricks: unif(p=>{
+    for(let y=0;y<S;y++)for(let x=0;x<S;x++){
+      if(isBrickMortar(x,y)){const n=rng(x,y,270)*10;p(x,y,84+n,84+n,84+n);}
+      else{const n=rng(x,y,271),n2=rng(x,y,272);if(n<0.04)p(x,y,90,90,90);else if(n2<0.08)p(x,y,110,110,110);else if(n2>0.92)p(x,y,155,155,155);else{const v=(rng(x,y,273)*2-1)*12;p(x,y,138+v,138+v,138+v);}}
     }
-  }
-  return buf;
+  }),
+
+  crafting_table: {
+    top: p=>{
+      for(let y=0;y<S;y++)for(let x=0;x<S;x++){const n=(rng(x,y,280)*2-1)*12;p(x,y,196+n*0.65,142+n*0.75,82+n*0.45);}
+      for(let i=0;i<S;i++){p(i,7,118,82,44);p(i,8,118,82,44);}
+      for(let y=0;y<=6;y++){p(7,y,118,82,44);p(8,y,118,82,44);}
+      for(let y=9;y<S;y++){p(7,y,118,82,44);p(8,y,118,82,44);}
+      for(let i=3;i<=12;i++){p(i,3,80,54,26);p(i,12,80,54,26);p(3,i,80,54,26);p(12,i,80,54,26);}
+    },
+    front: p=>{
+      for(let y=0;y<S;y++)for(let x=0;x<S;x++){const h=y%8===7,g=(y>>3)&1,v=g?(x===3||x===11):(x===7),n=rng(x,y,290);if(h||v)p(x,y,118,82,44);else{const vv=(n*2-1)*14;p(x,y,196+vv*0.65,142+vv*0.75,82+vv*0.45);}}
+      for(let y=3;y<=11;y++)for(let x=3;x<=12;x++)if(x===3||x===12||y===3||y===11)p(x,y,92,60,28);
+      for(let i=5;i<=10;i++){p(i,6,108,74,36);p(i,8,108,74,36);}
+      for(let i=4;i<=9;i++){p(6,i,108,74,36);p(9,i,108,74,36);}
+    },
+    back:   planksFace,
+    right:  planksFace,
+    left:   planksFace,
+    bottom: planksFace,
+  },
+
+  gold_ore:    unif(oreFace(stoneFace(158,158,158,20),[[4,5,3.2,130],[11,10,2.8,131]],n=>[210+n*0.3,168+n*0.4,30+n*0.2])),
+  diamond_ore: unif(oreFace(stoneFace(158,158,158,20),[[5,4,2.8,140],[11,11,2.4,141]],n=>[48+n*0.3,196+n*0.2,210+n*0.2])),
+
+  // ── Cross sprites ────────────────────────────────────────────────────────────
+
+  tall_grass: { cross: p=>{
+    for(let y=0;y<S;y++)for(let x=0;x<S;x++)p(x,y,0,0,0,0);
+    const blade=(sx,curve,seed)=>{ for(let y=3;y<S;y++){const fx=clamp(sx+((S-1-y)*curve*0.07)|0),n=rng(fx,y,seed)*28;p(fx,y,48+n*0.6,128+n,28+n*0.35,255);if(fx>0)p(fx-1,y,44+n*0.5,115+n,25+n*0.3,170);} };
+    blade(4,-2,240); blade(8,2,241); blade(11,-1,242);
+  }},
+
+  rose: { cross: p=>{
+    for(let y=0;y<S;y++)for(let x=0;x<S;x++)p(x,y,0,0,0,0);
+    for(let y=7;y<S;y++){p(7,y,52,116,32,255);p(8,y,52,116,32,255);}
+    p(5,9,52,128,35,255);p(4,10,52,128,35,255);p(10,8,52,128,35,255);p(11,9,52,128,35,255);
+    for(let py=1;py<=7;py++)for(let px=4;px<=11;px++){const d=(px-7.5)**2+(py-4.5)**2;if(d<10){const n=rng(px,py,243)*30;p(px,py,192+n,28+n*0.4,28+n*0.4,255);}}
+    p(7,7,36,98,24,255);p(8,7,36,98,24,255);
+  }},
+
+  dandelion: { cross: p=>{
+    for(let y=0;y<S;y++)for(let x=0;x<S;x++)p(x,y,0,0,0,0);
+    for(let y=7;y<S;y++){p(7,y,52,116,32,255);p(8,y,52,116,32,255);}
+    for(let py=1;py<=8;py++)for(let px=4;px<=11;px++){const d=(px-7.5)**2+(py-4.5)**2;if(d<14){const n=rng(px,py,244)*22,core=d<4;p(px,py,core?175+n*0.5:228+n*0.4,core?148+n*0.5:206+n*0.5,core?18:28+n*0.4,255);}}
+  }},
+
+  fern: { cross: p=>{
+    for(let y=0;y<S;y++)for(let x=0;x<S;x++)p(x,y,0,0,0,0);
+    for(let y=4;y<S;y++)p(8,y,48,108,30,255);
+    const frond=(sx,sy,dir,len,seed)=>{ for(let i=0;i<len;i++){const fx=sx+dir*i,fy=sy+i;if(fx<0||fx>=S||fy>=S)break;const n=rng(fx,fy,seed)*24;p(fx,fy,44+n*0.6,108+n,28+n*0.35,255);if(fx+dir>=0&&fx+dir<S)p(fx+dir,fy,38+n*0.5,96+n*0.9,24+n*0.3,200);} };
+    frond(7,5,-1,4,245);frond(7,9,-1,3,246);frond(9,6,1,4,247);frond(9,10,1,3,248);
+  }},
+
+  poppy: { cross: p=>{
+    for(let y=0;y<S;y++)for(let x=0;x<S;x++)p(x,y,0,0,0,0);
+    for(let y=7;y<S;y++){p(7,y,52,116,32,255);p(8,y,52,116,32,255);}
+    const petal=(cx,cy,seed)=>{ for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++)if(dx*dx*1.2+dy*dy<5){const n=rng(cx+dx,cy+dy,seed)*35;p(cx+dx,cy+dy,200+n,18+n*0.3,18+n*0.3,255);} };
+    petal(5,4,249);petal(10,4,250);petal(7,2,251);petal(7,6,252);
+    p(7,4,18,14,14,255);p(8,4,18,14,14,255);p(7,5,18,14,14,255);p(8,5,18,14,14,255);
+  }},
 };
 
-// ── 30: fern (cross sprite) ───────────────────────────────────────────────────
-textures['fern'] = () => {
-  const buf = newPx();
-  // Central spine
-  drawStem(buf, 8, 15, 8, 1, 26, 68, 12, 44, 110, 20);
-
-  // Fronds spreading left and right — 4 pairs
-  const fronds = [
-    { y: 4, spread: 5, tilt: -1 },
-    { y: 6, spread: 4, tilt: -1 },
-    { y: 8, spread: 5, tilt:  1 },
-    { y:10, spread: 4, tilt:  1 },
-    { y:12, spread: 3, tilt: -1 },
-  ];
-  for (const { y, spread, tilt } of fronds) {
-    // Left frond
-    drawStem(buf, 8, y, 8-spread, y+tilt*2, 30,80,14, 50,120,22);
-    // Right frond
-    drawStem(buf, 8, y, 8+spread, y+tilt*2, 30,80,14, 50,120,22);
-    // Sub-frondlets
-    for (let f = 1; f <= 2; f++) {
-      const fx = 8 - Math.round(spread * f / 3);
-      const fy = y + Math.round(tilt * f * 2 / 3);
-      softPx(buf, fx-1, fy-1, 44, 106, 18, 255, 0.7);
-      softPx(buf, fx+1, fy-1, 44, 106, 18, 255, 0.7);
-      const fx2 = 8 + Math.round(spread * f / 3);
-      softPx(buf, fx2-1, fy-1, 44, 106, 18, 255, 0.7);
-      softPx(buf, fx2+1, fy-1, 44, 106, 18, 255, 0.7);
-    }
-  }
-  return buf;
-};
-
-// ── 31: poppy (cross sprite) ──────────────────────────────────────────────────
-textures['poppy'] = () => {
-  const buf = newPx();
-  // Thin stem
-  drawStem(buf, 8, 15, 8, 7, 26, 72, 12, 42, 104, 20);
-  // Leaf
-  drawStem(buf, 8, 12, 5, 11, 34, 88, 16, 54, 120, 24);
-  drawStem(buf, 8, 12, 11, 11, 34, 88, 16, 54, 120, 24);
-
-  // Poppy head: 4 rounded red petals in a cross arrangement
-  const petalCenters = [
-    [7.5, 4.0],  // top
-    [7.5, 8.0],  // bottom
-    [5.0, 6.0],  // left
-    [10.0, 6.0], // right
-  ];
-  for (const [pcx, pcy] of petalCenters) {
-    drawPetals(buf, pcx, pcy, 2.2, 200, 16, 16, 168, 8, 8);
-    // Bright inner edge
-    softPx(buf, Math.round(pcx), Math.round(pcy), 224, 32, 32, 255, 0.6);
-  }
-  // Dark veins on petals
-  for (const [pcx, pcy] of petalCenters) {
-    softPx(buf, Math.round(pcx), Math.round(pcy+1), 140, 8, 8, 255, 0.4);
-    softPx(buf, Math.round(pcx)+1, Math.round(pcy), 140, 8, 8, 255, 0.4);
-  }
-  // Dark center
-  drawPetals(buf, 7.5, 6, 1.4, 18, 14, 8, 34, 28, 12);
-  // Yellow stamens
-  const rng = makePRNG(3100);
-  for (let i = 0; i < 6; i++) {
-    const a = rng() * Math.PI * 2;
-    const rx = 7.5 + Math.cos(a) * 1.1, ry = 6 + Math.sin(a) * 1.1;
-    softPx(buf, Math.round(rx), Math.round(ry), 240, 200, 20, 255, 0.8);
-  }
-  return buf;
-};
-
-// ─── Write all textures ───────────────────────────────────────────────────────
+// ─── Write PNG files ───────────────────────────────────────────────────────────
 
 fs.mkdirSync(OUT_DIR, { recursive: true });
 
-let count = 0;
-for (const [name, generate] of Object.entries(textures)) {
-  const pixels = generate();
-  fs.writeFileSync(path.join(OUT_DIR, `${name}.png`), encodePNG(pixels));
-  process.stdout.write(`  ✓  ${name}.png\n`);
-  count++;
+// Remove all old files in the directory (individual face PNGs from the old format)
+for (const f of fs.readdirSync(OUT_DIR)) {
+  fs.rmSync(path.join(OUT_DIR, f));
 }
 
-console.log(`\nGenerated ${count} textures → ${OUT_DIR}`);
+let written = 0;
+for (const [name, net] of Object.entries(BLOCKS)) {
+  const file = path.join(OUT_DIR, `${name}.png`);
+  fs.writeFileSync(file, buildNet(net));
+  console.log(`  ${name}.png  (${NW}×${NH})`);
+  written++;
+}
+
+console.log(`\n✓ ${written} cube-net PNGs written to ${OUT_DIR}`);

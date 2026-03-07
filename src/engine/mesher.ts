@@ -1,4 +1,5 @@
 import { Chunk, BlockType, BLOCK_TRANSPARENT, BLOCK_CROSS, CHUNK_WIDTH, CHUNK_HEIGHT, CHUNK_DEPTH } from './chunk';
+import { BLOCK_IDX, FACES_PER_BLOCK } from '../render/textureAtlas';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -27,58 +28,43 @@ export interface MeshData {
 
 // ─── Atlas tile index per block face ─────────────────────────────────────────
 //
-// Tile layout (8×4 atlas, 32 tiles):
-// Row 0:  0 grass_top   1 grass_side   2 dirt        3 stone
-//         4 sand        5 water        6 wood_top    7 wood_side
-// Row 1:  8 leaves      9 bedrock     10 cobblestone 11 gravel
-//        12 coal_ore   13 iron_ore    14 snow_top    15 snow_side
-// Row 2: 16 birch_top  17 birch_side  18 birch_leaves 19 spruce_top
-//        20 spruce_side 21 spruce_leaves 22 podzol_top 23 podzol_side
-// Row 3: 24 cactus_top 25 cactus_side 26 red_sand
+// tileIndex = blockIdx * FACES_PER_BLOCK + faceIdx
 //
-// d = axis (0=X, 1=Y, 2=Z), backFace = normal points in -d direction
+// Face indices:
+//   0 = top    (+Y)
+//   1 = bottom (-Y)
+//   2 = front  (+Z)
+//   3 = back   (-Z)
+//   4 = right  (+X)
+//   5 = left   (-X)
+//
+// Cross sprites always use face 2 (front) — that's where their texture is drawn.
+//
+// d = axis (0=X, 1=Y, 2=Z), backFace = normal points in -d direction.
 // Returns -1 to fall back to vertex color.
 
-function getTile(type: number, d: number, backFace: boolean): number {
-  const isTop    = d === 1 && !backFace; // +Y face
-  const isBottom = d === 1 &&  backFace; // -Y face
+const FACE_TOP    = 0;
+const FACE_BOTTOM = 1;
+const FACE_FRONT  = 2;  // +Z
+const FACE_BACK   = 3;  // -Z
+const FACE_RIGHT  = 4;  // +X
+const FACE_LEFT   = 5;  // -X
 
-  switch (type) {
-    case BlockType.GRASS:        return isTop ? 0 : isBottom ? 2 : 1;
-    case BlockType.DIRT:         return 2;
-    case BlockType.STONE:        return 3;
-    case BlockType.SAND:         return 4;
-    case BlockType.WATER:        return 5;
-    case BlockType.WOOD:         return (isTop || isBottom) ? 6 : 7;
-    case BlockType.LEAVES:       return 8;
-    case BlockType.BEDROCK:      return 9;
-    case BlockType.COBBLESTONE:  return 10;
-    case BlockType.GRAVEL:       return 11;
-    case BlockType.COAL_ORE:     return 12;
-    case BlockType.IRON_ORE:     return 13;
-    case BlockType.SNOW_GRASS:   return isTop ? 14 : isBottom ? 2 : 15;
-    case BlockType.BIRCH_WOOD:   return (isTop || isBottom) ? 16 : 17;
-    case BlockType.BIRCH_LEAVES: return 18;
-    case BlockType.SPRUCE_WOOD:  return (isTop || isBottom) ? 19 : 20;
-    case BlockType.SPRUCE_LEAVES:return 21;
-    case BlockType.PODZOL:       return isTop ? 22 : isBottom ? 2 : 23;
-    case BlockType.CACTUS:       return (isTop || isBottom) ? 24 : 25;
-    case BlockType.RED_SAND:     return 26;
-    case BlockType.OAK_PLANKS:   return 32;
-    case BlockType.GLASS:        return 33;
-    case BlockType.SANDSTONE:    return 34;
-    case BlockType.STONE_BRICKS:   return 35;
-    case BlockType.CRAFTING_TABLE: return isTop ? 36 : isBottom ? 32 : 37;
-    case BlockType.GOLD_ORE:       return 38;
-    case BlockType.DIAMOND_ORE:    return 39;
-    // Cross sprites — tile index used by buildCrossQuads, not the greedy mesher.
-    case BlockType.TALL_GRASS:   return 27;
-    case BlockType.ROSE:         return 28;
-    case BlockType.DANDELION:    return 29;
-    case BlockType.FERN:         return 30;
-    case BlockType.POPPY:        return 31;
-    default:                     return -1;
-  }
+function getTile(type: number, d: number, backFace: boolean): number {
+  const idx = BLOCK_IDX[type];
+  if (idx === undefined) return -1;
+
+  if (BLOCK_CROSS[type]) return idx * FACES_PER_BLOCK + FACE_FRONT;
+
+  let face: number;
+  if      (d === 1 && !backFace) face = FACE_TOP;
+  else if (d === 1 &&  backFace) face = FACE_BOTTOM;
+  else if (d === 2 && !backFace) face = FACE_FRONT;
+  else if (d === 2 &&  backFace) face = FACE_BACK;
+  else if (d === 0 && !backFace) face = FACE_RIGHT;
+  else                           face = FACE_LEFT;
+
+  return idx * FACES_PER_BLOCK + face;
 }
 
 // ─── Solid color per block type [r, g, b] in 0..1 (fallback / tileIndex=-1) ──

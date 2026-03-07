@@ -3,6 +3,7 @@ import type { World } from '../engine/world';
 import type { Chunk } from '../engine/chunk';
 import { CHUNK_WIDTH, CHUNK_DEPTH } from '../engine/chunk';
 import { buildChunkMesh, type ChunkNeighbors } from '../engine/mesher';
+import { BLOCKS_PER_ROW, N_BLOCK_ROWS, NET_COLS, NET_ROWS, FACES_PER_BLOCK } from './textureAtlas';
 
 
 export interface RaycastHit {
@@ -52,6 +53,12 @@ uniform vec3      uFogColor;
 uniform float     uFogNear;
 uniform float     uFogFar;
 uniform float     uDaylight;
+// Cube-net atlas layout constants (set once, never change at runtime)
+uniform float     uBlocksPerRow;   // cells per atlas row        (8)
+uniform float     uBlockRows;      // atlas rows of cells        (4)
+uniform float     uNetCols;        // face-columns per cell      (4)
+uniform float     uNetRows;        // face-rows    per cell      (3)
+uniform float     uFacesPerBlock;  // faces encoded in tileIndex (6)
 
 varying vec3  vColor;
 varying vec2  vTileUV;
@@ -69,11 +76,34 @@ void main() {
     baseColor = vec4(vColor * dayNight, 1.0);
 
   } else {
-    float idx    = floor(vTileIndex + 0.5);
-    float col    = mod(idx, 8.0);
-    float row    = floor(idx / 8.0);
-    vec2 uv      = fract(vTileUV);
-    vec2 atlasUV = vec2((col + uv.x) / 8.0, (row + uv.y) / 5.0);
+    // Decode tileIndex = blockIdx * FACES_PER_BLOCK + faceIdx
+    float ti       = floor(vTileIndex + 0.5);
+    float blockIdx = floor(ti / uFacesPerBlock);
+    float faceIdx  = mod(ti,  uFacesPerBlock);
+    int   fi       = int(faceIdx + 0.5);
+
+    // Cube-net position: (netCol, netRow) for each faceIdx
+    //   0=top(1,0)  1=bottom(1,2)  2=front(1,1)
+    //   3=back(3,1) 4=right(2,1)   5=left(0,1)
+    float netCol, netRow;
+    if      (fi == 0) { netCol = 1.0; netRow = 0.0; }
+    else if (fi == 1) { netCol = 1.0; netRow = 2.0; }
+    else if (fi == 2) { netCol = 1.0; netRow = 1.0; }
+    else if (fi == 3) { netCol = 3.0; netRow = 1.0; }
+    else if (fi == 4) { netCol = 2.0; netRow = 1.0; }
+    else              { netCol = 0.0; netRow = 1.0; }
+
+    // Block cell position in the atlas grid
+    float cellCol = mod(blockIdx,         uBlocksPerRow);
+    float cellRow = floor(blockIdx /      uBlocksPerRow);
+
+    vec2  uv      = fract(vTileUV);
+    float atlasW  = uBlocksPerRow * uNetCols;   // 32 face-tiles wide
+    float atlasH  = uBlockRows    * uNetRows;   // 12 face-tiles tall
+    vec2  atlasUV = vec2(
+      (cellCol * uNetCols + netCol + uv.x) / atlasW,
+      (cellRow * uNetRows + netRow + uv.y) / atlasH
+    );
     vec4 texel   = texture2D(uAtlas, atlasUV);
     if (texel.a < 0.1) discard;
     // vColor.r = baked per-face directional lm [0.55..1.0].
@@ -178,11 +208,16 @@ export class Renderer {
       vertexShader:   VERT,
       fragmentShader: FRAG,
       uniforms: {
-        uAtlas:    { value: atlas },
-        uFogColor: { value: new THREE.Color(SKY_DAY) },
-        uFogNear:  { value: 60 },
-        uFogFar:   { value: 130 },
-        uDaylight: { value: 1.0 },
+        uAtlas:         { value: atlas },
+        uFogColor:      { value: new THREE.Color(SKY_DAY) },
+        uFogNear:       { value: 60 },
+        uFogFar:        { value: 130 },
+        uDaylight:      { value: 1.0 },
+        uBlocksPerRow:  { value: BLOCKS_PER_ROW  },
+        uBlockRows:     { value: N_BLOCK_ROWS    },
+        uNetCols:       { value: NET_COLS        },
+        uNetRows:       { value: NET_ROWS        },
+        uFacesPerBlock: { value: FACES_PER_BLOCK },
       },
       side:        THREE.FrontSide,
       transparent: true,
