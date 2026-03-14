@@ -1,15 +1,14 @@
-precision mediump float;
+#include <common>
+#include <packing>
+#include <shadowmap_pars_fragment>
 
 uniform sampler2D uAtlas;
-uniform float uAtlasWidth;
-uniform float uAtlasHeight;
 uniform float uDaylight;
 uniform vec3 uFogColor;
 uniform float uFogNear;
 uniform float uFogFar;
 uniform float uTime;
 
-// Cube-net atlas constants
 uniform float uBlocksPerRow;
 uniform float uBlockRows;
 uniform float uNetCols;
@@ -22,37 +21,54 @@ varying float vAo;
 varying float vTileIndex;
 varying float vFogDepth;
 
-// Water block index (grass=0, dirt=1, stone=2, sand=3, water=4)
 const float WATER_BLOCK_IDX = 4.0;
+
+// Face-to-cube-net mapping
+// TOP=0->(1,0) BOTTOM=1->(1,2) FRONT=2->(1,1) BACK=3->(3,1) LEFT=4->(0,1) RIGHT=5->(2,1)
+vec2 getFaceOffset(int fi) {
+  float netCol = 1.0;
+  float netRow = 1.0;
+  if (fi == 0) { netRow = 0.0; }
+  else if (fi == 1) { netRow = 2.0; }
+  else if (fi == 3) { netCol = 3.0; }
+  else if (fi == 4) { netCol = 0.0; }
+  else if (fi == 5) { netCol = 2.0; }
+  return vec2(netCol, netRow);
+}
 
 void main() {
   float dayNight = mix(0.05, 1.0, uDaylight);
-
-  // AO factor: mix from 0.4 to 1.0
   float aoFactor = mix(0.4, 1.0, vAo);
+
+  // Compute shadow from directional light
+  float shadow = 1.0;
+  #if NUM_DIR_LIGHT_SHADOWS > 0
+    DirectionalLightShadow dls = directionalLightShadows[0];
+    shadow = getShadow(
+      directionalShadowMap[0],
+      dls.shadowMapSize,
+      dls.shadowIntensity,
+      dls.shadowBias,
+      dls.shadowRadius,
+      vDirectionalShadowCoord[0]
+    );
+  #endif
+
+  // Shadow only visible during daytime
+  float shadowFactor = mix(1.0, shadow, uDaylight);
 
   vec4 baseColor;
 
   if (vTileIndex < 0.0) {
-    baseColor = vec4(vColor * dayNight * aoFactor, 1.0);
+    baseColor = vec4(vColor * dayNight * aoFactor * shadowFactor, 1.0);
   } else {
-    // Decode tileIndex = blockIdx * FACES_PER_BLOCK + faceIdx
     float ti = floor(vTileIndex + 0.5);
     float blockIdx = floor(ti / uFacesPerBlock);
     float faceIdx = mod(ti, uFacesPerBlock);
     int fi = int(faceIdx + 0.5);
 
-    // Cube-net position for each face
-    float netCol, netRow;
-    // Must match BlockFace enum: TOP=0, BOTTOM=1, FRONT=2, BACK=3, LEFT=4, RIGHT=5
-    if      (fi == 0) { netCol = 1.0; netRow = 0.0; } // top
-    else if (fi == 1) { netCol = 1.0; netRow = 2.0; } // bottom
-    else if (fi == 2) { netCol = 1.0; netRow = 1.0; } // front
-    else if (fi == 3) { netCol = 3.0; netRow = 1.0; } // back
-    else if (fi == 4) { netCol = 0.0; netRow = 1.0; } // left
-    else              { netCol = 2.0; netRow = 1.0; } // right
+    vec2 faceOffset = getFaceOffset(fi);
 
-    // Block cell position in atlas grid
     float cellCol = mod(blockIdx, uBlocksPerRow);
     float cellRow = floor(blockIdx / uBlocksPerRow);
 
@@ -68,28 +84,25 @@ void main() {
     float atlasW = uBlocksPerRow * uNetCols;
     float atlasH = uBlockRows * uNetRows;
     vec2 atlasUV = vec2(
-      (cellCol * uNetCols + netCol + uv.x) / atlasW,
-      (cellRow * uNetRows + netRow + uv.y) / atlasH
+      (cellCol * uNetCols + faceOffset.x + uv.x) / atlasW,
+      (cellRow * uNetRows + faceOffset.y + uv.y) / atlasH
     );
 
     vec4 texel = texture2D(uAtlas, atlasUV);
 
-    // Alpha test
     if (texel.a < 0.1) discard;
 
-    // Per-face lighting from vertex color
     float light = clamp(vColor.r * dayNight, 0.0, 1.0);
-    float alpha = texel.a;
+    float alpha = isWater ? 0.65 : texel.a;
 
-    // Water: depth-based opacity
-    if (isWater) {
-      alpha = 0.65;
-    }
+    // Apply shadow: darken direct light, keep ambient
+    float ambient = light * 0.35;
+    float direct = light * 0.65 * shadowFactor;
+    float totalLight = ambient + direct;
 
-    baseColor = vec4(texel.rgb * light * aoFactor, alpha);
+    baseColor = vec4(texel.rgb * totalLight * aoFactor, alpha);
   }
 
-  // Exponential height-based fog (smoothstep)
   float fogFactor = smoothstep(uFogNear, uFogFar, vFogDepth);
   gl_FragColor = vec4(
     mix(baseColor.rgb, uFogColor, fogFactor),

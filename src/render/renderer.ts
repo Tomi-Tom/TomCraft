@@ -18,7 +18,7 @@ export function createRenderer(
   gl.setClearColor(0x87ceeb);
   gl.autoClear = false;
   gl.shadowMap.enabled = true;
-  gl.shadowMap.type = THREE.PCFSoftShadowMap;
+  gl.shadowMap.type = THREE.PCFShadowMap;
 
   setupResize(gl);
 
@@ -36,10 +36,7 @@ function setupResize(gl: THREE.WebGLRenderer): void {
   });
 }
 
-export function renderFrame(
-  state: RendererState,
-  camera: THREE.PerspectiveCamera,
-): void {
+export function renderFrame(state: RendererState, camera: THREE.PerspectiveCamera): void {
   syncSkyCamera(state.scenes, camera);
   state.gl.clear(true, true, false);
   state.gl.render(state.scenes.skyScene, state.scenes.skyCamera);
@@ -47,31 +44,19 @@ export function renderFrame(
   state.gl.render(state.scenes.worldScene, camera);
 }
 
-function syncSkyCamera(
-  scenes: SceneManagerState,
-  camera: THREE.PerspectiveCamera,
-): void {
+function syncSkyCamera(scenes: SceneManagerState, camera: THREE.PerspectiveCamera): void {
   scenes.skyCamera.quaternion.copy(camera.quaternion);
   scenes.skyCamera.fov = camera.fov;
   scenes.skyCamera.aspect = camera.aspect;
   scenes.skyCamera.updateProjectionMatrix();
 }
 
-export function updateClearColor(
-  state: RendererState,
-  color: THREE.Color,
-): void {
+export function updateClearColor(state: RendererState, color: THREE.Color): void {
   state.gl.setClearColor(color);
 }
 
-export function updateFrustum(
-  state: RendererState,
-  camera: THREE.PerspectiveCamera,
-): void {
-  state.projMat.multiplyMatrices(
-    camera.projectionMatrix,
-    camera.matrixWorldInverse,
-  );
+export function updateFrustum(state: RendererState, camera: THREE.PerspectiveCamera): void {
+  state.projMat.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
   state.frustum.setFromProjectionMatrix(state.projMat);
 }
 

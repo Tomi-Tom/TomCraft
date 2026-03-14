@@ -24,12 +24,7 @@ function createWorldScene(): THREE.Scene {
 }
 
 function createSkyCamera(): THREE.PerspectiveCamera {
-  const cam = new THREE.PerspectiveCamera(
-    75,
-    window.innerWidth / window.innerHeight,
-    0.1,
-    600,
-  );
+  const cam = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 600);
   return cam;
 }
 
@@ -47,15 +42,16 @@ function createLights(scene: THREE.Scene): {
 
 function setupShadowMap(light: THREE.DirectionalLight): void {
   light.castShadow = true;
-  light.shadow.mapSize.set(2048, 2048);
-  light.shadow.camera.near = 1;
-  light.shadow.camera.far = 500;
-  light.shadow.camera.left = -100;
-  light.shadow.camera.right = 100;
-  light.shadow.camera.top = 100;
-  light.shadow.camera.bottom = -100;
-  light.shadow.bias = -0.0008;
-  light.shadow.normalBias = 0.02;
+  light.shadow.mapSize.set(1024, 1024);
+  light.shadow.camera.near = 0.5;
+  light.shadow.camera.far = 200;
+  light.shadow.camera.left = -40;
+  light.shadow.camera.right = 40;
+  light.shadow.camera.top = 40;
+  light.shadow.camera.bottom = -40;
+  light.shadow.bias = -0.002;
+  light.shadow.normalBias = 0.05;
+  light.shadow.radius = 1.5;
 }
 
 export function updateSceneLighting(
@@ -87,9 +83,7 @@ export function updateSunPosition(
   state.sunLight.target.updateMatrixWorld();
 }
 
-export function handleSkyResize(
-  state: SceneManagerState,
-): () => void {
+export function handleSkyResize(state: SceneManagerState): () => void {
   const onResize = (): void => {
     state.skyCamera.aspect = window.innerWidth / window.innerHeight;
     state.skyCamera.updateProjectionMatrix();

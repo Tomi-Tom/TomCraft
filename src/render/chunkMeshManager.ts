@@ -3,7 +3,7 @@ import type { EventBus } from '../core/events/eventBus';
 import type { MeshData } from '../world/meshing/meshBuilder';
 import { CHUNK_WIDTH, CHUNK_DEPTH } from '../core/utils/constants';
 
-const MAX_DIRTY_PER_FRAME = 4;
+const MAX_DIRTY_PER_FRAME = 8;
 
 export interface ChunkMeshEvent {
   cx: number;
@@ -60,12 +60,14 @@ function rebuildChunkMesh(
   removeChunkMesh(state, scene, key);
 
   const geo = createGeometry(data);
+  geo.computeBoundingBox();
+  geo.computeBoundingSphere();
   const mesh = new THREE.Mesh(geo, material);
   const [cx, cz] = key.split(',').map(Number);
   mesh.position.set(cx * CHUNK_WIDTH, 0, cz * CHUNK_DEPTH);
-  mesh.frustumCulled = false;
-  mesh.receiveShadow = true;
+  mesh.frustumCulled = true;
   mesh.castShadow = true;
+  mesh.receiveShadow = true;
 
   state.meshes.set(key, mesh);
   scene.add(mesh);
@@ -105,10 +107,7 @@ export function removeChunkAt(
   removeChunkMesh(state, scene, chunkKey(cx, cz));
 }
 
-export function disposeAll(
-  state: ChunkMeshManagerState,
-  scene: THREE.Scene,
-): void {
+export function disposeAll(state: ChunkMeshManagerState, scene: THREE.Scene): void {
   for (const [key] of state.meshes) {
     removeChunkMesh(state, scene, key);
   }
