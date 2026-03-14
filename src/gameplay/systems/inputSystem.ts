@@ -5,7 +5,7 @@ import { requestPlace, setAttackHeld, setActiveHotbarSlot } from './blockInterac
 let MOUSE_SENS = 0.002;
 
 export function setMouseSensitivity(value: number): void {
-  MOUSE_SENS = value * 0.002;
+  MOUSE_SENS = (value / 100) * 0.002;
 }
 
 let isLocked = false;
