@@ -81,18 +81,22 @@ import { healths } from './gameplay/components/health';
 import { inventories } from './gameplay/components/inventory';
 import { playerTags } from './gameplay/components/playerTag';
 import { inputState } from './gameplay/components/inputState';
-import { Chunk } from './world/chunk/chunk';
 import { worldToChunk } from './world/chunk/chunkCoord';
-import { buildChunkMesh } from './world/meshing/meshBuilder';
-import { loadChunk } from './world/storage/worldStorage';
-import type { ChunkWorkerResponse } from './world/workers/chunkWorker';
 import { registerBlockEvents } from './world/blockEvents';
+import { findSpawnY } from './world/spawnFinder';
+import {
+  createChunkLoader,
+  startChunkWorker,
+  terminateChunkWorker,
+  handleChunkGenerated,
+  updateChunkLoading,
+  type ChunkLoaderState,
+} from './world/chunkLoader';
 import { initAudio } from './audio/audioManager';
 import { preloadSounds, ALL_SOUNDS } from './audio/soundBank';
 import { updateHud } from './ui/hud';
 import { HotbarUI } from './ui/hotbar';
-const RENDER_DIST = 4,
-  LOAD_PER_FRAME = 2;
+
 export class Game {
   private ecsWorld: EcsWorld;
   private eventBus: EventBus;
@@ -109,16 +113,13 @@ export class Game {
   private mrSys: MobRenderState;
   private idSys: ItemDropRenderState;
   readonly hotbar: HotbarUI;
-  private worker: Worker | null = null;
   private playerEntity = -1;
   private frameId = 0;
   private lastTime = 0;
   private accumulator = 0;
   private running = false;
-  private seed = 0;
-  private worldId = 'default';
-  private pending = new Set<string>();
   private cleanupResize: (() => void) | null = null;
+  private loader: ChunkLoaderState;
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
@@ -140,6 +141,8 @@ export class Game {
     this.mrSys = createMobRenderSystem(this.scenes.worldScene);
     this.idSys = createItemDropRenderer(this.scenes.worldScene, atlas);
     this.hotbar = new HotbarUI();
+    this.loader = createChunkLoader();
+    this.loader.onSpawnChunkReady = () => this.fixSpawnPosition();
     this.registerSystems();
     registerBlockEvents(this.ecsWorld, this.chunkManager, this.eventBus);
   }
@@ -163,13 +166,15 @@ export class Game {
   }
 
   start(seed: number, worldId: string): void {
-    this.seed = seed;
-    this.worldId = worldId;
+    this.loader.seed = seed;
+    this.loader.worldId = worldId;
     this.running = true;
     initAudio();
     preloadSounds(ALL_SOUNDS);
     this.spawnPlayer();
-    this.startWorker();
+    startChunkWorker(this.loader, (r) =>
+      handleChunkGenerated(this.loader, r, this.chunkManager, this.eventBus),
+    );
     this.lastTime = performance.now();
     this.accumulator = 0;
     this.frameId = requestAnimationFrame((t) => this.loop(t));
@@ -180,12 +185,12 @@ export class Game {
     if (this.frameId) cancelAnimationFrame(this.frameId);
     this.frameId = 0;
     this.cleanupResize?.();
-    this.terminateWorker();
+    terminateChunkWorker(this.loader);
     disposeAll(this.cmm, this.scenes.worldScene);
     disposeMobRenderSystem(this.mrSys);
     disposeItemDropRenderer(this.idSys);
     this.chunkManager.clear();
-    this.pending.clear();
+    this.loader.pending.clear();
     this.cleanupPlayer();
   }
 
@@ -202,7 +207,7 @@ export class Game {
     return this.chunkManager.size;
   }
   getPendingChunkCount(): number {
-    return this.pending.size;
+    return this.loader.pending.size;
   }
   requestPointerLock(): void {
     this.canvas.requestPointerLock();
@@ -211,6 +216,10 @@ export class Game {
     this.camera.fov = fov;
     this.camera.updateProjectionMatrix();
   }
+  setRenderDist(dist: number): void {
+    this.loader.renderDist = dist;
+  }
+
   private spawnPlayer(): void {
     const e = this.ecsWorld.spawn();
     this.playerEntity = e;
@@ -222,6 +231,20 @@ export class Game {
     hungers.set(e, { food: 20, saturation: 5, exhaustion: 0, tickTimer: 0 });
     playerTags.set(e, {});
   }
+
+  private fixSpawnPosition(): void {
+    const tf = transforms.get(this.playerEntity);
+    if (!tf) return;
+    tf.y = findSpawnY(this.chunkManager, 0, 0) + 0.1;
+    const vel = velocities.get(this.playerEntity);
+    if (vel) {
+      vel.dx = 0;
+      vel.dy = 0;
+      vel.dz = 0;
+    }
+    this.loader.onSpawnChunkReady = undefined;
+  }
+
   private cleanupPlayer(): void {
     const e = this.playerEntity;
     if (e < 0) return;
@@ -236,70 +259,6 @@ export class Game {
     this.playerEntity = -1;
   }
 
-  private startWorker(): void {
-    this.worker = new Worker(new URL('./world/workers/chunkWorker.ts', import.meta.url), {
-      type: 'module',
-    });
-    this.worker.onmessage = (ev: MessageEvent<ChunkWorkerResponse>) =>
-      this.onChunkGenerated(ev.data);
-  }
-  private terminateWorker(): void {
-    if (this.worker) {
-      this.worker.terminate();
-      this.worker = null;
-    }
-  }
-  private onChunkGenerated(r: ChunkWorkerResponse): void {
-    const chunk = Chunk.deserialize(r.cx, r.cz, r.blocks);
-    this.chunkManager.set(r.cx, r.cz, chunk);
-    this.pending.delete(`${r.cx},${r.cz}`);
-    this.eventBus.emit('ChunkMeshed', { cx: r.cx, cz: r.cz, data: r.mesh });
-  }
-
-  private updateChunkLoading(): void {
-    const tf = transforms.get(this.playerEntity);
-    if (!tf) return;
-    const pcx = worldToChunk(Math.floor(tf.x)),
-      pcz = worldToChunk(Math.floor(tf.z));
-    let loaded = 0;
-    for (const [cx, cz] of this.chunkManager.spiralOrder(pcx, pcz, RENDER_DIST)) {
-      if (loaded >= LOAD_PER_FRAME) break;
-      if (this.chunkManager.has(cx, cz)) continue;
-      const key = `${cx},${cz}`;
-      if (this.pending.has(key)) continue;
-      this.pending.add(key);
-      this.requestChunk(cx, cz);
-      loaded++;
-    }
-    this.unloadFar(pcx, pcz);
-  }
-
-  private async requestChunk(cx: number, cz: number): Promise<void> {
-    try {
-      const saved = await loadChunk(this.worldId, cx, cz);
-      if (saved) {
-        this.chunkManager.set(cx, cz, saved);
-        this.eventBus.emit('ChunkMeshed', { cx, cz, data: buildChunkMesh(saved) });
-        this.pending.delete(`${cx},${cz}`);
-        return;
-      }
-    } catch {
-      /* generate via worker */
-    }
-    this.worker?.postMessage({ cx, cz, seed: this.seed });
-  }
-
-  private unloadFar(pcx: number, pcz: number): void {
-    const max = RENDER_DIST + 2,
-      toRemove: [number, number][] = [];
-    for (const c of this.chunkManager.allChunks())
-      if (Math.abs(c.cx - pcx) > max || Math.abs(c.cz - pcz) > max) toRemove.push([c.cx, c.cz]);
-    for (const [cx, cz] of toRemove) {
-      removeChunkAt(this.cmm, this.scenes.worldScene, cx, cz);
-      this.chunkManager.remove(cx, cz);
-    }
-  }
-
   private loop(timestamp: number): void {
     if (!this.running) return;
     const dt = Math.min((timestamp - this.lastTime) / 1000, 0.1);
@@ -311,7 +270,13 @@ export class Game {
     }
     this.material.uniforms['uTime'].value += dt;
     this.material.uniforms['uDaylight'].value = getDaylightFactor();
-    this.updateChunkLoading();
+    const tf = transforms.get(this.playerEntity);
+    if (tf) {
+      const pcx = worldToChunk(Math.floor(tf.x)),
+        pcz = worldToChunk(Math.floor(tf.z));
+      updateChunkLoading(this.loader, this.chunkManager, this.eventBus, pcx, pcz);
+      this.unloadFar(pcx, pcz);
+    }
     processPendingMeshes(this.cmm, this.scenes.worldScene, this.material);
     this.updateSky(dt);
     updateRenderSystem(this.rSys, this.ecsWorld);
@@ -324,6 +289,17 @@ export class Game {
     this.hotbar.update(dt, this.ecsWorld);
     updateHud(this.ecsWorld, this.chunkManager, dt, inputState.sprint, inputState.crouch);
     this.frameId = requestAnimationFrame((t) => this.loop(t));
+  }
+
+  private unloadFar(pcx: number, pcz: number): void {
+    const max = this.loader.renderDist + 2,
+      rem: [number, number][] = [];
+    for (const c of this.chunkManager.allChunks())
+      if (Math.abs(c.cx - pcx) > max || Math.abs(c.cz - pcz) > max) rem.push([c.cx, c.cz]);
+    for (const [cx, cz] of rem) {
+      removeChunkAt(this.cmm, this.scenes.worldScene, cx, cz);
+      this.chunkManager.remove(cx, cz);
+    }
   }
 
   private updateSky(dt: number): void {

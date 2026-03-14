@@ -1,5 +1,5 @@
 import { Chunk } from '../chunk/chunk';
-import { greedyMesh, type RawGeometry } from './greedyMesher';
+import { greedyMesh, type RawGeometry, type NeighborChunks } from './greedyMesher';
 import { buildCrossSprites } from './crossMesher';
 
 export interface MeshData {
@@ -47,8 +47,8 @@ function mergeGeometry(a: RawGeometry, b: RawGeometry): MeshData {
   return { positions, normals, uvs, colors, indices, ao, tileIndices, vertCount, indexCount };
 }
 
-export function buildChunkMesh(chunk: Chunk): MeshData {
-  const solid = greedyMesh(chunk);
+export function buildChunkMesh(chunk: Chunk, neighbors?: NeighborChunks): MeshData {
+  const solid = greedyMesh(chunk, neighbors);
   const cross = buildCrossSprites(chunk);
   return mergeGeometry(solid, cross);
 }
