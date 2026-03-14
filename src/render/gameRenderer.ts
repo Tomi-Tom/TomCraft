@@ -1,0 +1,80 @@
+import * as THREE from 'three';
+import type { EcsWorld } from '../core/ecs/world';
+import type { ChunkManager } from '../world/chunk/chunkManager';
+import type { SceneManagerState } from './sceneManager';
+import type { RendererState } from './renderer';
+import type { ChunkMeshManagerState } from './chunkMeshManager';
+import type { BlockHighlightState } from './effects/blockHighlight';
+import type { ParticleSystemState } from './effects/particles';
+import type { AmbientEffectsState } from './effects/ambientEffects';
+import type { SkyState } from './sky/skyRenderer';
+import type { RenderSystemState } from './systems/renderSystem';
+import type { MobRenderState } from './systems/mobRenderSystem';
+import type { ItemDropRenderState } from './systems/itemDropRenderer';
+import { updateSceneLighting, updateSunPosition } from './sceneManager';
+import { renderFrame, updateFrustum } from './renderer';
+import { processPendingMeshes } from './chunkMeshManager';
+import { updateHighlight } from './effects/blockHighlight';
+import { updateParticles } from './effects/particles';
+import { updateAmbientEffects } from './effects/ambientEffects';
+import { updateSky as updateSkyObj, getSunDirection, getSkyColor } from './sky/skyRenderer';
+import { updateRenderSystem } from './systems/renderSystem';
+import { updateMobRenderSystem } from './systems/mobRenderSystem';
+import { updateItemDropRenderer } from './systems/itemDropRenderer';
+import { getBreakProgress, getLookTarget } from '../gameplay/systems/blockInteraction';
+import { getDaylightFactor, getGameTime } from '../gameplay/systems/dayNightSystem';
+import { inputState } from '../gameplay/components/inputState';
+import { updateHud } from '../ui/hud';
+import { HotbarUI } from '../ui/hotbar';
+
+export interface RenderSystems {
+  scenes: SceneManagerState;
+  rdr: RendererState;
+  material: THREE.ShaderMaterial;
+  cmm: ChunkMeshManagerState;
+  hl: BlockHighlightState;
+  particles: ParticleSystemState;
+  ambient: AmbientEffectsState;
+  sky: SkyState;
+  rSys: RenderSystemState;
+  mrSys: MobRenderState;
+  idSys: ItemDropRenderState;
+  hotbar: HotbarUI;
+}
+
+export function drawFrame(
+  rs: RenderSystems,
+  ecs: EcsWorld,
+  cm: ChunkManager,
+  dt: number,
+  playerPos: { x: number; y: number; z: number } | undefined,
+): void {
+  processPendingMeshes(rs.cmm, rs.scenes.worldScene, rs.material);
+  updateSkyFrame(rs, dt, playerPos);
+  updateRenderSystem(rs.rSys, ecs);
+  updateMobRenderSystem(rs.mrSys, ecs, dt);
+  updateItemDropRenderer(rs.idSys, ecs, dt);
+  updateHighlight(rs.hl, getLookTarget(), getBreakProgress());
+  updateParticles(rs.particles, dt);
+  if (playerPos) updateAmbientEffects(rs.ambient, dt, playerPos, getDaylightFactor());
+  updateFrustum(rs.rdr, rs.rSys.camera);
+  renderFrame(rs.rdr, rs.rSys.camera);
+  rs.hotbar.update(dt, ecs);
+  updateHud(ecs, cm, dt, inputState.sprint, inputState.crouch);
+}
+
+function updateSkyFrame(
+  rs: RenderSystems,
+  dt: number,
+  pp: { x: number; y: number; z: number } | undefined,
+): void {
+  const dl = getDaylightFactor(),
+    time = getGameTime();
+  const [sdx, sdy, sdz] = getSunDirection(time);
+  const fog = getSkyColor(dl).clone();
+  updateSkyObj(rs.sky, dl, time, dt);
+  updateSceneLighting(rs.scenes, dl, fog);
+  if (pp) updateSunPosition(rs.scenes, new THREE.Vector3(pp.x, pp.y + 1.6, pp.z), sdx, sdy, sdz);
+  rs.material.uniforms['uFogColor'].value.copy(fog);
+  rs.scenes.sunLight.castShadow = dl > 0.1;
+}

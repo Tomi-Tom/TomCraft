@@ -3,62 +3,21 @@ import { EcsWorld } from './core/ecs/world';
 import { EventBus } from './core/events/eventBus';
 import { ChunkManager } from './world/chunk/chunkManager';
 import { TICK_RATE } from './core/utils/constants';
-import {
-  createScenes,
-  updateSceneLighting,
-  updateSunPosition,
-  type SceneManagerState,
-} from './render/sceneManager';
-import { createRenderer, renderFrame, updateFrustum, type RendererState } from './render/renderer';
+import { createScenes } from './render/sceneManager';
+import { createRenderer } from './render/renderer';
 import { createCamera, handleCameraResize } from './render/camera';
 import { createTerrainMaterial } from './render/shaders/terrainMaterial';
-import {
-  createChunkMeshManager,
-  processPendingMeshes,
-  removeChunkAt,
-  disposeAll,
-  type ChunkMeshManagerState,
-} from './render/chunkMeshManager';
-import {
-  createBlockHighlight,
-  updateHighlight,
-  type BlockHighlightState,
-} from './render/effects/blockHighlight';
-import {
-  createParticleSystem,
-  updateParticles,
-  type ParticleSystemState,
-} from './render/effects/particles';
-import {
-  createSkyObjects,
-  updateSky as updateSkyObj,
-  getSunDirection,
-  getSkyColor,
-  type SkyState,
-} from './render/sky/skyRenderer';
-import {
-  createRenderSystem,
-  updateRenderSystem,
-  type RenderSystemState,
-} from './render/systems/renderSystem';
-import {
-  createMobRenderSystem,
-  updateMobRenderSystem,
-  disposeMobRenderSystem,
-  type MobRenderState,
-} from './render/systems/mobRenderSystem';
-import {
-  createItemDropRenderer,
-  updateItemDropRenderer,
-  disposeItemDropRenderer,
-  type ItemDropRenderState,
-} from './render/systems/itemDropRenderer';
+import { createChunkMeshManager, removeChunkAt, disposeAll } from './render/chunkMeshManager';
+import { createBlockHighlight } from './render/effects/blockHighlight';
+import { createParticleSystem } from './render/effects/particles';
+import { createAmbientEffects, disposeAmbientEffects } from './render/effects/ambientEffects';
+import { createSkyObjects } from './render/sky/skyRenderer';
+import { createRenderSystem } from './render/systems/renderSystem';
+import { createMobRenderSystem, disposeMobRenderSystem } from './render/systems/mobRenderSystem';
+import { createItemDropRenderer, disposeItemDropRenderer } from './render/systems/itemDropRenderer';
+import { drawFrame, type RenderSystems } from './render/gameRenderer';
 import { createInputSystem } from './gameplay/systems/inputSystem';
-import {
-  createBlockInteractionSystem,
-  getBreakProgress,
-  getLookTarget,
-} from './gameplay/systems/blockInteraction';
+import { createBlockInteractionSystem } from './gameplay/systems/blockInteraction';
 import { createAiSystem } from './gameplay/systems/aiSystem';
 import { createPlayerMovementSystem } from './gameplay/systems/playerMovement';
 import { createPhysicsSystem } from './gameplay/systems/physicsSystem';
@@ -66,16 +25,11 @@ import { createCollisionSystem } from './gameplay/systems/collisionSystem';
 import { createCombatSystem } from './gameplay/systems/combatSystem';
 import { createItemPickupSystem } from './gameplay/systems/itemPickupSystem';
 import { createSpawnSystem } from './gameplay/systems/spawnSystem';
-import {
-  createDayNightSystem,
-  getDaylightFactor,
-  getGameTime,
-} from './gameplay/systems/dayNightSystem';
+import { createDayNightSystem, getDaylightFactor } from './gameplay/systems/dayNightSystem';
 import { createHungerSystem } from './gameplay/systems/hungerSystem';
 import { createDurabilitySystem } from './gameplay/systems/durabilitySystem';
 import { transforms } from './gameplay/components/transform';
 import { velocities } from './gameplay/components/velocity';
-import { inputState } from './gameplay/components/inputState';
 import { spawnPlayerEntity, cleanupPlayerEntity } from './gameplay/playerEntity';
 import { worldToChunk } from './world/chunk/chunkCoord';
 import { registerBlockEvents } from './world/blockEvents';
@@ -90,25 +44,13 @@ import {
 } from './world/chunkLoader';
 import { initAudio } from './audio/audioManager';
 import { preloadSounds, ALL_SOUNDS } from './audio/soundBank';
-import { updateHud } from './ui/hud';
 import { HotbarUI } from './ui/hotbar';
 
 export class Game {
   private ecsWorld: EcsWorld;
   private eventBus: EventBus;
   private chunkManager: ChunkManager;
-  private scenes: SceneManagerState;
-  private rdr: RendererState;
-  private camera: THREE.PerspectiveCamera;
-  private material: THREE.ShaderMaterial;
-  private cmm: ChunkMeshManagerState;
-  private hl: BlockHighlightState;
-  private particles: ParticleSystemState;
-  private sky: SkyState;
-  private rSys: RenderSystemState;
-  private mrSys: MobRenderState;
-  private idSys: ItemDropRenderState;
-  readonly hotbar: HotbarUI;
+  private rs: RenderSystems;
   private playerEntity = -1;
   private frameId = 0;
   private lastTime = 0;
@@ -116,6 +58,7 @@ export class Game {
   private running = false;
   private cleanupResize: (() => void) | null = null;
   private loader: ChunkLoaderState;
+  readonly hotbar: HotbarUI;
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
@@ -124,19 +67,25 @@ export class Game {
     this.ecsWorld = new EcsWorld();
     this.eventBus = new EventBus();
     this.chunkManager = new ChunkManager(this.eventBus);
-    this.scenes = createScenes();
-    this.rdr = createRenderer(canvas, this.scenes);
-    this.camera = createCamera(75);
-    this.cleanupResize = handleCameraResize(this.camera);
-    this.material = createTerrainMaterial(atlas);
-    this.cmm = createChunkMeshManager(this.eventBus, this.scenes.worldScene, this.material);
-    this.hl = createBlockHighlight(this.scenes.worldScene);
-    this.particles = createParticleSystem(this.scenes.worldScene);
-    this.sky = createSkyObjects(this.scenes.skyScene);
-    this.rSys = createRenderSystem(this.camera);
-    this.mrSys = createMobRenderSystem(this.scenes.worldScene);
-    this.idSys = createItemDropRenderer(this.scenes.worldScene, atlas);
+    const scenes = createScenes();
+    const camera = createCamera(75);
+    this.cleanupResize = handleCameraResize(camera);
+    const material = createTerrainMaterial(atlas);
     this.hotbar = new HotbarUI();
+    this.rs = {
+      scenes,
+      rdr: createRenderer(canvas, scenes),
+      material,
+      cmm: createChunkMeshManager(this.eventBus, scenes.worldScene, material),
+      hl: createBlockHighlight(scenes.worldScene),
+      particles: createParticleSystem(scenes.worldScene),
+      ambient: createAmbientEffects(scenes.worldScene),
+      sky: createSkyObjects(scenes.skyScene),
+      rSys: createRenderSystem(camera),
+      mrSys: createMobRenderSystem(scenes.worldScene),
+      idSys: createItemDropRenderer(scenes.worldScene, atlas),
+      hotbar: this.hotbar,
+    };
     this.loader = createChunkLoader();
     this.loader.onSpawnChunkReady = () => this.fixSpawnPosition();
     this.registerSystems();
@@ -182,9 +131,10 @@ export class Game {
     this.frameId = 0;
     this.cleanupResize?.();
     terminateChunkWorker(this.loader);
-    disposeAll(this.cmm, this.scenes.worldScene);
-    disposeMobRenderSystem(this.mrSys);
-    disposeItemDropRenderer(this.idSys);
+    disposeAll(this.rs.cmm, this.rs.scenes.worldScene);
+    disposeAmbientEffects(this.rs.ambient, this.rs.scenes.worldScene);
+    disposeMobRenderSystem(this.rs.mrSys);
+    disposeItemDropRenderer(this.rs.idSys);
     this.chunkManager.clear();
     this.loader.pending.clear();
     cleanupPlayerEntity(this.ecsWorld, this.playerEntity);
@@ -210,8 +160,8 @@ export class Game {
     this.canvas.requestPointerLock();
   }
   setFov(fov: number): void {
-    this.camera.fov = fov;
-    this.camera.updateProjectionMatrix();
+    this.rs.rSys.camera.fov = fov;
+    this.rs.rSys.camera.updateProjectionMatrix();
   }
   setRenderDist(dist: number): void {
     this.loader.renderDist = dist;
@@ -239,8 +189,8 @@ export class Game {
       this.ecsWorld.update(TICK_RATE);
       this.accumulator -= TICK_RATE;
     }
-    this.material.uniforms['uTime'].value += dt;
-    this.material.uniforms['uDaylight'].value = getDaylightFactor();
+    this.rs.material.uniforms['uTime'].value += dt;
+    this.rs.material.uniforms['uDaylight'].value = getDaylightFactor();
     const tf = transforms.get(this.playerEntity);
     if (tf) {
       const pcx = worldToChunk(Math.floor(tf.x)),
@@ -248,22 +198,8 @@ export class Game {
       updateChunkLoading(this.loader, this.chunkManager, this.eventBus, pcx, pcz);
       this.unloadFar(pcx, pcz);
     }
-    this.drawFrame(dt);
+    drawFrame(this.rs, this.ecsWorld, this.chunkManager, dt, tf ?? undefined);
     this.frameId = requestAnimationFrame((t) => this.loop(t));
-  }
-
-  private drawFrame(dt: number): void {
-    processPendingMeshes(this.cmm, this.scenes.worldScene, this.material);
-    this.updateSky(dt);
-    updateRenderSystem(this.rSys, this.ecsWorld);
-    updateMobRenderSystem(this.mrSys, this.ecsWorld, dt);
-    updateItemDropRenderer(this.idSys, this.ecsWorld, dt);
-    updateHighlight(this.hl, getLookTarget(), getBreakProgress());
-    updateParticles(this.particles, dt);
-    updateFrustum(this.rdr, this.camera);
-    renderFrame(this.rdr, this.camera);
-    this.hotbar.update(dt, this.ecsWorld);
-    updateHud(this.ecsWorld, this.chunkManager, dt, inputState.sprint, inputState.crouch);
   }
 
   private unloadFar(pcx: number, pcz: number): void {
@@ -272,22 +208,8 @@ export class Game {
     for (const c of this.chunkManager.allChunks())
       if (Math.abs(c.cx - pcx) > max || Math.abs(c.cz - pcz) > max) rem.push([c.cx, c.cz]);
     for (const [cx, cz] of rem) {
-      removeChunkAt(this.cmm, this.scenes.worldScene, cx, cz);
+      removeChunkAt(this.rs.cmm, this.rs.scenes.worldScene, cx, cz);
       this.chunkManager.remove(cx, cz);
     }
-  }
-
-  private updateSky(dt: number): void {
-    const dl = getDaylightFactor(),
-      time = getGameTime();
-    const [sdx, sdy, sdz] = getSunDirection(time);
-    const fog = getSkyColor(dl).clone();
-    updateSkyObj(this.sky, dl, time, dt);
-    updateSceneLighting(this.scenes, dl, fog);
-    const tf = transforms.get(this.playerEntity);
-    if (tf)
-      updateSunPosition(this.scenes, new THREE.Vector3(tf.x, tf.y + 1.6, tf.z), sdx, sdy, sdz);
-    this.material.uniforms['uFogColor'].value.copy(fog);
-    this.scenes.sunLight.castShadow = dl > 0.1;
   }
 }
