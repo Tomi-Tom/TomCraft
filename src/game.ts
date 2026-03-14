@@ -67,12 +67,20 @@ export class Game {
     this.ecsWorld = new EcsWorld();
     this.eventBus = new EventBus();
     this.chunkManager = new ChunkManager(this.eventBus);
+    this.hotbar = new HotbarUI();
+    this.rs = this.initRenderSystems(canvas, atlas);
+    this.loader = createChunkLoader();
+    this.loader.onSpawnChunkReady = () => this.fixSpawnPosition();
+    this.cleanupResize = handleCameraResize(this.rs.rSys.camera);
+    this.registerSystems();
+    registerBlockEvents(this.ecsWorld, this.chunkManager, this.eventBus);
+  }
+
+  private initRenderSystems(canvas: HTMLCanvasElement, atlas: THREE.CanvasTexture): RenderSystems {
     const scenes = createScenes();
     const camera = createCamera(75);
-    this.cleanupResize = handleCameraResize(camera);
     const material = createTerrainMaterial(atlas);
-    this.hotbar = new HotbarUI();
-    this.rs = {
+    return {
       scenes,
       rdr: createRenderer(canvas, scenes),
       material,
@@ -86,10 +94,6 @@ export class Game {
       idSys: createItemDropRenderer(scenes.worldScene, atlas),
       hotbar: this.hotbar,
     };
-    this.loader = createChunkLoader();
-    this.loader.onSpawnChunkReady = () => this.fixSpawnPosition();
-    this.registerSystems();
-    registerBlockEvents(this.ecsWorld, this.chunkManager, this.eventBus);
   }
 
   private registerSystems(): void {

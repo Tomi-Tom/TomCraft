@@ -3,9 +3,14 @@ import { inputState } from '../components/inputState';
 import { requestPlace, setAttackHeld, setActiveHotbarSlot } from './blockInteraction';
 
 let MOUSE_SENS = 0.002;
+let invertY = false;
 
 export function setMouseSensitivity(value: number): void {
   MOUSE_SENS = (value / 100) * 0.002;
+}
+
+export function setInvertMouseY(invert: boolean): void {
+  invertY = invert;
 }
 
 let isLocked = false;
@@ -39,7 +44,7 @@ function onKeyUp(e: KeyboardEvent): void {
 function onMouseMove(e: MouseEvent): void {
   if (!isLocked) return;
   inputState.mouseX += e.movementX * MOUSE_SENS;
-  inputState.mouseY += e.movementY * MOUSE_SENS;
+  inputState.mouseY += e.movementY * MOUSE_SENS * (invertY ? -1 : 1);
 }
 
 function onPointerLockChange(): void {

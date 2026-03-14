@@ -496,6 +496,106 @@ html, body { width: 100%; height: 100%; overflow: hidden; }
   color: #e0ffe0; text-shadow: 2px 2px 0 #1a3a0a;
 }
 
+/* ── Settings panel ───────────────────────────────────────────────────────── */
+.mc-panel--settings {
+  width: calc(520px * var(--scale));
+  max-height: 90vh;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #747474 #3a3a3a;
+}
+.mc-panel--settings::-webkit-scrollbar { width: 8px; }
+.mc-panel--settings::-webkit-scrollbar-track { background: #3a3a3a; }
+.mc-panel--settings::-webkit-scrollbar-thumb { background: #747474; border: 1px solid #000; }
+
+.settings-page { width: 100%; display: flex; flex-direction: column; align-items: center; }
+.settings-page.hidden { display: none; }
+
+.settings-grid {
+  width: var(--btn-w); max-width: 92vw;
+  display: flex; flex-direction: column;
+  gap: calc(4px * var(--scale));
+}
+
+/* Toggle button (On/Off style) */
+.mc-btn-toggle {
+  display: block;
+  width: 100%; max-width: 92vw;
+  height: var(--btn-h);
+  padding: 0 12px;
+  background: linear-gradient(180deg, #747474 0%, #747474 50%, #585858 50%, #585858 100%);
+  border: 2px solid #000;
+  box-shadow: inset 2px 2px 0 rgba(255,255,255,.20), inset -2px -2px 0 rgba(0,0,0,.40);
+  color: #e0e0e0; font-family: var(--font); font-size: var(--fs-btn);
+  text-shadow: 2px 2px 0 #3f3f3f;
+  cursor: pointer; outline: none; text-align: center;
+}
+.mc-btn-toggle:hover {
+  background: linear-gradient(180deg, #8b8bc4 0%, #8b8bc4 50%, #6565a0 50%, #6565a0 100%);
+  color: #ffffa0; text-shadow: 2px 2px 0 #3f3f00;
+}
+.mc-btn-toggle .toggle-state { color: var(--yellow); }
+
+/* Toggle row (multi-option buttons) */
+.mc-toggle-row { display: flex; gap: 4px; width: 100%; }
+.mc-toggle-btn {
+  flex: 1; height: var(--btn-h);
+  background: linear-gradient(to bottom, #747474 0%, #747474 50%, #585858 50%, #585858 100%);
+  border: 2px solid #000;
+  box-shadow: inset 2px 2px 0 rgba(255,255,255,.20), inset -2px -2px 0 rgba(0,0,0,.40);
+  color: #e0e0e0; font-family: var(--font); font-size: var(--fs-label);
+  text-shadow: 2px 2px 0 #3f3f3f;
+  cursor: pointer; outline: none;
+}
+.mc-toggle-btn:hover {
+  background: linear-gradient(to bottom, #8b8bc4 0%, #8b8bc4 50%, #6565a0 50%, #6565a0 100%);
+  color: #ffffa0; text-shadow: 2px 2px 0 #3f3f00;
+}
+.mc-toggle-btn.active {
+  background: linear-gradient(to bottom, #55aa33 0%, #55aa33 50%, #3a7a22 50%, #3a7a22 100%);
+  color: #e0ffe0; text-shadow: 2px 2px 0 #1a3a0a;
+}
+
+/* Keybind button */
+.mc-keybind-row {
+  display: flex; gap: 4px; width: 100%; align-items: center;
+  margin: calc(2px * var(--scale)) 0;
+}
+.mc-keybind-label {
+  flex: 1; font-family: var(--font); font-size: var(--fs-label);
+  color: #e0e0e0; text-shadow: 2px 2px 0 #3f3f3f;
+}
+.mc-keybind-btn {
+  width: calc(160px * var(--scale)); height: var(--btn-h);
+  background: linear-gradient(to bottom, #747474 0%, #747474 50%, #585858 50%, #585858 100%);
+  border: 2px solid #000;
+  box-shadow: inset 2px 2px 0 rgba(255,255,255,.20), inset -2px -2px 0 rgba(0,0,0,.40);
+  color: var(--yellow); font-family: var(--font); font-size: var(--fs-label);
+  text-shadow: 2px 2px 0 var(--shadow);
+  cursor: pointer; outline: none; text-align: center;
+}
+.mc-keybind-btn:hover {
+  background: linear-gradient(to bottom, #8b8bc4 0%, #8b8bc4 50%, #6565a0 50%, #6565a0 100%);
+}
+.mc-keybind-btn.listening {
+  background: linear-gradient(to bottom, #aa5533 0%, #aa5533 50%, #7a3a22 50%, #7a3a22 100%);
+  color: #fff; animation: keybind-pulse 0.8s ease-in-out infinite;
+}
+@keyframes keybind-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.6; }
+}
+
+/* Settings tooltip */
+.settings-tooltip {
+  font-family: var(--font); font-size: var(--fs-small);
+  color: #aaa; text-shadow: 1px 1px 0 #222;
+  margin-top: calc(-2px * var(--scale));
+  margin-bottom: calc(4px * var(--scale));
+  width: var(--btn-w); max-width: 92vw;
+  text-align: center;
+}
+
 /* Game mode row (Create World) */
 .mc-mode-row { display: flex; gap: 4px; width: 100%; }
 .mc-mode-btn {
@@ -1323,39 +1423,183 @@ html, body { width: 100%; height: 100%; overflow: hidden; }
      OPTIONS
      ════════════════════════════════════════════════════════════════════════ -->
 <div id="screen-settings" class="overlay hidden">
-  <div class="mc-panel">
-    <div class="mc-heading">Options</div>
-
-    <div class="mc-field">
-      <label>Distance de rendu : <span class="range-val" id="setting-dist-label">4</span> chunks</label>
-      <input type="range" id="setting-dist" min="2" max="12" value="4" step="1"
-             oninput="document.getElementById('setting-dist-label').textContent=this.value" />
+  <div class="mc-panel mc-panel--settings">
+    <!-- Main settings hub (category buttons) -->
+    <div id="settings-hub">
+      <div class="mc-heading">Options</div>
+      <div class="mc-btn-row">
+        <button class="mc-btn settings-cat-btn" data-cat="video">Vidéo</button>
+        <button class="mc-btn settings-cat-btn" data-cat="graphics">Graphismes</button>
+      </div>
+      <div class="mc-btn-row">
+        <button class="mc-btn settings-cat-btn" data-cat="audio">Audio</button>
+        <button class="mc-btn settings-cat-btn" data-cat="controls">Contrôles</button>
+      </div>
+      <div class="mc-btn-row">
+        <button class="mc-btn settings-cat-btn" data-cat="gameplay">Gameplay</button>
+        <button class="mc-btn settings-cat-btn" data-cat="accessibility">Accessibilité</button>
+      </div>
+      <div class="mc-divider"></div>
+      <button id="btn-settings-back" class="mc-btn">Terminé</button>
     </div>
 
-    <div class="mc-field">
-      <label>Champ de vision (FOV) : <span class="range-val" id="setting-fov-label">75</span>°</label>
-      <input type="range" id="setting-fov" min="60" max="110" value="75" step="1"
-             oninput="document.getElementById('setting-fov-label').textContent=this.value" />
+    <!-- Video Settings -->
+    <div id="settings-video" class="settings-page hidden">
+      <div class="mc-heading">Vidéo</div>
+      <div class="settings-grid">
+        <div class="mc-field">
+          <label>Distance de rendu : <span class="range-val" id="s-renderDistance-val">4</span> chunks</label>
+          <input type="range" id="s-renderDistance" min="2" max="16" value="4" step="1" data-key="renderDistance" />
+        </div>
+        <div class="mc-field">
+          <label>Champ de vision : <span class="range-val" id="s-fov-val">75</span>°</label>
+          <input type="range" id="s-fov" min="60" max="110" value="75" step="1" data-key="fov" />
+        </div>
+        <div class="mc-field">
+          <label>Limite FPS</label>
+          <div class="mc-toggle-row" data-key="fpsLimit">
+            <button class="mc-toggle-btn" data-value="0">Illimité</button>
+            <button class="mc-toggle-btn" data-value="120">120</button>
+            <button class="mc-toggle-btn" data-value="60">60</button>
+            <button class="mc-toggle-btn" data-value="30">30</button>
+          </div>
+        </div>
+        <div class="mc-field">
+          <label>Qualité graphique</label>
+          <div class="mc-toggle-row" data-key="graphicsQuality">
+            <button class="mc-toggle-btn" data-value="fast">Rapide</button>
+            <button class="mc-toggle-btn" data-value="fancy">Qualité</button>
+          </div>
+        </div>
+        <div class="mc-field">
+          <button class="mc-btn mc-btn-toggle" data-key="fullscreen">Plein écran : <span class="toggle-state">Non</span></button>
+        </div>
+      </div>
+      <div class="mc-divider"></div>
+      <button class="mc-btn settings-back-btn">Terminé</button>
     </div>
 
-    <div class="mc-field">
-      <label>Sensibilité souris : <span class="range-val" id="setting-sens-label">100</span>%</label>
-      <input type="range" id="setting-sens" min="20" max="250" value="100" step="5"
-             oninput="document.getElementById('setting-sens-label').textContent=this.value" />
+    <!-- Graphics Settings -->
+    <div id="settings-graphics" class="settings-page hidden">
+      <div class="mc-heading">Graphismes</div>
+      <div class="settings-grid">
+        <div class="mc-field">
+          <button class="mc-btn mc-btn-toggle" data-key="shadows">Ombres : <span class="toggle-state">Oui</span></button>
+        </div>
+        <div class="mc-field">
+          <label>Particules</label>
+          <div class="mc-toggle-row" data-key="particles">
+            <button class="mc-toggle-btn" data-value="all">Toutes</button>
+            <button class="mc-toggle-btn" data-value="decreased">Réduites</button>
+            <button class="mc-toggle-btn" data-value="minimal">Minimales</button>
+          </div>
+        </div>
+        <div class="mc-field">
+          <button class="mc-btn mc-btn-toggle" data-key="ambientEffects">Effets ambiants : <span class="toggle-state">Oui</span></button>
+        </div>
+        <div class="mc-field">
+          <label>Distance de brouillard</label>
+          <div class="mc-toggle-row" data-key="fogDistance">
+            <button class="mc-toggle-btn" data-value="near">Proche</button>
+            <button class="mc-toggle-btn" data-value="normal">Normal</button>
+            <button class="mc-toggle-btn" data-value="far">Loin</button>
+          </div>
+        </div>
+      </div>
+      <div class="mc-divider"></div>
+      <button class="mc-btn settings-back-btn">Terminé</button>
     </div>
 
-    <div class="mc-field" style="margin-bottom: calc(8px * var(--scale));">
-      <label>Échelle de l'interface</label>
-      <div class="mc-scale-row">
-        <button class="mc-scale-btn"        data-scale="75">75%</button>
-        <button class="mc-scale-btn active" data-scale="100">100%</button>
-        <button class="mc-scale-btn"        data-scale="125">125%</button>
-        <button class="mc-scale-btn"        data-scale="150">150%</button>
+    <!-- Audio Settings -->
+    <div id="settings-audio" class="settings-page hidden">
+      <div class="mc-heading">Audio</div>
+      <div class="settings-grid">
+        <div class="mc-field">
+          <label>Volume principal : <span class="range-val" id="s-masterVolume-val">85</span>%</label>
+          <input type="range" id="s-masterVolume" min="0" max="100" value="85" step="1" data-key="masterVolume" />
+        </div>
+        <div class="mc-field">
+          <label>Musique : <span class="range-val" id="s-musicVolume-val">50</span>%</label>
+          <input type="range" id="s-musicVolume" min="0" max="100" value="50" step="1" data-key="musicVolume" />
+        </div>
+        <div class="mc-field">
+          <label>Environnement : <span class="range-val" id="s-environmentVolume-val">80</span>%</label>
+          <input type="range" id="s-environmentVolume" min="0" max="100" value="80" step="1" data-key="environmentVolume" />
+        </div>
+        <div class="mc-field">
+          <label>Sons d'interface : <span class="range-val" id="s-uiVolume-val">100</span>%</label>
+          <input type="range" id="s-uiVolume" min="0" max="100" value="100" step="1" data-key="uiVolume" />
+        </div>
+      </div>
+      <div class="mc-divider"></div>
+      <button class="mc-btn settings-back-btn">Terminé</button>
+    </div>
+
+    <!-- Controls Settings -->
+    <div id="settings-controls" class="settings-page hidden">
+      <div class="mc-heading">Contrôles</div>
+      <div class="settings-grid">
+        <div class="mc-field">
+          <label>Sensibilité souris : <span class="range-val" id="s-mouseSensitivity-val">100</span>%</label>
+          <input type="range" id="s-mouseSensitivity" min="20" max="250" value="100" step="5" data-key="mouseSensitivity" />
+        </div>
+        <div class="mc-field">
+          <button class="mc-btn mc-btn-toggle" data-key="invertMouseY">Inverser souris Y : <span class="toggle-state">Non</span></button>
+        </div>
+        <div class="mc-field">
+          <button class="mc-btn mc-btn-toggle" data-key="autoJump">Saut automatique : <span class="toggle-state">Non</span></button>
+        </div>
+      </div>
+      <div class="mc-divider"></div>
+      <div class="mc-heading" style="font-size: var(--fs-label); margin-top: calc(8px * var(--scale));">Touches</div>
+      <div class="settings-grid" id="keybinds-grid">
+        <!-- Keybindings are populated dynamically by settingsUI.ts -->
+      </div>
+      <div class="mc-divider"></div>
+      <button class="mc-btn settings-back-btn">Terminé</button>
+    </div>
+
+    <!-- Gameplay Settings -->
+    <div id="settings-gameplay" class="settings-page hidden">
+      <div class="mc-heading">Gameplay</div>
+      <div class="settings-grid">
+        <div class="mc-field">
+          <button class="mc-btn mc-btn-toggle" data-key="showHud">Afficher le HUD : <span class="toggle-state">Oui</span></button>
+        </div>
+        <div class="mc-field">
+          <button class="mc-btn mc-btn-toggle" data-key="showCrosshair">Afficher le viseur : <span class="toggle-state">Oui</span></button>
+        </div>
+        <div class="mc-field">
+          <label>Échelle de l'interface</label>
+          <div class="mc-toggle-row" data-key="uiScale">
+            <button class="mc-toggle-btn" data-value="75">75%</button>
+            <button class="mc-toggle-btn" data-value="100">100%</button>
+            <button class="mc-toggle-btn" data-value="125">125%</button>
+            <button class="mc-toggle-btn" data-value="150">150%</button>
+          </div>
+        </div>
+      </div>
+      <div class="mc-divider"></div>
+      <button class="mc-btn settings-back-btn">Terminé</button>
+    </div>
+
+    <!-- Accessibility Settings -->
+    <div id="settings-accessibility" class="settings-page hidden">
+      <div class="mc-heading">Accessibilité</div>
+      <div class="settings-grid">
+        <div class="mc-field">
+          <button class="mc-btn mc-btn-toggle" data-key="highContrast">Contraste élevé : <span class="toggle-state">Non</span></button>
+        </div>
+        <div class="mc-field">
+          <button class="mc-btn mc-btn-toggle" data-key="reducedMotion">Mouvements réduits : <span class="toggle-state">Non</span></button>
+        </div>
+      </div>
+      <div class="mc-divider"></div>
+      <div class="mc-btn-row">
+        <button class="mc-btn mc-btn-danger" id="btn-reset-settings">Réinitialiser</button>
+        <button class="mc-btn settings-back-btn">Terminé</button>
       </div>
     </div>
-
-    <div class="mc-divider"></div>
-    <button id="btn-settings-back" class="mc-btn">Terminé</button>
   </div>
 </div>
 

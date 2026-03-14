@@ -1,0 +1,95 @@
+export interface GameSettings {
+  // Video
+  renderDistance: number; // 2-16, default 4
+  fov: number; // 60-110, default 75
+  fpsLimit: number; // 0=unlimited, 30, 60, 120, default 0
+  fullscreen: boolean; // default false
+  graphicsQuality: 'fast' | 'fancy'; // default 'fancy'
+
+  // Graphics
+  shadows: boolean; // default true
+  particles: 'all' | 'decreased' | 'minimal'; // default 'all'
+  ambientEffects: boolean; // default true
+  fogDistance: 'near' | 'normal' | 'far'; // default 'normal'
+
+  // Audio
+  masterVolume: number; // 0-100, default 85
+  musicVolume: number; // 0-100, default 50
+  environmentVolume: number; // 0-100, default 80
+  uiVolume: number; // 0-100, default 100
+
+  // Controls
+  mouseSensitivity: number; // 20-250, default 100
+  invertMouseY: boolean; // default false
+  autoJump: boolean; // default false
+
+  // Gameplay
+  showHud: boolean; // default true
+  showCrosshair: boolean; // default true
+  uiScale: number; // 75, 100, 125, 150, default 100
+}
+
+const STORAGE_KEY = 'tomcraft_settings';
+
+const DEFAULTS: GameSettings = {
+  renderDistance: 4,
+  fov: 75,
+  fpsLimit: 0,
+  fullscreen: false,
+  graphicsQuality: 'fancy',
+  shadows: true,
+  particles: 'all',
+  ambientEffects: true,
+  fogDistance: 'normal',
+  masterVolume: 85,
+  musicVolume: 50,
+  environmentVolume: 80,
+  uiVolume: 100,
+  mouseSensitivity: 100,
+  invertMouseY: false,
+  autoJump: false,
+  showHud: true,
+  showCrosshair: true,
+  uiScale: 100,
+};
+
+let current: GameSettings = { ...DEFAULTS };
+
+export function getSettings(): Readonly<GameSettings> {
+  return current;
+}
+
+export function getDefaults(): Readonly<GameSettings> {
+  return DEFAULTS;
+}
+
+export function updateSetting<K extends keyof GameSettings>(key: K, value: GameSettings[K]): void {
+  current[key] = value;
+  saveSettings();
+}
+
+export function resetToDefaults(): void {
+  current = { ...DEFAULTS };
+  saveSettings();
+}
+
+export function loadSettings(): GameSettings {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const saved = JSON.parse(raw) as Partial<GameSettings>;
+      current = { ...DEFAULTS, ...saved };
+    }
+  } catch {
+    /* use defaults */
+  }
+  return current;
+}
+
+export function saveSettings(): void {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(current));
+  } catch {
+    /* storage full or disabled */
+  }
+}
