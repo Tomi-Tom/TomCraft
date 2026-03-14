@@ -1,0 +1,106 @@
+// ─── HUD — position, FPS, health, chunks, day/night, break progress ─────────
+
+import type { EcsWorld } from '../core/ecs/world';
+import type { ChunkManager } from '../world/chunk/chunkManager';
+import { queryEntities } from '../core/ecs/query';
+import { transforms } from '../gameplay/components/transform';
+import { healths } from '../gameplay/components/health';
+import { playerTags } from '../gameplay/components/playerTag';
+import { worldToChunk } from '../world/chunk/chunkCoord';
+import { getBreakProgress } from '../gameplay/systems/blockInteraction';
+import { getDaylightFactor, getIsNight } from '../gameplay/systems/dayNightSystem';
+
+const FPS_SAMPLES = 30;
+const fpsTimes: number[] = [];
+let fpsValue = 0;
+
+const hudPos = document.getElementById('hud-pos');
+const hudChunk = document.getElementById('hud-chunk');
+const hudChunks = document.getElementById('hud-chunks');
+const hudFps = document.getElementById('hud-fps');
+const hudState = document.getElementById('hud-state');
+const breakFill = document.getElementById('break-bar-fill');
+const heartEls = Array.from(
+  document.querySelectorAll('#health-bar .heart'),
+) as HTMLElement[];
+
+export function updateHud(
+  ecs: EcsWorld,
+  chunks: ChunkManager,
+  dt: number,
+  sprinting: boolean,
+  crouching: boolean,
+): void {
+  updateFps(dt);
+  updatePlayerInfo(ecs, chunks);
+  updateState(sprinting, crouching);
+  updateBreakBar();
+}
+
+function updateFps(dt: number): void {
+  fpsTimes.push(dt);
+  if (fpsTimes.length > FPS_SAMPLES) fpsTimes.shift();
+  const avg = fpsTimes.reduce((a, b) => a + b, 0) / fpsTimes.length;
+  fpsValue = avg > 0 ? Math.round(1 / avg) : 0;
+  if (hudFps) hudFps.textContent = `fps ${fpsValue}`;
+}
+
+function updatePlayerInfo(_ecs: EcsWorld, chunks: ChunkManager): void {
+  const players = queryEntities([transforms, playerTags]);
+  if (players.length === 0) return;
+
+  const tf = transforms.get(players[0])!;
+  const hp = healths.get(players[0]);
+
+  if (hudPos) {
+    hudPos.textContent =
+      `pos  ${tf.x.toFixed(1)}, ${tf.y.toFixed(1)}, ${tf.z.toFixed(1)}`;
+  }
+  if (hudChunk) {
+    const cx = worldToChunk(Math.floor(tf.x));
+    const cz = worldToChunk(Math.floor(tf.z));
+    hudChunk.textContent = `chunk ${cx}, ${cz}`;
+  }
+  if (hudChunks) {
+    hudChunks.textContent = `loaded ${chunks.size}`;
+  }
+  if (hp) updateHealthHearts(hp.current);
+}
+
+function updateHealthHearts(hp: number): void {
+  heartEls.forEach((el, i) => {
+    const filled = hp - i * 2;
+    if (filled >= 2) el.className = 'heart';
+    else if (filled >= 1) el.className = 'heart half';
+    else el.className = 'heart empty';
+  });
+}
+
+function updateState(sprinting: boolean, crouching: boolean): void {
+  if (!hudState) return;
+  if (sprinting) {
+    hudState.textContent = '\u25b6\u25b6 Sprint';
+    hudState.className = 'visible sprint';
+  } else if (crouching) {
+    hudState.textContent = '\u25bc Accroupi';
+    hudState.className = 'visible crouch';
+  } else {
+    hudState.textContent = '';
+    hudState.className = '';
+  }
+}
+
+function updateBreakBar(): void {
+  if (!breakFill) return;
+  const progress = getBreakProgress();
+  if (progress > 0.01) {
+    breakFill.style.width = `${Math.round(progress * 100)}%`;
+    breakFill.parentElement!.style.display = 'block';
+  } else {
+    breakFill.parentElement!.style.display = 'none';
+  }
+}
+
+export function getDayIndicator(): { isNight: boolean; daylight: number } {
+  return { isNight: getIsNight(), daylight: getDaylightFactor() };
+}
