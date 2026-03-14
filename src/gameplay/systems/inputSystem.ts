@@ -2,7 +2,11 @@ import type { System } from '../../core/ecs/system';
 import { inputState } from '../components/inputState';
 import { requestPlace, setAttackHeld, setActiveHotbarSlot } from './blockInteraction';
 
-const MOUSE_SENS = 0.002;
+let MOUSE_SENS = 0.002;
+
+export function setMouseSensitivity(value: number): void {
+  MOUSE_SENS = value * 0.002;
+}
 
 let isLocked = false;
 let wPressTime = 0;
@@ -81,8 +85,7 @@ function syncKeysToState(): void {
   inputState.left = keysDown.has('KeyA');
   inputState.right = keysDown.has('KeyD');
   inputState.jump = keysDown.has('Space');
-  inputState.crouch =
-    keysDown.has('ShiftLeft') || keysDown.has('ShiftRight');
+  inputState.crouch = keysDown.has('ShiftLeft') || keysDown.has('ShiftRight');
   inputState.sprint = sprintActive;
 
   // Sync attack and hotbar to block interaction module

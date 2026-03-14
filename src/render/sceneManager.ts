@@ -42,13 +42,13 @@ function createLights(scene: THREE.Scene): {
 
 function setupShadowMap(light: THREE.DirectionalLight): void {
   light.castShadow = true;
-  light.shadow.mapSize.set(1024, 1024);
+  light.shadow.mapSize.set(512, 512);
   light.shadow.camera.near = 0.5;
-  light.shadow.camera.far = 200;
-  light.shadow.camera.left = -40;
-  light.shadow.camera.right = 40;
-  light.shadow.camera.top = 40;
-  light.shadow.camera.bottom = -40;
+  light.shadow.camera.far = 150;
+  light.shadow.camera.left = -30;
+  light.shadow.camera.right = 30;
+  light.shadow.camera.top = 30;
+  light.shadow.camera.bottom = -30;
   light.shadow.bias = -0.002;
   light.shadow.normalBias = 0.05;
   light.shadow.radius = 1.5;

@@ -4,6 +4,7 @@ import type { ChunkManager } from './chunk/chunkManager';
 import { worldToChunk, worldToLocal } from './chunk/chunkCoord';
 import { CHUNK_WIDTH, CHUNK_DEPTH } from '../core/utils/constants';
 import { buildChunkMesh } from './meshing/meshBuilder';
+import type { NeighborChunks } from './meshing/greedyMesher';
 import { BlockType } from './block/blockType';
 import { transforms } from '../gameplay/components/transform';
 import { itemDrops } from '../gameplay/components/itemDrop';
@@ -12,12 +13,22 @@ function isGravityBlock(block: BlockType): boolean {
   return block === BlockType.SAND || block === BlockType.GRAVEL || block === BlockType.RED_SAND;
 }
 
+function getNeighbors(cm: ChunkManager, cx: number, cz: number): NeighborChunks {
+  return {
+    px: cm.get(cx + 1, cz) ?? undefined,
+    nx: cm.get(cx - 1, cz) ?? undefined,
+    pz: cm.get(cx, cz + 1) ?? undefined,
+    nz: cm.get(cx, cz - 1) ?? undefined,
+  };
+}
+
 function remeshChunkAt(cm: ChunkManager, bus: EventBus, wx: number, wz: number): void {
   const cx = worldToChunk(wx);
   const cz = worldToChunk(wz);
   const chunk = cm.get(cx, cz);
   if (!chunk) return;
-  bus.emit('ChunkMeshed', { cx, cz, data: buildChunkMesh(chunk) });
+  const neighbors = getNeighbors(cm, cx, cz);
+  bus.emit('ChunkMeshed', { cx, cz, data: buildChunkMesh(chunk, neighbors) });
 }
 
 function remeshWithNeighbors(cm: ChunkManager, bus: EventBus, x: number, z: number): void {
