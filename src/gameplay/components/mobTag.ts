@@ -4,10 +4,17 @@ export type MobType =
   | 'zombie'
   | 'creeper'
   | 'skeleton'
+  | 'spider'
   | 'cow'
   | 'pig'
   | 'sheep'
-  | 'chicken';
+  | 'chicken'
+  | 'rabbit'
+  | 'fox'
+  | 'wolf'
+  | 'bear';
+
+export type Personality = 'curious' | 'timid' | 'aggressive' | 'lazy' | 'social';
 
 export interface MobTag {
   mobType: MobType;
@@ -15,6 +22,8 @@ export interface MobTag {
   detectionRange: number;
   attackDamage: number;
   moveSpeed: number;
+  personality: Personality;
+  retaliating: boolean;
 }
 
 export const mobTags = new ComponentStore<MobTag>();
