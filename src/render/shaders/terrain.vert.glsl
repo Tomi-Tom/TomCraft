@@ -25,30 +25,24 @@ void main() {
   vec3 transformed = position;
 
   // Wind animation for leaves and vegetation
-  float blockIdx = floor(tileIndex / 6.0 + 0.5);
+  // tileIndex = atlasIndex * 6 + faceIndex, so atlasIndex = floor(tileIndex / 6)
+  float blockIdx = floor(tileIndex / 6.0);
 
-  // Leaf blocks: gentle wave displacement
-  bool isLeaf = (abs(blockIdx - 6.0) < 0.5) || (abs(blockIdx - 14.0) < 0.5) || (abs(blockIdx - 16.0) < 0.5);
-  if (isLeaf) {
-    // Wind based on world position for coherent movement
-    vec3 worldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;
-    float windPhase = uTime * 1.5 + worldPos.x * 0.3 + worldPos.z * 0.2;
-    float windStrength = 0.06;
-    transformed.x += sin(windPhase) * windStrength;
-    transformed.z += cos(windPhase * 0.7 + 1.3) * windStrength * 0.7;
+  // Leaf blocks only (atlas 6=oak_leaves, 14=birch_leaves, 16=spruce_leaves)
+  if (blockIdx == 6.0 || blockIdx == 14.0 || blockIdx == 16.0) {
+    vec3 wp = (modelMatrix * vec4(transformed, 1.0)).xyz;
+    float phase = uTime * 1.5 + wp.x * 0.3 + wp.z * 0.2;
+    transformed.x += sin(phase) * 0.06;
+    transformed.z += cos(phase * 0.7 + 1.3) * 0.042;
   }
 
-  // Cross-sprite vegetation: sway from base (only move top vertices)
-  bool isVegetation = blockIdx >= 27.0 - 0.5 && blockIdx <= 31.0 + 0.5;
-  if (isVegetation) {
-    // Only move top vertices (y offset within block > 0.5)
-    float localY = fract(transformed.y);
-    float swayAmount = localY; // 0 at base, 1 at top
-    vec3 worldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;
-    float windPhase = uTime * 2.0 + worldPos.x * 0.5 + worldPos.z * 0.4;
-    float windStrength = 0.08 * swayAmount;
-    transformed.x += sin(windPhase) * windStrength;
-    transformed.z += cos(windPhase * 0.6 + 2.1) * windStrength * 0.6;
+  // Cross-sprite vegetation (atlas 27-31: grass, flowers, ferns)
+  if (blockIdx >= 27.0 && blockIdx <= 31.0) {
+    float sway = fract(transformed.y); // 0 at base, 1 at top
+    vec3 wp = (modelMatrix * vec4(transformed, 1.0)).xyz;
+    float phase = uTime * 2.0 + wp.x * 0.5 + wp.z * 0.4;
+    transformed.x += sin(phase) * 0.08 * sway;
+    transformed.z += cos(phase * 0.6 + 2.1) * 0.048 * sway;
   }
 
   vec4 mvPosition = modelViewMatrix * vec4(transformed, 1.0);
