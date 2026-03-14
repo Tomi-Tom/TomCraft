@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { EcsWorld } from './core/ecs/world';
 import { EventBus } from './core/events/eventBus';
 import { ChunkManager } from './world/chunk/chunkManager';
-import { TICK_RATE, PLAYER_WIDTH, PLAYER_HEIGHT } from './core/utils/constants';
+import { TICK_RATE } from './core/utils/constants';
 import {
   createScenes,
   updateSceneLighting,
@@ -73,14 +73,10 @@ import {
 } from './gameplay/systems/dayNightSystem';
 import { createHungerSystem } from './gameplay/systems/hungerSystem';
 import { createDurabilitySystem } from './gameplay/systems/durabilitySystem';
-import { hungers } from './gameplay/components/hunger';
 import { transforms } from './gameplay/components/transform';
 import { velocities } from './gameplay/components/velocity';
-import { colliders } from './gameplay/components/collider';
-import { healths } from './gameplay/components/health';
-import { inventories } from './gameplay/components/inventory';
-import { playerTags } from './gameplay/components/playerTag';
 import { inputState } from './gameplay/components/inputState';
+import { spawnPlayerEntity, cleanupPlayerEntity } from './gameplay/playerEntity';
 import { worldToChunk } from './world/chunk/chunkCoord';
 import { registerBlockEvents } from './world/blockEvents';
 import { findSpawnY } from './world/spawnFinder';
@@ -159,7 +155,7 @@ export class Game {
     w.registerSystem(createCollisionSystem(cm));
     w.registerSystem(createCombatSystem(w, bus));
     w.registerSystem(createItemPickupSystem(w));
-    w.registerSystem(createSpawnSystem(w));
+    w.registerSystem(createSpawnSystem(w, cm));
     w.registerSystem(createDayNightSystem(bus));
     w.registerSystem(createHungerSystem());
     w.registerSystem(createDurabilitySystem());
@@ -171,7 +167,7 @@ export class Game {
     this.running = true;
     initAudio();
     preloadSounds(ALL_SOUNDS);
-    this.spawnPlayer();
+    this.playerEntity = spawnPlayerEntity(this.ecsWorld);
     startChunkWorker(this.loader, (r) =>
       handleChunkGenerated(this.loader, r, this.chunkManager, this.eventBus),
     );
@@ -191,7 +187,8 @@ export class Game {
     disposeItemDropRenderer(this.idSys);
     this.chunkManager.clear();
     this.loader.pending.clear();
-    this.cleanupPlayer();
+    cleanupPlayerEntity(this.ecsWorld, this.playerEntity);
+    this.playerEntity = -1;
   }
 
   get ecs(): EcsWorld {
@@ -220,18 +217,6 @@ export class Game {
     this.loader.renderDist = dist;
   }
 
-  private spawnPlayer(): void {
-    const e = this.ecsWorld.spawn();
-    this.playerEntity = e;
-    transforms.set(e, { x: 0, y: 50, z: 0, rx: 0, ry: 0, rz: 0 });
-    velocities.set(e, { dx: 0, dy: 0, dz: 0 });
-    colliders.set(e, { width: PLAYER_WIDTH, height: PLAYER_HEIGHT, depth: PLAYER_WIDTH });
-    healths.set(e, { current: 20, max: 20, iframeCooldown: 0 });
-    inventories.set(e, { slots: new Array(36).fill(null) as null[], size: 36 });
-    hungers.set(e, { food: 20, saturation: 5, exhaustion: 0, tickTimer: 0 });
-    playerTags.set(e, {});
-  }
-
   private fixSpawnPosition(): void {
     const tf = transforms.get(this.playerEntity);
     if (!tf) return;
@@ -243,20 +228,6 @@ export class Game {
       vel.dz = 0;
     }
     this.loader.onSpawnChunkReady = undefined;
-  }
-
-  private cleanupPlayer(): void {
-    const e = this.playerEntity;
-    if (e < 0) return;
-    transforms.remove(e);
-    velocities.remove(e);
-    colliders.remove(e);
-    healths.remove(e);
-    inventories.remove(e);
-    playerTags.remove(e);
-    hungers.remove(e);
-    this.ecsWorld.despawn(e);
-    this.playerEntity = -1;
   }
 
   private loop(timestamp: number): void {
@@ -277,6 +248,11 @@ export class Game {
       updateChunkLoading(this.loader, this.chunkManager, this.eventBus, pcx, pcz);
       this.unloadFar(pcx, pcz);
     }
+    this.drawFrame(dt);
+    this.frameId = requestAnimationFrame((t) => this.loop(t));
+  }
+
+  private drawFrame(dt: number): void {
     processPendingMeshes(this.cmm, this.scenes.worldScene, this.material);
     this.updateSky(dt);
     updateRenderSystem(this.rSys, this.ecsWorld);
@@ -288,7 +264,6 @@ export class Game {
     renderFrame(this.rdr, this.camera);
     this.hotbar.update(dt, this.ecsWorld);
     updateHud(this.ecsWorld, this.chunkManager, dt, inputState.sprint, inputState.crouch);
-    this.frameId = requestAnimationFrame((t) => this.loop(t));
   }
 
   private unloadFar(pcx: number, pcz: number): void {
