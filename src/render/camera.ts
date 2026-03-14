@@ -1,41 +1,34 @@
 import * as THREE from 'three';
 
-/**
- * Thin wrapper around THREE.PerspectiveCamera for a first-person view.
- * Rotation uses order 'YXZ': yaw applied first, then pitch — the standard
- * FPS convention that avoids gimbal lock for typical head angles.
- */
-export class Camera {
-  readonly camera: THREE.PerspectiveCamera;
+export function createCamera(
+  fov = 75,
+  near = 0.05,
+  far = 500,
+): THREE.PerspectiveCamera {
+  const aspect = window.innerWidth / window.innerHeight;
+  const camera = new THREE.PerspectiveCamera(fov, aspect, near, far);
+  camera.rotation.order = 'YXZ';
+  return camera;
+}
 
-  constructor(fov = 75, near = 0.05, far = 500) {
-    this.camera = new THREE.PerspectiveCamera(
-      fov,
-      window.innerWidth / window.innerHeight,
-      near,
-      far,
-    );
-    this.camera.rotation.order = 'YXZ';
+export function handleCameraResize(camera: THREE.PerspectiveCamera): () => void {
+  const onResize = (): void => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+  };
+  window.addEventListener('resize', onResize);
+  return () => window.removeEventListener('resize', onResize);
+}
 
-    window.addEventListener('resize', () => {
-      this.camera.aspect = window.innerWidth / window.innerHeight;
-      this.camera.updateProjectionMatrix();
-    });
-  }
-
-  /** Update position and Euler angles from Controls every frame. */
-  setTransform(position: THREE.Vector3, yaw: number, pitch: number): void {
-    this.camera.position.copy(position);
-    this.camera.rotation.y = yaw;
-    this.camera.rotation.x = pitch;
-  }
-
-  setFov(fov: number): void {
-    this.camera.fov = fov;
-    this.camera.updateProjectionMatrix();
-  }
-
-  get position(): THREE.Vector3 {
-    return this.camera.position;
-  }
+export function syncCameraTransform(
+  camera: THREE.PerspectiveCamera,
+  x: number,
+  y: number,
+  z: number,
+  yaw: number,
+  pitch: number,
+): void {
+  camera.position.set(x, y, z);
+  camera.rotation.y = yaw;
+  camera.rotation.x = pitch;
 }

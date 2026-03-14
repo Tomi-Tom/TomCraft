@@ -1,0 +1,64 @@
+import { EventBus } from '../../core/events/eventBus';
+import { Chunk } from './chunk';
+import { chunkKey } from './chunkCoord';
+
+export class ChunkManager {
+  private chunks = new Map<string, Chunk>();
+  private bus: EventBus;
+
+  constructor(bus: EventBus) {
+    this.bus = bus;
+  }
+
+  get(cx: number, cz: number): Chunk | undefined {
+    return this.chunks.get(chunkKey(cx, cz));
+  }
+
+  set(cx: number, cz: number, chunk: Chunk): void {
+    this.chunks.set(chunkKey(cx, cz), chunk);
+    this.bus.emit('ChunkLoaded', { cx, cz, chunk });
+  }
+
+  remove(cx: number, cz: number): boolean {
+    return this.chunks.delete(chunkKey(cx, cz));
+  }
+
+  has(cx: number, cz: number): boolean {
+    return this.chunks.has(chunkKey(cx, cz));
+  }
+
+  allChunks(): IterableIterator<Chunk> {
+    return this.chunks.values();
+  }
+
+  get size(): number {
+    return this.chunks.size;
+  }
+
+  dirtyChunks(): Chunk[] {
+    const result: Chunk[] = [];
+    for (const chunk of this.chunks.values()) {
+      if (chunk.isDirty) result.push(chunk);
+    }
+    return result;
+  }
+
+  spiralOrder(cx: number, cz: number, radius: number): Array<[number, number]> {
+    const coords: Array<[number, number]> = [];
+    for (let r = 0; r <= radius; r++) {
+      if (r === 0) {
+        coords.push([cx, cz]);
+        continue;
+      }
+      for (let i = -r; i < r; i++) coords.push([cx + i, cz - r]);
+      for (let i = -r; i < r; i++) coords.push([cx + r, cz + i]);
+      for (let i = r; i > -r; i--) coords.push([cx + i, cz + r]);
+      for (let i = r; i > -r; i--) coords.push([cx - r, cz + i]);
+    }
+    return coords;
+  }
+
+  clear(): void {
+    this.chunks.clear();
+  }
+}

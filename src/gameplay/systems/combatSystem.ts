@@ -1,0 +1,164 @@
+import type { System } from '../../core/ecs/system';
+import type { EventBus } from '../../core/events/eventBus';
+import type { EcsWorld } from '../../core/ecs/world';
+import { queryEntities } from '../../core/ecs/query';
+import { transforms } from '../components/transform';
+import { velocities } from '../components/velocity';
+import { healths, IFRAME_DURATION } from '../components/health';
+import { mobTags } from '../components/mobTag';
+import { playerTags } from '../components/playerTag';
+import { aiStates } from '../components/aiState';
+import { inputState } from '../components/inputState';
+
+const ATTACK_RANGE = 3.0;
+const KNOCKBACK_STRENGTH = 6.0;
+const PLAYER_ATTACK_DAMAGE = 1;
+const PLAYER_ATTACK_COOLDOWN = 0.4;
+
+let playerAttackTimer = 0;
+
+export function createCombatSystem(
+  world: EcsWorld,
+  bus: EventBus,
+): System {
+  return {
+    name: 'combat',
+    update(dt: number): void {
+      playerAttackTimer = Math.max(0, playerAttackTimer - dt);
+      tickIframes(dt);
+      processPlayerAttacks(world, bus);
+      processMobAttacks(bus);
+    },
+  };
+}
+
+function tickIframes(dt: number): void {
+  for (const [, hp] of healths.entries()) {
+    if (hp.iframeCooldown && hp.iframeCooldown > 0) {
+      hp.iframeCooldown = Math.max(0, hp.iframeCooldown - dt);
+    }
+  }
+}
+
+function processPlayerAttacks(world: EcsWorld, bus: EventBus): void {
+  if (!inputState.attack || playerAttackTimer > 0) return;
+  const players = queryEntities([transforms, playerTags]);
+  if (players.length === 0) return;
+
+  const ptf = transforms.get(players[0])!;
+  const mobs = queryEntities([transforms, healths, mobTags]);
+  const target = findClosestMob(ptf, mobs);
+  if (!target) return;
+
+  applyDamage(target.entity, PLAYER_ATTACK_DAMAGE, ptf, world, bus);
+  playerAttackTimer = PLAYER_ATTACK_COOLDOWN;
+}
+
+function findClosestMob(
+  ptf: { x: number; y: number; z: number },
+  mobs: number[],
+): { entity: number; dist: number } | null {
+  let best: { entity: number; dist: number } | null = null;
+  for (const entity of mobs) {
+    const tf = transforms.get(entity)!;
+    const dist = distance3D(ptf, tf);
+    if (dist > ATTACK_RANGE) continue;
+    if (!best || dist < best.dist) best = { entity, dist };
+  }
+  return best;
+}
+
+function applyDamage(
+  entity: number,
+  damage: number,
+  attackerPos: { x: number; y: number; z: number },
+  world: EcsWorld,
+  bus: EventBus,
+): void {
+  const hp = healths.get(entity);
+  if (!hp) return;
+  if (hp.iframeCooldown && hp.iframeCooldown > 0) return;
+  hp.current = Math.max(0, hp.current - damage);
+  hp.iframeCooldown = IFRAME_DURATION;
+
+  applyKnockback(entity, attackerPos);
+
+  if (hp.current <= 0) {
+    bus.emit('EntityDied', { entity });
+    world.despawn(entity);
+    cleanupComponents(entity);
+  }
+}
+
+function applyKnockback(
+  entity: number,
+  attackerPos: { x: number; y: number; z: number },
+): void {
+  const tf = transforms.get(entity);
+  const vel = velocities.get(entity);
+  if (!tf || !vel) return;
+
+  const dx = tf.x - attackerPos.x;
+  const dz = tf.z - attackerPos.z;
+  const dist = Math.sqrt(dx * dx + dz * dz);
+  if (dist < 0.001) return;
+
+  vel.dx += (dx / dist) * KNOCKBACK_STRENGTH;
+  vel.dy += 4;
+  vel.dz += (dz / dist) * KNOCKBACK_STRENGTH;
+}
+
+function cleanupComponents(entity: number): void {
+  transforms.remove(entity);
+  velocities.remove(entity);
+  healths.remove(entity);
+  mobTags.remove(entity);
+  aiStates.remove(entity);
+}
+
+function processMobAttacks(bus: EventBus): void {
+  const players = queryEntities([transforms, healths, playerTags]);
+  if (players.length === 0) return;
+
+  const ptf = transforms.get(players[0])!;
+  const php = healths.get(players[0])!;
+  const mobs = queryEntities([transforms, aiStates, mobTags]);
+
+  for (const mob of mobs) {
+    processSingleMobAttack(mob, ptf, php, players[0], bus);
+  }
+}
+
+function processSingleMobAttack(
+  mob: number,
+  _ptf: { x: number; y: number; z: number },
+  php: { current: number; max: number; iframeCooldown?: number },
+  playerEntity: number,
+  bus: EventBus,
+): void {
+  const ai = aiStates.get(mob)!;
+  const mt = mobTags.get(mob)!;
+  if (ai.state !== 'attack') return;
+
+  mt.attackCooldown = Math.max(0, mt.attackCooldown - 0.016);
+  if (mt.attackCooldown > 0) return;
+  if (php.iframeCooldown && php.iframeCooldown > 0) return;
+
+  php.current = Math.max(0, php.current - mt.attackDamage);
+  php.iframeCooldown = IFRAME_DURATION;
+  mt.attackCooldown = 1.0;
+
+  if (php.current <= 0) {
+    bus.emit('EntityDied', { entity: playerEntity });
+  }
+}
+
+function distance3D(
+  a: { x: number; y: number; z: number },
+  b: { x: number; y: number; z: number },
+): number {
+  const dx = a.x - b.x;
+  const dy = a.y - b.y;
+  const dz = a.z - b.z;
+  return Math.sqrt(dx * dx + dy * dy + dz * dz);
+}

@@ -1,0 +1,90 @@
+import type { System } from '../../core/ecs/system';
+import { queryEntities } from '../../core/ecs/query';
+import {
+  WALK_SPEED,
+  SPRINT_SPEED,
+  CROUCH_SPEED,
+  JUMP_VELOCITY,
+} from '../../core/utils/constants';
+import { transforms } from '../components/transform';
+import { velocities } from '../components/velocity';
+import { playerTags } from '../components/playerTag';
+import { inputState } from '../components/inputState';
+import { groundedMap } from './collisionSystem';
+
+export function createPlayerMovementSystem(): System {
+  return {
+    name: 'playerMovement',
+    update(dt: number): void {
+      const entities = queryEntities([transforms, velocities, playerTags]);
+      for (const entity of entities) {
+        updateRotation(entity, dt);
+        updateMovement(entity);
+        updateJump(entity);
+      }
+    },
+  };
+}
+
+function updateRotation(entity: number, _dt: number): void {
+  const tf = transforms.get(entity);
+  if (!tf) return;
+  tf.ry -= inputState.mouseX;
+  tf.rx -= inputState.mouseY;
+  tf.rx = clampPitch(tf.rx);
+  inputState.mouseX = 0;
+  inputState.mouseY = 0;
+}
+
+function clampPitch(pitch: number): number {
+  const limit = Math.PI / 2 - 0.01;
+  return Math.max(-limit, Math.min(limit, pitch));
+}
+
+function updateMovement(entity: number): void {
+  const tf = transforms.get(entity);
+  const vel = velocities.get(entity);
+  if (!tf || !vel) return;
+
+  const speed = resolveSpeed();
+  const { wishX, wishZ } = computeWishDir(tf.ry);
+  const len = Math.sqrt(wishX * wishX + wishZ * wishZ);
+
+  if (len > 0) {
+    vel.dx = (wishX / len) * speed;
+    vel.dz = (wishZ / len) * speed;
+  } else {
+    vel.dx = 0;
+    vel.dz = 0;
+  }
+}
+
+function resolveSpeed(): number {
+  if (inputState.crouch) return CROUCH_SPEED;
+  if (inputState.sprint && inputState.forward) return SPRINT_SPEED;
+  return WALK_SPEED;
+}
+
+function computeWishDir(yaw: number): { wishX: number; wishZ: number } {
+  const fwdX = -Math.sin(yaw);
+  const fwdZ = -Math.cos(yaw);
+  const rightX = Math.cos(yaw);
+  const rightZ = -Math.sin(yaw);
+
+  let wishX = 0;
+  let wishZ = 0;
+  if (inputState.forward) { wishX += fwdX; wishZ += fwdZ; }
+  if (inputState.backward) { wishX -= fwdX; wishZ -= fwdZ; }
+  if (inputState.left) { wishX -= rightX; wishZ -= rightZ; }
+  if (inputState.right) { wishX += rightX; wishZ += rightZ; }
+  return { wishX, wishZ };
+}
+
+function updateJump(entity: number): void {
+  const vel = velocities.get(entity);
+  if (!vel) return;
+  const grounded = groundedMap.get(entity) ?? false;
+  if (inputState.jump && grounded && !inputState.crouch) {
+    vel.dy = JUMP_VELOCITY;
+  }
+}
