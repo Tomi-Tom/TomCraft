@@ -12,32 +12,37 @@ import {
   type WorldMeta,
 } from './world/storage/worldStorage';
 import { createMenuPanorama, startMenuPanorama, stopMenuPanorama } from './render/menuPanorama';
+import { getSettings, loadSettings } from './ui/settingsManager';
+import { initSettingsUI } from './ui/settingsUI';
+import { setMasterVolume } from './audio/audioManager';
 
 let currentWorldId = 'default';
 let gameRef: Game;
 let menuRef: Menu;
 
 function applySettings(): void {
-  gameRef.setFov(menuRef.getFov());
-  gameRef.setRenderDist(menuRef.getRenderDist());
-  setMouseSensitivity(menuRef.getSensitivity());
+  const s = getSettings();
+  gameRef.setFov(s.fov);
+  gameRef.setRenderDist(s.renderDistance);
+  setMouseSensitivity(s.mouseSensitivity);
+  setMasterVolume(s.masterVolume / 100);
+  toggleHud(s.showHud);
+  toggleCrosshair(s.showCrosshair);
 }
 
-async function boot(): Promise<void> {
-  const canvas = document.getElementById('canvas') as HTMLCanvasElement;
-  const cssPanorama = document.getElementById('panorama');
-  if (cssPanorama) cssPanorama.style.display = 'none';
-  const menuPano = createMenuPanorama(canvas);
-  startMenuPanorama(menuPano);
-  const atlas = await buildTextureAtlas();
-  gameRef = new Game(canvas, atlas);
-  const inv = new InventoryUI(() => {
-    if (gameRef.isRunning) gameRef.requestPointerLock();
-  });
-  const craft = new CraftingTableUI(() => {
-    if (gameRef.isRunning) gameRef.requestPointerLock();
-  });
-  menuRef = new Menu({
+function toggleHud(visible: boolean): void {
+  document.getElementById('screen-hud')?.classList.toggle('hud-hidden', !visible);
+}
+
+function toggleCrosshair(visible: boolean): void {
+  const el = document.getElementById('crosshair');
+  if (el) el.style.display = visible ? '' : 'none';
+}
+
+function createMenuCallbacks(
+  menuPano: ReturnType<typeof createMenuPanorama>,
+): import('./ui/menu').MenuCallbacks {
+  return {
     async onPlay(seed: number, name: string) {
       currentWorldId = `world_${Date.now()}`;
       const meta: WorldMeta = {
@@ -70,7 +75,26 @@ async function boot(): Promise<void> {
       gameRef.stop();
       startMenuPanorama(menuPano);
     },
+  };
+}
+
+async function boot(): Promise<void> {
+  loadSettings();
+  initSettingsUI();
+  const canvas = document.getElementById('canvas') as HTMLCanvasElement;
+  const cssPanorama = document.getElementById('panorama');
+  if (cssPanorama) cssPanorama.style.display = 'none';
+  const menuPano = createMenuPanorama(canvas);
+  startMenuPanorama(menuPano);
+  const atlas = await buildTextureAtlas();
+  gameRef = new Game(canvas, atlas);
+  const inv = new InventoryUI(() => {
+    if (gameRef.isRunning) gameRef.requestPointerLock();
   });
+  const craft = new CraftingTableUI(() => {
+    if (gameRef.isRunning) gameRef.requestPointerLock();
+  });
+  menuRef = new Menu(createMenuCallbacks(menuPano));
   menuRef.onLoadingComplete = () => gameRef.requestPointerLock();
   monitorLoading(gameRef, menuRef);
   await loadExistingWorld(menuRef);

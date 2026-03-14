@@ -60,6 +60,11 @@ export function updateFrustum(state: RendererState, camera: THREE.PerspectiveCam
   state.frustum.setFromProjectionMatrix(state.projMat);
 }
 
+export function setShadowsEnabled(state: RendererState, enabled: boolean): void {
+  state.gl.shadowMap.enabled = enabled;
+  state.scenes.sunLight.castShadow = enabled;
+}
+
 export function disposeRenderer(state: RendererState): void {
   state.gl.dispose();
 }

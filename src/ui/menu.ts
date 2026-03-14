@@ -2,8 +2,14 @@
 import type { WorldMeta } from '../world/storage/worldStorage';
 
 export type MenuState =
-  | 'main' | 'quit' | 'world-select' | 'create-world'
-  | 'settings' | 'paused' | 'loading' | 'playing';
+  | 'main'
+  | 'quit'
+  | 'world-select'
+  | 'create-world'
+  | 'settings'
+  | 'paused'
+  | 'loading'
+  | 'playing';
 
 export interface MenuCallbacks {
   onPlay: (seed: number, name: string) => void;
@@ -39,7 +45,10 @@ export class Menu {
 
   constructor(private readonly cb: MenuCallbacks) {
     this.bind('btn-play', () => this.goto(this.worldMeta ? 'world-select' : 'create-world'));
-    this.bind('btn-main-settings', () => { this.settingsOrigin = 'main'; this.goto('settings'); });
+    this.bind('btn-main-settings', () => {
+      this.settingsOrigin = 'main';
+      this.goto('settings');
+    });
     this.bind('btn-quit-game', () => this.goto('quit'));
     this.bind('btn-back-from-quit', () => this.goto('main'));
     this.bind('btn-continue-world', () => this.handleContinue());
@@ -49,17 +58,31 @@ export class Menu {
     this.bind('btn-create-world', () => this.handleCreate());
     this.bind('btn-back-main', () => this.goto(this.worldMeta ? 'world-select' : 'main'));
     this.bind('btn-settings-back', () => this.goto(this.settingsOrigin));
-    this.bind('btn-resume', () => { this.goto('playing'); this.cb.onResume(); });
-    this.bind('btn-pause-settings', () => { this.settingsOrigin = 'paused'; this.goto('settings'); });
-    this.bind('btn-quit', () => { this.goto('main'); this.cb.onQuit(); });
-    this.bindRanges();
+    this.bind('btn-resume', () => {
+      this.goto('playing');
+      this.cb.onResume();
+    });
+    this.bind('btn-pause-settings', () => {
+      this.settingsOrigin = 'paused';
+      this.goto('settings');
+    });
+    this.bind('btn-quit', () => {
+      this.goto('main');
+      this.cb.onQuit();
+    });
     this.randomSplash();
     this.render();
   }
 
-  showPause(): void { this.goto('paused'); }
-  isPlaying(): boolean { return this.state === 'playing'; }
-  isLoading(): boolean { return this.state === 'loading'; }
+  showPause(): void {
+    this.goto('paused');
+  }
+  isPlaying(): boolean {
+    return this.state === 'playing';
+  }
+  isLoading(): boolean {
+    return this.state === 'loading';
+  }
 
   showLoading(name: string): void {
     const el = document.getElementById('loading-world-name');
@@ -77,7 +100,10 @@ export class Menu {
   startPlaying(): void {
     this.stopTips();
     this.setLoadingProgress(1, 1);
-    setTimeout(() => { this.goto('playing'); this.onLoadingComplete?.(); }, 350);
+    setTimeout(() => {
+      this.goto('playing');
+      this.onLoadingComplete?.();
+    }, 350);
   }
 
   setWorldInfo(meta: WorldMeta | null): void {
@@ -90,15 +116,6 @@ export class Menu {
       const d = new Date(meta.createdAt);
       m.textContent = `Seed : ${meta.seed} \u00b7 ${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}`;
     }
-  }
-
-  getFov(): number { return this.rangeVal('setting-fov', 75); }
-  getSensitivity(): number { return this.rangeVal('setting-sens', 100); }
-  getRenderDist(): number { return this.rangeVal('setting-dist', 4); }
-
-  private rangeVal(id: string, def: number): number {
-    const el = document.getElementById(id) as HTMLInputElement | null;
-    return parseInt(el?.value ?? String(def), 10) || def;
   }
 
   private getSeed(): number {
@@ -116,7 +133,7 @@ export class Menu {
 
   private handleContinue(): void {
     this.showLoading(this.worldMeta?.name ?? 'Mon monde');
-    this.cb.onContinue(this.worldMeta!.seed);
+    this.cb.onContinue(this.worldMeta?.seed ?? 0);
   }
 
   private handleCreate(): void {
@@ -131,36 +148,63 @@ export class Menu {
     if (btn.dataset['confirm'] !== '1') {
       btn.dataset['confirm'] = '1';
       btn.textContent = 'Confirmer ?';
-      setTimeout(() => { if (btn.dataset['confirm'] === '1') { btn.dataset['confirm'] = '0'; btn.textContent = 'Effacer ce monde'; } }, 3000);
+      setTimeout(() => {
+        if (btn.dataset['confirm'] === '1') {
+          btn.dataset['confirm'] = '0';
+          btn.textContent = 'Effacer ce monde';
+        }
+      }, 3000);
       return;
     }
-    btn.dataset['confirm'] = '0'; btn.textContent = 'Effacer ce monde';
-    this.worldMeta = null; this.cb.onDeleteWorld(); this.goto('create-world');
+    btn.dataset['confirm'] = '0';
+    btn.textContent = 'Effacer ce monde';
+    this.worldMeta = null;
+    this.cb.onDeleteWorld();
+    this.goto('create-world');
   }
 
   private startTips(): void {
     this.stopTips();
     this.tipIdx = Math.floor(Math.random() * TIPS.length);
     this.setTip(TIPS[this.tipIdx]);
-    this.tipTimer = setInterval(() => { this.tipIdx = (this.tipIdx + 1) % TIPS.length; this.setTip(TIPS[this.tipIdx]); }, 3000);
+    this.tipTimer = setInterval(() => {
+      this.tipIdx = (this.tipIdx + 1) % TIPS.length;
+      this.setTip(TIPS[this.tipIdx]);
+    }, 3000);
   }
 
-  private stopTips(): void { if (this.tipTimer !== null) { clearInterval(this.tipTimer); this.tipTimer = null; } }
+  private stopTips(): void {
+    if (this.tipTimer !== null) {
+      clearInterval(this.tipTimer);
+      this.tipTimer = null;
+    }
+  }
 
   private setTip(text: string): void {
     const el = document.getElementById('loading-tip');
     if (!el) return;
     el.style.opacity = '0';
-    setTimeout(() => { el.textContent = text; el.style.opacity = '1'; }, 230);
+    setTimeout(() => {
+      el.textContent = text;
+      el.style.opacity = '1';
+    }, 230);
   }
 
-  private goto(next: MenuState): void { this.state = next; this.render(); }
+  private goto(next: MenuState): void {
+    this.state = next;
+    this.render();
+  }
 
   private render(): void {
     const map: Record<string, MenuState[]> = {
-      'screen-main': ['main'], 'screen-quit': ['quit'], 'screen-world-select': ['world-select'],
-      'screen-create-world': ['create-world'], 'screen-settings': ['settings'],
-      'screen-loading': ['loading'], 'screen-paused': ['paused'], 'screen-hud': ['playing'],
+      'screen-main': ['main'],
+      'screen-quit': ['quit'],
+      'screen-world-select': ['world-select'],
+      'screen-create-world': ['create-world'],
+      'screen-settings': ['settings'],
+      'screen-loading': ['loading'],
+      'screen-paused': ['paused'],
+      'screen-hud': ['playing'],
     };
     for (const [id, states] of Object.entries(map)) {
       document.getElementById(id)?.classList.toggle('hidden', !states.includes(this.state));
@@ -177,13 +221,7 @@ export class Menu {
     if (el) el.textContent = SPLASHES[Math.floor(Math.random() * SPLASHES.length)];
   }
 
-  private bind(id: string, fn: () => void): void { document.getElementById(id)?.addEventListener('click', fn); }
-
-  private bindRanges(): void {
-    for (const [inp, lbl] of [['setting-dist', 'setting-dist-label'], ['setting-fov', 'setting-fov-label'], ['setting-sens', 'setting-sens-label']]) {
-      const i = document.getElementById(inp) as HTMLInputElement | null;
-      const l = document.getElementById(lbl);
-      if (i && l) i.addEventListener('input', () => { l.textContent = i.value; });
-    }
+  private bind(id: string, fn: () => void): void {
+    document.getElementById(id)?.addEventListener('click', fn);
   }
 }
