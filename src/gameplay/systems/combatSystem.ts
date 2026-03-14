@@ -9,6 +9,7 @@ import { mobTags } from '../components/mobTag';
 import { playerTags } from '../components/playerTag';
 import { aiStates } from '../components/aiState';
 import { inputState } from '../components/inputState';
+import { alertPack } from './aiSystem';
 
 const ATTACK_RANGE = 3.0;
 const KNOCKBACK_STRENGTH = 6.0;
@@ -17,10 +18,7 @@ const PLAYER_ATTACK_COOLDOWN = 0.4;
 
 let playerAttackTimer = 0;
 
-export function createCombatSystem(
-  world: EcsWorld,
-  bus: EventBus,
-): System {
+export function createCombatSystem(world: EcsWorld, bus: EventBus): System {
   return {
     name: 'combat',
     update(dt: number): void {
@@ -45,7 +43,8 @@ function processPlayerAttacks(world: EcsWorld, bus: EventBus): void {
   const players = queryEntities([transforms, playerTags]);
   if (players.length === 0) return;
 
-  const ptf = transforms.get(players[0])!;
+  const ptf = transforms.get(players[0]);
+  if (!ptf) return;
   const mobs = queryEntities([transforms, healths, mobTags]);
   const target = findClosestMob(ptf, mobs);
   if (!target) return;
@@ -60,7 +59,8 @@ function findClosestMob(
 ): { entity: number; dist: number } | null {
   let best: { entity: number; dist: number } | null = null;
   for (const entity of mobs) {
-    const tf = transforms.get(entity)!;
+    const tf = transforms.get(entity);
+    if (!tf) continue;
     const dist = distance3D(ptf, tf);
     if (dist > ATTACK_RANGE) continue;
     if (!best || dist < best.dist) best = { entity, dist };
@@ -83,6 +83,9 @@ function applyDamage(
 
   applyKnockback(entity, attackerPos);
 
+  // Neutral mobs retaliate and alert pack
+  alertPack(entity);
+
   if (hp.current <= 0) {
     bus.emit('EntityDied', { entity });
     world.despawn(entity);
@@ -90,10 +93,7 @@ function applyDamage(
   }
 }
 
-function applyKnockback(
-  entity: number,
-  attackerPos: { x: number; y: number; z: number },
-): void {
+function applyKnockback(entity: number, attackerPos: { x: number; y: number; z: number }): void {
   const tf = transforms.get(entity);
   const vel = velocities.get(entity);
   if (!tf || !vel) return;
@@ -120,8 +120,9 @@ function processMobAttacks(bus: EventBus): void {
   const players = queryEntities([transforms, healths, playerTags]);
   if (players.length === 0) return;
 
-  const ptf = transforms.get(players[0])!;
-  const php = healths.get(players[0])!;
+  const ptf = transforms.get(players[0]);
+  const php = healths.get(players[0]);
+  if (!ptf || !php) return;
   const mobs = queryEntities([transforms, aiStates, mobTags]);
 
   for (const mob of mobs) {
@@ -136,9 +137,9 @@ function processSingleMobAttack(
   playerEntity: number,
   bus: EventBus,
 ): void {
-  const ai = aiStates.get(mob)!;
-  const mt = mobTags.get(mob)!;
-  if (ai.state !== 'attack') return;
+  const ai = aiStates.get(mob);
+  const mt = mobTags.get(mob);
+  if (!ai || !mt || ai.state !== 'attack') return;
 
   mt.attackCooldown = Math.max(0, mt.attackCooldown - 0.016);
   if (mt.attackCooldown > 0) return;

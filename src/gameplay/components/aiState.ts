@@ -1,6 +1,6 @@
 import { ComponentStore } from '../../core/ecs/component';
 
-export type AiStateName = 'idle' | 'wander' | 'chase' | 'attack' | 'flee';
+export type AiStateName = 'idle' | 'wander' | 'chase' | 'attack' | 'flee' | 'curious' | 'retaliate';
 
 export interface AiState {
   state: AiStateName;
