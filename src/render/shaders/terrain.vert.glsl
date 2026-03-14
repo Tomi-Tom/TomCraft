@@ -1,3 +1,6 @@
+#include <common>
+#include <shadowmap_pars_vertex>
+
 attribute float ao;
 attribute float tileIndex;
 
@@ -13,7 +16,15 @@ void main() {
   vAo = ao;
   vTileIndex = tileIndex;
 
-  vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+  // Required by shadow chunks
+  vec3 objectNormal = normal;
+  vec3 transformedNormal = normalMatrix * objectNormal;
+
+  vec3 transformed = position;
+  vec4 mvPosition = modelViewMatrix * vec4(transformed, 1.0);
   vFogDepth = -mvPosition.z;
   gl_Position = projectionMatrix * mvPosition;
+
+  #include <worldpos_vertex>
+  #include <shadowmap_vertex>
 }
