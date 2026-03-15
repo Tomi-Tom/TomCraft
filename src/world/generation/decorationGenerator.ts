@@ -8,13 +8,13 @@ type TreeArgs = [Uint8Array, number, number, number, number, number, number];
 type TreeFn = (...args: TreeArgs) => void;
 
 const treeDefs: [Biome, number, TreeFn, number, number][] = [
-  [Biome.FOREST, 0.055, placeOakTree, 4, 3],
-  [Biome.BIRCH_FOREST, 0.065, placeBirchTree, 5, 3],
-  [Biome.TAIGA, 0.07, placeSpruceTree, 6, 4],
-  [Biome.SNOW, 0.035, placeSpruceTree, 5, 4],
-  [Biome.PLAINS, 0.012, placeOakTree, 4, 2],
-  [Biome.DESERT, 0.018, placeCactus, 1, 3],
-  [Biome.MOUNTAIN, 0.01, placeSpruceTree, 5, 3],
+  [Biome.FOREST, 0.035, placeOakTree, 6, 5],
+  [Biome.BIRCH_FOREST, 0.04, placeBirchTree, 7, 5],
+  [Biome.TAIGA, 0.045, placeSpruceTree, 8, 6],
+  [Biome.SNOW, 0.02, placeSpruceTree, 7, 5],
+  [Biome.PLAINS, 0.006, placeOakTree, 5, 4],
+  [Biome.DESERT, 0.012, placeCactus, 2, 3],
+  [Biome.MOUNTAIN, 0.006, placeSpruceTree, 7, 4],
 ];
 
 function skipColumn(idx: number, sz?: Uint8Array, rv?: Uint8Array, bk?: Uint8Array): boolean {

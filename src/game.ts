@@ -18,6 +18,7 @@ import { createMobRenderSystem } from './render/systems/mobRenderSystem';
 import { createItemDropRenderer } from './render/systems/itemDropRenderer';
 import { createFallingBlockRenderer } from './render/systems/fallingBlockRenderer';
 import { createFirstPersonHand } from './render/systems/firstPersonHand';
+import { createPostProcessing } from './render/postProcessing';
 import { drawFrame, disposeRenderSystems, type RenderSystems } from './render/gameRenderer';
 import { transforms } from './gameplay/components/transform';
 import { velocities } from './gameplay/components/velocity';
@@ -73,9 +74,10 @@ export class Game {
     const camera = createCamera(75);
     const material = createTerrainMaterial(atlas);
     const waterMaterial = createWaterMaterial(atlas);
+    const rdr = createRenderer(canvas, scenes);
     return {
       scenes,
-      rdr: createRenderer(canvas, scenes),
+      rdr,
       material,
       waterMaterial,
       cmm: createChunkMeshManager(this.eventBus, scenes.worldScene, material),
@@ -90,6 +92,8 @@ export class Game {
       fbSys: createFallingBlockRenderer(scenes.worldScene, atlas),
       hotbar: this.hotbar,
       hand: createFirstPersonHand(),
+      postFx: createPostProcessing(rdr.gl),
+      sunDir: new THREE.Vector3(0, 1, 0),
     };
   }
 
@@ -165,7 +169,6 @@ export class Game {
     }
     this.loader.onSpawnChunkReady = undefined;
   }
-
   private loop(timestamp: number): void {
     if (!this.running) return;
     const dt = Math.min((timestamp - this.lastTime) / 1000, 0.1);

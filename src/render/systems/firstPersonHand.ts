@@ -10,7 +10,7 @@ import { playerTags } from '../../gameplay/components/playerTag';
 import { inventories } from '../../gameplay/components/inventory';
 import { getBreakProgress } from '../../gameplay/systems/blockInteraction';
 
-const TILE = 16;
+const TILE = 32;
 const HOTBAR_OFF = 27;
 
 export interface FirstPersonHandState {
