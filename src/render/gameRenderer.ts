@@ -83,7 +83,9 @@ function updateSkyFrame(
   updateSceneLighting(rs.scenes, dl, fog);
   if (pp) updateSunPosition(rs.scenes, new THREE.Vector3(pp.x, pp.y + 1.6, pp.z), sdx, sdy, sdz);
   rs.material.uniforms['uFogColor'].value.copy(fog);
-  rs.scenes.sunLight.castShadow = dl > 0.1;
+  rs.material.uniforms['uDaylight'].value = dl;
+  // Shadows active whenever there's meaningful sunlight
+  rs.scenes.sunLight.castShadow = dl > 0.05;
 }
 
 export function disposeRenderSystems(rs: RenderSystems): void {

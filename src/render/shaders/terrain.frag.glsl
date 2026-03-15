@@ -37,7 +37,7 @@ vec2 getFaceOffset(int fi) {
 }
 
 void main() {
-  float dayNight = mix(0.05, 1.0, uDaylight);
+  float dayNight = mix(0.03, 1.0, uDaylight);
   float aoFactor = mix(0.4, 1.0, vAo);
 
   // Compute shadow from directional light
@@ -54,8 +54,9 @@ void main() {
     );
   #endif
 
-  // Shadow only visible during daytime
-  float shadowFactor = mix(1.0, shadow, uDaylight);
+  // Shadow visible during daytime, stronger at noon, fading at dusk/dawn
+  float shadowStrength = smoothstep(0.0, 0.4, uDaylight);
+  float shadowFactor = mix(1.0, shadow, shadowStrength);
 
   vec4 baseColor;
 
@@ -95,9 +96,9 @@ void main() {
     float light = clamp(vColor.r * dayNight, 0.0, 1.0);
     float alpha = isWater ? 0.65 : texel.a;
 
-    // Apply shadow: darken direct light, keep ambient
-    float ambient = light * 0.35;
-    float direct = light * 0.65 * shadowFactor;
+    // Apply shadow: ambient light unaffected, direct light shadowed
+    float ambient = light * 0.3;
+    float direct = light * 0.7 * shadowFactor;
     float totalLight = ambient + direct;
 
     baseColor = vec4(texel.rgb * totalLight * aoFactor, alpha);

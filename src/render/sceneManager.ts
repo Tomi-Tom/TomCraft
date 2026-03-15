@@ -42,16 +42,16 @@ function createLights(scene: THREE.Scene): {
 
 function setupShadowMap(light: THREE.DirectionalLight): void {
   light.castShadow = true;
-  light.shadow.mapSize.set(512, 512);
-  light.shadow.camera.near = 0.5;
-  light.shadow.camera.far = 150;
-  light.shadow.camera.left = -30;
-  light.shadow.camera.right = 30;
-  light.shadow.camera.top = 30;
-  light.shadow.camera.bottom = -30;
-  light.shadow.bias = -0.002;
-  light.shadow.normalBias = 0.05;
-  light.shadow.radius = 1.5;
+  light.shadow.mapSize.set(1024, 1024);
+  light.shadow.camera.near = 1;
+  light.shadow.camera.far = 400;
+  light.shadow.camera.left = -60;
+  light.shadow.camera.right = 60;
+  light.shadow.camera.top = 60;
+  light.shadow.camera.bottom = -60;
+  light.shadow.bias = -0.001;
+  light.shadow.normalBias = 0.04;
+  light.shadow.radius = 2;
 }
 
 export function updateSceneLighting(
@@ -61,8 +61,16 @@ export function updateSceneLighting(
 ): void {
   const fog = state.worldScene.fog as THREE.Fog;
   fog.color.copy(fogColor);
-  state.ambientLight.intensity = 0.08 + daylight * 0.45;
-  state.sunLight.intensity = daylight * 0.85;
+  // Smoother fog that adjusts with day/night
+  fog.near = 40 + (1 - daylight) * 20;
+  fog.far = 100 + daylight * 40;
+  // Ambient stays low at night for atmosphere, brighter during day
+  state.ambientLight.intensity = 0.06 + daylight * 0.5;
+  // Sun/moon intensity — sun is strong during day, faint moonlight at night
+  state.sunLight.intensity = Math.max(0.05, daylight * 0.9);
+  // Warm sun color during day, cool blue-ish moonlight at night
+  const warmth = Math.max(0, daylight - 0.3) / 0.7;
+  state.sunLight.color.setRGB(0.6 + warmth * 0.4, 0.6 + warmth * 0.35, 0.7 + warmth * 0.1);
 }
 
 export function updateSunPosition(
