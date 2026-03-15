@@ -19,6 +19,7 @@ import { createFluidSystem } from './systems/fluidSystem';
 import { createFallingBlockSystem } from './systems/fallingBlockSystem';
 import { createFluidEffectsSystem } from './systems/fluidEffectsSystem';
 import { createEcosystemSystem } from './systems/ecosystemSystem';
+import { createFurnaceSystem } from './systems/furnaceSystem';
 
 export function registerAllSystems(w: EcsWorld, cm: ChunkManager, bus: EventBus): void {
   const r = (s: System): void => {
@@ -42,4 +43,5 @@ export function registerAllSystems(w: EcsWorld, cm: ChunkManager, bus: EventBus)
 
   r(createHungerSystem());
   r(createDurabilitySystem());
+  r(createFurnaceSystem());
 }

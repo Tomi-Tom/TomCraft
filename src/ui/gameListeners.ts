@@ -5,6 +5,7 @@ import type { Menu } from './menu';
 import type { InventoryUI } from './inventoryUI';
 import type { CraftingTableUI } from './craftingTableUI';
 import type { ChestUI } from './chestUI';
+import type { FurnaceUI } from './furnaceUI';
 import { setupPauseMenu, setupInventoryKey } from './pauseMenu';
 import {
   showDeathScreen,
@@ -23,6 +24,7 @@ function setupPointerLock(
   inv: InventoryUI,
   craft: CraftingTableUI,
   chest: ChestUI,
+  furnace: FurnaceUI,
   game: Game,
 ): void {
   document.addEventListener('pointerlockchange', () => {
@@ -32,6 +34,7 @@ function setupPointerLock(
       !inv.isOpen &&
       !craft.isOpen &&
       !chest.isOpen &&
+      !furnace.isOpen &&
       !isDeathScreenOpen()
     ) {
       game.setPaused(true);
@@ -45,17 +48,23 @@ function setupGameEvents(
   inv: InventoryUI,
   craft: CraftingTableUI,
   chest: ChestUI,
+  furnace: FurnaceUI,
   game: Game,
 ): void {
   game.events.on('OpenCraftingTable', () => {
-    if (!menu.isPlaying() || inv.isOpen || craft.isOpen || chest.isOpen) return;
+    if (!menu.isPlaying() || inv.isOpen || craft.isOpen || chest.isOpen || furnace.isOpen) return;
     document.exitPointerLock();
     craft.open();
   });
   game.events.on('OpenChest', (d: { x: number; y: number; z: number }) => {
-    if (!menu.isPlaying() || inv.isOpen || craft.isOpen || chest.isOpen) return;
+    if (!menu.isPlaying() || inv.isOpen || craft.isOpen || chest.isOpen || furnace.isOpen) return;
     document.exitPointerLock();
     chest.open(d.x, d.y, d.z);
+  });
+  game.events.on('OpenFurnace', (d: { x: number; y: number; z: number }) => {
+    if (!menu.isPlaying() || inv.isOpen || craft.isOpen || chest.isOpen || furnace.isOpen) return;
+    document.exitPointerLock();
+    furnace.open(d.x, d.y, d.z);
   });
   game.events.on('EntityDied', (data: { entity: number }) => {
     if (!isPlayerEntity(data.entity)) return;
@@ -86,20 +95,22 @@ export function setupListeners(
   inv: InventoryUI,
   craft: CraftingTableUI,
   chest: ChestUI,
+  furnace: FurnaceUI,
   game: Game,
   canvas: HTMLCanvasElement,
 ): void {
-  setupPointerLock(menu, inv, craft, chest, game);
+  setupPointerLock(menu, inv, craft, chest, furnace, game);
   const deps = {
     menu,
     inventory: inv,
     craftingTable: craft,
     chest,
+    furnace,
     onPointerLock: (): void => game.requestPointerLock(),
   };
   setupPauseMenu({ ...deps, onPause: (): void => game.setPaused(true) });
   setupInventoryKey(deps);
-  setupGameEvents(menu, inv, craft, chest, game);
+  setupGameEvents(menu, inv, craft, chest, furnace, game);
   document.addEventListener('contextmenu', (e) => e.preventDefault());
   window.addEventListener('resize', () => {
     canvas.width = window.innerWidth;
