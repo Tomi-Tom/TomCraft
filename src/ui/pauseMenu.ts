@@ -3,11 +3,13 @@
 import type { Menu } from './menu';
 import type { InventoryUI } from './inventoryUI';
 import type { CraftingTableUI } from './craftingTableUI';
+import type { ChestUI } from './chestUI';
 
 export interface PauseMenuDeps {
   menu: Menu;
   inventory: InventoryUI;
   craftingTable: CraftingTableUI;
+  chest: ChestUI;
   onPointerLock: () => void;
   onPause?: () => void;
 }
@@ -15,6 +17,13 @@ export interface PauseMenuDeps {
 export function setupPauseMenu(deps: PauseMenuDeps): void {
   document.addEventListener('keydown', (e) => {
     if (e.code !== 'Escape') return;
+
+    if (deps.chest.isOpen) {
+      deps.chest.closeForPause();
+      deps.onPause?.();
+      deps.menu.showPause();
+      return;
+    }
 
     if (deps.craftingTable.isOpen) {
       deps.craftingTable.closeForPause();
@@ -36,6 +45,10 @@ export function setupInventoryKey(deps: PauseMenuDeps): void {
   document.addEventListener('keydown', (e) => {
     if (e.code !== 'KeyE' || !deps.menu.isPlaying()) return;
 
+    if (deps.chest.isOpen) {
+      deps.chest.close();
+      return;
+    }
     if (deps.craftingTable.isOpen) {
       deps.craftingTable.close();
       return;
