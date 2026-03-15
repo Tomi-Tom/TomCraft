@@ -64,10 +64,10 @@ export function updateSceneLighting(
   // Smoother fog that adjusts with day/night
   fog.near = 40 + (1 - daylight) * 20;
   fog.far = 100 + daylight * 40;
-  // Ambient stays low at night for atmosphere, brighter during day
-  state.ambientLight.intensity = 0.06 + daylight * 0.5;
-  // Sun/moon intensity — sun is strong during day, faint moonlight at night
-  state.sunLight.intensity = Math.max(0.05, daylight * 0.9);
+  // Ambient stays moderate at night, brighter during day (synced with sky)
+  state.ambientLight.intensity = 0.12 + daylight * 0.45;
+  // Sun/moon intensity — smoother transition matching sky brightness
+  state.sunLight.intensity = Math.max(0.08, daylight * 0.85);
   // Warm sun color during day, cool blue-ish moonlight at night
   const warmth = Math.max(0, daylight - 0.3) / 0.7;
   state.sunLight.color.setRGB(0.6 + warmth * 0.4, 0.6 + warmth * 0.35, 0.7 + warmth * 0.1);

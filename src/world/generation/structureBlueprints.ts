@@ -115,7 +115,8 @@ export function buildCabin(_hash: number, biome: Biome): StructureBlock[] {
   const log = biome === Biome.BIRCH_FOREST ? BlockType.WOOD_BIRCH : BlockType.WOOD_OAK;
   floor(b, -3, 0, -3, 3, 3, planks);
   walls(b, -3, 1, -3, 3, 3, 3, log);
-  b.push({ rx: 0, ry: 1, rz: -3, type: BlockType.AIR });
+  const door = biome === Biome.BIRCH_FOREST ? BlockType.DOOR_BIRCH : BlockType.DOOR_OAK;
+  b.push({ rx: 0, ry: 1, rz: -3, type: door });
   b.push({ rx: 0, ry: 2, rz: -3, type: BlockType.AIR });
   b.push({ rx: 3, ry: 2, rz: 0, type: BlockType.GLASS });
   b.push({ rx: -3, ry: 2, rz: 0, type: BlockType.GLASS });

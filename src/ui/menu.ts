@@ -1,4 +1,3 @@
-// ─── Menu state machine ──────────────────────────────────────────────────────
 import type { WorldMeta } from '../world/storage/worldStorage';
 
 export type MenuState =
@@ -10,47 +9,52 @@ export type MenuState =
   | 'paused'
   | 'loading'
   | 'playing';
-
 export type GameMode = 'survival' | 'creative';
-
 export interface MenuCallbacks {
   onPlay: (seed: number, name: string, mode: GameMode) => void;
-  onContinue: (meta: import('../world/storage/worldStorage').WorldMeta) => void;
+  onContinue: (meta: WorldMeta) => void;
   onDeleteWorld: (worldId: string) => void;
   onResume: () => void;
   onQuit: () => void;
 }
 
 const TIPS = [
-  'G\u00e9n\u00e9ration du terrain en cours...',
+  'Génération du terrain en cours...',
   'Astuce : maintenez Shift pour ne pas tomber.',
-  'Astuce : clic droit sur un \u00e9tabli pour crafter en 3\u00d73.',
+  'Astuce : clic droit sur un établi pour crafter en 3×3.',
   'Astuce : double-tapez Ctrl pour sprinter.',
-  'Conseil : craftez des outils en pierre d\u00e8s que possible.',
+  'Conseil : craftez des outils en pierre dès que possible.',
 ];
+
+function esc(s: string): string {
+  const e = document.createElement('span');
+  e.textContent = s;
+  return e.innerHTML;
+}
+function el(id: string): HTMLElement | null {
+  return document.getElementById(id);
+}
 
 export class Menu {
   private state: MenuState = 'main';
   private settingsOrigin: 'main' | 'paused' = 'main';
-  private worldMeta: WorldMeta | null = null;
+  private worlds: WorldMeta[] = [];
   private tipTimer: ReturnType<typeof setInterval> | null = null;
   private tipIdx = 0;
   onLoadingComplete: (() => void) | null = null;
 
   constructor(private readonly cb: MenuCallbacks) {
-    this.bind('btn-play', () => this.goto(this.worldMeta ? 'world-select' : 'create-world'));
+    this.bind('btn-play', () => this.goto(this.worlds.length ? 'world-select' : 'create-world'));
     this.bind('btn-main-settings', () => {
       this.settingsOrigin = 'main';
       this.goto('settings');
     });
     this.bind('btn-quit-game', () => this.goto('quit'));
     this.bind('btn-back-from-quit', () => this.goto('main'));
-    this.bind('btn-continue-world', () => this.handleContinue());
     this.bind('btn-new-world', () => this.goto('create-world'));
-    this.bind('btn-delete-world', () => this.handleDelete());
     this.bind('btn-back-from-select', () => this.goto('main'));
     this.bind('btn-create-world', () => this.handleCreate());
-    this.bind('btn-back-main', () => this.goto(this.worldMeta ? 'world-select' : 'main'));
+    this.bind('btn-back-main', () => this.goto(this.worlds.length ? 'world-select' : 'main'));
     this.bind('btn-settings-back', () => this.goto(this.settingsOrigin));
     this.bind('btn-resume', () => {
       this.goto('playing');
@@ -64,6 +68,7 @@ export class Menu {
       this.goto('main');
       this.cb.onQuit();
     });
+    this.bind('btn-delete-all-worlds', () => this.handleDeleteAll());
     this.bindModeButtons();
     this.render();
   }
@@ -77,17 +82,23 @@ export class Menu {
   isLoading(): boolean {
     return this.state === 'loading';
   }
+  getActiveWorldMeta(): WorldMeta | null {
+    return this.worlds[0] ?? null;
+  }
+
   showLoading(name: string): void {
-    const el = document.getElementById('loading-world-name');
-    if (el) el.textContent = name;
+    const e = el('loading-world-name');
+    if (e) e.textContent = name;
     this.setLoadingProgress(0, 1);
     this.goto('loading');
     this.startTips();
   }
+
   setLoadingProgress(cur: number, total: number): void {
-    const fill = document.getElementById('loading-bar-fill');
-    if (fill) fill.style.width = `${Math.round((cur / total) * 100)}%`;
+    const f = el('loading-bar-fill');
+    if (f) f.style.width = `${Math.round((cur / total) * 100)}%`;
   }
+
   startPlaying(): void {
     this.stopTips();
     this.setLoadingProgress(1, 1);
@@ -97,41 +108,94 @@ export class Menu {
     }, 350);
   }
 
-  setWorldInfo(meta: WorldMeta | null): void {
-    this.worldMeta = meta;
-    if (!meta) return;
-    const n = document.getElementById('world-select-name');
-    const m = document.getElementById('world-select-meta');
-    if (n) n.textContent = meta.name;
-    if (m) {
-      const d = new Date(meta.createdAt);
-      m.textContent = `Seed : ${meta.seed} \u00b7 ${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}`;
+  setWorldInfo(list: WorldMeta[]): void {
+    this.worlds = list.sort((a, b) => b.lastPlayed - a.lastPlayed);
+    this.renderWorldList();
+  }
+
+  private renderWorldList(): void {
+    const c = el('world-list');
+    if (!c) return;
+    c.innerHTML = '';
+    const has = this.worlds.length > 0;
+    el('world-list-empty')?.classList.toggle('hidden', has);
+    el('btn-delete-all-worlds')?.classList.toggle('hidden', !has);
+    for (const m of this.worlds) this.appendCard(c, m);
+  }
+
+  private appendCard(container: HTMLElement, meta: WorldMeta): void {
+    const d = new Date(meta.createdAt);
+    const date = `${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}`;
+    const mode = meta.gameMode === 'creative' ? 'Créatif' : 'Survie';
+    const card = document.createElement('div');
+    card.className = 'sp-world-card';
+    card.innerHTML = `<div class="sp-world-left"><div class="sp-world-icon">🌍</div>
+      <div class="sp-world-info"><div class="sp-world-name">${esc(meta.name)}</div>
+      <div class="sp-world-meta">Seed : ${meta.seed} · ${date}</div>
+      <div class="sp-world-mode">${mode}</div></div></div>
+      <div class="sp-world-actions"><button class="sp-world-play-btn">▸ JOUER</button>
+      <button class="sp-world-delete-btn" title="Supprimer">🗑</button></div>`;
+    card.querySelector('.sp-world-play-btn')?.addEventListener('click', () => {
+      this.showLoading(meta.name);
+      this.cb.onContinue(meta);
+    });
+    card.querySelector('.sp-world-delete-btn')?.addEventListener('click', (e) => {
+      this.confirmDelete(e.currentTarget as HTMLElement, meta.id);
+    });
+    container.appendChild(card);
+  }
+
+  private confirmDelete(btn: HTMLElement, worldId: string): void {
+    if (btn.dataset['confirm'] !== '1') {
+      btn.dataset['confirm'] = '1';
+      btn.textContent = '?';
+      btn.style.color = '#cc4444';
+      setTimeout(() => {
+        btn.dataset['confirm'] = '0';
+        btn.textContent = '🗑';
+        btn.style.color = '';
+      }, 3000);
+      return;
     }
+    btn.dataset['confirm'] = '0';
+    this.cb.onDeleteWorld(worldId);
+  }
+
+  private handleDeleteAll(): void {
+    const btn = el('btn-delete-all-worlds');
+    if (!btn) return;
+    if (btn.dataset['confirm'] !== '1') {
+      btn.dataset['confirm'] = '1';
+      btn.textContent = 'CONFIRMER ?';
+      setTimeout(() => {
+        btn.dataset['confirm'] = '0';
+        btn.textContent = 'TOUT EFFACER';
+      }, 3000);
+      return;
+    }
+    btn.dataset['confirm'] = '0';
+    btn.textContent = 'TOUT EFFACER';
+    const ids = this.worlds.map((w) => w.id);
+    this.worlds = [];
+    for (const id of ids) this.cb.onDeleteWorld(id);
+    this.goto('main');
   }
 
   private getSeed(): number {
-    const r = (document.getElementById('setting-seed') as HTMLInputElement | null)?.value?.trim();
-    if (!r) return Math.floor(Math.random() * 2_147_483_647);
+    const r = (el('setting-seed') as HTMLInputElement | null)?.value?.trim();
+    const rand = (): number => Math.floor(Math.random() * 2_147_483_647);
+    if (!r) return rand();
     const n = parseInt(r, 10);
-    return Number.isFinite(n) ? n : Math.floor(Math.random() * 2_147_483_647);
+    return Number.isFinite(n) ? n : rand();
   }
 
   private getWorldName(): string {
-    return (
-      (document.getElementById('setting-world-name') as HTMLInputElement | null)?.value?.trim() ||
-      'Mon monde'
-    );
+    return (el('setting-world-name') as HTMLInputElement | null)?.value?.trim() || 'Mon monde';
   }
   private getGameMode(): GameMode {
     return document.querySelector('.sp-mode-btn.active')?.getAttribute('data-mode') === 'creative'
       ? 'creative'
       : 'survival';
-  }
-
-  private handleContinue(): void {
-    if (!this.worldMeta) return;
-    this.showLoading(this.worldMeta.name);
-    this.cb.onContinue(this.worldMeta);
   }
 
   private handleCreate(): void {
@@ -140,35 +204,13 @@ export class Menu {
     this.cb.onPlay(this.getSeed(), name, this.getGameMode());
   }
 
-  private handleDelete(): void {
-    const btn = document.getElementById('btn-delete-world');
-    if (!btn) return;
-    if (btn.dataset['confirm'] !== '1') {
-      btn.dataset['confirm'] = '1';
-      btn.textContent = 'CONFIRMER ?';
-      setTimeout(() => {
-        if (btn.dataset['confirm'] === '1') {
-          btn.dataset['confirm'] = '0';
-          btn.textContent = 'EFFACER CE MONDE';
-        }
-      }, 3000);
-      return;
-    }
-    btn.dataset['confirm'] = '0';
-    btn.textContent = 'EFFACER CE MONDE';
-    const id = this.worldMeta?.id;
-    this.worldMeta = null;
-    if (id) this.cb.onDeleteWorld(id);
-    this.goto('main');
-  }
-
   private startTips(): void {
     this.stopTips();
     this.tipIdx = Math.floor(Math.random() * TIPS.length);
-    this.setTip(TIPS[this.tipIdx]);
+    this.showTip();
     this.tipTimer = setInterval(() => {
       this.tipIdx = (this.tipIdx + 1) % TIPS.length;
-      this.setTip(TIPS[this.tipIdx]);
+      this.showTip();
     }, 3000);
   }
 
@@ -179,51 +221,50 @@ export class Menu {
     }
   }
 
-  private setTip(text: string): void {
-    const el = document.getElementById('loading-tip');
-    if (!el) return;
-    el.style.opacity = '0';
+  private showTip(): void {
+    const e = el('loading-tip');
+    if (!e) return;
+    e.style.opacity = '0';
     setTimeout(() => {
-      el.textContent = text;
-      el.style.opacity = '1';
+      e.textContent = TIPS[this.tipIdx];
+      e.style.opacity = '1';
     }, 230);
   }
 
   private goto(next: MenuState): void {
     this.state = next;
+    if (next === 'world-select') this.renderWorldList();
     this.render();
   }
+
   private render(): void {
-    const map: Record<string, MenuState[]> = {
-      'screen-main': ['main'],
-      'screen-quit': ['quit'],
-      'screen-world-select': ['world-select'],
-      'screen-create-world': ['create-world'],
-      'screen-settings': ['settings'],
-      'screen-loading': ['loading'],
-      'screen-paused': ['paused'],
-      'screen-hud': ['playing'],
-    };
-    for (const [id, states] of Object.entries(map)) {
-      document.getElementById(id)?.classList.toggle('hidden', !states.includes(this.state));
-    }
-    // CSS panorama is replaced by 3D panorama; no longer toggled here
-    if (this.state === 'paused') {
-      const el = document.getElementById('pause-world-name');
-      if (el) el.textContent = this.worldMeta?.name ?? '';
+    const S = this.state;
+    const m: [string, MenuState][] = [
+      ['screen-main', 'main'],
+      ['screen-quit', 'quit'],
+      ['screen-world-select', 'world-select'],
+      ['screen-create-world', 'create-world'],
+      ['screen-settings', 'settings'],
+      ['screen-loading', 'loading'],
+      ['screen-paused', 'paused'],
+      ['screen-hud', 'playing'],
+    ];
+    for (const [id, s] of m) el(id)?.classList.toggle('hidden', S !== s);
+    if (S === 'paused') {
+      const e = el('pause-world-name');
+      if (e) e.textContent = this.worlds[0]?.name ?? '';
     }
   }
 
   private bindModeButtons(): void {
-    for (const btn of document.querySelectorAll<HTMLElement>('.sp-mode-btn')) {
+    for (const btn of document.querySelectorAll<HTMLElement>('.sp-mode-btn'))
       btn.addEventListener('click', () => {
         for (const b of document.querySelectorAll('.sp-mode-btn')) b.classList.remove('active');
         btn.classList.add('active');
       });
-    }
   }
 
   private bind(id: string, fn: () => void): void {
-    document.getElementById(id)?.addEventListener('click', fn);
+    el(id)?.addEventListener('click', fn);
   }
 }

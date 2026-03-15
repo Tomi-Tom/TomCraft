@@ -25,7 +25,8 @@ function onKeyDown(e: KeyboardEvent): void {
   keysDown.add(e.code);
   if (e.code === 'Space') e.preventDefault();
 
-  if (e.code === 'KeyV' && fresh) inputState.thirdPerson = !inputState.thirdPerson;
+  if ((e.code === 'Digit0' || e.code === 'KeyV') && fresh)
+    inputState.thirdPerson = !inputState.thirdPerson;
   if (e.code === 'KeyW' && fresh) {
     const now = performance.now();
     if (wWasUp && now - wPressTime < 300) sprintActive = true;

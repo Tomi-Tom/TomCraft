@@ -170,38 +170,97 @@ html, body { width: 100%; height: 100%; overflow: hidden; }
 
 /* Hotbar */
 #hotbar {
-  display: flex; align-items: center; /* needed for scale overflow */
-  background: linear-gradient(to bottom, #3c3c3c 0%, #222 100%);
-  border: 2px solid #000;
-  box-shadow: inset 1px 1px 0 rgba(255,255,255,.12), inset -1px -1px 0 rgba(0,0,0,.5),
-              0 4px 18px rgba(0,0,0,.65);
-  padding: 2px; gap: 2px;
+  display: flex; align-items: center;
+  background: linear-gradient(180deg, rgba(30,22,35,0.88) 0%, rgba(16,12,20,0.92) 100%);
+  border: 1px solid rgba(184,142,74,0.3);
+  border-radius: 6px;
+  box-shadow:
+    0 4px 20px rgba(0,0,0,0.7),
+    0 0 12px rgba(184,142,74,0.08),
+    inset 0 1px 0 rgba(255,255,255,0.06),
+    inset 0 -1px 0 rgba(0,0,0,0.4);
+  padding: 4px 5px; gap: 3px;
+  position: relative;
+}
+#hotbar::before {
+  content: '';
+  position: absolute; inset: 0;
+  border-radius: 6px;
+  background: linear-gradient(180deg, rgba(184,142,74,0.06) 0%, transparent 40%);
+  pointer-events: none;
 }
 .hb-slot {
-  width: 52px; height: 52px;
-  background: linear-gradient(135deg, #454545 0%, #2e2e2e 100%);
-  border: 2px solid #1a1a1a;
-  box-shadow: inset 1px 1px 0 rgba(255,255,255,.10), inset -1px -1px 0 rgba(0,0,0,.5);
+  width: 48px; height: 48px;
+  background: rgba(0,0,0,0.35);
+  border: 1px solid rgba(184,142,74,0.12);
+  border-radius: 3px;
+  box-shadow: inset 0 0 6px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.04);
   position: relative;
-  transition: transform .12s ease, border-color .12s ease, box-shadow .12s ease;
+  transition: transform .12s ease, border-color .15s ease, box-shadow .15s ease, background .15s ease;
   z-index: 0;
 }
 .hb-slot.active {
-  border: 2px solid rgba(255,255,255,.95);
-  box-shadow: inset 1px 1px 0 rgba(255,255,255,.35), inset -1px -1px 0 rgba(0,0,0,.3),
-              0 0 10px rgba(255,255,255,.25);
-  transform: scale(1.13);
+  border: 1px solid rgba(220,170,60,0.7);
+  background: rgba(184,142,74,0.1);
+  box-shadow:
+    inset 0 0 8px rgba(220,170,60,0.15),
+    0 0 10px rgba(220,170,60,0.25),
+    0 0 20px rgba(184,142,74,0.1);
+  transform: scale(1.08);
   z-index: 1;
 }
 .hb-slot::after {
   content: attr(data-n); position: absolute; bottom: 1px; right: 2px;
   font-family: var(--font); font-size: 11px;
-  color: rgba(255,255,255,.32); line-height: 1;
+  color: rgba(184,142,74,0.3); line-height: 1;
 }
 .hb-slot .block-preview {
-  width: 42px; height: 42px; margin: 4px auto;
+  width: 40px; height: 40px; margin: 3px auto;
   image-rendering: pixelated;
   overflow: hidden;
+}
+
+/* ══════════════════════════════════════════════════════════════════════════════
+   DEATH SCREEN
+   ══════════════════════════════════════════════════════════════════════════════ */
+#screen-death {
+  position: fixed; inset: 0; z-index: 20;
+  display: flex; align-items: center; justify-content: center;
+  animation: death-fadein 0.6s ease both;
+}
+#screen-death.hidden { display: none !important; }
+.death-overlay {
+  position: fixed; inset: 0;
+  background: rgba(139,0,0,0.45);
+  z-index: 20;
+}
+.death-panel {
+  position: relative; z-index: 21;
+  display: flex; flex-direction: column; align-items: center; gap: 14px;
+  background: rgba(13,11,15,0.85);
+  border: 1px solid rgba(184,142,74,0.25);
+  border-radius: 8px;
+  padding: 44px 56px;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.7), inset 0 1px 0 rgba(255,255,255,0.05);
+  animation: sp-panel-in 0.3s cubic-bezier(0.22,0.61,0.36,1) both;
+}
+.death-panel h1 {
+  font-family: var(--font);
+  font-size: 48px;
+  color: #cc2222;
+  letter-spacing: 6px;
+  text-shadow: 0 0 20px rgba(200,0,0,0.6), 0 0 40px rgba(160,0,0,0.3), 0 2px 4px rgba(0,0,0,0.8);
+  margin: 0;
+}
+.death-panel p {
+  font-family: var(--font);
+  font-size: 18px;
+  color: rgba(232,213,163,0.7);
+  margin: 0 0 8px 0;
+}
+@keyframes death-fadein {
+  from { opacity: 0; }
+  to   { opacity: 1; }
 }
 
 /* ── Utility ───────────────────────────────────────────────────────────────── */
@@ -630,17 +689,11 @@ html, body { width: 100%; height: 100%; overflow: hidden; }
   <div class="sp-panel sp-panel--narrow">
     <div class="sp-heading">SÉLECTION DU MONDE</div>
 
-    <div class="sp-world-card">
-      <div class="sp-world-icon">🌍</div>
-      <div class="sp-world-info">
-        <div class="sp-world-name" id="world-select-name">Mon monde</div>
-        <div class="sp-world-meta" id="world-select-meta">Seed : — · Créé le —</div>
-      </div>
-    </div>
+    <div id="world-list-empty" class="sp-world-empty hidden">Aucun monde sauvegardé</div>
+    <div id="world-list" class="sp-world-list"></div>
 
-    <button id="btn-continue-world" class="sp-btn sp-btn-primary sp-btn-wide">▸ CONTINUER</button>
+    <button id="btn-delete-all-worlds" class="sp-btn sp-btn-danger sp-btn-wide hidden">TOUT EFFACER</button>
     <button id="btn-new-world" class="sp-btn sp-btn-secondary sp-btn-wide">+ NOUVEAU MONDE</button>
-    <button id="btn-delete-world" class="sp-btn sp-btn-danger sp-btn-wide">EFFACER CE MONDE</button>
     <button id="btn-back-from-select" class="sp-btn sp-btn-secondary sp-btn-wide" style="margin-top:8px;">← RETOUR</button>
   </div>
 </div>
@@ -911,6 +964,19 @@ html, body { width: 100%; height: 100%; overflow: hidden; }
     </div>
   </div>
 
+</div>
+
+<!-- ════════════════════════════════════════════════════════════════════════════
+     DEATH SCREEN
+     ════════════════════════════════════════════════════════════════════════ -->
+<div id="screen-death" class="hidden">
+  <div class="death-overlay"></div>
+  <div class="death-panel">
+    <h1>VOUS &Ecirc;TES MORT</h1>
+    <p id="death-message">...</p>
+    <button class="sp-btn sp-btn-primary" id="btn-respawn">R&Eacute;APPARA&Icirc;TRE</button>
+    <button class="sp-btn sp-btn-secondary" id="btn-death-quit">MENU PRINCIPAL</button>
+  </div>
 </div>
 
 <!-- ════════════════════════════════════════════════════════════════════════════

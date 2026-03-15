@@ -10,6 +10,13 @@ function isDryBiome(biome: Biome): boolean {
   return biome === Biome.DESERT || biome === Biome.MESA;
 }
 
+/** Compute the fluid level for river water based on edge proximity. */
+function riverFluidLevel(edgeFactor: number): number {
+  if (edgeFactor > 0.5) return FLUID_LEVEL_MAX;
+  if (edgeFactor > 0.2) return 7;
+  return 6;
+}
+
 function riverBlock(
   y: number,
   bedY: number,
@@ -22,7 +29,6 @@ function riverBlock(
   if (y === bedY + 1)
     return noise.raw2D(wx / 30 + 500, wz / 30 + 500) > 0.2 ? BlockType.SAND : BlockType.GRAVEL;
   if (isDryBiome(biome)) return BlockType.AIR;
-  // Fill water up to surface-1 (or sea level, whichever is higher)
   const waterLevel = Math.max(surfY - 1, SEA_LEVEL);
   if (y <= waterLevel) return BlockType.WATER;
   return BlockType.AIR;
@@ -93,19 +99,21 @@ export function fillColumn(
   isRiver: boolean,
   isBank: boolean,
   bedY: number,
+  edgeFactor: number,
   noise: NoiseGenerator,
   caveNoise: NoiseGenerator,
 ): void {
   const wx = chunk.cx * CHUNK_WIDTH + x,
     wz = chunk.cz * CHUNK_DEPTH + z;
   const underwater = surf <= SEA_LEVEL;
+  const fluidLvl = isRiver ? riverFluidLevel(edgeFactor) : FLUID_LEVEL_MAX;
   for (let y = 0; y < CHUNK_HEIGHT; y++) {
     let block = computeBlock(wx, y, wz, surf, biome, underwater, rBot, rTop, noise, caveNoise);
     if (isRiver && y > bedY && y <= surf) block = riverBlock(y, bedY, surf, biome, wx, wz, noise);
     if (isBank && y === surf && !underwater) block = BlockType.SAND;
     if (block !== BlockType.AIR) {
       chunk.setBlock(x, y, z, block);
-      if (block === BlockType.WATER) chunk.setFluidLevel(x, y, z, FLUID_LEVEL_MAX);
+      if (block === BlockType.WATER) chunk.setFluidLevel(x, y, z, fluidLvl);
     }
   }
 }

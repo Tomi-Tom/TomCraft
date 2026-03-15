@@ -16,26 +16,30 @@ import { createMenuBlock, startMenuBlock, updateBlockSeed } from './render/menuB
 import { getSettings, loadSettings } from './ui/settingsManager';
 import { initSettingsUI } from './ui/settingsUI';
 import { preloadItemSprites } from './ui/itemIcons';
+import {
+  showDeathScreen,
+  hideDeathScreen,
+  bindDeathScreen,
+  isDeathScreenOpen,
+} from './ui/deathScreen';
+import { playerTags } from './gameplay/components/playerTag';
 
 let currentWorldId = 'default';
 let gameRef: Game;
 let menuRef: Menu;
+
+function isPlayerEntity(_game: Game, entity: number): boolean {
+  return playerTags.has(entity);
+}
 
 function applySettings(): void {
   const s = getSettings();
   gameRef.setFov(s.fov);
   gameRef.setRenderDist(s.renderDistance);
   setMouseSensitivity(s.mouseSensitivity);
-  toggleHud(s.showHud);
-  toggleCrosshair(s.showCrosshair);
-}
-
-function toggleHud(v: boolean): void {
-  document.getElementById('screen-hud')?.classList.toggle('hud-hidden', !v);
-}
-function toggleCrosshair(v: boolean): void {
-  const el = document.getElementById('crosshair');
-  if (el) el.style.display = v ? '' : 'none';
+  document.getElementById('screen-hud')?.classList.toggle('hud-hidden', !s.showHud);
+  const ch = document.getElementById('crosshair');
+  if (ch) ch.style.display = s.showCrosshair ? '' : 'none';
 }
 
 function startGame(
@@ -67,7 +71,7 @@ async function handlePlay(
     gameMode: mode,
   };
   await saveWorldMeta(meta);
-  menuRef.setWorldInfo(meta);
+  await refreshWorldList();
   startGame(menuPano, seed, mode === 'creative', meta);
 }
 
@@ -85,7 +89,7 @@ function createMenuCallbacks(
     async onDeleteWorld(worldId: string) {
       await deleteWorld(worldId);
       if (currentWorldId === worldId) currentWorldId = 'default';
-      menuRef.setWorldInfo(null);
+      await refreshWorldList();
     },
     onResume() {
       applySettings();
@@ -138,8 +142,49 @@ async function boot(): Promise<void> {
   menuRef = new Menu(createMenuCallbacks(menuPano));
   menuRef.onLoadingComplete = () => gameRef.requestPointerLock();
   monitorLoading(gameRef, menuRef);
-  await loadExistingWorld(menuRef);
+  await refreshWorldList();
   setupListeners(menuRef, inv, craft, gameRef, canvas);
+}
+
+function setupPointerLock(menu: Menu, inv: InventoryUI, craft: CraftingTableUI, game: Game): void {
+  document.addEventListener('pointerlockchange', () => {
+    if (
+      !document.pointerLockElement &&
+      menu.isPlaying() &&
+      !inv.isOpen &&
+      !craft.isOpen &&
+      !isDeathScreenOpen()
+    ) {
+      game.setPaused(true);
+      menu.showPause();
+    }
+  });
+}
+
+function setupGameEvents(menu: Menu, inv: InventoryUI, craft: CraftingTableUI, game: Game): void {
+  game.events.on('OpenCraftingTable', () => {
+    if (!menu.isPlaying() || inv.isOpen || craft.isOpen) return;
+    document.exitPointerLock();
+    craft.open();
+  });
+  game.events.on('EntityDied', (data: { entity: number }) => {
+    if (!isPlayerEntity(game, data.entity)) return;
+    game.setPaused(true);
+    showDeathScreen('Un monstre vous a tué...');
+  });
+  bindDeathScreen(
+    () => {
+      game.respawnPlayer();
+      hideDeathScreen();
+      game.setPaused(false);
+      game.requestPointerLock();
+    },
+    () => {
+      hideDeathScreen();
+      game.setPaused(false);
+      menu.showPause();
+    },
+  );
 }
 
 function setupListeners(
@@ -149,12 +194,7 @@ function setupListeners(
   game: Game,
   canvas: HTMLCanvasElement,
 ): void {
-  document.addEventListener('pointerlockchange', () => {
-    if (!document.pointerLockElement && menu.isPlaying() && !inv.isOpen && !craft.isOpen) {
-      game.setPaused(true);
-      menu.showPause();
-    }
-  });
+  setupPointerLock(menu, inv, craft, game);
   const deps = {
     menu,
     inventory: inv,
@@ -163,11 +203,7 @@ function setupListeners(
   };
   setupPauseMenu({ ...deps, onPause: (): void => game.setPaused(true) });
   setupInventoryKey(deps);
-  game.events.on('OpenCraftingTable', () => {
-    if (!menu.isPlaying() || inv.isOpen || craft.isOpen) return;
-    document.exitPointerLock();
-    craft.open();
-  });
+  setupGameEvents(menu, inv, craft, game);
   document.addEventListener('contextmenu', (e) => e.preventDefault());
   window.addEventListener('resize', () => {
     canvas.width = window.innerWidth;
@@ -200,12 +236,11 @@ function monitorLoading(game: Game, menu: Menu): void {
   };
 }
 
-async function loadExistingWorld(menu: Menu): Promise<void> {
+async function refreshWorldList(): Promise<void> {
   try {
-    const w = await listWorlds();
-    if (w.length) menu.setWorldInfo(w.sort((a, b) => b.lastPlayed - a.lastPlayed)[0]);
+    menuRef.setWorldInfo(await listWorlds());
   } catch {
-    /* No saved worlds */
+    menuRef.setWorldInfo([]);
   }
 }
 

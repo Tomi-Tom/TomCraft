@@ -54,7 +54,7 @@ export function buildChalet(_hash: number): StructureBlock[] {
   const b: StructureBlock[] = [];
   floor(b, -3, 0, -3, 3, 3, BlockType.PLANKS_SPRUCE);
   walls(b, -3, 1, -3, 3, 4, 3, BlockType.WOOD_SPRUCE);
-  b.push({ rx: 0, ry: 1, rz: -3, type: BlockType.AIR });
+  b.push({ rx: 0, ry: 1, rz: -3, type: BlockType.DOOR_SPRUCE });
   b.push({ rx: 0, ry: 2, rz: -3, type: BlockType.AIR });
   b.push({ rx: 3, ry: 2, rz: 0, type: BlockType.GLASS });
   b.push({ rx: -3, ry: 2, rz: 0, type: BlockType.GLASS });

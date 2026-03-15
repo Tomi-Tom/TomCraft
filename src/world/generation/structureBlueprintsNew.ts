@@ -18,7 +18,7 @@ export function buildWitchHut(_hash: number): StructureBlock[] {
   addHutStilts(b);
   floor(b, -2, 3, -2, 2, 2, BlockType.PLANKS_SPRUCE);
   walls(b, -2, 4, -2, 2, 6, 2, BlockType.WOOD_SPRUCE);
-  b.push({ rx: 0, ry: 4, rz: -2, type: BlockType.AIR });
+  b.push({ rx: 0, ry: 4, rz: -2, type: BlockType.DOOR_SPRUCE });
   b.push({ rx: 0, ry: 5, rz: -2, type: BlockType.AIR });
   floor(b, -3, 7, -3, 3, 3, BlockType.PLANKS_SPRUCE);
   b.push({ rx: 0, ry: 4, rz: 0, type: BlockType.COBBLESTONE });
@@ -90,7 +90,7 @@ export function buildBridge(_hash: number): StructureBlock[] {
 function addLighthouseBase(b: StructureBlock[]): void {
   floor(b, -2, 0, -2, 2, 2, BlockType.STONE_BRICKS);
   walls(b, -2, 1, -2, 2, 4, 2, BlockType.COBBLESTONE);
-  b.push({ rx: 0, ry: 1, rz: -2, type: BlockType.AIR });
+  b.push({ rx: 0, ry: 1, rz: -2, type: BlockType.DOOR_OAK });
   b.push({ rx: 0, ry: 2, rz: -2, type: BlockType.AIR });
 }
 

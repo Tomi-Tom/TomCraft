@@ -76,11 +76,12 @@ function updateSystems(
   ecs: EcsWorld,
   dt: number,
   playerPos?: { x: number; y: number; z: number },
+  cm?: ChunkManager,
 ): void {
   processPendingMeshes(rs.cmm, rs.scenes.worldScene, rs.material, rs.waterMaterial);
   updateSkyFrame(rs, dt, playerPos);
   if (!rs.rSys.playerModel) initPlayerModel(rs.rSys, rs.scenes.worldScene);
-  updateRenderSystem(rs.rSys, ecs, dt);
+  updateRenderSystem(rs.rSys, ecs, dt, cm);
   updateMobRenderSystem(rs.mrSys, ecs, dt);
   updateItemDropRenderer(rs.idSys, ecs, dt);
   updateFallingBlockRenderer(rs.fbSys, ecs);
@@ -128,7 +129,7 @@ export function drawFrame(
   dt: number,
   playerPos: { x: number; y: number; z: number } | undefined,
 ): void {
-  updateSystems(rs, ecs, dt, playerPos);
+  updateSystems(rs, ecs, dt, playerPos, cm);
   renderScene(rs);
   ensurePlayerPreview();
   updatePlayerPreview(dt);

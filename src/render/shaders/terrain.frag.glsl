@@ -37,7 +37,7 @@ vec2 getFaceOffset(int fi) {
 }
 
 void main() {
-  float dayNight = mix(0.03, 1.0, uDaylight);
+  float dayNight = mix(0.08, 1.0, uDaylight);
   float aoFactor = mix(0.4, 1.0, vAo);
 
   // Compute shadow from directional light

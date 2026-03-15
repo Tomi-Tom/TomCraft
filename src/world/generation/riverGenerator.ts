@@ -5,8 +5,16 @@ export interface RiverData {
   isRiver: boolean;
   isBank: boolean;
   carveFactor: number;
+  /** Depth of river in blocks (2-4). */
+  riverDepth: number;
+  /** 0 at river edge, 1 at center – used for fluid level falloff. */
+  edgeFactor: number;
 }
 
+/**
+ * Sample river presence at a world-space column.
+ * Uses a secondary noise layer to meander the path and vary depth.
+ */
 export function sampleRiver(
   wx: number,
   wz: number,
@@ -14,22 +22,36 @@ export function sampleRiver(
   riverNoise: NoiseGenerator,
   riverWidthNoise: NoiseGenerator,
 ): RiverData {
-  const riverValue = Math.abs(riverNoise.fbm2D(wx / 900, wz / 900, 3, 0.5));
-  const widthMod = riverWidthNoise.raw2D(wx / 200, wz / 200) * 0.5 + 0.5;
-  const threshold = 0.012 + widthMod * 0.012;
+  // Meander offset: shift sample coords by secondary noise
+  const meanderX = riverWidthNoise.raw2D(wx / 400 + 100, wz / 400 + 100) * 12;
+  const meanderZ = riverWidthNoise.raw2D(wx / 400 + 200, wz / 400 + 200) * 12;
 
-  // Only carve rivers on terrain above sea level+3, fade out near mountains (Y>38)
+  const riverValue = Math.abs(
+    riverNoise.fbm2D((wx + meanderX) / 900, (wz + meanderZ) / 900, 3, 0.5),
+  );
+  const widthMod = riverWidthNoise.raw2D(wx / 200, wz / 200) * 0.5 + 0.5;
+  const threshold = 0.018 + widthMod * 0.017;
+
+  // Fade rivers based on elevation
   const lowFade = Math.max(0, Math.min(1, (surfaceY - SEA_LEVEL - 3) / 3));
   const highFade = Math.max(0, Math.min(1, (38 - surfaceY) / 5));
   const carveFactor = lowFade * highFade;
 
   const isRiver = riverValue < threshold && carveFactor > 0.1;
-  const isBank = !isRiver && riverValue < threshold * 1.6 && carveFactor > 0.1;
+  const bankThreshold = threshold * 2.0;
+  const isBank = !isRiver && riverValue < bankThreshold && carveFactor > 0.1;
 
-  return { isRiver, isBank, carveFactor };
+  // Edge factor: 1 at center, 0 at edge of river
+  const edgeFactor = isRiver ? 1 - riverValue / threshold : 0;
+
+  // Depth varies 2-4 blocks via noise
+  const depthNoise = riverWidthNoise.raw2D(wx / 150 + 300, wz / 150 + 300);
+  const riverDepth = Math.round(3 + depthNoise);
+
+  return { isRiver, isBank, carveFactor, riverDepth, edgeFactor };
 }
 
-/** River bed is 3 blocks below surface (shallow rivers). */
-export function getRiverBedY(surfaceY: number): number {
-  return Math.max(surfaceY - 3, SEA_LEVEL - 1);
+/** River bed Y position with variable depth. */
+export function getRiverBedY(surfaceY: number, depth: number): number {
+  return Math.max(surfaceY - depth, SEA_LEVEL - 1);
 }

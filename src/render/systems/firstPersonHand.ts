@@ -20,20 +20,30 @@ export interface FirstPersonHandState {
   blockMesh: THREE.Mesh | null;
   currentBlock: number;
   swingPhase: number;
+  swingVel: number;
   bobPhase: number;
   atlas: THREE.CanvasTexture | null;
+}
+
+function skin(c: number, w: number, h: number, d: number, y: number): THREE.Mesh {
+  const m = new THREE.Mesh(
+    new THREE.BoxGeometry(w, h, d),
+    new THREE.MeshLambertMaterial({ color: c }),
+  );
+  m.position.y = y;
+  return m;
 }
 
 export function createFirstPersonHand(): FirstPersonHandState {
   const scene = new THREE.Scene();
   scene.add(new THREE.AmbientLight(0xffffff, 0.7));
-  const dirLight = new THREE.DirectionalLight(0xffffff, 0.6);
-  dirLight.position.set(1, 2, 1);
-  scene.add(dirLight);
-  const camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.01, 10);
-  const armGroup = createArm(scene);
+  const dir = new THREE.DirectionalLight(0xffffff, 0.6);
+  dir.position.set(1, 2, 1);
+  scene.add(dir);
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.01, 10);
+  const armGroup = buildArmMesh(scene);
   window.addEventListener('resize', () => {
-    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.aspect = innerWidth / innerHeight;
     camera.updateProjectionMatrix();
   });
   return {
@@ -43,21 +53,24 @@ export function createFirstPersonHand(): FirstPersonHandState {
     blockMesh: null,
     currentBlock: -1,
     swingPhase: 0,
+    swingVel: 0,
     bobPhase: 0,
     atlas: null,
   };
 }
 
-function createArm(scene: THREE.Scene): THREE.Group {
-  const group = new THREE.Group();
-  const skinMat = new THREE.MeshLambertMaterial({ color: 0xd4a373 });
-  const arm = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.5, 0.15), skinMat);
-  arm.position.set(0, -0.15, 0);
-  group.add(arm);
-  group.position.set(0.45, -0.4, -0.6);
-  group.rotation.set(-0.1, -0.3, 0.1);
-  scene.add(group);
-  return group;
+function buildArmMesh(scene: THREE.Scene): THREE.Group {
+  const g = new THREE.Group();
+  g.add(skin(0x3cb0c8, 0.19, 0.22, 0.19, -0.05)); // sleeve
+  g.add(skin(0xc8a882, 0.16, 0.18, 0.16, -0.2)); // upper forearm
+  g.add(skin(0xbf9e78, 0.14, 0.16, 0.14, -0.37)); // lower forearm
+  const hand = skin(0xd4ad8a, 0.13, 0.1, 0.15, -0.49); // hand/fist
+  hand.position.z = -0.01;
+  g.add(hand);
+  g.position.set(0.42, -0.38, -0.55);
+  g.rotation.set(-0.15, -0.35, 0.15);
+  scene.add(g);
+  return g;
 }
 
 function getHeldBlock(_ecs: EcsWorld): number {
@@ -67,22 +80,10 @@ function getHeldBlock(_ecs: EcsWorld): number {
   return inv?.slots[HOTBAR_OFF + inputState.hotbarSlot]?.type ?? BlockType.AIR;
 }
 
-function createBlockMesh(blockType: number, atlasCanvas: HTMLCanvasElement): THREE.Mesh {
-  const idx = getAtlasIndex(blockType as BlockType);
-  const cellCol = idx % BLOCKS_PER_ROW;
-  const cellRow = Math.floor(idx / BLOCKS_PER_ROW);
-  const tex = extractBlockTexture(atlasCanvas, cellCol, cellRow);
-  const mat = new THREE.MeshLambertMaterial({ map: tex });
-  const geo = new THREE.BoxGeometry(0.22, 0.22, 0.22);
-  const mesh = new THREE.Mesh(geo, mat);
-  mesh.position.set(0, 0.12, -0.06);
-  return mesh;
-}
-
 function extractBlockTexture(
   atlas: HTMLCanvasElement,
-  cellCol: number,
-  cellRow: number,
+  col: number,
+  row: number,
 ): THREE.CanvasTexture {
   const c = document.createElement('canvas');
   c.width = TILE * 2;
@@ -90,26 +91,48 @@ function extractBlockTexture(
   const ctx = c.getContext('2d');
   if (!ctx) return new THREE.CanvasTexture(c);
   ctx.imageSmoothingEnabled = false;
-  const sx = (cellCol * NET_COLS + 1) * TILE;
-  const sy = (cellRow * NET_ROWS + 1) * TILE;
-  ctx.drawImage(atlas, sx, sy, TILE, TILE, 0, 0, TILE * 2, TILE * 2);
+  ctx.drawImage(
+    atlas,
+    (col * NET_COLS + 1) * TILE,
+    (row * NET_ROWS + 1) * TILE,
+    TILE,
+    TILE,
+    0,
+    0,
+    TILE * 2,
+    TILE * 2,
+  );
   const tex = new THREE.CanvasTexture(c);
   tex.magFilter = THREE.NearestFilter;
   tex.minFilter = THREE.NearestFilter;
   return tex;
 }
 
-function getToolColor(blockType: number): number {
-  if (blockType >= 50 && blockType <= 53) return 0xb8956a;
-  if (blockType >= 54 && blockType <= 57) return 0x888888;
-  if (blockType >= 58 && blockType <= 61) return 0xcccccc;
-  if (blockType >= 62 && blockType <= 65) return 0xffd700;
-  if (blockType >= 66 && blockType <= 69) return 0x55ffff;
+function createBlockMesh(blockType: number, atlasCanvas: HTMLCanvasElement): THREE.Mesh {
+  const idx = getAtlasIndex(blockType as BlockType);
+  const tex = extractBlockTexture(
+    atlasCanvas,
+    idx % BLOCKS_PER_ROW,
+    Math.floor(idx / BLOCKS_PER_ROW),
+  );
+  const mesh = new THREE.Mesh(
+    new THREE.BoxGeometry(0.22, 0.22, 0.22),
+    new THREE.MeshLambertMaterial({ map: tex }),
+  );
+  mesh.position.set(0, -0.36, -0.06);
+  return mesh;
+}
+
+function getToolColor(bt: number): number {
+  if (bt >= 50 && bt <= 53) return 0xb8956a;
+  if (bt >= 54 && bt <= 57) return 0x888888;
+  if (bt >= 58 && bt <= 61) return 0xcccccc;
+  if (bt >= 62 && bt <= 65) return 0xffd700;
+  if (bt >= 66 && bt <= 69) return 0x55ffff;
   return 0xb8956a;
 }
 
 function createToolMesh(blockType: number): THREE.Mesh {
-  const color = getToolColor(blockType);
   const group = new THREE.Group();
   const handle = new THREE.Mesh(
     new THREE.BoxGeometry(0.04, 0.3, 0.04),
@@ -118,14 +141,14 @@ function createToolMesh(blockType: number): THREE.Mesh {
   group.add(handle);
   const head = new THREE.Mesh(
     new THREE.BoxGeometry(0.12, 0.1, 0.04),
-    new THREE.MeshLambertMaterial({ color }),
+    new THREE.MeshLambertMaterial({ color: getToolColor(blockType) }),
   );
   head.position.y = 0.18;
   group.add(head);
   const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.01, 0.01));
   mesh.visible = false;
   mesh.add(group);
-  mesh.position.set(0, 0.1, -0.06);
+  mesh.position.set(0, -0.38, -0.06);
   mesh.rotation.z = -0.4;
   return mesh;
 }
@@ -137,7 +160,10 @@ export function updateFirstPersonHand(
 ): void {
   const held = getHeldBlock(ecs);
   if (held !== state.currentBlock) updateHeldItem(state, held);
-  animateHand(state, dt);
+  const bp = getBreakProgress();
+  const attacking = inputState.attack && bp > 0;
+  if (attacking) animateSwing(state, dt);
+  else animateIdle(state, dt);
 }
 
 function updateHeldItem(state: FirstPersonHandState, blockType: number): void {
@@ -160,20 +186,25 @@ function updateHeldItem(state: FirstPersonHandState, blockType: number): void {
   if (state.blockMesh) state.armGroup.add(state.blockMesh);
 }
 
-function animateHand(state: FirstPersonHandState, dt: number): void {
-  const bp = getBreakProgress();
-  const attacking = inputState.attack && bp > 0;
-  if (attacking) {
-    state.swingPhase += dt * 12;
-    const swing = Math.sin(state.swingPhase) * 0.6;
-    state.armGroup.rotation.x = -0.1 + swing;
-  } else {
-    state.swingPhase = 0;
-    state.bobPhase += dt * 2;
-    const bob = Math.sin(state.bobPhase) * 0.01;
-    state.armGroup.rotation.x = -0.1 + bob;
-  }
-  state.armGroup.position.y = -0.4 + Math.sin(state.bobPhase * 0.7) * 0.005;
+function animateSwing(state: FirstPersonHandState, dt: number): void {
+  state.swingVel = Math.min(state.swingVel + dt * 18, 14);
+  state.swingPhase += state.swingVel * dt;
+  const swing = Math.sin(state.swingPhase) * 0.55;
+  const follow = Math.sin(state.swingPhase * 0.8) * 0.12;
+  state.armGroup.rotation.x = -0.15 + swing;
+  state.armGroup.rotation.z = 0.15 + follow;
+  state.armGroup.position.y = -0.38 + Math.abs(swing) * 0.03;
+}
+
+function animateIdle(state: FirstPersonHandState, dt: number): void {
+  state.swingPhase *= 0.85;
+  state.swingVel *= 0.85;
+  state.bobPhase += dt * 1.8;
+  const bob = Math.sin(state.bobPhase) * 0.008;
+  const sway = Math.sin(state.bobPhase * 0.6) * 0.004;
+  state.armGroup.rotation.x = -0.15 + bob + state.swingPhase * 0.1;
+  state.armGroup.rotation.z = 0.15 + sway;
+  state.armGroup.position.y = -0.38 + Math.sin(state.bobPhase * 0.7) * 0.004;
 }
 
 export function disposeFirstPersonHand(state: FirstPersonHandState): void {
