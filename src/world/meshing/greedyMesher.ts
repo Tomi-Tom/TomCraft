@@ -66,26 +66,20 @@ function sign3(v: number[], c: number[], axis: number[]): number[] {
 }
 
 function getTangents(face: BlockFace): number[][] {
-  switch (face) {
-    case BlockFace.TOP:
-    case BlockFace.BOTTOM:
-      return [
-        [1, 0, 0],
-        [0, 0, 1],
-      ];
-    case BlockFace.FRONT:
-    case BlockFace.BACK:
-      return [
-        [1, 0, 0],
-        [0, 1, 0],
-      ];
-    case BlockFace.LEFT:
-    case BlockFace.RIGHT:
-      return [
-        [0, 0, 1],
-        [0, 1, 0],
-      ];
-  }
+  if (face === BlockFace.TOP || face === BlockFace.BOTTOM)
+    return [
+      [1, 0, 0],
+      [0, 0, 1],
+    ];
+  if (face === BlockFace.FRONT || face === BlockFace.BACK)
+    return [
+      [1, 0, 0],
+      [0, 1, 0],
+    ];
+  return [
+    [0, 0, 1],
+    [0, 1, 0],
+  ];
 }
 
 function getBlockWithNeighbors(
@@ -169,29 +163,9 @@ function sampleAo(
   return ao;
 }
 
-function fluidTopHeight(chunk: Chunk, x: number, y: number, z: number): number {
-  const level = chunk.getFluidLevel(x, y, z);
-  if (level <= 0 || level >= FLUID_LEVEL_MAX) return 1.0;
-  return 0.1 + (level / FLUID_LEVEL_MAX) * 0.8; // 0.1 to 0.9
-}
-
-function emitFluidTop(
-  buf: MeshBuffers,
-  x: number,
-  y: number,
-  z: number,
-  h: number,
-  ao: number[],
-  block: BlockType,
-): void {
-  const verts = [
-    [0, h, 1],
-    [1, h, 1],
-    [1, h, 0],
-    [0, h, 0],
-  ];
-  emitFaceVerts(buf, x, y, z, BlockFace.TOP, ao, verts);
-  emitFaceIndices(buf, ao, block, BlockFace.TOP);
+function fluidH(chunk: Chunk, x: number, y: number, z: number): number {
+  const lv = chunk.getFluidLevel(x, y, z);
+  return lv <= 0 || lv >= FLUID_LEVEL_MAX ? 1.0 : 0.1 + (lv / FLUID_LEVEL_MAX) * 0.8;
 }
 
 function emitFace(
@@ -202,8 +176,11 @@ function emitFace(
   face: BlockFace,
   ao: number[],
   block: BlockType,
+  h = 1.0,
 ): void {
-  emitFaceVerts(buf, x, y, z, face, ao, FACE_VERTS[face]);
+  const base = FACE_VERTS[face];
+  const verts = h < 1.0 ? base.map((v) => (v[1] === 1 ? [v[0], h, v[2]] : v)) : base;
+  emitFaceVerts(buf, x, y, z, face, ao, verts);
   emitFaceIndices(buf, ao, block, face);
 }
 
@@ -216,14 +193,14 @@ function meshBlock(
   block: BlockType,
   neighbors?: NeighborChunks,
 ): void {
-  const fluid = isFluid(block);
-  const topH = fluid ? fluidTopHeight(chunk, x, y, z) : 1.0;
+  const fl = isFluid(block),
+    h = fl ? fluidH(chunk, x, y, z) : 1.0;
   for (const face of FACES) {
     const n = FACE_NORMALS[face];
     if (shouldCull(block, x + n[0], y + n[1], z + n[2], chunk, neighbors)) continue;
     const ao = sampleAo(x, y, z, n, AO_OFFSETS[face], chunk, neighbors);
-    if (fluid && face === BlockFace.TOP && topH < 1.0) emitFluidTop(buf, x, y, z, topH, ao, block);
-    else emitFace(buf, x, y, z, face, ao, block);
+    const useH = fl && h < 1.0 && face !== BlockFace.BOTTOM;
+    emitFace(buf, x, y, z, face, ao, block, useH ? h : 1.0);
   }
 }
 
