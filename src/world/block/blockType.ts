@@ -79,4 +79,8 @@ export enum BlockType {
   IRON_INGOT = 72,
   GOLD_INGOT = 73,
   DIAMOND = 74,
+  // ── Door blocks ──
+  DOOR_OAK = 78,
+  DOOR_BIRCH = 79,
+  DOOR_SPRUCE = 80,
 }

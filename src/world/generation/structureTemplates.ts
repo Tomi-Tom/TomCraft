@@ -96,6 +96,12 @@ export function buildGiantCactus(hash: number): StructureBlock[] {
 
 export function buildDesertTemple(_hash: number): StructureBlock[] {
   const b: StructureBlock[] = [];
+  addTempleUpper(b);
+  addTempleLower(b);
+  return b;
+}
+
+function addTempleUpper(b: StructureBlock[]): void {
   floor(b, -4, 0, -4, 4, 4, BlockType.SANDSTONE);
   walls(b, -4, 1, -4, 4, 5, 4, BlockType.SANDSTONE);
   for (const [x, z] of [
@@ -104,12 +110,23 @@ export function buildDesertTemple(_hash: number): StructureBlock[] {
     [-4, 4],
     [4, 4],
   ])
-    pillar(b, x, 5, 7, z, BlockType.SANDSTONE);
-  b.push({ rx: 0, ry: 1, rz: -4, type: BlockType.AIR });
-  b.push({ rx: 0, ry: 2, rz: -4, type: BlockType.AIR });
-  b.push({ rx: 0, ry: 3, rz: -4, type: BlockType.AIR });
-  floor(b, -4, 6, -4, 4, 4, BlockType.SANDSTONE);
-  return b;
+    pillar(b, x, 5, 8, z, BlockType.SANDSTONE);
+  pillar(b, -2, 1, 5, -4, BlockType.SANDSTONE);
+  pillar(b, 2, 1, 5, -4, BlockType.SANDSTONE);
+  for (let y = 1; y <= 3; y++) b.push({ rx: 0, ry: y, rz: -4, type: BlockType.AIR });
+  floor(b, -4, 7, -4, 4, 4, BlockType.SANDSTONE);
+}
+
+function addTempleLower(b: StructureBlock[]): void {
+  for (let y = -1; y >= -5; y--) {
+    b.push({ rx: 0, ry: y, rz: 0, type: BlockType.AIR });
+    b.push({ rx: 0, ry: y, rz: -1, type: BlockType.AIR });
+  }
+  pillar(b, 1, -5, 0, 0, BlockType.LADDER);
+  floor(b, -3, -6, -3, 3, 3, BlockType.SANDSTONE);
+  walls(b, -3, -5, -3, 3, -2, 3, BlockType.SANDSTONE);
+  b.push({ rx: -2, ry: -4, rz: -2, type: BlockType.LANTERN });
+  b.push({ rx: 2, ry: -4, rz: 2, type: BlockType.LANTERN });
 }
 
 function addOasisTerrain(b: StructureBlock[]): void {

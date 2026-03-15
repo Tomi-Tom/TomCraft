@@ -74,4 +74,7 @@ export const BLOCK_NAMES: Partial<Record<number, string>> = {
   [BlockType.IRON_INGOT]: 'Iron Ingot',
   [BlockType.GOLD_INGOT]: 'Gold Ingot',
   [BlockType.DIAMOND]: 'Diamond',
+  [BlockType.DOOR_OAK]: 'Porte en Chêne',
+  [BlockType.DOOR_BIRCH]: 'Porte en Bouleau',
+  [BlockType.DOOR_SPRUCE]: 'Porte en Sapin',
 };

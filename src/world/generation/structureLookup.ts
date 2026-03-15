@@ -9,6 +9,10 @@ import {
   buildWatchtower,
   buildIgloo,
   buildChalet,
+  buildWitchHut,
+  buildRuinedPortal,
+  buildBridge,
+  buildLighthouse,
   type StructureBlock,
 } from './structureBlueprints';
 import {
@@ -26,16 +30,28 @@ import {
   buildMonastery,
 } from './structureTemplates';
 
+function pickForestA(hash: number, biome: Biome): StructureBlock[] {
+  return (hash & 0x4) !== 0 ? buildWitchHut(hash) : buildLumberCamp(hash, biome);
+}
+
+function pickPlainsB(hash: number): StructureBlock[] {
+  return (hash & 0x4) !== 0 ? buildLighthouse(hash) : buildFarm(hash);
+}
+
+function pickMountainB(hash: number): StructureBlock[] {
+  return (hash & 0x4) !== 0 ? buildBridge(hash) : buildRefuge(hash);
+}
+
 function getBiomeBlueprints(
   biome: Biome,
   hash: number,
 ): [StructureBlock[], StructureBlock[], StructureBlock[]] | null {
   switch (biome) {
     case Biome.PLAINS:
-      return [buildWell(hash), buildFarm(hash), buildVillage(hash)];
+      return [buildWell(hash), pickPlainsB(hash), buildVillage(hash)];
     case Biome.FOREST:
     case Biome.BIRCH_FOREST:
-      return [buildLumberCamp(hash, biome), buildCabin(hash, biome), buildHamlet(hash, biome)];
+      return [pickForestA(hash, biome), buildCabin(hash, biome), buildHamlet(hash, biome)];
     case Biome.TAIGA:
       return [buildTotem(hash), buildWatchtower(hash), buildOutpost(hash)];
     case Biome.SNOW:
@@ -45,13 +61,14 @@ function getBiomeBlueprints(
     case Biome.MESA:
       return [buildRuin(hash), buildAbandonedMine(hash), buildPueblo(hash)];
     case Biome.MOUNTAIN:
-      return [buildCairn(hash), buildRefuge(hash), buildMonastery(hash)];
+      return [buildCairn(hash), pickMountainB(hash), buildMonastery(hash)];
     default:
       return null;
   }
 }
 
 export function getBlueprint(biome: Biome, level: 'A' | 'B' | 'C', hash: number): StructureBlock[] {
+  if (level === 'A' && ((hash >>> 8) & 0xff) < 12) return buildRuinedPortal(hash);
   const bps = getBiomeBlueprints(biome, hash);
   if (!bps) return [];
   if (level === 'A') return bps[0];

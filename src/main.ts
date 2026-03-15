@@ -30,22 +30,23 @@ function applySettings(): void {
   toggleCrosshair(s.showCrosshair);
 }
 
-function toggleHud(visible: boolean): void {
-  document.getElementById('screen-hud')?.classList.toggle('hud-hidden', !visible);
+function toggleHud(v: boolean): void {
+  document.getElementById('screen-hud')?.classList.toggle('hud-hidden', !v);
 }
-
-function toggleCrosshair(visible: boolean): void {
+function toggleCrosshair(v: boolean): void {
   const el = document.getElementById('crosshair');
-  if (el) el.style.display = visible ? '' : 'none';
+  if (el) el.style.display = v ? '' : 'none';
 }
 
 function startGame(
   menuPano: ReturnType<typeof createMenuPanorama>,
   seed: number,
   creative = false,
+  meta: WorldMeta | null = null,
 ): void {
   applySettings();
   stopMenuPanorama(menuPano);
+  gameRef.setWorldMeta(meta);
   gameRef.start(seed, currentWorldId, creative);
 }
 
@@ -67,7 +68,7 @@ async function handlePlay(
   };
   await saveWorldMeta(meta);
   menuRef.setWorldInfo(meta);
-  startGame(menuPano, seed, mode === 'creative');
+  startGame(menuPano, seed, mode === 'creative', meta);
 }
 
 function createMenuCallbacks(
@@ -77,8 +78,9 @@ function createMenuCallbacks(
     async onPlay(seed, name, mode) {
       await handlePlay(seed, name, mode, menuPano);
     },
-    onContinue(seed, mode) {
-      startGame(menuPano, seed, mode === 'creative');
+    onContinue(meta) {
+      currentWorldId = meta.id;
+      startGame(menuPano, meta.seed, meta.gameMode === 'creative', meta);
     },
     async onDeleteWorld() {
       await deleteWorld(currentWorldId);
@@ -89,8 +91,8 @@ function createMenuCallbacks(
       gameRef.setPaused(false);
       gameRef.requestPointerLock();
     },
-    onQuit() {
-      gameRef.stop();
+    async onQuit() {
+      await gameRef.stop();
       startMenuPanorama(menuPano);
     },
   };
@@ -127,12 +129,11 @@ async function boot(): Promise<void> {
   const atlas = await buildTextureAtlas();
   await preloadItemSprites();
   gameRef = new Game(canvas, atlas);
-  const inv = new InventoryUI(() => {
+  const rpl = (): void => {
     if (gameRef.isRunning) gameRef.requestPointerLock();
-  });
-  const craft = new CraftingTableUI(() => {
-    if (gameRef.isRunning) gameRef.requestPointerLock();
-  });
+  };
+  const inv = new InventoryUI(rpl);
+  const craft = new CraftingTableUI(rpl);
   menuRef = new Menu(createMenuCallbacks(menuPano));
   menuRef.onLoadingComplete = () => gameRef.requestPointerLock();
   monitorLoading(gameRef, menuRef);
@@ -204,8 +205,8 @@ function monitorLoading(game: Game, menu: Menu): void {
 
 async function loadExistingWorld(menu: Menu): Promise<void> {
   try {
-    const worlds = await listWorlds();
-    if (worlds.length > 0) menu.setWorldInfo(worlds.sort((a, b) => b.lastPlayed - a.lastPlayed)[0]);
+    const w = await listWorlds();
+    if (w.length) menu.setWorldInfo(w.sort((a, b) => b.lastPlayed - a.lastPlayed)[0]);
   } catch {
     /* No saved worlds */
   }

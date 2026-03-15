@@ -1,0 +1,90 @@
+import { transforms } from './gameplay/components/transform';
+import { inventories } from './gameplay/components/inventory';
+import { healths } from './gameplay/components/health';
+import { hungers } from './gameplay/components/hunger';
+import { getGameTime, setGameTime } from './gameplay/systems/dayNightSystem';
+import {
+  saveAllChunks,
+  savePlayerState,
+  saveWorldMeta,
+  loadPlayerState,
+  type PlayerState,
+  type WorldMeta,
+} from './world/storage/worldStorage';
+import type { ChunkManager } from './world/chunk/chunkManager';
+
+export async function saveGame(
+  worldId: string,
+  seed: number,
+  meta: WorldMeta | null,
+  playerEntity: number,
+  chunks: ChunkManager,
+): Promise<void> {
+  await saveAllChunks(worldId, chunks.allChunks());
+  await savePlayerData(worldId, playerEntity);
+  await saveWorldMeta(buildMeta(worldId, seed, meta));
+}
+
+function buildMeta(worldId: string, seed: number, existing: WorldMeta | null): WorldMeta {
+  return {
+    id: worldId,
+    name: existing?.name ?? worldId,
+    seed,
+    createdAt: existing?.createdAt ?? Date.now(),
+    lastPlayed: Date.now(),
+    gameMode: existing?.gameMode,
+  };
+}
+
+async function savePlayerData(worldId: string, entity: number): Promise<void> {
+  const tf = transforms.get(entity);
+  if (!tf) return;
+  const inv = inventories.get(entity);
+  const hp = healths.get(entity);
+  const hng = hungers.get(entity);
+  const state: PlayerState = {
+    worldId,
+    x: tf.x,
+    y: tf.y,
+    z: tf.z,
+    rx: tf.rx,
+    ry: tf.ry,
+    inventory: inv?.slots ?? [],
+    health: hp?.current ?? 20,
+    food: hng?.food ?? 20,
+    saturation: hng?.saturation ?? 5,
+    gameTime: getGameTime(),
+  };
+  await savePlayerState(state);
+}
+
+export async function tryRestorePlayer(worldId: string, entity: number): Promise<boolean> {
+  const s = await loadPlayerState(worldId);
+  if (!s || entity < 0) return false;
+  applyPosition(s, entity);
+  applyComponents(s, entity);
+  setGameTime(s.gameTime);
+  return true;
+}
+
+function applyPosition(s: PlayerState, entity: number): void {
+  const tf = transforms.get(entity);
+  if (!tf) return;
+  tf.x = s.x;
+  tf.y = s.y;
+  tf.z = s.z;
+  tf.rx = s.rx;
+  tf.ry = s.ry;
+}
+
+function applyComponents(s: PlayerState, entity: number): void {
+  const inv = inventories.get(entity);
+  if (inv) inv.slots = s.inventory;
+  const hp = healths.get(entity);
+  if (hp) hp.current = s.health;
+  const hng = hungers.get(entity);
+  if (hng) {
+    hng.food = s.food;
+    hng.saturation = s.saturation;
+  }
+}

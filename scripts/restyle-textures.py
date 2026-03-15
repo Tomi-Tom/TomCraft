@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Restyle MineOnline block textures:
+Restyle TomCraft block textures:
   - Upscale from 16x16 to 32x32 per face (64x48 → 128x96 cube-net)
   - Shift palette toward warm pastels with subtle copper/pink undertone
   - Add sub-pixel detail via controlled noise and soft interpolation
