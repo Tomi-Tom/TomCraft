@@ -61,13 +61,13 @@
 /* ---------- Title System ---------- */
 .sp-title {
   font-family: var(--sp-font);
-  font-size: 80px;
+  font-size: 140px;
   color: var(--sp-brass-light);
-  letter-spacing: 10px;
+  letter-spacing: 14px;
   text-shadow:
-    0 0 40px rgba(184, 142, 74, 0.5),
-    0 0 80px rgba(184, 142, 74, 0.2),
-    0 4px 8px rgba(0, 0, 0, 0.9);
+    0 0 60px rgba(184, 142, 74, 0.6),
+    0 0 120px rgba(184, 142, 74, 0.3),
+    0 6px 12px rgba(0, 0, 0, 0.95);
   text-align: center;
   margin: 0;
   animation: sp-title-glow 3s ease-in-out infinite;
@@ -160,16 +160,16 @@
 
 /* Primary */
 .sp-btn-primary {
-  background: linear-gradient(180deg, rgba(184, 142, 74, 0.5) 0%, rgba(184, 142, 74, 0.25) 100%);
-  border: 1px solid rgba(184, 142, 74, 0.55);
+  background: linear-gradient(180deg, rgba(184, 142, 74, 0.8) 0%, rgba(184, 142, 74, 0.5) 100%);
+  border: 1px solid rgba(184, 142, 74, 0.75);
   animation: sp-pulse 3s ease-in-out infinite;
 }
 
 /* Secondary */
 .sp-btn-secondary {
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  color: rgba(255, 255, 255, 0.55);
+  background: rgba(255, 255, 255, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  color: rgba(255, 255, 255, 0.8);
 }
 
 .sp-btn-secondary:hover {
