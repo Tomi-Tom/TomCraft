@@ -20,6 +20,7 @@ import {
   terminateChunkWorker,
   handleChunkGenerated,
   updateChunkLoading,
+  saveAndUnloadChunk,
   type ChunkLoaderState,
 } from './world/chunkLoader';
 import { saveGame, tryRestorePlayer } from './gameSave';
@@ -207,6 +208,7 @@ export class Game {
     for (const c of this.chunkManager.allChunks())
       if (Math.abs(c.cx - pcx) > max || Math.abs(c.cz - pcz) > max) rem.push([c.cx, c.cz]);
     for (const [cx, cz] of rem) {
+      saveAndUnloadChunk(this.loader, this.chunkManager, cx, cz);
       removeChunkAt(this.rs.cmm, this.rs.scenes.worldScene, cx, cz);
       this.chunkManager.remove(cx, cz);
     }
