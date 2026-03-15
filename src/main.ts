@@ -50,24 +50,33 @@ function startGame(
   gameRef.start(seed, currentWorldId, creative);
 }
 
+async function handlePlay(
+  seed: number,
+  name: string,
+  mode: 'survival' | 'creative',
+  menuPano: ReturnType<typeof createMenuPanorama>,
+): Promise<void> {
+  currentWorldId = `world_${Date.now()}`;
+  const now = Date.now();
+  const meta: WorldMeta = {
+    id: currentWorldId,
+    name,
+    seed,
+    createdAt: now,
+    lastPlayed: now,
+    gameMode: mode,
+  };
+  await saveWorldMeta(meta);
+  menuRef.setWorldInfo(meta);
+  startGame(menuPano, seed, mode === 'creative');
+}
+
 function createMenuCallbacks(
   menuPano: ReturnType<typeof createMenuPanorama>,
 ): import('./ui/menu').MenuCallbacks {
   return {
     async onPlay(seed, name, mode) {
-      currentWorldId = `world_${Date.now()}`;
-      const now = Date.now();
-      const meta: WorldMeta = {
-        id: currentWorldId,
-        name,
-        seed,
-        createdAt: now,
-        lastPlayed: now,
-        gameMode: mode,
-      };
-      await saveWorldMeta(meta);
-      menuRef.setWorldInfo(meta);
-      startGame(menuPano, seed, mode === 'creative');
+      await handlePlay(seed, name, mode, menuPano);
     },
     onContinue(seed, mode) {
       startGame(menuPano, seed, mode === 'creative');
@@ -179,15 +188,15 @@ function monitorLoading(game: Game, menu: Menu): void {
     const loaded = game.getLoadedChunkCount(),
       pending = game.getPendingChunkCount();
     menu.setLoadingProgress(loaded, Math.max(loaded + pending, 9));
-    if (loaded >= 9 && performance.now() - loadingStartMs >= 1500 && pending === 0) {
+    if (loaded >= 9 && performance.now() - loadingStartMs >= 800) {
       menu.startPlaying();
       loadingStartMs = 0;
     }
     requestAnimationFrame(check);
   };
   const origStart = game.start.bind(game);
-  game.start = (seed: number, worldId: string) => {
-    origStart(seed, worldId);
+  game.start = (seed: number, worldId: string, creative?: boolean) => {
+    origStart(seed, worldId, creative);
     loadingStartMs = 0;
     requestAnimationFrame(check);
   };
