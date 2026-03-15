@@ -178,7 +178,7 @@ html, body { width: 100%; height: 100%; overflow: hidden; }
   padding: 2px; gap: 2px;
 }
 .hb-slot {
-  width: 36px; height: 36px;
+  width: 52px; height: 52px;
   background: linear-gradient(135deg, #454545 0%, #2e2e2e 100%);
   border: 2px solid #1a1a1a;
   box-shadow: inset 1px 1px 0 rgba(255,255,255,.10), inset -1px -1px 0 rgba(0,0,0,.5);
@@ -199,7 +199,7 @@ html, body { width: 100%; height: 100%; overflow: hidden; }
   color: rgba(255,255,255,.32); line-height: 1;
 }
 .hb-slot .block-preview {
-  width: 28px; height: 28px; margin: 3px auto;
+  width: 42px; height: 42px; margin: 4px auto;
   image-rendering: pixelated;
   overflow: hidden;
 }
@@ -318,9 +318,9 @@ html, body { width: 100%; height: 100%; overflow: hidden; }
 
 .inv-craft-grid {
   display: grid;
-  grid-template-columns: repeat(2, 40px);
-  grid-template-rows:    repeat(2, 40px);
-  gap: 3px;
+  grid-template-columns: repeat(2, 52px);
+  grid-template-rows:    repeat(2, 52px);
+  gap: 4px;
 }
 
 .inv-craft-arrow {
@@ -346,8 +346,8 @@ html, body { width: 100%; height: 100%; overflow: hidden; }
 
 /* ── Generic slot — Steampunk ────────────────────────────────────────────── */
 .inv-slot {
-  width: 40px;
-  height: 40px;
+  width: 52px;
+  height: 52px;
   background: rgba(0,0,0,0.3);
   border: 1px solid rgba(184,142,74,0.1);
   border-radius: 3px;
@@ -375,8 +375,8 @@ html, body { width: 100%; height: 100%; overflow: hidden; }
 
 /* ── Result slot ─────────────────────────────────────────────────────────── */
 .inv-slot--result {
-  width: 48px;
-  height: 48px;
+  width: 60px;
+  height: 60px;
   background: rgba(0,0,0,0.25);
   border: 1px solid rgba(184,142,74,0.12);
   border-radius: 4px;
@@ -419,7 +419,7 @@ html, body { width: 100%; height: 100%; overflow: hidden; }
   position: absolute;
   bottom: 1px; right: 2px;
   font-family: var(--font);
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1;
   color: #fff;
   text-shadow: 1px 1px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000;
@@ -431,7 +431,7 @@ html, body { width: 100%; height: 100%; overflow: hidden; }
   position: absolute;
   bottom: 0; right: 1px;
   font-family: var(--font);
-  font-size: 11px;
+  font-size: 14px;
   line-height: 1;
   color: #fff;
   text-shadow: 1px 1px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000;
@@ -442,17 +442,17 @@ html, body { width: 100%; height: 100%; overflow: hidden; }
 /* ── Storage grid (3×9) ──────────────────────────────────────────────────── */
 .inv-grid-storage {
   display: grid;
-  grid-template-columns: repeat(9, 40px);
-  grid-template-rows:    repeat(3, 40px);
-  gap: 3px;
-  margin-bottom: 3px;
+  grid-template-columns: repeat(9, 52px);
+  grid-template-rows:    repeat(3, 52px);
+  gap: 4px;
+  margin-bottom: 4px;
 }
 
 /* ── Hotbar row in panel (1×9), separated by a subtle line ──────────────── */
 .inv-grid-hotbar {
   display: grid;
-  grid-template-columns: repeat(9, 40px);
-  gap: 3px;
+  grid-template-columns: repeat(9, 52px);
+  gap: 4px;
   margin-top: 6px;
   padding-top: 6px;
   border-top: 1px solid rgba(184,142,74,0.12);
@@ -461,8 +461,8 @@ html, body { width: 100%; height: 100%; overflow: hidden; }
 /* ── Cursor item — floats over everything ────────────────────────────────── */
 #inv-cursor {
   position: fixed;
-  width: 36px;
-  height: 36px;
+  width: 48px;
+  height: 48px;
   pointer-events: none;
   z-index: 30;
   display: none;
@@ -530,9 +530,9 @@ html, body { width: 100%; height: 100%; overflow: hidden; }
 
 .ct-grid {
   display: grid;
-  grid-template-columns: repeat(3, 40px);
-  grid-template-rows:    repeat(3, 40px);
-  gap: 3px;
+  grid-template-columns: repeat(3, 52px);
+  grid-template-rows:    repeat(3, 52px);
+  gap: 4px;
 }
 
 .ct-arrow {
@@ -551,7 +551,7 @@ html, body { width: 100%; height: 100%; overflow: hidden; }
 
 .ct-cursor-el {
   position: fixed;
-  width: 36px; height: 36px;
+  width: 48px; height: 48px;
   pointer-events: none;
   z-index: 30;
   display: none;

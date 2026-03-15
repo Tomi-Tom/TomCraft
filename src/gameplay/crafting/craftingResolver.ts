@@ -12,10 +12,11 @@ export function matchRecipe(grid: (number | null)[][], gridSize: 2 | 3): CraftRe
   const recipes = getAllRecipes();
   for (const recipe of recipes) {
     if (recipe.gridSize !== gridSize) continue;
-    if (gridsMatch(compact, recipe.grid)) {
+    const compactRecipe = compactGrid(recipe.grid);
+    if (gridsMatch(compact, compactRecipe)) {
       return { type: recipe.result.type, count: recipe.result.count };
     }
-    if (gridsMatch(compact, mirrorGrid(recipe.grid))) {
+    if (gridsMatch(compact, mirrorGrid(compactRecipe))) {
       return { type: recipe.result.type, count: recipe.result.count };
     }
   }
