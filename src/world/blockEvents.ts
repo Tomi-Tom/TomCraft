@@ -13,6 +13,7 @@ import { colliders } from '../gameplay/components/collider';
 import { itemDrops } from '../gameplay/components/itemDrop';
 import { spawnFallingBlock, isGravityBlock } from '../gameplay/systems/fallingBlockSystem';
 import { onBlockChangedForFluids } from './fluid/fluidSimulation';
+import { playBlockBreak, playBlockPlace } from '../audio/gameSounds';
 
 function getNeighbors(cm: ChunkManager, cx: number, cz: number): NeighborChunks {
   return {
@@ -119,16 +120,17 @@ function spawnItemDrop(ecs: EcsWorld, x: number, y: number, z: number, blockType
 export function registerBlockEvents(ecs: EcsWorld, cm: ChunkManager, bus: EventBus): void {
   bus.on<{ x: number; y: number; z: number; blockType?: number }>('BlockBroken', (ev) => {
     remeshWithNeighbors(cm, bus, ev.x, ev.z);
-    // Don't drop fluid blocks as items
     const bt = ev.blockType ?? 0;
+    if (bt > 0) playBlockBreak(bt);
     if (bt > 0 && !isFluid(bt as BlockType)) {
       spawnItemDrop(ecs, ev.x + 0.5, ev.y + 0.5, ev.z + 0.5, bt);
     }
     applyGravityBlocks(ecs, cm, bus, ev.x, ev.y, ev.z);
     onBlockChangedForFluids(cm, ev.x, ev.y, ev.z);
   });
-  bus.on<{ x: number; y: number; z: number }>('BlockPlaced', (ev) => {
+  bus.on<{ x: number; y: number; z: number; blockType?: number }>('BlockPlaced', (ev) => {
     remeshWithNeighbors(cm, bus, ev.x, ev.z);
+    if (ev.blockType) playBlockPlace(ev.blockType);
     checkGravityOnPlace(ecs, cm, bus, ev.x, ev.y, ev.z);
     onBlockChangedForFluids(cm, ev.x, ev.y, ev.z);
   });

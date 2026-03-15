@@ -10,6 +10,8 @@ import { playerTags } from '../components/playerTag';
 import { aiStates } from '../components/aiState';
 import { inputState } from '../components/inputState';
 import { alertPack } from './aiSystem';
+import { playSwing } from '../../audio/gameSounds';
+import { playSound } from '../../audio/soundPlayer';
 
 const ATTACK_RANGE = 3.0;
 const KNOCKBACK_STRENGTH = 6.0;
@@ -49,6 +51,7 @@ function processPlayerAttacks(world: EcsWorld, bus: EventBus): void {
   const target = findClosestMob(ptf, mobs);
   if (!target) return;
 
+  playSwing();
   applyDamage(target.entity, PLAYER_ATTACK_DAMAGE, ptf, world, bus);
   playerAttackTimer = PLAYER_ATTACK_COOLDOWN;
 }
@@ -80,6 +83,7 @@ function applyDamage(
   if (hp.iframeCooldown && hp.iframeCooldown > 0) return;
   hp.current = Math.max(0, hp.current - damage);
   hp.iframeCooldown = IFRAME_DURATION;
+  playSound('player_hit', { volume: 0.6 });
 
   applyKnockback(entity, attackerPos);
 
@@ -148,6 +152,7 @@ function processSingleMobAttack(
 
   php.current = Math.max(0, php.current - mt.attackDamage);
   php.iframeCooldown = IFRAME_DURATION;
+  playSound('player_hurt', { volume: 0.8 });
   mt.attackCooldown = 1.0;
 
   if (php.current <= 0) {

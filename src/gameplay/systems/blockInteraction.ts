@@ -140,7 +140,7 @@ function tryPlace(
     slot.count -= 1;
     if (slot.count <= 0) inv.slots[slotIdx] = null;
   }
-  bus.emit('BlockPlaced', { x: px, y: py, z: pz });
+  bus.emit('BlockPlaced', { x: px, y: py, z: pz, blockType: slot.type });
 }
 
 function isPlaceableBlock(type: number): boolean {
