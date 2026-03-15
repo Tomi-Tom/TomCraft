@@ -50,45 +50,57 @@ export function getAtlasIndex(id: BlockType): number {
 // 15: WOOD_SPRUCE, 16: LEAVES_SPRUCE, 17: PODZOL, 18: CACTUS,
 // 19: RED_SAND, 20: PLANKS_OAK, 21: GLASS, 22: SANDSTONE,
 // 23: STONE_BRICKS, 24: CRAFTING_TABLE, 25: GOLD_ORE, 26: DIAMOND_ORE,
-// 27: TALL_GRASS, 28: FLOWER_RED, 29: DANDELION, 30: FERN, 31: POPPY
+// 27: TALL_GRASS, 28: FLOWER_RED, 29: DANDELION, 30: FERN, 31: POPPY,
+// 32: SNOW_BLOCK, 33: MOSSY_STONE_BRICKS, 34: PLANKS_SPRUCE, 35: PLANKS_BIRCH,
+// 36: FENCE, 37: LADDER, 38: LANTERN, 39: WOOL, 40: RED_SANDSTONE, 41: FARMLAND
 
-register(BlockType.GRASS,         true,  false, false, 0.6,  0);
-register(BlockType.DIRT,          true,  false, false, 0.5,  1);
-register(BlockType.STONE,        true,  false, false, 1.5,  2);
-register(BlockType.SAND,         true,  false, false, 0.5,  3);
-register(BlockType.WATER,        false, true,  false, -1,   4);
-register(BlockType.WOOD_OAK,     true,  false, false, 2.0,  5);
-register(BlockType.LEAVES_OAK,   true,  true,  false, 0.2,  6);
-register(BlockType.BEDROCK,      true,  false, false, -1,   7);
-register(BlockType.COBBLESTONE,  true,  false, false, 2.0,  8);
-register(BlockType.GRAVEL,       true,  false, false, 0.6,  9);
-register(BlockType.COAL_ORE,     true,  false, false, 3.0, 10);
-register(BlockType.IRON_ORE,     true,  false, false, 3.0, 11);
-register(BlockType.SNOW_GRASS,   true,  false, false, 0.6, 12);
-register(BlockType.WOOD_BIRCH,   true,  false, false, 2.0, 13);
-register(BlockType.LEAVES_BIRCH, true,  true,  false, 0.2, 14);
-register(BlockType.WOOD_SPRUCE,  true,  false, false, 2.0, 15);
-register(BlockType.LEAVES_SPRUCE,true,  true,  false, 0.2, 16);
-register(BlockType.PODZOL,       true,  false, false, 0.5, 17);
-register(BlockType.CACTUS,       true,  true,  false, 0.4, 18);
-register(BlockType.RED_SAND,     true,  false, false, 0.5, 19);
-register(BlockType.PLANKS_OAK,   true,  false, false, 2.0, 20);
-register(BlockType.GLASS,        true,  true,  false, 0.3, 21);
-register(BlockType.SANDSTONE,    true,  false, false, 0.8, 22);
-register(BlockType.STONE_BRICKS, true,  false, false, 1.5, 23);
-register(BlockType.CRAFTING_TABLE,true, false, false, 2.5, 24);
-register(BlockType.GOLD_ORE,     true,  false, false, 3.0, 25);
-register(BlockType.DIAMOND_ORE,  true,  false, false, 3.0, 26);
-register(BlockType.TALL_GRASS,   false, true,  true,  0.0, 27);
-register(BlockType.FLOWER_RED,   false, true,  true,  0.0, 28);
-register(BlockType.DANDELION,    false, true,  true,  0.0, 29);
-register(BlockType.FERN,         false, true,  true,  0.0, 30);
-register(BlockType.POPPY,        false, true,  true,  0.0, 31);
+register(BlockType.GRASS, true, false, false, 0.6, 0);
+register(BlockType.DIRT, true, false, false, 0.5, 1);
+register(BlockType.STONE, true, false, false, 1.5, 2);
+register(BlockType.SAND, true, false, false, 0.5, 3);
+register(BlockType.WATER, false, true, false, -1, 4);
+register(BlockType.WOOD_OAK, true, false, false, 2.0, 5);
+register(BlockType.LEAVES_OAK, true, true, false, 0.2, 6);
+register(BlockType.BEDROCK, true, false, false, -1, 7);
+register(BlockType.COBBLESTONE, true, false, false, 2.0, 8);
+register(BlockType.GRAVEL, true, false, false, 0.6, 9);
+register(BlockType.COAL_ORE, true, false, false, 3.0, 10);
+register(BlockType.IRON_ORE, true, false, false, 3.0, 11);
+register(BlockType.SNOW_GRASS, true, false, false, 0.6, 12);
+register(BlockType.WOOD_BIRCH, true, false, false, 2.0, 13);
+register(BlockType.LEAVES_BIRCH, true, true, false, 0.2, 14);
+register(BlockType.WOOD_SPRUCE, true, false, false, 2.0, 15);
+register(BlockType.LEAVES_SPRUCE, true, true, false, 0.2, 16);
+register(BlockType.PODZOL, true, false, false, 0.5, 17);
+register(BlockType.CACTUS, true, true, false, 0.4, 18);
+register(BlockType.RED_SAND, true, false, false, 0.5, 19);
+register(BlockType.PLANKS_OAK, true, false, false, 2.0, 20);
+register(BlockType.GLASS, true, true, false, 0.3, 21);
+register(BlockType.SANDSTONE, true, false, false, 0.8, 22);
+register(BlockType.STONE_BRICKS, true, false, false, 1.5, 23);
+register(BlockType.CRAFTING_TABLE, true, false, false, 2.5, 24);
+register(BlockType.GOLD_ORE, true, false, false, 3.0, 25);
+register(BlockType.DIAMOND_ORE, true, false, false, 3.0, 26);
+register(BlockType.TALL_GRASS, false, true, true, 0.0, 27);
+register(BlockType.FLOWER_RED, false, true, true, 0.0, 28);
+register(BlockType.DANDELION, false, true, true, 0.0, 29);
+register(BlockType.FERN, false, true, true, 0.0, 30);
+register(BlockType.POPPY, false, true, true, 0.0, 31);
 
 // Blocks without atlas textures (not in BLOCK_ORDER) — use fallback
-register(BlockType.SNOW,         true,  false, false, 0.2, 12);
-register(BlockType.ICE,          true,  true,  false, 0.5, 21);
-register(BlockType.CLAY,         true,  false, false, 0.6,  1);
-register(BlockType.OBSIDIAN,     true,  false, false, 50,   2);
-register(BlockType.TERRACOTTA,   true,  false, false, 1.25, 19);
-register(BlockType.FLOWER_YELLOW,false, true,  true,  0.0, 29);
+register(BlockType.SNOW, true, false, false, 0.2, 12);
+register(BlockType.ICE, true, true, false, 0.5, 21);
+register(BlockType.CLAY, true, false, false, 0.6, 1);
+register(BlockType.OBSIDIAN, true, false, false, 50, 2);
+register(BlockType.TERRACOTTA, true, false, false, 1.25, 19);
+register(BlockType.FLOWER_YELLOW, false, true, true, 0.0, 29);
+register(BlockType.SNOW_BLOCK, true, false, false, 0.2, 32);
+register(BlockType.MOSSY_STONE_BRICKS, true, false, false, 1.5, 33);
+register(BlockType.PLANKS_SPRUCE, true, false, false, 2.0, 34);
+register(BlockType.PLANKS_BIRCH, true, false, false, 2.0, 35);
+register(BlockType.FENCE, true, true, false, 2.0, 36);
+register(BlockType.LADDER, false, true, false, 0.4, 37);
+register(BlockType.LANTERN, true, true, false, 0.3, 38);
+register(BlockType.WOOL, true, false, false, 0.8, 39);
+register(BlockType.RED_SANDSTONE, true, false, false, 0.8, 40);
+register(BlockType.FARMLAND, true, false, false, 0.6, 41);

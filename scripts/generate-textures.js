@@ -365,6 +365,109 @@ const BLOCKS = {
     petal(5,4,249);petal(10,4,250);petal(7,2,251);petal(7,6,252);
     p(7,4,18,14,14,255);p(8,4,18,14,14,255);p(7,5,18,14,14,255);p(8,5,18,14,14,255);
   }},
+
+  // ── New blocks for terrain generation overhaul ─────────────────────────────
+
+  snow_block: unif(p=>{
+    for(let y=0;y<S;y++)for(let x=0;x<S;x++){
+      const n=(rng(x,y,300)*2-1)*8;
+      p(x,y,234+n*0.5,237+n*0.5,244+n*0.3);
+    }
+  }),
+
+  mossy_stone_bricks: unif(p=>{
+    for(let y=0;y<S;y++)for(let x=0;x<S;x++){
+      if(isBrickMortar(x,y)){const n=rng(x,y,310)*10;p(x,y,84+n,84+n,84+n);}
+      else{
+        const n=rng(x,y,311),n2=rng(x,y,312),moss=rng(x,y,313);
+        if(moss<0.25){const v=rng(x,y,314)*20;p(x,y,62+v,110+v,48+v*0.4);}
+        else if(n<0.04)p(x,y,90,90,90);
+        else if(n2<0.08)p(x,y,110,110,110);
+        else{const v=(rng(x,y,315)*2-1)*12;p(x,y,138+v,138+v,138+v);}
+      }
+    }
+  }),
+
+  spruce_planks: unif(p=>{
+    for(let y=0;y<S;y++)for(let x=0;x<S;x++){
+      const hLine=(y%8===7),groupB=(y>>3)&1,vSeam=groupB?(x===3||x===11):(x===7);
+      const n=rng(x,y,320);
+      if(hLine||vSeam){p(x,y,62,42,22);}
+      else{const grain=Math.sin((y%8)*0.9)*6,v=(n*2-1)*14+grain;p(x,y,102+v*0.65,72+v*0.75,42+v*0.45);}
+    }
+  }),
+
+  birch_planks: unif(p=>{
+    for(let y=0;y<S;y++)for(let x=0;x<S;x++){
+      const hLine=(y%8===7),groupB=(y>>3)&1,vSeam=groupB?(x===3||x===11):(x===7);
+      const n=rng(x,y,330);
+      if(hLine||vSeam){p(x,y,168,148,118);}
+      else{const grain=Math.sin((y%8)*0.9)*4,v=(n*2-1)*10+grain;p(x,y,218+v*0.5,204+v*0.6,168+v*0.4);}
+    }
+  }),
+
+  fence: unif(p=>{
+    for(let y=0;y<S;y++)for(let x=0;x<S;x++)p(x,y,0,0,0,0);
+    for(let y=0;y<S;y++)for(let x=6;x<=9;x++){
+      const n=rng(x,y,340)*14;
+      p(x,y,166+n*0.6,118+n*0.7,68+n*0.4);
+    }
+    for(let x=0;x<S;x++){
+      for(let ry=3;ry<=5;ry++){const n=rng(x,ry,341)*12;p(x,ry,152+n*0.5,108+n*0.6,62+n*0.3);}
+      for(let ry=10;ry<=12;ry++){const n=rng(x,ry,342)*12;p(x,ry,152+n*0.5,108+n*0.6,62+n*0.3);}
+    }
+  }),
+
+  ladder: unif(p=>{
+    for(let y=0;y<S;y++)for(let x=0;x<S;x++)p(x,y,0,0,0,0);
+    for(let y=0;y<S;y++){const n=rng(2,y,350)*10;p(2,y,132+n,94+n*0.7,54+n*0.4);p(3,y,132+n,94+n*0.7,54+n*0.4);}
+    for(let y=0;y<S;y++){const n=rng(12,y,351)*10;p(12,y,132+n,94+n*0.7,54+n*0.4);p(13,y,132+n,94+n*0.7,54+n*0.4);}
+    for(const ry of [2,5,8,11,14]){if(ry>=S)continue;for(let x=3;x<=12;x++){const n=rng(x,ry,352)*10;p(x,ry,148+n,106+n*0.7,62+n*0.4);}}
+  }),
+
+  lantern: unif(p=>{
+    for(let y=0;y<S;y++)for(let x=0;x<S;x++)p(x,y,0,0,0,0);
+    for(let y=2;y<=13;y++)for(let x=4;x<=11;x++){
+      const edge=x===4||x===11||y===2||y===13;
+      const n=rng(x,y,360)*16;
+      if(edge)p(x,y,42+n*0.3,38+n*0.3,36+n*0.2);
+      else p(x,y,220+n*0.5,180+n*0.4,52+n*0.3);
+    }
+    for(let x=6;x<=9;x++){p(x,0,52,48,44);p(x,1,52,48,44);}
+  }),
+
+  wool: unif(p=>{
+    for(let y=0;y<S;y++)for(let x=0;x<S;x++){
+      const n=(rng(x,y,370)*2-1)*8,n2=rng(x,y,371);
+      const base=n2<0.12?-6:n2>0.88?6:0;
+      p(x,y,228+n+base,228+n+base,228+n+base);
+    }
+  }),
+
+  red_sandstone: unif(p=>{
+    for(let y=0;y<S;y++)for(let x=0;x<S;x++){
+      const n=(rng(x,y,380)*2-1)*14,band=y%4===3;
+      if(band)p(x,y,168+n*0.5,78+n*0.3,32+n*0.2);
+      else p(x,y,196+n,98+n*0.45,42+n*0.25);
+    }
+  }),
+
+  farmland: cube(
+    p=>{
+      for(let y=0;y<S;y++)for(let x=0;x<S;x++){
+        const row=y%4===0||y%4===1;
+        const n=(rng(x,y,390)*2-1)*14;
+        if(row)p(x,y,72+n*0.5,48+n*0.4,28+n*0.3);
+        else p(x,y,118+n,82+n*0.7,52+n*0.5);
+      }
+    },
+    p=>{
+      for(let y=0;y<S;y++)for(let x=0;x<S;x++){
+        const n=(rng(x,y,391)*2-1)*18;
+        p(x,y,134+n,96+n*0.75,67+n*0.55);
+      }
+    },
+  ),
 };
 
 // ─── Write PNG files ───────────────────────────────────────────────────────────

@@ -63,6 +63,16 @@ const BLOCK_ORDER: [BlockType, string][] = [
   [BlockType.DANDELION, 'dandelion'],
   [BlockType.FERN, 'fern'],
   [BlockType.POPPY, 'poppy'],
+  [BlockType.SNOW_BLOCK, 'snow_block'],
+  [BlockType.MOSSY_STONE_BRICKS, 'mossy_stone_bricks'],
+  [BlockType.PLANKS_SPRUCE, 'spruce_planks'],
+  [BlockType.PLANKS_BIRCH, 'birch_planks'],
+  [BlockType.FENCE, 'fence'],
+  [BlockType.LADDER, 'ladder'],
+  [BlockType.LANTERN, 'lantern'],
+  [BlockType.WOOL, 'wool'],
+  [BlockType.RED_SANDSTONE, 'red_sandstone'],
+  [BlockType.FARMLAND, 'farmland'],
 ];
 
 export const N_BLOCKS = BLOCK_ORDER.length;
@@ -105,7 +115,8 @@ export async function buildTextureAtlas(): Promise<THREE.CanvasTexture> {
   const canvas = document.createElement('canvas');
   canvas.width = W;
   canvas.height = H;
-  const ctx = canvas.getContext('2d')!;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('Cannot create 2d context');
   ctx.imageSmoothingEnabled = false;
 
   await Promise.all(
