@@ -63,6 +63,43 @@ export function isLava(id: BlockType): boolean {
   return id === BlockType.LAVA || id === BlockType.FLOWING_LAVA;
 }
 
+/** True when the block is any door (closed or open). */
+export function isDoor(id: BlockType): boolean {
+  return (
+    id === BlockType.DOOR_OAK ||
+    id === BlockType.DOOR_BIRCH ||
+    id === BlockType.DOOR_SPRUCE ||
+    id === BlockType.DOOR_OAK_OPEN ||
+    id === BlockType.DOOR_BIRCH_OPEN ||
+    id === BlockType.DOOR_SPRUCE_OPEN
+  );
+}
+
+/** True when the block is a closed door. */
+export function isClosedDoor(id: BlockType): boolean {
+  return id === BlockType.DOOR_OAK || id === BlockType.DOOR_BIRCH || id === BlockType.DOOR_SPRUCE;
+}
+
+/** Returns the toggled (open/closed) variant of a door block. */
+export function toggleDoorType(id: BlockType): BlockType {
+  switch (id) {
+    case BlockType.DOOR_OAK:
+      return BlockType.DOOR_OAK_OPEN;
+    case BlockType.DOOR_BIRCH:
+      return BlockType.DOOR_BIRCH_OPEN;
+    case BlockType.DOOR_SPRUCE:
+      return BlockType.DOOR_SPRUCE_OPEN;
+    case BlockType.DOOR_OAK_OPEN:
+      return BlockType.DOOR_OAK;
+    case BlockType.DOOR_BIRCH_OPEN:
+      return BlockType.DOOR_BIRCH;
+    case BlockType.DOOR_SPRUCE_OPEN:
+      return BlockType.DOOR_SPRUCE;
+    default:
+      return id;
+  }
+}
+
 /** True when the block is a leaf type. */
 export function isLeaves(id: BlockType): boolean {
   return (
@@ -137,3 +174,6 @@ register(BlockType.FLOWING_LAVA, false, true, false, -1, 42); // reuse lava atla
 register(BlockType.DOOR_OAK, true, true, false, 1.5, 43);
 register(BlockType.DOOR_BIRCH, true, true, false, 1.5, 44);
 register(BlockType.DOOR_SPRUCE, true, true, false, 1.5, 45);
+register(BlockType.DOOR_OAK_OPEN, false, true, false, 1.5, 46);
+register(BlockType.DOOR_BIRCH_OPEN, false, true, false, 1.5, 47);
+register(BlockType.DOOR_SPRUCE_OPEN, false, true, false, 1.5, 48);

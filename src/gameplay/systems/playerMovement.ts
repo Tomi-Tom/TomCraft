@@ -7,6 +7,10 @@ import { playerTags } from '../components/playerTag';
 import { inputState } from '../components/inputState';
 import { groundedMap } from './collisionSystem';
 import { inFluidMap } from './fluidEffectsSystem';
+import { onLadderMap } from './physicsSystem';
+
+const LADDER_CLIMB_SPEED = 3;
+const LADDER_DESCEND_SPEED = 2;
 
 export function createPlayerMovementSystem(): System {
   return {
@@ -100,11 +104,26 @@ function updateJump(entity: number): void {
     return;
   }
 
+  if (onLadderMap.get(entity)) {
+    updateLadderClimb(vel);
+    return;
+  }
+
   const grounded = groundedMap.get(entity) ?? false;
   const inFluid = inFluidMap.get(entity);
   if (inputState.jump && inFluid) {
-    vel.dy = 4.0; // swim upward
+    vel.dy = 4.0;
   } else if (inputState.jump && grounded && !inputState.crouch) {
     vel.dy = JUMP_VELOCITY;
+  }
+}
+
+function updateLadderClimb(vel: { dx: number; dy: number; dz: number }): void {
+  if (inputState.forward || inputState.jump) {
+    vel.dy = LADDER_CLIMB_SPEED;
+  } else if (inputState.backward || inputState.crouch) {
+    vel.dy = -LADDER_DESCEND_SPEED;
+  } else {
+    vel.dy = 0;
   }
 }

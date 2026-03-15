@@ -27,12 +27,23 @@ export function buildWatchtower(_hash: number): StructureBlock[] {
     [-2, 2],
     [2, 2],
   ])
-    pillar(b, x, 1, 8, z, BlockType.WOOD_SPRUCE);
-  floor(b, -3, 8, -3, 3, 3, BlockType.PLANKS_SPRUCE);
-  walls(b, -3, 9, -3, 3, 9, 3, BlockType.FENCE);
-  pillar(b, 0, 1, 7, -2, BlockType.LADDER);
-  floor(b, -2, 10, -2, 2, 2, BlockType.PLANKS_SPRUCE);
+    pillar(b, x, 1, 12, z, BlockType.WOOD_SPRUCE);
+  addWatchtowerPlatforms(b);
+  pillar(b, 0, 1, 11, -2, BlockType.LADDER);
   return b;
+}
+
+function addWatchtowerPlatforms(b: StructureBlock[]): void {
+  floor(b, -2, 5, -2, 2, 2, BlockType.PLANKS_SPRUCE);
+  for (const y of [6, 10]) {
+    b.push({ rx: 2, ry: y, rz: 0, type: BlockType.GLASS });
+    b.push({ rx: -2, ry: y, rz: 0, type: BlockType.GLASS });
+  }
+  floor(b, -2, 9, -2, 2, 2, BlockType.PLANKS_SPRUCE);
+  floor(b, -3, 12, -3, 3, 3, BlockType.PLANKS_SPRUCE);
+  walls(b, -3, 13, -3, 3, 13, 3, BlockType.FENCE);
+  floor(b, -2, 14, -2, 2, 2, BlockType.PLANKS_SPRUCE);
+  b.push({ rx: 0, ry: 14, rz: 0, type: BlockType.CRAFTING_TABLE });
 }
 
 export function buildIgloo(_hash: number): StructureBlock[] {
@@ -55,7 +66,7 @@ export function buildChalet(_hash: number): StructureBlock[] {
   floor(b, -3, 0, -3, 3, 3, BlockType.PLANKS_SPRUCE);
   walls(b, -3, 1, -3, 3, 4, 3, BlockType.WOOD_SPRUCE);
   b.push({ rx: 0, ry: 1, rz: -3, type: BlockType.DOOR_SPRUCE });
-  b.push({ rx: 0, ry: 2, rz: -3, type: BlockType.AIR });
+  b.push({ rx: 0, ry: 2, rz: -3, type: BlockType.DOOR_SPRUCE });
   b.push({ rx: 3, ry: 2, rz: 0, type: BlockType.GLASS });
   b.push({ rx: -3, ry: 2, rz: 0, type: BlockType.GLASS });
   const p: [number, number][] = [

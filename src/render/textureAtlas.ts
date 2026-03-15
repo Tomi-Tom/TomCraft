@@ -12,7 +12,7 @@ import { BlockType } from '../world/block/blockType';
 //
 //  tileIndex = blockIdx * FACES_PER_BLOCK + faceIdx
 
-const S = 32;
+export const S = 32;
 
 export const NET_COLS = 4;
 export const NET_ROWS = 3;
@@ -77,6 +77,9 @@ const BLOCK_ORDER: [BlockType, string][] = [
   [BlockType.DOOR_OAK, 'door_oak'],
   [BlockType.DOOR_BIRCH, 'door_birch'],
   [BlockType.DOOR_SPRUCE, 'door_spruce'],
+  [BlockType.DOOR_OAK_OPEN, 'door_oak_open'],
+  [BlockType.DOOR_BIRCH_OPEN, 'door_birch_open'],
+  [BlockType.DOOR_SPRUCE_OPEN, 'door_spruce_open'],
 ];
 
 export const N_BLOCKS = BLOCK_ORDER.length;

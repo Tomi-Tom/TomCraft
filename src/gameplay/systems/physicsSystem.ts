@@ -6,6 +6,28 @@ import { velocities } from '../components/velocity';
 import { colliders } from '../components/collider';
 import { playerTags } from '../components/playerTag';
 import { fallingBlocks } from '../components/fallingBlock';
+import type { ChunkManager } from '../../world/chunk/chunkManager';
+import { BlockType } from '../../world/block/blockType';
+import { worldToChunk, worldToLocal } from '../../world/chunk/chunkCoord';
+
+/** Per-entity ladder state, readable by other systems. */
+export const onLadderMap = new Map<number, boolean>();
+
+/** Check if a position overlaps a ladder block (feet or body). */
+export function isOnLadder(x: number, y: number, z: number, chunks: ChunkManager): boolean {
+  const bx = Math.floor(x),
+    bz = Math.floor(z);
+  const byFeet = Math.floor(y),
+    byBody = Math.floor(y + 0.9);
+  return blockIsLadder(bx, byFeet, bz, chunks) || blockIsLadder(bx, byBody, bz, chunks);
+}
+
+function blockIsLadder(wx: number, wy: number, wz: number, chunks: ChunkManager): boolean {
+  if (wy < 0 || wy >= 64) return false;
+  const chunk = chunks.get(worldToChunk(wx), worldToChunk(wz));
+  if (!chunk) return false;
+  return chunk.getBlock(worldToLocal(wx), wy, worldToLocal(wz)) === BlockType.LADDER;
+}
 
 /**
  * Physics system: applies gravity only.
@@ -13,21 +35,19 @@ import { fallingBlocks } from '../components/fallingBlock';
  * which sweeps the AABB per-axis to prevent clipping.
  * Falling blocks have their own physics in fallingBlockSystem.
  */
-export function createPhysicsSystem(): System {
+export function createPhysicsSystem(chunks: ChunkManager): System {
   return {
     name: 'physics',
     update(dt: number): void {
       const withCollider = queryEntities([transforms, velocities, colliders]);
       for (const entity of withCollider) {
-        // Skip falling blocks - they handle their own physics
         if (fallingBlocks.has(entity)) continue;
+        updateLadderState(entity, chunks);
         applyGravity(entity, dt);
       }
-      // Entities without colliders still need gravity + integration
       const all = queryEntities([transforms, velocities]);
       for (const entity of all) {
         if (colliders.has(entity)) continue;
-        // Skip falling blocks
         if (fallingBlocks.has(entity)) continue;
         applyGravity(entity, dt);
         integrateNoCollision(entity, dt);
@@ -36,12 +56,22 @@ export function createPhysicsSystem(): System {
   };
 }
 
+function updateLadderState(entity: number, chunks: ChunkManager): void {
+  if (!playerTags.has(entity)) return;
+  const tf = transforms.get(entity);
+  if (!tf) return;
+  onLadderMap.set(entity, isOnLadder(tf.x, tf.y, tf.z, chunks));
+}
+
 function applyGravity(entity: number, dt: number): void {
   const vel = velocities.get(entity);
   if (!vel) return;
   if (playerTags.get(entity)?.creative) return;
+  if (onLadderMap.get(entity)) {
+    vel.dy = 0;
+    return;
+  }
   vel.dy -= GRAVITY * dt;
-  // Terminal velocity clamp
   if (vel.dy < -50) vel.dy = -50;
 }
 

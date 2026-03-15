@@ -29,7 +29,7 @@ export function registerAllSystems(w: EcsWorld, cm: ChunkManager, bus: EventBus)
   r(createAiSystem(cm));
   r(createEcosystemSystem());
   r(createPlayerMovementSystem());
-  r(createPhysicsSystem());
+  r(createPhysicsSystem(cm));
   r(createCollisionSystem(cm));
   r(createFallingBlockSystem(w, cm, bus));
   r(createFluidSystem(cm, bus));
