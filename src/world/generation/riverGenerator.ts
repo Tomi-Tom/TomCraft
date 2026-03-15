@@ -29,6 +29,7 @@ export function sampleRiver(
   return { isRiver, isBank, carveFactor };
 }
 
-export function getRiverBedY(carveFactor: number): number {
-  return Math.floor(SEA_LEVEL - 2 * carveFactor);
+/** River bed is 3 blocks below surface (shallow rivers). */
+export function getRiverBedY(surfaceY: number): number {
+  return Math.max(surfaceY - 3, SEA_LEVEL - 1);
 }

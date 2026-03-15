@@ -4,12 +4,11 @@ import { worldToChunk, worldToLocal } from './chunk/chunkCoord';
 import { isSolid } from './block/blockRegistry';
 import { BlockType } from './block/blockType';
 
-/** Find a safe spawn Y at world position (wx, wz). Avoids water. */
+/** Find a safe spawn Y. Spirals outward up to 48 blocks to avoid water. */
 export function findSpawnY(cm: ChunkManager, wx: number, wz: number): number {
-  // Try the requested position first, then spiral outward to find dry land
-  for (let r = 0; r <= 16; r += 4) {
-    for (let dz = -r; dz <= r; dz += Math.max(4, 1)) {
-      for (let dx = -r; dx <= r; dx += Math.max(4, 1)) {
+  for (let r = 0; r <= 48; r += 2) {
+    for (let dz = -r; dz <= r; dz += 2) {
+      for (let dx = -r; dx <= r; dx += 2) {
         if (r > 0 && Math.abs(dx) !== r && Math.abs(dz) !== r) continue;
         const y = scanColumn(cm, wx + dx, wz + dz);
         if (y > 0) return y;
