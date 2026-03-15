@@ -1,7 +1,7 @@
 import { CHUNK_WIDTH, CHUNK_DEPTH, CHUNK_HEIGHT } from '../../core/utils/constants';
 import { BlockType } from '../block/blockType';
 import { BlockFace, FACE_NORMALS } from '../block/blockFace';
-import { isSolid, isTransparent, isCrossSprite, isFluid } from '../block/blockRegistry';
+import { isSolid, isTransparent, isCrossSprite, isFluid, isLeaves } from '../block/blockRegistry';
 import { Chunk, FLUID_LEVEL_MAX } from '../chunk/chunk';
 import { createMeshBuffers, emitFaceVerts, emitFaceIndices, type MeshBuffers } from './meshBuffers';
 
@@ -117,7 +117,8 @@ function shouldCull(
   if (neighbor === BlockType.AIR || isCrossSprite(neighbor)) return false;
   // Fluid blocks of the same family cull each other
   if (isFluid(src) && isFluid(neighbor) && sameFluidFamily(src, neighbor)) return true;
-  if (isTransparent(src) && isTransparent(neighbor) && src === neighbor) return true;
+  if (isTransparent(src) && isTransparent(neighbor) && src === neighbor && !isLeaves(src))
+    return true;
   return isSolid(neighbor) && !isTransparent(neighbor);
 }
 
@@ -242,7 +243,7 @@ export function greedyMeshSplit(
       for (let x = 0; x < CHUNK_WIDTH; x++) {
         const block = chunk.getBlock(x, y, z);
         if (block === BlockType.AIR || isCrossSprite(block)) continue;
-        if (isFluid(block)) {
+        if (isFluid(block) || isLeaves(block)) {
           meshBlock(waterBuf, chunk, x, y, z, block, neighbors);
         } else {
           meshBlock(opaqueBuf, chunk, x, y, z, block, neighbors);
