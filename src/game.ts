@@ -6,7 +6,7 @@ import { TICK_RATE } from './core/utils/constants';
 import { createScenes } from './render/sceneManager';
 import { createRenderer } from './render/renderer';
 import { createCamera, handleCameraResize } from './render/camera';
-import { createTerrainMaterial } from './render/shaders/terrainMaterial';
+import { createTerrainMaterial, createWaterMaterial } from './render/shaders/terrainMaterial';
 import { createChunkMeshManager, removeChunkAt } from './render/chunkMeshManager';
 import { createBlockHighlight } from './render/effects/blockHighlight';
 import { createParticleSystem } from './render/effects/particles';
@@ -72,10 +72,12 @@ export class Game {
     const scenes = createScenes();
     const camera = createCamera(75);
     const material = createTerrainMaterial(atlas);
+    const waterMaterial = createWaterMaterial(atlas);
     return {
       scenes,
       rdr: createRenderer(canvas, scenes),
       material,
+      waterMaterial,
       cmm: createChunkMeshManager(this.eventBus, scenes.worldScene, material),
       hl: createBlockHighlight(scenes.worldScene),
       particles: createParticleSystem(scenes.worldScene),
@@ -175,6 +177,7 @@ export class Game {
         this.accumulator -= TICK_RATE;
       }
       this.rs.material.uniforms['uTime'].value += dt;
+      this.rs.waterMaterial.uniforms['uTime'].value += dt;
       const tf = transforms.get(this.playerEntity);
       if (tf) {
         const pcx = worldToChunk(Math.floor(tf.x)),

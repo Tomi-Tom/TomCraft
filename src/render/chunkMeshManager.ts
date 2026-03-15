@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { EventBus } from '../core/events/eventBus';
-import type { MeshData } from '../world/meshing/meshBuilder';
+import type { SplitMeshData, MeshData } from '../world/meshing/meshBuilder';
 import { CHUNK_WIDTH, CHUNK_DEPTH } from '../core/utils/constants';
 
 const MAX_DIRTY_PER_FRAME = 8;
@@ -8,12 +8,17 @@ const MAX_DIRTY_PER_FRAME = 8;
 export interface ChunkMeshEvent {
   cx: number;
   cz: number;
-  data: MeshData;
+  data: SplitMeshData;
+}
+
+interface ChunkMeshPair {
+  opaque: THREE.Mesh;
+  water: THREE.Mesh | null;
 }
 
 export interface ChunkMeshManagerState {
-  meshes: Map<string, THREE.Mesh>;
-  pendingMeshes: Map<string, MeshData>;
+  meshes: Map<string, ChunkMeshPair>;
+  pendingMeshes: Map<string, SplitMeshData>;
   unsubscribe: () => void;
 }
 
@@ -26,8 +31,8 @@ export function createChunkMeshManager(
   _scene: THREE.Scene,
   _material: THREE.ShaderMaterial,
 ): ChunkMeshManagerState {
-  const meshes = new Map<string, THREE.Mesh>();
-  const pendingMeshes = new Map<string, MeshData>();
+  const meshes = new Map<string, ChunkMeshPair>();
+  const pendingMeshes = new Map<string, SplitMeshData>();
 
   const unsub = eventBus.on<ChunkMeshEvent>('ChunkMeshed', (ev) => {
     pendingMeshes.set(chunkKey(ev.cx, ev.cz), ev.data);
@@ -39,38 +44,59 @@ export function createChunkMeshManager(
 export function processPendingMeshes(
   state: ChunkMeshManagerState,
   scene: THREE.Scene,
-  material: THREE.ShaderMaterial,
+  opaqueMaterial: THREE.ShaderMaterial,
+  waterMaterial: THREE.ShaderMaterial,
 ): void {
   let built = 0;
   for (const [key, data] of state.pendingMeshes) {
     if (built >= MAX_DIRTY_PER_FRAME) break;
     state.pendingMeshes.delete(key);
-    rebuildChunkMesh(state, scene, material, key, data);
+    rebuildChunkMesh(state, scene, opaqueMaterial, waterMaterial, key, data);
     built++;
   }
+}
+
+function buildMesh(
+  geo: THREE.BufferGeometry,
+  mat: THREE.ShaderMaterial,
+  x: number,
+  z: number,
+  shadow: boolean,
+  order: number,
+): THREE.Mesh {
+  geo.computeBoundingBox();
+  geo.computeBoundingSphere();
+  const m = new THREE.Mesh(geo, mat);
+  m.position.set(x, 0, z);
+  m.frustumCulled = true;
+  m.castShadow = shadow;
+  m.receiveShadow = true;
+  m.renderOrder = order;
+  return m;
 }
 
 function rebuildChunkMesh(
   state: ChunkMeshManagerState,
   scene: THREE.Scene,
-  material: THREE.ShaderMaterial,
+  opaqueMat: THREE.ShaderMaterial,
+  waterMat: THREE.ShaderMaterial,
   key: string,
-  data: MeshData,
+  data: SplitMeshData,
 ): void {
   removeChunkMesh(state, scene, key);
-
-  const geo = createGeometry(data);
-  geo.computeBoundingBox();
-  geo.computeBoundingSphere();
-  const mesh = new THREE.Mesh(geo, material);
   const [cx, cz] = key.split(',').map(Number);
-  mesh.position.set(cx * CHUNK_WIDTH, 0, cz * CHUNK_DEPTH);
-  mesh.frustumCulled = true;
-  mesh.castShadow = true;
-  mesh.receiveShadow = true;
+  const px = cx * CHUNK_WIDTH,
+    pz = cz * CHUNK_DEPTH;
 
-  state.meshes.set(key, mesh);
-  scene.add(mesh);
+  const opaque = buildMesh(createGeometry(data.opaque), opaqueMat, px, pz, true, 0);
+  scene.add(opaque);
+
+  let water: THREE.Mesh | null = null;
+  if (data.water.vertCount > 0) {
+    water = buildMesh(createGeometry(data.water), waterMat, px, pz, false, 1);
+    scene.add(water);
+  }
+  state.meshes.set(key, { opaque, water });
 }
 
 function createGeometry(data: MeshData): THREE.BufferGeometry {
@@ -92,8 +118,12 @@ export function removeChunkMesh(
 ): void {
   const existing = state.meshes.get(key);
   if (existing) {
-    scene.remove(existing);
-    existing.geometry.dispose();
+    scene.remove(existing.opaque);
+    existing.opaque.geometry.dispose();
+    if (existing.water) {
+      scene.remove(existing.water);
+      existing.water.geometry.dispose();
+    }
     state.meshes.delete(key);
   }
 }

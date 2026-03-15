@@ -1,6 +1,6 @@
 import { Chunk } from '../chunk/chunk';
 import { generateTerrain } from '../generation/terrainGenerator';
-import { buildChunkMesh, type MeshData } from '../meshing/meshBuilder';
+import { buildChunkMesh, type SplitMeshData, type MeshData } from '../meshing/meshBuilder';
 import { markGenerated, collectPatches, type PendingBlock } from '../generation/pendingDecorations';
 
 export interface ChunkWorkerRequest {
@@ -20,7 +20,7 @@ export interface ChunkWorkerResponse {
   cz: number;
   blocks: ArrayBuffer;
   light: ArrayBuffer;
-  mesh: MeshData;
+  mesh: SplitMeshData;
   patches: ChunkPatch[];
 }
 
@@ -36,18 +36,25 @@ export function processChunk(req: ChunkWorkerRequest): ChunkWorkerResponse {
   return { cx: req.cx, cz: req.cz, blocks, light, mesh, patches };
 }
 
+function meshDataTransferables(md: MeshData): ArrayBuffer[] {
+  return [
+    md.positions.buffer as ArrayBuffer,
+    md.normals.buffer as ArrayBuffer,
+    md.uvs.buffer as ArrayBuffer,
+    md.colors.buffer as ArrayBuffer,
+    md.indices.buffer as ArrayBuffer,
+    md.ao.buffer as ArrayBuffer,
+    md.tileIndices.buffer as ArrayBuffer,
+  ];
+}
+
 /** Collect transferable ArrayBuffers from a response for postMessage. */
 export function getTransferables(resp: ChunkWorkerResponse): ArrayBuffer[] {
   return [
     resp.blocks,
     resp.light,
-    resp.mesh.positions.buffer as ArrayBuffer,
-    resp.mesh.normals.buffer as ArrayBuffer,
-    resp.mesh.uvs.buffer as ArrayBuffer,
-    resp.mesh.colors.buffer as ArrayBuffer,
-    resp.mesh.indices.buffer as ArrayBuffer,
-    resp.mesh.ao.buffer as ArrayBuffer,
-    resp.mesh.tileIndices.buffer as ArrayBuffer,
+    ...meshDataTransferables(resp.mesh.opaque),
+    ...meshDataTransferables(resp.mesh.water),
   ];
 }
 

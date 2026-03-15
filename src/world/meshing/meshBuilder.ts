@@ -1,5 +1,5 @@
 import { Chunk } from '../chunk/chunk';
-import { greedyMesh, type RawGeometry, type NeighborChunks } from './greedyMesher';
+import { greedyMeshSplit, type RawGeometry, type NeighborChunks } from './greedyMesher';
 import { buildCrossSprites } from './crossMesher';
 
 export interface MeshData {
@@ -12,6 +12,11 @@ export interface MeshData {
   tileIndices: Float32Array;
   vertCount: number;
   indexCount: number;
+}
+
+export interface SplitMeshData {
+  opaque: MeshData;
+  water: MeshData;
 }
 
 function mergeGeometry(a: RawGeometry, b: RawGeometry): MeshData {
@@ -47,8 +52,25 @@ function mergeGeometry(a: RawGeometry, b: RawGeometry): MeshData {
   return { positions, normals, uvs, colors, indices, ao, tileIndices, vertCount, indexCount };
 }
 
-export function buildChunkMesh(chunk: Chunk, neighbors?: NeighborChunks): MeshData {
-  const solid = greedyMesh(chunk, neighbors);
+function rawToMeshData(raw: RawGeometry): MeshData {
+  return {
+    positions: raw.positions,
+    normals: raw.normals,
+    uvs: raw.uvs,
+    colors: raw.colors,
+    indices: raw.indices,
+    ao: raw.ao,
+    tileIndices: raw.tileIndices,
+    vertCount: raw.vertCount,
+    indexCount: raw.indexCount,
+  };
+}
+
+export function buildChunkMesh(chunk: Chunk, neighbors?: NeighborChunks): SplitMeshData {
+  const { opaque, water } = greedyMeshSplit(chunk, neighbors);
   const cross = buildCrossSprites(chunk);
-  return mergeGeometry(solid, cross);
+  return {
+    opaque: mergeGeometry(opaque, cross),
+    water: rawToMeshData(water),
+  };
 }

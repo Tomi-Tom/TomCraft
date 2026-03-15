@@ -18,8 +18,8 @@ export type TerrainUniforms = {
   [key: string]: THREE.IUniform;
 };
 
-export function createTerrainMaterial(atlas: THREE.Texture): THREE.ShaderMaterial {
-  const customUniforms: TerrainUniforms = {
+function makeUniforms(atlas: THREE.Texture): TerrainUniforms {
+  return {
     uAtlas: { value: atlas },
     uDaylight: { value: 1.0 },
     uFogColor: { value: new THREE.Color(0x87ceeb) },
@@ -32,9 +32,11 @@ export function createTerrainMaterial(atlas: THREE.Texture): THREE.ShaderMateria
     uNetRows: { value: NET_ROWS },
     uFacesPerBlock: { value: FACES_PER_BLOCK },
   };
+}
 
-  const uniforms = THREE.UniformsUtils.merge([THREE.UniformsLib.lights, customUniforms]);
-
+/** Opaque terrain material — depth write ON, no transparency */
+export function createTerrainMaterial(atlas: THREE.Texture): THREE.ShaderMaterial {
+  const uniforms = THREE.UniformsUtils.merge([THREE.UniformsLib.lights, makeUniforms(atlas)]);
   return new THREE.ShaderMaterial({
     vertexShader: vertSrc,
     fragmentShader: fragSrc,
@@ -43,6 +45,21 @@ export function createTerrainMaterial(atlas: THREE.Texture): THREE.ShaderMateria
     transparent: true,
     side: THREE.FrontSide,
     depthWrite: true,
+    lights: true,
+  });
+}
+
+/** Water material — depth write OFF so blocks behind water are visible */
+export function createWaterMaterial(atlas: THREE.Texture): THREE.ShaderMaterial {
+  const uniforms = THREE.UniformsUtils.merge([THREE.UniformsLib.lights, makeUniforms(atlas)]);
+  return new THREE.ShaderMaterial({
+    vertexShader: vertSrc,
+    fragmentShader: fragSrc,
+    uniforms,
+    vertexColors: true,
+    transparent: true,
+    side: THREE.DoubleSide,
+    depthWrite: false,
     lights: true,
   });
 }

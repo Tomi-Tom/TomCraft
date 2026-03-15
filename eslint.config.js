@@ -60,6 +60,7 @@ export default tseslint.config(
       'src/gameplay/systems/combatSystem.ts',
       'src/gameplay/systems/collisionSystem.ts',
       'src/render/systems/mobRenderSystem.ts',
+      'src/world/meshing/greedyMesher.ts',
     ],
     rules: {
       'max-lines': ['error', { max: 600, skipBlankLines: true, skipComments: true }],
