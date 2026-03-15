@@ -12,6 +12,7 @@ import { inventories } from '../components/inventory';
 import { getToolDef, getEffectiveCategory, isToolItem } from './toolDefs';
 import { queueDurabilityCost } from './durabilitySystem';
 import { ddaRaycast, readBlock, writeBlock, type RayHit } from './blockRaycast';
+import { inputState } from '../components/inputState';
 
 export type { RayHit } from './blockRaycast';
 
@@ -61,7 +62,8 @@ function tick(
   chunks: ChunkManager,
   bus: EventBus,
 ): void {
-  const eye = { x: player.tf.x, y: player.tf.y + 1.6, z: player.tf.z };
+  const eyeH = inputState.crouch ? 1.3 : 1.6;
+  const eye = { x: player.tf.x, y: player.tf.y + eyeH, z: player.tf.z };
   const hit = ddaRaycast(eye, player.tf.rx, player.tf.ry, chunks);
   currentLookTarget = hit;
   if (attackHeld) {
