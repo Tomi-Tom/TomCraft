@@ -1,4 +1,5 @@
 import { transforms } from './gameplay/components/transform';
+import { velocities } from './gameplay/components/velocity';
 import { inventories } from './gameplay/components/inventory';
 import { healths } from './gameplay/components/health';
 import { hungers } from './gameplay/components/hunger';
@@ -71,10 +72,16 @@ function applyPosition(s: PlayerState, entity: number): void {
   const tf = transforms.get(entity);
   if (!tf) return;
   tf.x = s.x;
-  tf.y = s.y;
+  tf.y = s.y + 0.01;
   tf.z = s.z;
   tf.rx = s.rx;
   tf.ry = s.ry;
+  const v = velocities.get(entity);
+  if (v) {
+    v.dx = 0;
+    v.dy = 0;
+    v.dz = 0;
+  }
 }
 
 function applyComponents(s: PlayerState, entity: number): void {
