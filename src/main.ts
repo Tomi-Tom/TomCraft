@@ -15,6 +15,7 @@ import { createMenuPanorama, startMenuPanorama, stopMenuPanorama } from './rende
 import { createMenuBlock, startMenuBlock, updateBlockSeed } from './render/menuBlock';
 import { getSettings, loadSettings } from './ui/settingsManager';
 import { initSettingsUI } from './ui/settingsUI';
+import { preloadItemSprites } from './ui/itemIcons';
 
 let currentWorldId = 'default';
 let gameRef: Game;
@@ -124,6 +125,7 @@ async function boot(): Promise<void> {
   startMenuPanorama(menuPano);
   initMenuBlockPreview();
   const atlas = await buildTextureAtlas();
+  await preloadItemSprites();
   gameRef = new Game(canvas, atlas);
   const inv = new InventoryUI(() => {
     if (gameRef.isRunning) gameRef.requestPointerLock();

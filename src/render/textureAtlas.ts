@@ -12,7 +12,7 @@ import { BlockType } from '../world/block/blockType';
 //
 //  tileIndex = blockIdx * FACES_PER_BLOCK + faceIdx
 
-const S = 16;
+const S = 32;
 
 export const NET_COLS = 4;
 export const NET_ROWS = 3;

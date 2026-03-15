@@ -18,7 +18,7 @@ export function createRenderer(
   gl.setClearColor(0x87ceeb);
   gl.autoClear = false;
   gl.shadowMap.enabled = true;
-  gl.shadowMap.type = THREE.PCFShadowMap;
+  gl.shadowMap.type = THREE.PCFSoftShadowMap;
 
   setupResize(gl);
 
@@ -33,6 +33,7 @@ export function createRenderer(
 function setupResize(gl: THREE.WebGLRenderer): void {
   window.addEventListener('resize', () => {
     gl.setSize(window.innerWidth, window.innerHeight);
+    // Post-processing resize handled via updatePostProcessingSize call
   });
 }
 
@@ -53,7 +54,7 @@ export function renderFrame(
   }
 }
 
-function syncSkyCamera(scenes: SceneManagerState, camera: THREE.PerspectiveCamera): void {
+export function syncSkyCamera(scenes: SceneManagerState, camera: THREE.PerspectiveCamera): void {
   scenes.skyCamera.quaternion.copy(camera.quaternion);
   scenes.skyCamera.fov = camera.fov;
   scenes.skyCamera.aspect = camera.aspect;

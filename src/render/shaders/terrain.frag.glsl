@@ -96,12 +96,17 @@ void main() {
     float light = clamp(vColor.r * dayNight, 0.0, 1.0);
     float alpha = isWater ? 0.65 : texel.a;
 
-    // Apply shadow: ambient light unaffected, direct light shadowed
+    // Apply shadow: ambient + direct with warm color bleeding
     float ambient = light * 0.3;
     float direct = light * 0.7 * shadowFactor;
     float totalLight = ambient + direct;
 
-    baseColor = vec4(texel.rgb * totalLight * aoFactor, alpha);
+    // Warm sunlight tint on lit areas
+    vec3 warmTint = mix(vec3(1.0), vec3(1.08, 1.02, 0.92), uDaylight * direct);
+    // Cool bounce light in shadows (subtle blue-purple)
+    vec3 shadowTint = mix(vec3(1.0), vec3(0.92, 0.93, 1.06), (1.0 - shadowFactor) * uDaylight * 0.5);
+
+    baseColor = vec4(texel.rgb * totalLight * aoFactor * warmTint * shadowTint, alpha);
   }
 
   float fogFactor = smoothstep(uFogNear, uFogFar, vFogDepth);
