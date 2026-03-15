@@ -2,7 +2,7 @@ import { ChunkManager } from './chunk/chunkManager';
 import { Chunk } from './chunk/chunk';
 import { buildChunkMesh } from './meshing/meshBuilder';
 import type { NeighborChunks } from './meshing/greedyMesher';
-import { loadChunk } from './storage/worldStorage';
+import { loadChunk, saveChunk } from './storage/worldStorage';
 import type { EventBus } from '../core/events/eventBus';
 import type { ChunkWorkerResponse } from './workers/chunkWorker';
 
@@ -46,6 +46,8 @@ export function handleChunkGenerated(
   cm.set(r.cx, r.cz, chunk);
   state.pending.delete(`${r.cx},${r.cz}`);
   bus.emit('ChunkMeshed', { cx: r.cx, cz: r.cz, data: r.mesh });
+  // Persist newly generated chunk to IndexedDB
+  saveChunk(state.worldId, chunk).catch(() => {});
 
   // Apply patches to already-generated neighbor chunks
   if (r.patches) {
@@ -99,6 +101,17 @@ export async function requestChunk(
     /* generate via worker */
   }
   state.worker?.postMessage({ cx, cz, seed: state.seed });
+}
+
+/** Save a chunk to IndexedDB before unloading it from memory. */
+export function saveAndUnloadChunk(
+  state: ChunkLoaderState,
+  cm: ChunkManager,
+  cx: number,
+  cz: number,
+): void {
+  const chunk = cm.get(cx, cz);
+  if (chunk) saveChunk(state.worldId, chunk).catch(() => {});
 }
 
 const LOAD_PER_FRAME = 2;
