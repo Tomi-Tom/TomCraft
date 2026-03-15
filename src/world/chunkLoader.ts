@@ -46,6 +46,26 @@ export function handleChunkGenerated(
   cm.set(r.cx, r.cz, chunk);
   state.pending.delete(`${r.cx},${r.cz}`);
   bus.emit('ChunkMeshed', { cx: r.cx, cz: r.cz, data: r.mesh });
+
+  // Apply patches to already-generated neighbor chunks
+  if (r.patches) {
+    for (const patch of r.patches) {
+      const target = cm.get(patch.cx, patch.cz);
+      if (!target) continue;
+      for (const block of patch.blocks) {
+        if (target.getBlock(block.lx, block.ly, block.lz) === 0) {
+          target.setBlock(block.lx, block.ly, block.lz, block.type);
+        }
+      }
+      const neighbors = getNeighbors(cm, patch.cx, patch.cz);
+      bus.emit('ChunkMeshed', {
+        cx: patch.cx,
+        cz: patch.cz,
+        data: buildChunkMesh(target, neighbors),
+      });
+    }
+  }
+
   if (r.cx === 0 && r.cz === 0) state.onSpawnChunkReady?.();
 }
 

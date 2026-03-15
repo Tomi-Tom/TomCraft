@@ -1,6 +1,7 @@
 import { Chunk } from '../chunk/chunk';
 import { generateTerrain } from '../generation/terrainGenerator';
 import { buildChunkMesh, type MeshData } from '../meshing/meshBuilder';
+import { markGenerated, collectPatches, type PendingBlock } from '../generation/pendingDecorations';
 
 export interface ChunkWorkerRequest {
   cx: number;
@@ -8,20 +9,29 @@ export interface ChunkWorkerRequest {
   seed: number;
 }
 
+export interface ChunkPatch {
+  cx: number;
+  cz: number;
+  blocks: PendingBlock[];
+}
+
 export interface ChunkWorkerResponse {
   cx: number;
   cz: number;
   blocks: ArrayBuffer;
   mesh: MeshData;
+  patches: ChunkPatch[];
 }
 
 /** Process a chunk generation request and return the result. */
 export function processChunk(req: ChunkWorkerRequest): ChunkWorkerResponse {
   const chunk = new Chunk(req.cx, req.cz);
   generateTerrain(chunk, req.seed);
+  markGenerated(req.cx, req.cz);
+  const patches = collectPatches();
   const mesh = buildChunkMesh(chunk);
   const blocks = chunk.serialize();
-  return { cx: req.cx, cz: req.cz, blocks, mesh };
+  return { cx: req.cx, cz: req.cz, blocks, mesh, patches };
 }
 
 /** Collect transferable ArrayBuffers from a response for postMessage. */
@@ -39,7 +49,10 @@ export function getTransferables(resp: ChunkWorkerResponse): ArrayBuffer[] {
 }
 
 // Worker entry point — only active when running as a Web Worker
-if (typeof self !== 'undefined' && typeof (self as unknown as Record<string, unknown>).document === 'undefined') {
+if (
+  typeof self !== 'undefined' &&
+  typeof (self as unknown as Record<string, unknown>).document === 'undefined'
+) {
   self.onmessage = (e: MessageEvent<ChunkWorkerRequest>) => {
     const resp = processChunk(e.data);
     const transfers = getTransferables(resp);
