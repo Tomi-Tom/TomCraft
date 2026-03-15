@@ -17,7 +17,6 @@ import { createMobRenderSystem } from './render/systems/mobRenderSystem';
 import { createItemDropRenderer } from './render/systems/itemDropRenderer';
 import { createFirstPersonHand } from './render/systems/firstPersonHand';
 import { drawFrame, disposeRenderSystems, type RenderSystems } from './render/gameRenderer';
-import { getDaylightFactor } from './gameplay/systems/dayNightSystem';
 import { transforms } from './gameplay/components/transform';
 import { velocities } from './gameplay/components/velocity';
 import { spawnPlayerEntity, cleanupPlayerEntity } from './gameplay/playerEntity';
@@ -176,7 +175,6 @@ export class Game {
         this.accumulator -= TICK_RATE;
       }
       this.rs.material.uniforms['uTime'].value += dt;
-      this.rs.material.uniforms['uDaylight'].value = getDaylightFactor();
       const tf = transforms.get(this.playerEntity);
       if (tf) {
         const pcx = worldToChunk(Math.floor(tf.x)),
