@@ -88,4 +88,17 @@ export enum BlockType {
   DOOR_SPRUCE_OPEN = 83,
   // ── Light-emitting blocks ──
   TORCH = 84,
+  // ── Container / functional blocks ──
+  CHEST = 85,
+  FURNACE = 86,
+  FURNACE_LIT = 87,
+  BED_HEAD = 88,
+  BED_FOOT = 89,
+  // ── Half blocks ──
+  SLAB_OAK = 90,
+  SLAB_STONE = 91,
+  SLAB_COBBLE = 92,
+  STAIRS_OAK = 93,
+  STAIRS_STONE = 94,
+  STAIRS_COBBLE = 95,
 }
