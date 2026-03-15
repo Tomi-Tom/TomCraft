@@ -1,5 +1,7 @@
 import type { Recipe } from './recipe';
 import { BlockType } from '../../world/block/blockType';
+import { registerToolRecipes } from './toolRecipes';
+import { registerArmorRecipes } from './armorRecipes';
 
 const P = BlockType.PLANKS_OAK;
 const CB = BlockType.COBBLESTONE;
@@ -29,68 +31,15 @@ function addBoth(grid: (number | null)[][], result: { type: number; count: numbe
   add(grid, result, 3);
 }
 
-function addToolSet(mat: number, material: string, baseId: number): void {
-  addPickaxe(mat, baseId);
-  addAxe(mat, baseId + 1);
-  addShovel(mat, baseId + 2);
-  addSword(mat, baseId + 3);
-  void material;
-}
-
-function addPickaxe(m: number, id: number): void {
-  add(
-    [
-      [m, m, m],
-      [_, S, _],
-      [_, S, _],
-    ],
-    { type: id, count: 1 },
-    3,
-  );
-}
-function addAxe(m: number, id: number): void {
-  add(
-    [
-      [m, m, _],
-      [m, S, _],
-      [_, S, _],
-    ],
-    { type: id, count: 1 },
-    3,
-  );
-}
-function addShovel(m: number, id: number): void {
-  add(
-    [
-      [_, m, _],
-      [_, S, _],
-      [_, S, _],
-    ],
-    { type: id, count: 1 },
-    3,
-  );
-}
-function addSword(m: number, id: number): void {
-  add(
-    [
-      [_, m, _],
-      [_, m, _],
-      [_, S, _],
-    ],
-    { type: id, count: 1 },
-    3,
-  );
-}
-
-// ── Wood → Planks ──
+// ── Wood -> Planks ──
 addBoth([[BlockType.WOOD_OAK]], { type: P, count: 4 });
 addBoth([[BlockType.WOOD_BIRCH]], { type: P, count: 4 });
 addBoth([[BlockType.WOOD_SPRUCE]], { type: P, count: 4 });
 
-// ── Planks → Sticks ──
+// ── Planks -> Sticks ──
 addBoth([[P], [P]], { type: S, count: 4 });
 
-// ── Planks → Crafting Table (2x2) ──
+// ── Planks -> Crafting Table (2x2) ──
 addBoth(
   [
     [P, P],
@@ -98,7 +47,7 @@ addBoth(
   ],
   { type: BlockType.CRAFTING_TABLE, count: 1 },
 );
-// ── Sand → Sandstone (2x2) ──
+// ── Sand -> Sandstone (2x2) ──
 const SA = BlockType.SAND;
 addBoth(
   [
@@ -107,7 +56,7 @@ addBoth(
   ],
   { type: BlockType.SANDSTONE, count: 1 },
 );
-// ── Stone → Stone Bricks (2x2) ──
+// ── Stone -> Stone Bricks (2x2) ──
 const ST0 = BlockType.STONE;
 addBoth(
   [
@@ -116,7 +65,7 @@ addBoth(
   ],
   { type: BlockType.STONE_BRICKS, count: 4 },
 );
-// ── Coal Block (9 coal → obsidian placeholder) ──
+// ── Coal Block (9 coal -> obsidian placeholder) ──
 const C = BlockType.COAL;
 add(
   [
@@ -129,11 +78,7 @@ add(
 );
 
 // ── Tool recipes ──
-addToolSet(P, 'wood', BlockType.WOODEN_PICKAXE);
-addToolSet(CB, 'stone', BlockType.STONE_PICKAXE);
-addToolSet(BlockType.IRON_INGOT, 'iron', BlockType.IRON_PICKAXE);
-addToolSet(BlockType.GOLD_INGOT, 'gold', BlockType.GOLD_PICKAXE);
-addToolSet(BlockType.DIAMOND, 'diamond', BlockType.DIAMOND_PICKAXE);
+registerToolRecipes();
 
 // ── Torch recipe (coal + stick) ──
 addBoth([[C], [S]], { type: BlockType.TORCH, count: 4 });
@@ -223,6 +168,10 @@ add(
   { type: BlockType.STAIRS_COBBLE, count: 4 },
   3,
 );
+// ── Bread recipe (3 wheat in a row) ──
+const WH = BlockType.WHEAT;
+add([[WH, WH, WH]], { type: BlockType.BREAD, count: 1 }, 3);
+
 // ── Bed recipe (3 wool + 3 planks) ──
 const W = BlockType.WOOL;
 add(
@@ -233,3 +182,23 @@ add(
   { type: BlockType.BED_HEAD, count: 1 },
   3,
 );
+
+// ── Armor recipes ──
+registerArmorRecipes();
+
+// ── Bow recipe (sticks diagonal + strings vertical right) ──
+const STR = BlockType.STRING;
+add(
+  [
+    [_, S, STR],
+    [S, _, STR],
+    [_, S, STR],
+  ],
+  { type: BlockType.BOW, count: 1 },
+  3,
+);
+
+// ── Arrow recipe (flint + stick + feather) ──
+const FL = BlockType.FLINT;
+const FE = BlockType.FEATHER;
+add([[FL], [S], [FE]], { type: BlockType.ARROW, count: 4 }, 3);

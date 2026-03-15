@@ -2,6 +2,14 @@ import type { System } from '../../core/ecs/system';
 import { inputState } from '../components/inputState';
 import { requestPlace, setAttackHeld, setActiveHotbarSlot } from './blockInteraction';
 import { getKeyForAction } from '../../ui/settingsUI';
+import { releaseBow, isBowCharging } from './bowSystem';
+import type { EcsWorld } from '../../core/ecs/world';
+
+let ecsRef: EcsWorld | null = null;
+
+export function setEcsRef(ecs: EcsWorld): void {
+  ecsRef = ecs;
+}
 
 let MOUSE_SENS = 0.002;
 let invertY = false;
@@ -65,6 +73,9 @@ function onMouseDown(e: MouseEvent): void {
 
 function onMouseUp(e: MouseEvent): void {
   if (`Mouse${e.button}` === getKeyForAction('attack')) inputState.attack = false;
+  if (`Mouse${e.button}` === getKeyForAction('place') && isBowCharging() && ecsRef) {
+    releaseBow(ecsRef);
+  }
 }
 
 let listenersRegistered = false;

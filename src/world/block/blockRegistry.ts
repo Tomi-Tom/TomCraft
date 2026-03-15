@@ -112,6 +112,11 @@ export function isBed(id: BlockType): boolean {
   return id === BlockType.BED_HEAD || id === BlockType.BED_FOOT;
 }
 
+/** True when the block is a wheat crop stage. */
+export function isWheatCrop(id: BlockType): boolean {
+  return id >= BlockType.WHEAT_0 && id <= BlockType.WHEAT_7;
+}
+
 /** True when the block is a leaf type. */
 export function isLeaves(id: BlockType): boolean {
   return (
@@ -195,6 +200,15 @@ register(BlockType.SLAB_COBBLE, true, true, false, 1.2, 57);
 register(BlockType.STAIRS_OAK, true, true, false, 1.2, 58);
 register(BlockType.STAIRS_STONE, true, true, false, 1.0, 59);
 register(BlockType.STAIRS_COBBLE, true, true, false, 1.2, 60);
+// ── Wheat crop stages (cross-sprites reusing tall_grass texture) ──
+register(BlockType.WHEAT_0, false, true, true, 0.0, 27);
+register(BlockType.WHEAT_1, false, true, true, 0.0, 27);
+register(BlockType.WHEAT_2, false, true, true, 0.0, 27);
+register(BlockType.WHEAT_3, false, true, true, 0.0, 27);
+register(BlockType.WHEAT_4, false, true, true, 0.0, 27);
+register(BlockType.WHEAT_5, false, true, true, 0.0, 27);
+register(BlockType.WHEAT_6, false, true, true, 0.0, 27);
+register(BlockType.WHEAT_7, false, true, true, 0.0, 27);
 register(BlockType.DOOR_OAK, true, true, false, 1.5, 43);
 register(BlockType.DOOR_BIRCH, true, true, false, 1.5, 44);
 register(BlockType.DOOR_SPRUCE, true, true, false, 1.5, 45);

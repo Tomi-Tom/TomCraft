@@ -20,11 +20,17 @@ import { createFallingBlockSystem } from './systems/fallingBlockSystem';
 import { createFluidEffectsSystem } from './systems/fluidEffectsSystem';
 import { createEcosystemSystem } from './systems/ecosystemSystem';
 import { createFurnaceSystem } from './systems/furnaceSystem';
+import { createEatingSystem } from './systems/eatingSystem';
+import { createProjectileSystem } from './systems/projectileSystem';
+import { createBowSystem } from './systems/bowSystem';
+import { createCropSystem } from './systems/cropSystem';
+import { setEcsRef } from './systems/inputSystem';
 
 export function registerAllSystems(w: EcsWorld, cm: ChunkManager, bus: EventBus): void {
   const r = (s: System): void => {
     w.registerSystem(s);
   };
+  setEcsRef(w);
   r(createInputSystem());
   r(createBlockInteractionSystem(cm, bus));
   r(createAiSystem(cm));
@@ -42,6 +48,10 @@ export function registerAllSystems(w: EcsWorld, cm: ChunkManager, bus: EventBus)
   r(createDayNightSystem(bus));
 
   r(createHungerSystem());
+  r(createEatingSystem());
   r(createDurabilitySystem());
   r(createFurnaceSystem());
+  r(createProjectileSystem(w, cm, bus));
+  r(createBowSystem(w));
+  r(createCropSystem(cm, bus));
 }
