@@ -40,26 +40,37 @@ function toggleCrosshair(visible: boolean): void {
   if (el) el.style.display = visible ? '' : 'none';
 }
 
-function startGame(menuPano: ReturnType<typeof createMenuPanorama>, seed: number): void {
+function startGame(
+  menuPano: ReturnType<typeof createMenuPanorama>,
+  seed: number,
+  creative = false,
+): void {
   applySettings();
   stopMenuPanorama(menuPano);
-  gameRef.start(seed, currentWorldId);
+  gameRef.start(seed, currentWorldId, creative);
 }
 
 function createMenuCallbacks(
   menuPano: ReturnType<typeof createMenuPanorama>,
 ): import('./ui/menu').MenuCallbacks {
   return {
-    async onPlay(seed: number, name: string) {
+    async onPlay(seed, name, mode) {
       currentWorldId = `world_${Date.now()}`;
       const now = Date.now();
-      const meta: WorldMeta = { id: currentWorldId, name, seed, createdAt: now, lastPlayed: now };
+      const meta: WorldMeta = {
+        id: currentWorldId,
+        name,
+        seed,
+        createdAt: now,
+        lastPlayed: now,
+        gameMode: mode,
+      };
       await saveWorldMeta(meta);
       menuRef.setWorldInfo(meta);
-      startGame(menuPano, seed);
+      startGame(menuPano, seed, mode === 'creative');
     },
-    onContinue(seed: number) {
-      startGame(menuPano, seed);
+    onContinue(seed, mode) {
+      startGame(menuPano, seed, mode === 'creative');
     },
     async onDeleteWorld() {
       await deleteWorld(currentWorldId);

@@ -11,9 +11,11 @@ export type MenuState =
   | 'loading'
   | 'playing';
 
+export type GameMode = 'survival' | 'creative';
+
 export interface MenuCallbacks {
-  onPlay: (seed: number, name: string) => void;
-  onContinue: (seed: number) => void;
+  onPlay: (seed: number, name: string, mode: GameMode) => void;
+  onContinue: (seed: number, mode: GameMode) => void;
   onDeleteWorld: () => void;
   onResume: () => void;
   onQuit: () => void;
@@ -62,6 +64,7 @@ export class Menu {
       this.goto('main');
       this.cb.onQuit();
     });
+    this.bindModeButtons();
     this.render();
   }
 
@@ -122,15 +125,21 @@ export class Menu {
     return el?.value?.trim() || 'Mon monde';
   }
 
+  private getGameMode(): GameMode {
+    const active = document.querySelector('.sp-mode-btn.active');
+    return active?.getAttribute('data-mode') === 'creative' ? 'creative' : 'survival';
+  }
+
   private handleContinue(): void {
     this.showLoading(this.worldMeta?.name ?? 'Mon monde');
-    this.cb.onContinue(this.worldMeta?.seed ?? 0);
+    const mode = this.worldMeta?.gameMode ?? 'survival';
+    this.cb.onContinue(this.worldMeta?.seed ?? 0, mode);
   }
 
   private handleCreate(): void {
     const name = this.getWorldName();
     this.showLoading(name);
-    this.cb.onPlay(this.getSeed(), name);
+    this.cb.onPlay(this.getSeed(), name, this.getGameMode());
   }
 
   private handleDelete(): void {
@@ -204,6 +213,15 @@ export class Menu {
     if (this.state === 'paused') {
       const el = document.getElementById('pause-world-name');
       if (el) el.textContent = this.worldMeta?.name ?? '';
+    }
+  }
+
+  private bindModeButtons(): void {
+    for (const btn of document.querySelectorAll<HTMLElement>('.sp-mode-btn')) {
+      btn.addEventListener('click', () => {
+        for (const b of document.querySelectorAll('.sp-mode-btn')) b.classList.remove('active');
+        btn.classList.add('active');
+      });
     }
   }
 

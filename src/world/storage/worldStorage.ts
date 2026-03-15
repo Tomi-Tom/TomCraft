@@ -12,6 +12,7 @@ export interface WorldMeta {
   seed: number;
   createdAt: number;
   lastPlayed: number;
+  gameMode?: 'survival' | 'creative';
 }
 
 function openDB(): Promise<IDBDatabase> {
@@ -31,9 +32,7 @@ function openDB(): Promise<IDBDatabase> {
   });
 }
 
-function tx(
-  db: IDBDatabase, store: string, mode: IDBTransactionMode,
-): IDBObjectStore {
+function tx(db: IDBDatabase, store: string, mode: IDBTransactionMode): IDBObjectStore {
   return db.transaction(store, mode).objectStore(store);
 }
 
@@ -51,9 +50,7 @@ export async function saveChunk(worldId: string, chunk: Chunk): Promise<void> {
   db.close();
 }
 
-export async function loadChunk(
-  worldId: string, cx: number, cz: number,
-): Promise<Chunk | null> {
+export async function loadChunk(worldId: string, cx: number, cz: number): Promise<Chunk | null> {
   const db = await openDB();
   const key = `${worldId}:${chunkKey(cx, cz)}`;
   const buf = await reqToPromise(tx(db, CHUNKS_STORE, 'readonly').get(key));

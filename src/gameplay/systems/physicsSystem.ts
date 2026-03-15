@@ -4,6 +4,7 @@ import { GRAVITY } from '../../core/utils/constants';
 import { transforms } from '../components/transform';
 import { velocities } from '../components/velocity';
 import { colliders } from '../components/collider';
+import { playerTags } from '../components/playerTag';
 
 /**
  * Physics system: applies gravity only.
@@ -32,6 +33,7 @@ export function createPhysicsSystem(): System {
 function applyGravity(entity: number, dt: number): void {
   const vel = velocities.get(entity);
   if (!vel) return;
+  if (playerTags.get(entity)?.creative) return;
   vel.dy -= GRAVITY * dt;
   // Terminal velocity clamp
   if (vel.dy < -50) vel.dy = -50;

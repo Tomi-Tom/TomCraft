@@ -1,0 +1,34 @@
+import type { EcsWorld } from '../core/ecs/world';
+import type { ChunkManager } from '../world/chunk/chunkManager';
+import type { EventBus } from '../core/events/eventBus';
+import type { System } from '../core/ecs/system';
+import { createInputSystem } from './systems/inputSystem';
+import { createBlockInteractionSystem } from './systems/blockInteraction';
+import { createAiSystem } from './systems/aiSystem';
+import { createPlayerMovementSystem } from './systems/playerMovement';
+import { createPhysicsSystem } from './systems/physicsSystem';
+import { createCollisionSystem } from './systems/collisionSystem';
+import { createCombatSystem } from './systems/combatSystem';
+import { createItemPickupSystem } from './systems/itemPickupSystem';
+import { createSpawnSystem } from './systems/spawnSystem';
+import { createDayNightSystem } from './systems/dayNightSystem';
+import { createHungerSystem } from './systems/hungerSystem';
+import { createDurabilitySystem } from './systems/durabilitySystem';
+
+export function registerAllSystems(w: EcsWorld, cm: ChunkManager, bus: EventBus): void {
+  const r = (s: System): void => {
+    w.registerSystem(s);
+  };
+  r(createInputSystem());
+  r(createBlockInteractionSystem(cm, bus));
+  r(createAiSystem());
+  r(createPlayerMovementSystem());
+  r(createPhysicsSystem());
+  r(createCollisionSystem(cm));
+  r(createCombatSystem(w, bus));
+  r(createItemPickupSystem(w));
+  r(createSpawnSystem(w, cm));
+  r(createDayNightSystem(bus));
+  r(createHungerSystem());
+  r(createDurabilitySystem());
+}
