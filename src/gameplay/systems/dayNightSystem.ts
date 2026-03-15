@@ -16,7 +16,9 @@ export function setGameTime(t: number): void {
 
 export function getDaylightFactor(): number {
   const cos = Math.cos(gameTime * Math.PI * 2);
-  return Math.max(0, cos * 0.55 + 0.55);
+  // Smoother curve: stays bright longer, transitions gradually
+  const raw = cos * 0.5 + 0.5; // 0-1 range
+  return Math.max(0, raw * raw * (3 - 2 * raw)); // smoothstep for gradual dusk/dawn
 }
 
 export function getIsNight(): boolean {

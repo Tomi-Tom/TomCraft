@@ -1,7 +1,7 @@
 import { CHUNK_WIDTH, CHUNK_DEPTH, CHUNK_HEIGHT } from '../../core/utils/constants';
 import { BlockType } from '../block/blockType';
 import { BlockFace, FACE_NORMALS } from '../block/blockFace';
-import { isSolid, isTransparent, isCrossSprite, isFluid, isLeaves } from '../block/blockRegistry';
+import { isSolid, isTransparent, isCrossSprite, isFluid } from '../block/blockRegistry';
 import { Chunk, FLUID_LEVEL_MAX } from '../chunk/chunk';
 import { createMeshBuffers, emitFaceVerts, emitFaceIndices, type MeshBuffers } from './meshBuffers';
 
@@ -117,8 +117,7 @@ function shouldCull(
   if (neighbor === BlockType.AIR || isCrossSprite(neighbor)) return false;
   // Fluid blocks of the same family cull each other
   if (isFluid(src) && isFluid(neighbor) && sameFluidFamily(src, neighbor)) return true;
-  if (isTransparent(src) && isTransparent(neighbor) && src === neighbor && !isLeaves(src))
-    return true;
+  if (isTransparent(src) && isTransparent(neighbor) && src === neighbor) return true;
   return isSolid(neighbor) && !isTransparent(neighbor);
 }
 
@@ -169,6 +168,50 @@ function fluidH(chunk: Chunk, x: number, y: number, z: number): number {
   return lv <= 0 || lv >= FLUID_LEVEL_MAX ? 1.0 : 0.1 + (lv / FLUID_LEVEL_MAX) * 0.8;
 }
 
+function getFluidLevelWithNeighbors(
+  chunk: Chunk,
+  x: number,
+  y: number,
+  z: number,
+  neighbors?: NeighborChunks,
+): number {
+  if (x < 0) return neighbors?.nx ? neighbors.nx.getFluidLevel(x + CHUNK_WIDTH, y, z) : 0;
+  if (x >= CHUNK_WIDTH)
+    return neighbors?.px ? neighbors.px.getFluidLevel(x - CHUNK_WIDTH, y, z) : 0;
+  if (z < 0) return neighbors?.nz ? neighbors.nz.getFluidLevel(x, y, z + CHUNK_DEPTH) : 0;
+  if (z >= CHUNK_DEPTH)
+    return neighbors?.pz ? neighbors.pz.getFluidLevel(x, y, z - CHUNK_DEPTH) : 0;
+  return chunk.getFluidLevel(x, y, z);
+}
+
+/** Average fluid level with horizontal neighbors for smooth top-face height. */
+function smoothFluidH(
+  chunk: Chunk,
+  x: number,
+  y: number,
+  z: number,
+  neighbors?: NeighborChunks,
+): number {
+  const center = chunk.getFluidLevel(x, y, z);
+  if (center <= 0 || center >= FLUID_LEVEL_MAX) return fluidH(chunk, x, y, z);
+  let sum = center;
+  let count = 1;
+  const offsets: [number, number][] = [
+    [1, 0],
+    [-1, 0],
+    [0, 1],
+    [0, -1],
+  ];
+  for (const [dx, dz] of offsets) {
+    const nb = getBlockWithNeighbors(chunk, x + dx, y, z + dz, neighbors);
+    if (!isFluid(nb)) continue;
+    sum += getFluidLevelWithNeighbors(chunk, x + dx, y, z + dz, neighbors);
+    count++;
+  }
+  const avg = sum / count;
+  return 0.1 + (avg / FLUID_LEVEL_MAX) * 0.8;
+}
+
 function emitFace(
   buf: MeshBuffers,
   x: number,
@@ -194,12 +237,14 @@ function meshBlock(
   block: BlockType,
   neighbors?: NeighborChunks,
 ): void {
-  const fl = isFluid(block),
-    h = fl ? fluidH(chunk, x, y, z) : 1.0;
+  const fl = isFluid(block);
+  const sideH = fl ? fluidH(chunk, x, y, z) : 1.0;
+  const topH = fl ? smoothFluidH(chunk, x, y, z, neighbors) : 1.0;
   for (const face of FACES) {
     const n = FACE_NORMALS[face];
     if (shouldCull(block, x + n[0], y + n[1], z + n[2], chunk, neighbors)) continue;
     const ao = sampleAo(x, y, z, n, AO_OFFSETS[face], chunk, neighbors);
+    const h = face === BlockFace.TOP ? topH : sideH;
     const useH = fl && h < 1.0 && face !== BlockFace.BOTTOM;
     emitFace(buf, x, y, z, face, ao, block, useH ? h : 1.0);
   }
@@ -243,7 +288,7 @@ export function greedyMeshSplit(
       for (let x = 0; x < CHUNK_WIDTH; x++) {
         const block = chunk.getBlock(x, y, z);
         if (block === BlockType.AIR || isCrossSprite(block)) continue;
-        if (isFluid(block) || isLeaves(block)) {
+        if (isFluid(block)) {
           meshBlock(waterBuf, chunk, x, y, z, block, neighbors);
         } else {
           meshBlock(opaqueBuf, chunk, x, y, z, block, neighbors);

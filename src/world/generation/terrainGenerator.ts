@@ -6,6 +6,7 @@ import { Biome, sampleBiome, getBiomeSettings } from './biome';
 import { ravineRange } from './caveGenerator';
 import { fillColumn } from './columnFiller';
 import { placeTrees, placeFlora } from './decorationGenerator';
+import { placeLavaLakes } from './lavaLakeGenerator';
 import { applyPendingDecorations } from './pendingDecorations';
 import { sampleRiver, getRiverBedY } from './riverGenerator';
 import { placeStructures, isInStructureZone } from './structureGenerator';
@@ -19,6 +20,7 @@ interface ColumnData {
   isRiver: Uint8Array;
   isBank: Uint8Array;
   riverBedY: Int32Array;
+  riverEdgeFactor: Float32Array;
   structureZone: Uint8Array;
 }
 
@@ -61,6 +63,7 @@ export function generateTerrain(chunk: Chunk, seed: number): void {
   const { blocks } = chunk,
     { cx, cz } = chunk;
   placeStructures(blocks, cx, cz, seed, cols.surface, cols.biomes, biomeAtFn, surfaceAtFn);
+  placeLavaLakes(blocks, cx, cz, seed, cols.surface, cols.biomes);
   const { structureZone: sz, isRiver: rv, isBank: bk } = cols;
   placeTrees(blocks, cx, cz, seed, cols.surface, cols.biomes, sz, rv, bk);
   placeFlora(blocks, cx, cz, seed, cols.surface, cols.biomes, sz, rv, bk);
@@ -103,7 +106,8 @@ function fillColumnData(
   const river = sampleRiver(wx, wz, cols.surface[idx], ns.river, ns.riverWidth);
   cols.isRiver[idx] = !noRivers && river.isRiver ? 1 : 0;
   cols.isBank[idx] = !noRivers && river.isBank ? 1 : 0;
-  cols.riverBedY[idx] = getRiverBedY(cols.surface[idx]);
+  cols.riverBedY[idx] = getRiverBedY(cols.surface[idx], river.riverDepth);
+  cols.riverEdgeFactor[idx] = river.edgeFactor;
   cols.structureZone[idx] = isInStructureZone(wx, wz, seed, biomeAt) ? 1 : 0;
 }
 
@@ -133,6 +137,7 @@ function allocColumns(size: number): ColumnData {
     isRiver: new Uint8Array(size),
     isBank: new Uint8Array(size),
     riverBedY: new Int32Array(size),
+    riverEdgeFactor: new Float32Array(size),
     structureZone: new Uint8Array(size),
   };
 }
@@ -172,6 +177,7 @@ function fillVoxels(
         cols.isRiver[i] === 1,
         cols.isBank[i] === 1,
         cols.riverBedY[i],
+        cols.riverEdgeFactor[i],
         noise,
         caveNoise,
       );

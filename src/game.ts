@@ -26,6 +26,8 @@ import { saveGame, tryRestorePlayer } from './gameSave';
 import type { WorldMeta } from './world/storage/worldStorage';
 import { HotbarUI } from './ui/hotbar';
 import { setCreativeMode } from './ui/hud';
+import { healths } from './gameplay/components/health';
+import { hungers } from './gameplay/components/hunger';
 
 export class Game {
   private ecsWorld: EcsWorld;
@@ -131,6 +133,33 @@ export class Game {
   setPaused(p: boolean): void {
     this.paused = p;
     if (!p) this.lastTime = performance.now();
+  }
+
+  respawnPlayer(): void {
+    if (this.playerEntity < 0) return;
+    const hp = healths.get(this.playerEntity);
+    if (hp) {
+      hp.current = hp.max;
+      hp.iframeCooldown = 1.0;
+    }
+    const h = hungers.get(this.playerEntity);
+    if (h) {
+      h.food = 20;
+      h.saturation = 5;
+      h.exhaustion = 0;
+    }
+    const tf = transforms.get(this.playerEntity);
+    if (tf) {
+      tf.x = 0;
+      tf.z = 0;
+      tf.y = findSpawnY(this.chunkManager, 0, 0) + 0.1;
+    }
+    const v = velocities.get(this.playerEntity);
+    if (v) {
+      v.dx = 0;
+      v.dy = 0;
+      v.dz = 0;
+    }
   }
 
   private fixSpawnPosition(): void {

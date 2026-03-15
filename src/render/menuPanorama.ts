@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { createSkyObjects, updateSky, type SkyState } from './sky/skyRenderer';
 import { getSkyColor } from './sky/skyColors';
 import { buildTerrain } from './menuTerrainGen';
+import { createMenuParticles, updateMenuParticles, type MenuParticles } from './menuParticles';
 
 const ORBIT_RADIUS = 55;
 const ORBIT_HEIGHT = 45;
@@ -17,6 +18,7 @@ export interface MenuPanoramaState {
   camera: THREE.PerspectiveCamera;
   skyCamera: THREE.PerspectiveCamera;
   sky: SkyState;
+  particles: MenuParticles;
   orbitAngle: number;
   menuTime: number;
   mouseX: number;
@@ -37,26 +39,27 @@ function initScenes(canvas: HTMLCanvasElement): {
   const gl = new THREE.WebGLRenderer({ canvas, antialias: false });
   gl.setSize(window.innerWidth, window.innerHeight);
   gl.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-  gl.setClearColor(0x87ceeb);
+  gl.setClearColor(0x9ecadb);
   gl.autoClear = false;
   const scene = new THREE.Scene();
-  scene.fog = new THREE.Fog(0x87ceeb, 100, 250);
+  scene.fog = new THREE.Fog(0x9ecadb, 80, 200);
   const skyScene = new THREE.Scene();
   const aspect = window.innerWidth / window.innerHeight;
   const camera = new THREE.PerspectiveCamera(70, aspect, 0.5, 400);
   const skyCamera = new THREE.PerspectiveCamera(70, aspect, 0.1, 600);
-  scene.add(new THREE.AmbientLight(0xffffff, 0.55));
+  scene.add(new THREE.AmbientLight(0xfff5e0, 0.6));
   const sun = new THREE.DirectionalLight(0xffffff, 0.75);
   sun.position.set(80, 200, 60);
   scene.add(sun);
   return { gl, scene, skyScene, camera, skyCamera };
 }
 
-export function createMenuPanorama(canvas: HTMLCanvasElement): MenuPanoramaState {
-  const { gl, scene, skyScene, camera, skyCamera } = initScenes(canvas);
-  const sky = createSkyObjects(skyScene);
-  buildTerrain(scene);
-  const cleanups: (() => void)[] = [];
+function bindResizeListener(
+  gl: THREE.WebGLRenderer,
+  camera: THREE.PerspectiveCamera,
+  skyCamera: THREE.PerspectiveCamera,
+  cleanups: (() => void)[],
+): void {
   const onResize = (): void => {
     gl.setSize(window.innerWidth, window.innerHeight);
     camera.aspect = window.innerWidth / window.innerHeight;
@@ -66,6 +69,24 @@ export function createMenuPanorama(canvas: HTMLCanvasElement): MenuPanoramaState
   };
   window.addEventListener('resize', onResize);
   cleanups.push(() => window.removeEventListener('resize', onResize));
+}
+
+function bindMouseListener(state: MenuPanoramaState): void {
+  const onMouse = (e: MouseEvent): void => {
+    state.mouseX = e.clientX / window.innerWidth;
+    state.mouseY = e.clientY / window.innerHeight;
+  };
+  document.addEventListener('mousemove', onMouse);
+  state.cleanups.push(() => document.removeEventListener('mousemove', onMouse));
+}
+
+export function createMenuPanorama(canvas: HTMLCanvasElement): MenuPanoramaState {
+  const { gl, scene, skyScene, camera, skyCamera } = initScenes(canvas);
+  const sky = createSkyObjects(skyScene);
+  buildTerrain(scene);
+  const particles = createMenuParticles(scene);
+  const cleanups: (() => void)[] = [];
+  bindResizeListener(gl, camera, skyCamera, cleanups);
   const state: MenuPanoramaState = {
     gl,
     scene,
@@ -73,6 +94,7 @@ export function createMenuPanorama(canvas: HTMLCanvasElement): MenuPanoramaState
     camera,
     skyCamera,
     sky,
+    particles,
     orbitAngle: Math.random() * Math.PI * 2,
     menuTime: 0.15,
     mouseX: 0.5,
@@ -82,12 +104,7 @@ export function createMenuPanorama(canvas: HTMLCanvasElement): MenuPanoramaState
     active: false,
     cleanups,
   };
-  const onMouse = (e: MouseEvent): void => {
-    state.mouseX = e.clientX / window.innerWidth;
-    state.mouseY = e.clientY / window.innerHeight;
-  };
-  document.addEventListener('mousemove', onMouse);
-  cleanups.push(() => document.removeEventListener('mousemove', onMouse));
+  bindMouseListener(state);
   return state;
 }
 
@@ -148,6 +165,7 @@ function updateMenuPanorama(state: MenuPanoramaState, dt: number): void {
   state.skyCamera.fov = state.camera.fov;
   state.skyCamera.aspect = state.camera.aspect;
   state.skyCamera.updateProjectionMatrix();
+  updateMenuParticles(state.particles, dt);
 }
 
 function renderMenuPanorama(state: MenuPanoramaState): void {

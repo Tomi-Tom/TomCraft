@@ -113,7 +113,8 @@ function addTempleUpper(b: StructureBlock[]): void {
     pillar(b, x, 5, 8, z, BlockType.SANDSTONE);
   pillar(b, -2, 1, 5, -4, BlockType.SANDSTONE);
   pillar(b, 2, 1, 5, -4, BlockType.SANDSTONE);
-  for (let y = 1; y <= 3; y++) b.push({ rx: 0, ry: y, rz: -4, type: BlockType.AIR });
+  b.push({ rx: 0, ry: 1, rz: -4, type: BlockType.DOOR_OAK });
+  for (let y = 2; y <= 3; y++) b.push({ rx: 0, ry: y, rz: -4, type: BlockType.AIR });
   floor(b, -4, 7, -4, 4, 4, BlockType.SANDSTONE);
 }
 

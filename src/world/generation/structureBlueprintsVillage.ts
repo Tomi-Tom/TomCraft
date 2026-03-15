@@ -41,7 +41,7 @@ function addVillagePaths(b: StructureBlock[]): void {
 function buildHouse(b: StructureBlock[], hx: number, hz: number): void {
   floor(b, hx - 2, 0, hz - 2, hx + 2, hz + 2, BlockType.PLANKS_OAK);
   walls(b, hx - 2, 1, hz - 2, hx + 2, 3, hz + 2, BlockType.PLANKS_OAK);
-  b.push({ rx: hx, ry: 1, rz: hz - 2, type: BlockType.AIR });
+  b.push({ rx: hx, ry: 1, rz: hz - 2, type: BlockType.DOOR_OAK });
   b.push({ rx: hx, ry: 2, rz: hz - 2, type: BlockType.AIR });
   floor(b, hx - 3, 4, hz - 3, hx + 3, hz + 3, BlockType.COBBLESTONE);
   b.push({ rx: hx + 2, ry: 2, rz: hz, type: BlockType.GLASS });
@@ -52,7 +52,7 @@ function buildHouse(b: StructureBlock[], hx: number, hz: number): void {
 function buildBlacksmith(b: StructureBlock[], ox: number, oz: number): void {
   floor(b, ox - 2, 0, oz - 2, ox + 2, oz + 2, BlockType.COBBLESTONE);
   walls(b, ox - 2, 1, oz - 2, ox + 2, 3, oz + 2, BlockType.COBBLESTONE);
-  b.push({ rx: ox, ry: 1, rz: oz - 2, type: BlockType.AIR });
+  b.push({ rx: ox, ry: 1, rz: oz - 2, type: BlockType.DOOR_OAK });
   b.push({ rx: ox, ry: 2, rz: oz - 2, type: BlockType.AIR });
   floor(b, ox - 3, 4, oz - 3, ox + 3, oz + 3, BlockType.COBBLESTONE);
   b.push({ rx: ox + 1, ry: 1, rz: oz + 1, type: BlockType.LAVA });

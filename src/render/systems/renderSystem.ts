@@ -1,17 +1,23 @@
 import * as THREE from 'three';
 import type { EcsWorld } from '../../core/ecs/world';
 import type { Entity } from '../../core/ecs/entity';
+import type { ChunkManager } from '../../world/chunk/chunkManager';
 import { transforms, type Transform } from '../../gameplay/components/transform';
 import { velocities } from '../../gameplay/components/velocity';
 import { playerTags } from '../../gameplay/components/playerTag';
 import { syncCameraTransform } from '../camera';
 import { inputState } from '../../gameplay/components/inputState';
 import { buildPlayerModel, animatePlayerModel } from './playerModelBuilder';
+import { readBlock } from '../../gameplay/systems/blockRaycast';
+import { isSolid } from '../../world/block/blockRegistry';
 
 const EYE_HEIGHT = 1.6;
 const CROUCH_EYE_HEIGHT = 1.3;
-const TP_DIST = 4.0;
+const TP_DIST = 4.5;
 const TP_HEIGHT = 1.5;
+const TP_RIGHT_OFFSET = 0.6;
+const TP_MIN_DIST = 1.0;
+const TP_STEP = 0.25;
 
 export interface RenderSystemState {
   camera: THREE.PerspectiveCamera;
@@ -31,19 +37,29 @@ export function initPlayerModel(state: RenderSystemState, scene: THREE.Scene): v
   state.playerModelScene = scene;
 }
 
-export function updateRenderSystem(state: RenderSystemState, ecs: EcsWorld, dt: number): void {
-  syncPlayerCamera(state, ecs, dt);
+export function updateRenderSystem(
+  state: RenderSystemState,
+  ecs: EcsWorld,
+  dt: number,
+  cm?: ChunkManager,
+): void {
+  syncPlayerCamera(state, ecs, dt, cm);
   syncEntityObjects(state, ecs);
 }
 
-function syncPlayerCamera(state: RenderSystemState, ecs: EcsWorld, dt: number): void {
+function syncPlayerCamera(
+  state: RenderSystemState,
+  ecs: EcsWorld,
+  dt: number,
+  cm?: ChunkManager,
+): void {
   for (const entity of ecs.allEntities()) {
     if (!playerTags.has(entity)) continue;
     const t = transforms.get(entity);
     if (!t) continue;
     const eye = inputState.crouch ? CROUCH_EYE_HEIGHT : EYE_HEIGHT;
     if (inputState.thirdPerson) {
-      updateThirdPerson(state, t, eye, entity, dt);
+      updateThirdPerson(state, t, eye, entity, dt, cm);
     } else {
       syncCameraTransform(state.camera, t.x, t.y + eye, t.z, t.ry, t.rx);
       if (state.playerModel) state.playerModel.visible = false;
@@ -52,27 +68,70 @@ function syncPlayerCamera(state: RenderSystemState, ecs: EcsWorld, dt: number): 
   }
 }
 
+function computeThirdPersonCam(
+  t: Transform,
+  eye: number,
+  cm?: ChunkManager,
+): [number, number, number] {
+  const headY = t.y + eye;
+  const sinY = Math.sin(t.ry),
+    cosY = Math.cos(t.ry);
+  const rightX = -cosY,
+    rightZ = sinY;
+  let dist = TP_DIST;
+  if (cm) dist = clampCameraDist(t.x, headY, t.z, sinY, cosY, rightX, rightZ, cm);
+  const camX = t.x + sinY * dist + rightX * TP_RIGHT_OFFSET;
+  const camZ = t.z + cosY * dist + rightZ * TP_RIGHT_OFFSET;
+  const camY = headY + TP_HEIGHT;
+  return [camX, camY, camZ];
+}
+
+function clampCameraDist(
+  px: number,
+  py: number,
+  pz: number,
+  sinY: number,
+  cosY: number,
+  rx: number,
+  rz: number,
+  cm: ChunkManager,
+): number {
+  for (let d = TP_DIST; d > TP_MIN_DIST; d -= TP_STEP) {
+    const cx = px + sinY * d + rx * TP_RIGHT_OFFSET;
+    const cz = pz + cosY * d + rz * TP_RIGHT_OFFSET;
+    const cy = py + TP_HEIGHT;
+    if (!isSolid(readBlock(Math.floor(cx), Math.floor(cy), Math.floor(cz), cm))) return d;
+  }
+  return TP_MIN_DIST;
+}
+
 function updateThirdPerson(
   state: RenderSystemState,
   t: Transform,
   eye: number,
   entity: number,
   dt: number,
+  cm?: ChunkManager,
 ): void {
-  // Camera behind player
-  const camX = t.x + Math.sin(t.ry) * TP_DIST;
-  const camZ = t.z + Math.cos(t.ry) * TP_DIST;
-  const camY = t.y + eye + TP_HEIGHT;
-  syncCameraTransform(state.camera, camX, camY, camZ, t.ry + Math.PI, -0.3);
-  // Update player model
-  if (state.playerModel) {
-    state.playerModel.visible = true;
-    state.playerModel.position.set(t.x, t.y, t.z);
-    state.playerModel.rotation.y = t.ry;
-    const vel = velocities.get(entity);
-    const spd = vel ? Math.sqrt(vel.dx * vel.dx + vel.dz * vel.dz) : 0;
-    animatePlayerModel(state.playerModel, spd, dt);
-  }
+  const [camX, camY, camZ] = computeThirdPersonCam(t, eye, cm);
+  const pitch = Math.max(t.rx * 0.5, -0.5);
+  syncCameraTransform(state.camera, camX, camY, camZ, t.ry + Math.PI, pitch);
+  updatePlayerModelTP(state, t, entity, dt);
+}
+
+function updatePlayerModelTP(
+  state: RenderSystemState,
+  t: Transform,
+  entity: number,
+  dt: number,
+): void {
+  if (!state.playerModel) return;
+  state.playerModel.visible = true;
+  state.playerModel.position.set(t.x, t.y, t.z);
+  state.playerModel.rotation.y = t.ry;
+  const vel = velocities.get(entity);
+  const spd = vel ? Math.sqrt(vel.dx * vel.dx + vel.dz * vel.dz) : 0;
+  animatePlayerModel(state.playerModel, spd, dt);
 }
 
 function syncEntityObjects(state: RenderSystemState, ecs: EcsWorld): void {
