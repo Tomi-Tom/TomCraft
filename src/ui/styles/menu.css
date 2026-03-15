@@ -1,0 +1,795 @@
+/* ============================================
+   Steampunk Design System — menu.css
+   Dark Brass Steampunk visual identity
+   All classes use sp- prefix
+   ============================================ */
+
+/* ---------- Design Tokens ---------- */
+:root {
+  --sp-bg-deep: #0d0b0f;
+  --sp-bg-mid: #1a1520;
+  --sp-bg-warm: #2a1f28;
+  --sp-brass: #b88e4a;
+  --sp-brass-light: #e8d5a3;
+  --sp-brass-bright: #dc9a40;
+  --sp-text-muted: rgba(255, 255, 255, 0.35);
+  --sp-text-dim: rgba(255, 255, 255, 0.15);
+  --sp-panel-bg: rgba(255, 255, 255, 0.03);
+  --sp-panel-border: rgba(184, 142, 74, 0.2);
+  --sp-font: 'VT323', 'Courier New', monospace;
+}
+
+/* ---------- Screen Base ---------- */
+.sp-screen {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  z-index: 100;
+}
+
+/* ---------- Panels ---------- */
+.sp-panel {
+  background: var(--sp-panel-bg);
+  border: 1px solid var(--sp-panel-border);
+  border-radius: 8px;
+  box-shadow:
+    0 8px 32px rgba(0, 0, 0, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  padding: 32px;
+  position: relative;
+  overflow: hidden;
+  animation: sp-panel-in 0.3s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+.sp-panel--narrow {
+  max-width: 400px;
+}
+
+/* ---------- Title System ---------- */
+.sp-title {
+  font-family: var(--sp-font);
+  font-size: 42px;
+  color: var(--sp-brass-light);
+  letter-spacing: 4px;
+  text-shadow:
+    0 0 20px rgba(184, 142, 74, 0.4),
+    0 2px 4px rgba(0, 0, 0, 0.8);
+  text-align: center;
+  margin: 0;
+}
+
+.sp-subtitle {
+  font-family: var(--sp-font);
+  font-size: 14px;
+  color: rgba(184, 142, 74, 0.5);
+  letter-spacing: 6px;
+  text-align: center;
+  margin: 0;
+}
+
+.sp-heading {
+  font-family: var(--sp-font);
+  font-size: 20px;
+  color: var(--sp-brass-light);
+  letter-spacing: 3px;
+  text-shadow: 0 0 12px rgba(184, 142, 74, 0.3);
+  margin: 0;
+}
+
+/* ---------- Button System ---------- */
+.sp-btn {
+  background: linear-gradient(180deg, rgba(184, 142, 74, 0.2) 0%, rgba(184, 142, 74, 0.08) 100%);
+  border: 1px solid rgba(184, 142, 74, 0.35);
+  border-radius: 4px;
+  color: #e8d5a3;
+  font-family: var(--sp-font);
+  font-size: 18px;
+  letter-spacing: 2px;
+  padding: 12px 24px;
+  cursor: pointer;
+  transition: all 0.25s ease;
+  position: relative;
+  overflow: hidden;
+  text-align: center;
+}
+
+/* Particle effect on hover */
+.sp-btn::before {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 100%;
+  background: radial-gradient(circle 1px, rgba(184, 142, 74, 0.6) 100%, transparent 100%);
+  background-size: 8px 8px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+
+.sp-btn:hover::before {
+  opacity: 1;
+  animation: sp-particle-rise 600ms ease-out infinite;
+}
+
+/* Gear icon on hover */
+.sp-btn::after {
+  content: '\2699';
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  font-size: 16px;
+}
+
+.sp-btn:hover::after {
+  opacity: 1;
+  animation: sp-gear-spin 2s linear infinite;
+}
+
+.sp-btn:hover {
+  box-shadow: 0 0 20px rgba(184, 142, 74, 0.25);
+  transform: scale(1.03);
+}
+
+.sp-btn:active {
+  transform: scale(0.97);
+  box-shadow: 0 0 30px rgba(184, 142, 74, 0.5);
+}
+
+/* Primary */
+.sp-btn-primary {
+  background: linear-gradient(180deg, rgba(184, 142, 74, 0.3) 0%, rgba(184, 142, 74, 0.12) 100%);
+  border: 1px solid rgba(184, 142, 74, 0.4);
+  animation: sp-pulse 3s ease-in-out infinite;
+}
+
+/* Secondary */
+.sp-btn-secondary {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.45);
+}
+
+.sp-btn-secondary:hover {
+  color: var(--sp-brass-light);
+  border-color: rgba(184, 142, 74, 0.3);
+}
+
+/* Danger */
+.sp-btn-danger {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.45);
+}
+
+.sp-btn-danger:hover {
+  color: #cc4444;
+  border-color: #cc4444;
+}
+
+/* Wide & Row */
+.sp-btn-wide {
+  width: 100%;
+  max-width: 320px;
+}
+
+.sp-btn-row {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+  max-width: 320px;
+}
+
+/* ---------- Form Controls ---------- */
+.sp-field {
+  margin-bottom: 14px;
+}
+
+.sp-label {
+  font-family: var(--sp-font);
+  font-size: 12px;
+  color: rgba(184, 142, 74, 0.5);
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  margin-bottom: 4px;
+  display: block;
+}
+
+.sp-input {
+  background: rgba(0, 0, 0, 0.4);
+  border: 1px solid rgba(184, 142, 74, 0.15);
+  border-radius: 4px;
+  padding: 10px 12px;
+  color: #e8d5a3;
+  font-family: var(--sp-font);
+  font-size: 16px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.sp-input:focus {
+  border-color: rgba(184, 142, 74, 0.4);
+  box-shadow: 0 0 12px rgba(184, 142, 74, 0.15);
+  outline: none;
+}
+
+/* ---------- Slider ---------- */
+.sp-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 4px;
+  background: rgba(0, 0, 0, 0.4);
+  border: 1px solid rgba(184, 142, 74, 0.15);
+  border-radius: 2px;
+  outline: none;
+}
+
+.sp-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--sp-brass-light), var(--sp-brass));
+  box-shadow: 0 0 6px rgba(184, 142, 74, 0.4);
+  cursor: pointer;
+}
+
+.sp-slider::-moz-range-track {
+  height: 4px;
+  background: rgba(0, 0, 0, 0.4);
+  border: 1px solid rgba(184, 142, 74, 0.15);
+  border-radius: 2px;
+}
+
+.sp-slider::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--sp-brass-light), var(--sp-brass));
+  box-shadow: 0 0 6px rgba(184, 142, 74, 0.4);
+  cursor: pointer;
+  border: none;
+}
+
+/* ---------- Toggle ---------- */
+.sp-toggle {
+  width: 40px;
+  height: 20px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.1);
+  position: relative;
+  cursor: pointer;
+  transition: background 0.2s ease;
+  flex-shrink: 0;
+}
+
+.sp-toggle.active {
+  background: linear-gradient(135deg, var(--sp-brass), var(--sp-brass-bright));
+}
+
+.sp-toggle::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.2s ease;
+}
+
+.sp-toggle.active::after {
+  transform: translateX(20px);
+}
+
+/* ---------- Button Group ---------- */
+.sp-btn-group {
+  display: flex;
+  flex-direction: row;
+  gap: 4px;
+}
+
+.sp-btn-group-item {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.45);
+  font-family: var(--sp-font);
+  font-size: 14px;
+  padding: 6px 12px;
+  cursor: pointer;
+  border-radius: 4px;
+  transition: all 0.2s ease;
+}
+
+.sp-btn-group-item.active {
+  background: linear-gradient(180deg, rgba(184, 142, 74, 0.25) 0%, rgba(184, 142, 74, 0.1) 100%);
+  border-color: rgba(184, 142, 74, 0.35);
+  color: var(--sp-brass-light);
+}
+
+/* ---------- Keybind ---------- */
+.sp-keybind-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.sp-keybind-label {
+  font-family: var(--sp-font);
+  font-size: 13px;
+  color: var(--sp-text-muted);
+}
+
+.sp-keybind-btn {
+  background: transparent;
+  border: 1px solid rgba(184, 142, 74, 0.25);
+  border-radius: 4px;
+  color: var(--sp-brass-light);
+  font-family: var(--sp-font);
+  font-size: 13px;
+  padding: 4px 10px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.sp-keybind-btn.listening {
+  animation: sp-pulse 1.5s ease-in-out infinite;
+}
+
+/* ---------- Mode Toggle ---------- */
+.sp-mode-row {
+  display: flex;
+  gap: 6px;
+}
+
+.sp-mode-btn {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.45);
+  font-family: var(--sp-font);
+  font-size: 15px;
+  padding: 8px 14px;
+  cursor: pointer;
+  border-radius: 4px;
+  transition: all 0.2s ease;
+}
+
+.sp-mode-btn.active {
+  background: linear-gradient(180deg, rgba(184, 142, 74, 0.25) 0%, rgba(184, 142, 74, 0.1) 100%);
+  border-color: rgba(184, 142, 74, 0.35);
+  color: var(--sp-brass-light);
+}
+
+/* ---------- Settings Sidebar Layout ---------- */
+.sp-settings-layout {
+  display: flex;
+  background: var(--sp-panel-bg);
+  border: 1px solid var(--sp-panel-border);
+  border-radius: 8px;
+  min-height: 400px;
+  max-height: 80vh;
+  overflow: hidden;
+  box-shadow:
+    0 8px 32px rgba(0, 0, 0, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  animation: sp-panel-in 0.3s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+.sp-sidebar {
+  width: 140px;
+  background: rgba(0, 0, 0, 0.25);
+  border-right: 1px solid rgba(184, 142, 74, 0.12);
+  padding: 14px 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.sp-sidebar-title {
+  text-align: center;
+  font-family: var(--sp-font);
+  font-size: 16px;
+  color: var(--sp-brass-light);
+  letter-spacing: 2px;
+  margin-bottom: 14px;
+}
+
+.sp-sidebar-item {
+  padding: 10px 14px;
+  font-family: var(--sp-font);
+  font-size: 13px;
+  color: var(--sp-text-muted);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  text-align: left;
+  width: 100%;
+  transition: color 0.2s ease;
+}
+
+.sp-sidebar-item:hover {
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.sp-sidebar-item.active {
+  color: var(--sp-brass-light);
+  border-left: 2px solid var(--sp-brass);
+  background: rgba(184, 142, 74, 0.12);
+}
+
+.sp-sidebar-spacer {
+  flex: 1;
+}
+
+.sp-sidebar-done {
+  border-top: 1px solid rgba(184, 142, 74, 0.12);
+  margin-top: 8px;
+  padding-top: 8px;
+}
+
+.sp-sidebar-done .sp-sidebar-item {
+  color: rgba(255, 255, 255, 0.45);
+}
+
+/* ---------- Settings Content ---------- */
+.sp-settings-content {
+  flex: 1;
+  padding: 20px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--sp-brass) rgba(0, 0, 0, 0.2);
+}
+
+.sp-settings-content::-webkit-scrollbar {
+  width: 6px;
+}
+
+.sp-settings-content::-webkit-scrollbar-track {
+  background: rgba(0, 0, 0, 0.2);
+}
+
+.sp-settings-content::-webkit-scrollbar-thumb {
+  background: var(--sp-brass);
+  border-radius: 3px;
+}
+
+.sp-settings-page {
+  display: none;
+}
+
+.sp-settings-page.active {
+  display: block;
+}
+
+.sp-settings-cat-title {
+  font-family: var(--sp-font);
+  font-size: 16px;
+  color: var(--sp-brass-light);
+  letter-spacing: 2px;
+  margin-bottom: 14px;
+}
+
+/* ---------- Slider Field ---------- */
+.sp-slider-field {
+  display: flex;
+  flex-direction: column;
+}
+
+.sp-slider-header {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+
+.sp-slider-label {
+  font-family: var(--sp-font);
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.sp-slider-value {
+  font-family: var(--sp-font);
+  font-size: 13px;
+  color: var(--sp-brass-light);
+}
+
+/* ---------- Toggle Field ---------- */
+.sp-toggle-field {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+/* ---------- Split Layout (World Creation) ---------- */
+.sp-create-layout {
+  display: flex;
+  width: 100%;
+  max-width: 700px;
+  gap: 0;
+}
+
+.sp-create-preview {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-right: 1px solid rgba(184, 142, 74, 0.1);
+  padding: 20px;
+}
+
+.sp-create-form {
+  flex: 1;
+  padding: 24px 28px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.sp-preview-label {
+  font-family: var(--sp-font);
+  font-size: 12px;
+  color: rgba(184, 142, 74, 0.35);
+  letter-spacing: 2px;
+  margin-top: 16px;
+}
+
+.sp-preview-seed {
+  font-family: var(--sp-font);
+  font-size: 11px;
+  color: var(--sp-text-dim);
+}
+
+/* ---------- World Card ---------- */
+.sp-world-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: rgba(0, 0, 0, 0.3);
+  border: 1px solid rgba(184, 142, 74, 0.15);
+  border-radius: 6px;
+  padding: 14px 16px;
+  margin-bottom: 14px;
+  width: 100%;
+  box-sizing: border-box;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.sp-world-card:hover {
+  border-color: rgba(184, 142, 74, 0.35);
+  box-shadow: 0 0 12px rgba(184, 142, 74, 0.1);
+}
+
+.sp-world-icon {
+  font-size: 32px;
+}
+
+.sp-world-name {
+  font-family: var(--sp-font);
+  font-size: 18px;
+  color: var(--sp-brass-light);
+}
+
+.sp-world-meta {
+  font-family: var(--sp-font);
+  font-size: 13px;
+  color: var(--sp-text-muted);
+}
+
+.sp-world-label {
+  font-family: var(--sp-font);
+  font-size: 14px;
+  color: var(--sp-text-muted);
+  margin-bottom: 14px;
+}
+
+/* ---------- Decorative Elements ---------- */
+.sp-decor-gear {
+  position: absolute;
+  border-radius: 50%;
+  border: 3px solid rgba(184, 142, 74, 0.1);
+  pointer-events: none;
+}
+
+.sp-decor-gear--tl {
+  top: -20px;
+  right: -20px;
+  width: 120px;
+  height: 120px;
+}
+
+.sp-decor-gear--br {
+  bottom: -30px;
+  left: -20px;
+  width: 100px;
+  height: 100px;
+}
+
+.sp-decor-pipe {
+  position: absolute;
+  width: 2px;
+  background: linear-gradient(180deg, transparent, rgba(180, 120, 60, 0.3), transparent);
+  pointer-events: none;
+}
+
+.sp-decor-pipe--left {
+  left: 20px;
+  top: 0;
+  bottom: 0;
+}
+
+.sp-decor-pipe--right {
+  right: 20px;
+  top: 0;
+  bottom: 0;
+}
+
+.sp-scanlines {
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(0, 0, 0, 0.03) 2px,
+    rgba(0, 0, 0, 0.03) 4px
+  );
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* ---------- Loading Screen ---------- */
+.sp-screen--loading {
+  background: #1a1510;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.sp-loading-logo {
+  font-family: var(--sp-font);
+  font-size: 48px;
+  color: var(--sp-brass-light);
+  letter-spacing: 6px;
+  text-shadow: 0 0 20px rgba(184, 142, 74, 0.4);
+}
+
+.sp-loading-world {
+  font-family: var(--sp-font);
+  font-size: 22px;
+  color: var(--sp-text-muted);
+  letter-spacing: 1px;
+}
+
+.sp-loading-bar {
+  width: 280px;
+  height: 6px;
+  background: rgba(0, 0, 0, 0.4);
+  border-radius: 3px;
+  border: 1px solid rgba(184, 142, 74, 0.15);
+  overflow: hidden;
+}
+
+.sp-loading-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, var(--sp-brass), var(--sp-brass-bright));
+  border-radius: 3px;
+  box-shadow: 0 0 8px rgba(184, 142, 74, 0.4);
+  transition: width 0.4s ease;
+}
+
+.sp-loading-tip {
+  font-family: var(--sp-font);
+  font-size: 16px;
+  color: var(--sp-text-muted);
+  transition: opacity 0.45s ease;
+  text-align: center;
+}
+
+/* ---------- Pause Screen ---------- */
+.sp-screen--pause {
+  background: rgba(0, 0, 0, 0.7);
+}
+
+/* ---------- Version ---------- */
+.sp-version {
+  position: absolute;
+  bottom: 8px;
+  left: 12px;
+  font-size: 12px;
+  color: var(--sp-text-dim);
+  font-family: var(--sp-font);
+}
+
+/* ---------- Main Menu Layout ---------- */
+.sp-main-layout {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  z-index: 2;
+  gap: 0;
+}
+
+.sp-main-buttons {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin-top: 40px;
+}
+
+/* ---------- Animations ---------- */
+@keyframes sp-pulse {
+  0%, 100% {
+    box-shadow: 0 0 16px rgba(184, 142, 74, 0.15);
+  }
+  50% {
+    box-shadow: 0 0 24px rgba(184, 142, 74, 0.3);
+  }
+}
+
+@keyframes sp-gear-spin {
+  0% {
+    transform: translateY(-50%) rotate(0deg);
+  }
+  100% {
+    transform: translateY(-50%) rotate(360deg);
+  }
+}
+
+@keyframes sp-particle-rise {
+  0% {
+    transform: translateY(0);
+    opacity: 0.8;
+  }
+  100% {
+    transform: translateY(-20px);
+    opacity: 0;
+  }
+}
+
+@keyframes sp-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 640px) {
+  .sp-create-layout {
+    flex-direction: column;
+  }
+
+  .sp-settings-layout {
+    flex-direction: column;
+  }
+
+  .sp-sidebar {
+    width: 100%;
+    flex-direction: row;
+    overflow-x: auto;
+    border-right: none;
+    border-bottom: 1px solid rgba(184, 142, 74, 0.12);
+  }
+}
