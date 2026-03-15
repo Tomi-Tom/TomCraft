@@ -7,6 +7,7 @@ import { mobTags, type MobTag } from '../components/mobTag';
 import { playerTags } from '../components/playerTag';
 import { groundedMap } from './collisionSystem';
 import { getIsNight } from './spawnSystem';
+import type { ChunkManager } from '../../world/chunk/chunkManager';
 import {
   hDist,
   enterIdle,
@@ -16,6 +17,7 @@ import {
   doAttack,
   doFlee,
   doCurious,
+  setAiChunkManager,
 } from './aiBehaviors';
 
 export { alertPack } from './aiBehaviors';
@@ -25,7 +27,8 @@ const JUMP_V = 6.5;
 const PASSIVE_MOBS = new Set(['cow', 'pig', 'sheep', 'chicken', 'rabbit', 'fox']);
 const NEUTRAL_MOBS = new Set(['wolf', 'bear']);
 
-export function createAiSystem(): System {
+export function createAiSystem(cm?: ChunkManager): System {
+  if (cm) setAiChunkManager(cm);
   return {
     name: 'ai',
     update(dt: number): void {
@@ -55,16 +58,31 @@ function effDetection(mob: MobTag): number {
 }
 
 function updateMobAI(entity: number, dt: number, pp: Pos | null, allMobs: number[]): void {
-  const ai = aiStates.get(entity);
-  const mob = mobTags.get(entity);
-  const tf = transforms.get(entity);
-  const vel = velocities.get(entity);
+  const ai = aiStates.get(entity),
+    mob = mobTags.get(entity);
+  const tf = transforms.get(entity),
+    vel = velocities.get(entity);
   if (!ai || !mob || !tf || !vel) return;
   ai.timer = Math.max(0, ai.timer - dt);
   const dist = pp ? hDist(tf, pp) : Infinity;
   updateTransitions(ai, mob, dist, classifyMob(mob));
+  updateHeadLook(ai, dt, dist);
   checkStuck(entity, ai, vel, dt, mob);
-  execBehavior(ai, mob, tf, vel, pp, dist, entity, allMobs);
+  execBehavior(ai, mob, tf, vel, pp, dist, entity, allMobs, dt);
+}
+
+function updateHeadLook(
+  ai: { headYaw: number; lookTimer: number },
+  dt: number,
+  playerDist: number,
+): void {
+  ai.lookTimer -= dt;
+  if (ai.lookTimer <= 0) {
+    ai.lookTimer = 2 + Math.random() * 4;
+    // Random look-around when player is far, look at player when close
+    if (playerDist < 8) ai.headYaw = 0;
+    else ai.headYaw = (Math.random() - 0.5) * 1.2;
+  }
 }
 
 function updateTransitions(
@@ -135,7 +153,7 @@ function checkStuck(
 }
 
 function execBehavior(
-  ai: { state: AiStateName; timer: number; target: number },
+  ai: { state: AiStateName; timer: number; target: number; wanderChangeTimer: number },
   mob: MobTag,
   tf: Pos & { ry: number },
   vel: { dx: number; dy: number; dz: number },
@@ -143,13 +161,14 @@ function execBehavior(
   dist: number,
   entity: number,
   allMobs: number[],
+  dt: number,
 ): void {
   switch (ai.state) {
     case 'idle':
       doIdle(ai, vel, mob);
       break;
     case 'wander':
-      doWander(ai, tf, vel, mob, entity, allMobs);
+      doWander(ai, tf, vel, mob, entity, allMobs, dt);
       break;
     case 'chase':
     case 'retaliate':

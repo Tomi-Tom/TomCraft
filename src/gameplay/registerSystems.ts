@@ -26,7 +26,7 @@ export function registerAllSystems(w: EcsWorld, cm: ChunkManager, bus: EventBus)
   };
   r(createInputSystem());
   r(createBlockInteractionSystem(cm, bus));
-  r(createAiSystem());
+  r(createAiSystem(cm));
   r(createPlayerMovementSystem());
   r(createPhysicsSystem());
   r(createCollisionSystem(cm));
