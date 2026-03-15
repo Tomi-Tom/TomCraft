@@ -143,6 +143,9 @@ addToolSet(BlockType.DIAMOND, 'diamond', BlockType.DIAMOND_PICKAXE);
 addBoth([[BlockType.IRON_ORE]], { type: BlockType.IRON_INGOT, count: 1 });
 addBoth([[BlockType.GOLD_ORE]], { type: BlockType.GOLD_INGOT, count: 1 });
 
+// ── Torch recipe (coal + stick) ──
+addBoth([[C], [S]], { type: BlockType.TORCH, count: 4 });
+
 // ── Door recipes (2 columns of 3 planks) ──
 add(
   [

@@ -11,6 +11,7 @@ varying vec3 vColor;
 varying float vAo;
 varying float vTileIndex;
 varying float vFogDepth;
+varying vec3 vWorldPos;
 
 void main() {
   vUv = uv;
@@ -48,6 +49,7 @@ void main() {
   vec4 mvPosition = modelViewMatrix * vec4(transformed, 1.0);
   vFogDepth = -mvPosition.z;
   gl_Position = projectionMatrix * mvPosition;
+  vWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;
 
   #include <worldpos_vertex>
   #include <shadowmap_vertex>
