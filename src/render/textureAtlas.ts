@@ -73,6 +73,7 @@ const BLOCK_ORDER: [BlockType, string][] = [
   [BlockType.WOOL, 'wool'],
   [BlockType.RED_SANDSTONE, 'red_sandstone'],
   [BlockType.FARMLAND, 'farmland'],
+  [BlockType.LAVA, 'lava'],
 ];
 
 export const N_BLOCKS = BLOCK_ORDER.length;

@@ -6,6 +6,7 @@ import { velocities } from '../components/velocity';
 import { playerTags } from '../components/playerTag';
 import { inputState } from '../components/inputState';
 import { groundedMap } from './collisionSystem';
+import { inFluidMap } from './fluidEffectsSystem';
 
 export function createPlayerMovementSystem(): System {
   return {
@@ -100,7 +101,10 @@ function updateJump(entity: number): void {
   }
 
   const grounded = groundedMap.get(entity) ?? false;
-  if (inputState.jump && grounded && !inputState.crouch) {
+  const inFluid = inFluidMap.get(entity);
+  if (inputState.jump && inFluid) {
+    vel.dy = 4.0; // swim upward
+  } else if (inputState.jump && grounded && !inputState.crouch) {
     vel.dy = JUMP_VELOCITY;
   }
 }

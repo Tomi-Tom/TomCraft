@@ -2,16 +2,17 @@ import type { EcsWorld } from '../core/ecs/world';
 import type { EventBus } from '../core/events/eventBus';
 import type { ChunkManager } from './chunk/chunkManager';
 import { worldToChunk, worldToLocal } from './chunk/chunkCoord';
-import { CHUNK_WIDTH, CHUNK_DEPTH } from '../core/utils/constants';
+import { CHUNK_WIDTH, CHUNK_DEPTH, CHUNK_HEIGHT } from '../core/utils/constants';
 import { buildChunkMesh } from './meshing/meshBuilder';
 import type { NeighborChunks } from './meshing/greedyMesher';
 import { BlockType } from './block/blockType';
+import { isFluid } from './block/blockRegistry';
 import { transforms } from '../gameplay/components/transform';
+import { velocities } from '../gameplay/components/velocity';
+import { colliders } from '../gameplay/components/collider';
 import { itemDrops } from '../gameplay/components/itemDrop';
-
-function isGravityBlock(block: BlockType): boolean {
-  return block === BlockType.SAND || block === BlockType.GRAVEL || block === BlockType.RED_SAND;
-}
+import { spawnFallingBlock, isGravityBlock } from '../gameplay/systems/fallingBlockSystem';
+import { onBlockChangedForFluids } from './fluid/fluidSimulation';
 
 function getNeighbors(cm: ChunkManager, cx: number, cz: number): NeighborChunks {
   return {
@@ -42,6 +43,7 @@ function remeshWithNeighbors(cm: ChunkManager, bus: EventBus, x: number, z: numb
 }
 
 function getWorldBlock(cm: ChunkManager, wx: number, wy: number, wz: number): BlockType {
+  if (wy < 0 || wy >= CHUNK_HEIGHT) return BlockType.AIR;
   const chunk = cm.get(worldToChunk(wx), worldToChunk(wz));
   if (!chunk) return BlockType.AIR;
   return chunk.getBlock(worldToLocal(wx), wy, worldToLocal(wz));
@@ -59,7 +61,9 @@ function setWorldBlock(
   chunk.setBlock(worldToLocal(wx), wy, worldToLocal(wz), block);
 }
 
+/** Convert gravity blocks above a broken block into falling entities. */
 function applyGravityBlocks(
+  ecs: EcsWorld,
   cm: ChunkManager,
   bus: EventBus,
   x: number,
@@ -67,33 +71,65 @@ function applyGravityBlocks(
   z: number,
 ): void {
   let checkY = y + 1;
-  let landY = y;
-  while (checkY < 64) {
+  while (checkY < CHUNK_HEIGHT) {
     const block = getWorldBlock(cm, x, checkY, z);
     if (!isGravityBlock(block)) break;
+    // Remove block from world and spawn falling entity
     setWorldBlock(cm, x, checkY, z, BlockType.AIR);
-    setWorldBlock(cm, x, landY, z, block);
     remeshChunkAt(cm, bus, x, z);
-    landY++;
+    spawnFallingBlock(ecs, block, x, checkY, z);
     checkY++;
+  }
+}
+
+/** Check if a gravity block was placed above air and should start falling. */
+function checkGravityOnPlace(
+  ecs: EcsWorld,
+  cm: ChunkManager,
+  bus: EventBus,
+  x: number,
+  y: number,
+  z: number,
+): void {
+  const block = getWorldBlock(cm, x, y, z);
+  if (!isGravityBlock(block)) return;
+  const below = y > 0 ? getWorldBlock(cm, x, y - 1, z) : BlockType.BEDROCK;
+  if (below === BlockType.AIR || isFluid(below)) {
+    setWorldBlock(cm, x, y, z, BlockType.AIR);
+    remeshChunkAt(cm, bus, x, z);
+    spawnFallingBlock(ecs, block, x, y, z);
   }
 }
 
 function spawnItemDrop(ecs: EcsWorld, x: number, y: number, z: number, blockType: number): void {
   const e = ecs.spawn();
+  // Small random horizontal velocity for natural spread
+  const angle = Math.random() * Math.PI * 2;
+  const hSpeed = 1.0 + Math.random() * 1.5;
   transforms.set(e, { x, y: y + 0.25, z, rx: 0, ry: 0, rz: 0 });
+  velocities.set(e, {
+    dx: Math.cos(angle) * hSpeed,
+    dy: 3.0, // pop upward
+    dz: Math.sin(angle) * hSpeed,
+  });
+  colliders.set(e, { width: 0.25, height: 0.25, depth: 0.25 });
   itemDrops.set(e, { blockType, count: 1, age: 0, bobOffset: Math.random() * Math.PI * 2 });
 }
 
 export function registerBlockEvents(ecs: EcsWorld, cm: ChunkManager, bus: EventBus): void {
   bus.on<{ x: number; y: number; z: number; blockType?: number }>('BlockBroken', (ev) => {
     remeshWithNeighbors(cm, bus, ev.x, ev.z);
-    if (ev.blockType && ev.blockType > 0) {
-      spawnItemDrop(ecs, ev.x + 0.5, ev.y + 0.5, ev.z + 0.5, ev.blockType);
+    // Don't drop fluid blocks as items
+    const bt = ev.blockType ?? 0;
+    if (bt > 0 && !isFluid(bt as BlockType)) {
+      spawnItemDrop(ecs, ev.x + 0.5, ev.y + 0.5, ev.z + 0.5, bt);
     }
-    applyGravityBlocks(cm, bus, ev.x, ev.y, ev.z);
+    applyGravityBlocks(ecs, cm, bus, ev.x, ev.y, ev.z);
+    onBlockChangedForFluids(cm, ev.x, ev.y, ev.z);
   });
   bus.on<{ x: number; y: number; z: number }>('BlockPlaced', (ev) => {
     remeshWithNeighbors(cm, bus, ev.x, ev.z);
+    checkGravityOnPlace(ecs, cm, bus, ev.x, ev.y, ev.z);
+    onBlockChangedForFluids(cm, ev.x, ev.y, ev.z);
   });
 }

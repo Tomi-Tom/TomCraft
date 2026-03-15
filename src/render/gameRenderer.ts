@@ -12,6 +12,7 @@ import type { SkyState } from './sky/skyRenderer';
 import type { RenderSystemState } from './systems/renderSystem';
 import type { MobRenderState } from './systems/mobRenderSystem';
 import type { ItemDropRenderState } from './systems/itemDropRenderer';
+import type { FallingBlockRenderState } from './systems/fallingBlockRenderer';
 import { updateSceneLighting, updateSunPosition } from './sceneManager';
 import { renderFrame, updateFrustum, updateClearColor } from './renderer';
 import { processPendingMeshes, disposeAll } from './chunkMeshManager';
@@ -28,6 +29,10 @@ import { updateSky as updateSkyObj, getSunDirection, getSkyColor } from './sky/s
 import { updateRenderSystem } from './systems/renderSystem';
 import { updateMobRenderSystem, disposeMobRenderSystem } from './systems/mobRenderSystem';
 import { updateItemDropRenderer, disposeItemDropRenderer } from './systems/itemDropRenderer';
+import {
+  updateFallingBlockRenderer,
+  disposeFallingBlockRenderer,
+} from './systems/fallingBlockRenderer';
 import {
   type FirstPersonHandState,
   updateFirstPersonHand,
@@ -52,6 +57,7 @@ export interface RenderSystems {
   rSys: RenderSystemState;
   mrSys: MobRenderState;
   idSys: ItemDropRenderState;
+  fbSys: FallingBlockRenderState;
   hotbar: HotbarUI;
   hand: FirstPersonHandState;
 }
@@ -68,6 +74,7 @@ export function drawFrame(
   updateRenderSystem(rs.rSys, ecs);
   updateMobRenderSystem(rs.mrSys, ecs, dt);
   updateItemDropRenderer(rs.idSys, ecs, dt);
+  updateFallingBlockRenderer(rs.fbSys, ecs);
   updateHighlight(rs.hl, getLookTarget(), getBreakProgress());
   updateParticles(rs.particles, dt);
   if (playerPos) updateAmbientEffects(rs.ambient, dt, playerPos, getDaylightFactor());
@@ -106,5 +113,6 @@ export function disposeRenderSystems(rs: RenderSystems): void {
   disposeWeather(rs.weather, rs.scenes.worldScene);
   disposeMobRenderSystem(rs.mrSys);
   disposeItemDropRenderer(rs.idSys);
+  disposeFallingBlockRenderer(rs.fbSys);
   disposeFirstPersonHand(rs.hand);
 }

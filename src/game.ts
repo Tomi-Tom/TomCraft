@@ -16,6 +16,7 @@ import { createSkyObjects } from './render/sky/skyRenderer';
 import { createRenderSystem } from './render/systems/renderSystem';
 import { createMobRenderSystem } from './render/systems/mobRenderSystem';
 import { createItemDropRenderer } from './render/systems/itemDropRenderer';
+import { createFallingBlockRenderer } from './render/systems/fallingBlockRenderer';
 import { createFirstPersonHand } from './render/systems/firstPersonHand';
 import { drawFrame, disposeRenderSystems, type RenderSystems } from './render/gameRenderer';
 import { transforms } from './gameplay/components/transform';
@@ -86,6 +87,7 @@ export class Game {
       rSys: createRenderSystem(camera),
       mrSys: createMobRenderSystem(scenes.worldScene),
       idSys: createItemDropRenderer(scenes.worldScene, atlas),
+      fbSys: createFallingBlockRenderer(scenes.worldScene, atlas),
       hotbar: this.hotbar,
       hand: createFirstPersonHand(),
     };
