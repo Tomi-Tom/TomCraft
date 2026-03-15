@@ -21,7 +21,7 @@ export function createBlockLights(scene: THREE.Scene): BlockLightState {
   const lights: THREE.PointLight[] = [];
   for (let i = 0; i < MAX_LIGHTS; i++) {
     const pl = new THREE.PointLight(0xffaa44, 0, 8);
-    pl.visible = false;
+    pl.position.set(0, -1000, 0); // off-screen until assigned
     scene.add(pl);
     lights.push(pl);
   }
@@ -117,7 +117,8 @@ export function updateBlockLights(
     if (i < count) {
       applyLight(state.lights[i], sources[i]);
     } else {
-      state.lights[i].visible = false;
+      state.lights[i].intensity = 0;
+      state.lights[i].position.set(0, -1000, 0);
     }
   }
   state.lastPcx = pcx;
