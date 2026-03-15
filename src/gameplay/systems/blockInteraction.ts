@@ -2,7 +2,7 @@ import type { System } from '../../core/ecs/system';
 import type { EventBus } from '../../core/events/eventBus';
 import type { ChunkManager } from '../../world/chunk/chunkManager';
 import { queryEntities } from '../../core/ecs/query';
-import { isSolid, getBlockDef, isFluid, isBed } from '../../world/block/blockRegistry';
+import { isBed } from '../../world/block/blockRegistry';
 import { isDoor, isClosedDoor, breakDoorPartner, toggleDoor, tryPlaceDoor } from './doorHelpers';
 import { tryPlaceBed, breakBedPartner, interactBed } from './bedHelpers';
 import {
@@ -11,17 +11,23 @@ import {
   miningSpeedFor,
   consumeDurability,
   isCreative,
+  isPlaceableBlock,
+  hasAdjacentSolid,
 } from './blockInteractionHelpers';
 import { BlockType } from '../../world/block/blockType';
 import { transforms } from '../components/transform';
 import { colliders } from '../components/collider';
 import { playerTags } from '../components/playerTag';
 import { inventories } from '../components/inventory';
-import { isToolItem } from './toolDefs';
 import { ddaRaycast, readBlock, writeBlock, writeMeta, type RayHit } from './blockRaycast';
 import { inputState } from '../components/inputState';
 import { isStair } from '../../world/meshing/customBlockMesher';
 import { yawToRotation } from './doorHelpers';
+import {
+  tryPlantSeed as plantSeed,
+  tryUseBow as useBow,
+  tryEat as eatItem,
+} from './blockInteractionHelpers2';
 
 export type { RayHit } from './blockRaycast';
 const HOTBAR_OFFSET = 27,
@@ -90,7 +96,10 @@ function processPlaceQueue(
 ): void {
   while (placeQueue.length > 0) {
     placeQueue.pop();
-    if (!hit) continue;
+    if (!hit) {
+      eatItem(player.entity, activeHotbarSlot);
+      continue;
+    }
     const clicked = readBlock(hit.x, hit.y, hit.z, chunks);
     if (clicked === BlockType.CRAFTING_TABLE) {
       bus.emit('OpenCraftingTable', {});
@@ -102,7 +111,20 @@ function processPlaceQueue(
       interactBed(hit.x, hit.y, hit.z, bus);
     } else if (isDoor(clicked)) {
       toggleDoor(hit.x, hit.y, hit.z, clicked, chunks, bus);
-    } else {
+    } else if (
+      plantSeed(
+        hit,
+        player.entity,
+        activeHotbarSlot,
+        chunks,
+        bus,
+        !!playerTags.get(player.entity)?.creative,
+      )
+    ) {
+      // seed planted
+    } else if (useBow(player.entity, activeHotbarSlot)) {
+      // bow charge started
+    } else if (!eatItem(player.entity, activeHotbarSlot)) {
       tryPlace(hit, player, chunks, bus);
     }
   }
@@ -182,22 +204,6 @@ function placeBlock(
   return true;
 }
 
-const NON_PLACEABLE = new Set([
-  BlockType.STICK,
-  BlockType.COAL,
-  BlockType.IRON_INGOT,
-  BlockType.GOLD_INGOT,
-  BlockType.DIAMOND,
-]);
-function isPlaceableBlock(type: number): boolean {
-  if (type === BlockType.AIR || isToolItem(type) || NON_PLACEABLE.has(type as BlockType))
-    return false;
-  return (
-    isSolid(type as BlockType) ||
-    isFluid(type as BlockType) ||
-    getBlockDef(type as BlockType) !== undefined
-  );
-}
 type PlayerTf = { x: number; y: number; z: number; rx: number; ry: number; rz: number };
 function getPlayer(): { entity: number; tf: PlayerTf } | null {
   const ps = queryEntities([transforms, playerTags]);
@@ -207,12 +213,4 @@ function getPlayer(): { entity: number; tf: PlayerTf } | null {
 }
 function sameBlock(a: RayHit | null, b: RayHit): boolean {
   return a !== null && a.x === b.x && a.y === b.y && a.z === b.z;
-}
-function hasAdjacentSolid(px: number, py: number, pz: number, chunks: ChunkManager): boolean {
-  return (
-    isSolid(readBlock(px - 1, py, pz, chunks)) ||
-    isSolid(readBlock(px + 1, py, pz, chunks)) ||
-    isSolid(readBlock(px, py, pz - 1, chunks)) ||
-    isSolid(readBlock(px, py, pz + 1, chunks))
-  );
 }

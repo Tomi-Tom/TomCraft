@@ -1,35 +1,29 @@
 import { queryEntities } from '../core/ecs/query';
 import { playerTags } from '../gameplay/components/playerTag';
 import { inventories, type Inventory, type InventorySlot } from '../gameplay/components/inventory';
-import { matchRecipe } from '../gameplay/crafting/craftingResolver';
 import {
-  renderSlot,
-  swapOrMerge,
-  rightClickSlot,
-  takeResult,
-  returnGrid,
-  returnCursor,
-  renderCursor,
-} from './slotRenderer';
+  createArmorEls,
+  buildArmorSlots,
+  handleArmorClick,
+  refreshArmorSlots,
+  type ArmorEls,
+} from './armorSlotUI';
+import { matchRecipe } from '../gameplay/crafting/craftingResolver';
+import { renderSlot, takeResult, returnGrid, returnCursor, renderCursor } from './slotRenderer';
 import { ensurePlayerPreview, updatePlayerPreview } from '../render/systems/playerPreview';
 import {
   createDragState,
   resetDrag,
-  cancelDragRestore,
   tryDragAddSlot,
-  shiftClickMove,
-  shiftClickCraftGrid,
-  showTooltip,
-  hideTooltip,
   type DragState,
   type DragPending,
 } from './inventoryInteractions';
+import { buildSlotElement, type SlotKind, type ClickCtx } from './inventorySlotBuilder';
 
 const S0 = 0,
   SC = 27,
   H0 = 27,
   HC = 9;
-type SlotKind = 'storage' | 'hotbar' | 'craft';
 
 export class InventoryUI {
   private _isOpen = false;
@@ -41,6 +35,7 @@ export class InventoryUI {
   private readonly tipEl: HTMLElement | null;
   private readonly els: Record<SlotKind, HTMLElement[]> = { storage: [], hotbar: [], craft: [] };
   private craftResultEl: HTMLElement | null = null;
+  private armorEls: ArmorEls = createArmorEls();
   private readonly onResume: () => void;
   private readonly drag: DragState = createDragState();
   private pending: DragPending | null = null;
@@ -94,6 +89,20 @@ export class InventoryUI {
     this.craftOutput = null;
   }
 
+  private clickCtx(): ClickCtx {
+    return {
+      drag: this.drag,
+      getCursor: () => this.cursor,
+      setCursor: (c) => {
+        this.cursor = c;
+      },
+      craftGrid: this.craftGrid,
+      getInv: () => this.getInv(),
+      recompute: () => this.recompute(),
+      refresh: () => this.refresh(),
+    };
+  }
+
   private bindMouse(): void {
     this.overlay.addEventListener('mousemove', (e) => {
       this.cursorEl.style.left = `${e.clientX - 18}px`;
@@ -136,6 +145,17 @@ export class InventoryUI {
   }
 
   private buildAll(): void {
+    const ctx = this.clickCtx();
+    this.buildGrids(ctx);
+    this.bindCraftResult();
+    buildArmorSlots(this.armorEls, this.tipEl, (name) => {
+      const r = handleArmorClick(name, this.cursor);
+      this.cursor = r.cursor;
+      if (r.changed) this.refresh();
+    });
+  }
+
+  private buildGrids(ctx: ReturnType<InventoryUI['clickCtx']>): void {
     const grids: [string, SlotKind, number][] = [
       ['inv-storage-grid', 'storage', SC],
       ['inv-hotbar-grid', 'hotbar', HC],
@@ -145,11 +165,17 @@ export class InventoryUI {
       const c = document.getElementById(id);
       if (!c) continue;
       for (let i = 0; i < count; i++) {
-        const el = this.mk(kind, i);
+        const el = buildSlotElement(kind, i, this.tipEl, ctx, (e) => {
+          if (kind === 'craft' || !this.cursor || (e.button !== 0 && e.button !== 2)) return;
+          this.pending = { button: e.button as 0 | 2, ri: kind === 'hotbar' ? H0 + i : S0 + i };
+        });
         c.appendChild(el);
         this.els[kind].push(el);
       }
     }
+  }
+
+  private bindCraftResult(): void {
     this.craftResultEl = document.getElementById('inv-craft-result');
     this.craftResultEl?.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -157,84 +183,6 @@ export class InventoryUI {
       this.recompute();
       this.refresh();
     });
-  }
-
-  private mk(kind: SlotKind, idx: number): HTMLElement {
-    const el = document.createElement('div');
-    el.className = 'inv-slot';
-    el.addEventListener('mousedown', (e) => {
-      if (kind === 'craft' || !this.cursor || (e.button !== 0 && e.button !== 2)) return;
-      this.pending = { button: e.button as 0 | 2, ri: kind === 'hotbar' ? H0 + idx : S0 + idx };
-    });
-    el.addEventListener('click', (e) => {
-      e.stopPropagation();
-      this.onClick(e, kind, idx);
-    });
-    el.addEventListener('contextmenu', (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      this.onRight(kind, idx);
-    });
-    if (this.tipEl) {
-      const tip = this.tipEl;
-      el.addEventListener('mouseenter', () => showTooltip(el, this.slotData(kind, idx), tip));
-      el.addEventListener('mouseleave', () => hideTooltip(tip));
-    }
-    return el;
-  }
-  private slotData(kind: SlotKind, i: number): InventorySlot | null {
-    return kind === 'craft'
-      ? (this.craftGrid[i] ?? null)
-      : (this.getInv()?.slots[kind === 'hotbar' ? H0 + i : S0 + i] ?? null);
-  }
-
-  private onClick(e: MouseEvent, kind: SlotKind, idx: number): void {
-    if (this.drag.active) return;
-    const inv = this.getInv();
-    if (e.shiftKey) {
-      if (!inv) return;
-      if (kind === 'craft') {
-        shiftClickCraftGrid(this.craftGrid, idx, inv);
-        this.recompute();
-      } else shiftClickMove(inv, kind === 'hotbar' ? H0 + idx : S0 + idx);
-      this.refresh();
-      return;
-    }
-    if (kind === 'craft') {
-      this.cursor = swapOrMerge(this.cursor, this.craftGrid[idx], (s) => {
-        this.craftGrid[idx] = s;
-      });
-      this.recompute();
-    } else if (inv) {
-      const ri = kind === 'hotbar' ? H0 + idx : S0 + idx;
-      this.cursor = swapOrMerge(this.cursor, inv.slots[ri], (s) => {
-        inv.slots[ri] = s;
-      });
-    }
-    this.refresh();
-  }
-
-  private onRight(kind: SlotKind, idx: number): void {
-    if (this.drag.active) {
-      this.cursor = cancelDragRestore(this.drag, this.getInv());
-      this.refresh();
-      return;
-    }
-    if (kind === 'craft') {
-      if (!this.cursor) return;
-      this.cursor = rightClickSlot(this.cursor, this.craftGrid[idx], (s) => {
-        this.craftGrid[idx] = s;
-      });
-      this.recompute();
-    } else {
-      const inv = this.getInv();
-      if (!inv) return;
-      const ri = kind === 'hotbar' ? H0 + idx : S0 + idx;
-      this.cursor = rightClickSlot(this.cursor, inv.slots[ri], (s) => {
-        inv.slots[ri] = s;
-      });
-    }
-    this.refresh();
   }
 
   private recompute(): void {
@@ -248,6 +196,7 @@ export class InventoryUI {
     for (let i = 0; i < HC; i++) renderSlot(this.els.hotbar[i], inv?.slots[H0 + i] ?? null);
     for (let i = 0; i < 4; i++) renderSlot(this.els.craft[i], this.craftGrid[i]);
     renderSlot(this.craftResultEl, this.craftOutput);
+    refreshArmorSlots(this.armorEls);
     renderCursor(this.cursorEl, this.cursor);
   }
 

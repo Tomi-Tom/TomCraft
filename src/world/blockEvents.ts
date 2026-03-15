@@ -6,13 +6,16 @@ import { CHUNK_WIDTH, CHUNK_DEPTH, CHUNK_HEIGHT } from '../core/utils/constants'
 import { buildChunkMesh } from './meshing/meshBuilder';
 import type { NeighborChunks } from './meshing/greedyMesher';
 import { BlockType } from './block/blockType';
-import { isFluid } from './block/blockRegistry';
+import { isFluid, isWheatCrop } from './block/blockRegistry';
+import { unregisterCrop } from '../gameplay/systems/cropSystem';
 import { transforms } from '../gameplay/components/transform';
 import { velocities } from '../gameplay/components/velocity';
 import { colliders } from '../gameplay/components/collider';
 import { itemDrops } from '../gameplay/components/itemDrop';
 import { spawnFallingBlock, isGravityBlock } from '../gameplay/systems/fallingBlockSystem';
 import { onBlockChangedForFluids } from './fluid/fluidSimulation';
+import { getBlockDrops, getMobLoot, rollLoot } from '../gameplay/data/lootTables';
+import { mobTags } from '../gameplay/components/mobTag';
 import { setFluidLevel, FLUID_LEVEL_MAX } from './fluid/fluidUtils';
 import {
   removeTile,
@@ -146,28 +149,79 @@ function dropFurnaceContents(ecs: EcsWorld, x: number, y: number, z: number): vo
   }
 }
 
-export function registerBlockEvents(ecs: EcsWorld, cm: ChunkManager, bus: EventBus): void {
-  bus.on<{ x: number; y: number; z: number; blockType?: number }>('BlockBroken', (ev) => {
-    remeshWithNeighbors(cm, bus, ev.x, ev.z);
-    const bt = ev.blockType ?? 0;
-    if (bt === BlockType.CHEST) dropChestContents(ecs, ev.x, ev.y, ev.z);
-    if (bt === BlockType.FURNACE || bt === BlockType.FURNACE_LIT)
-      dropFurnaceContents(ecs, ev.x, ev.y, ev.z);
-    if (bt > 0 && !isFluid(bt as BlockType)) {
+function handleBlockBroken(
+  ecs: EcsWorld,
+  cm: ChunkManager,
+  bus: EventBus,
+  ev: { x: number; y: number; z: number; blockType?: number },
+): void {
+  remeshWithNeighbors(cm, bus, ev.x, ev.z);
+  const bt = ev.blockType ?? 0;
+  if (bt === BlockType.CHEST) dropChestContents(ecs, ev.x, ev.y, ev.z);
+  if (bt === BlockType.FURNACE || bt === BlockType.FURNACE_LIT)
+    dropFurnaceContents(ecs, ev.x, ev.y, ev.z);
+  if (isWheatCrop(bt as BlockType)) unregisterCrop(ev.x, ev.y, ev.z);
+  if (bt > 0 && !isFluid(bt as BlockType)) {
+    const customDrops = getBlockDrops(bt as BlockType);
+    if (customDrops) {
+      spawnLootDrops(ecs, ev.x + 0.5, ev.y + 0.5, ev.z + 0.5, customDrops);
+    } else {
       const dropType = bt === BlockType.BED_FOOT ? BlockType.BED_HEAD : bt;
       spawnItemDrop(ecs, ev.x + 0.5, ev.y + 0.5, ev.z + 0.5, dropType);
     }
-    applyGravityBlocks(ecs, cm, bus, ev.x, ev.y, ev.z);
-    onBlockChangedForFluids(cm, ev.x, ev.y, ev.z);
+  }
+  applyGravityBlocks(ecs, cm, bus, ev.x, ev.y, ev.z);
+  onBlockChangedForFluids(cm, ev.x, ev.y, ev.z);
+}
+
+function handleBlockPlaced(
+  ecs: EcsWorld,
+  cm: ChunkManager,
+  bus: EventBus,
+  ev: { x: number; y: number; z: number; blockType?: number },
+): void {
+  remeshWithNeighbors(cm, bus, ev.x, ev.z);
+  if (ev.blockType && isFluid(ev.blockType as BlockType))
+    setFluidLevel(cm, ev.x, ev.y, ev.z, FLUID_LEVEL_MAX);
+  if (ev.blockType === BlockType.CHEST) setTile(ev.x, ev.y, ev.z, createChest());
+  if (ev.blockType === BlockType.FURNACE) setTile(ev.x, ev.y, ev.z, createFurnace());
+  checkGravityOnPlace(ecs, cm, bus, ev.x, ev.y, ev.z);
+  onBlockChangedForFluids(cm, ev.x, ev.y, ev.z);
+}
+
+export function registerBlockEvents(ecs: EcsWorld, cm: ChunkManager, bus: EventBus): void {
+  bus.on('BlockBroken', (ev: { x: number; y: number; z: number; blockType?: number }) => {
+    handleBlockBroken(ecs, cm, bus, ev);
   });
-  bus.on<{ x: number; y: number; z: number; blockType?: number }>('BlockPlaced', (ev) => {
-    remeshWithNeighbors(cm, bus, ev.x, ev.z);
-    // Set fluid level for placed fluid source blocks
-    if (ev.blockType && isFluid(ev.blockType as BlockType))
-      setFluidLevel(cm, ev.x, ev.y, ev.z, FLUID_LEVEL_MAX);
-    if (ev.blockType === BlockType.CHEST) setTile(ev.x, ev.y, ev.z, createChest());
-    if (ev.blockType === BlockType.FURNACE) setTile(ev.x, ev.y, ev.z, createFurnace());
-    checkGravityOnPlace(ecs, cm, bus, ev.x, ev.y, ev.z);
-    onBlockChangedForFluids(cm, ev.x, ev.y, ev.z);
+  bus.on('BlockPlaced', (ev: { x: number; y: number; z: number; blockType?: number }) => {
+    handleBlockPlaced(ecs, cm, bus, ev);
   });
+  bus.on('EntityDied', (ev: { entity: number }) => {
+    spawnMobDeathDrops(ecs, ev.entity);
+  });
+}
+
+import type { LootEntry } from '../gameplay/data/lootTables';
+
+function spawnLootDrops(
+  ecs: EcsWorld,
+  x: number,
+  y: number,
+  z: number,
+  entries: LootEntry[],
+): void {
+  for (const entry of entries) {
+    const count = rollLoot(entry);
+    for (let i = 0; i < count; i++) {
+      spawnItemDrop(ecs, x, y, z, entry.type);
+    }
+  }
+}
+
+function spawnMobDeathDrops(ecs: EcsWorld, entity: number): void {
+  const tf = transforms.get(entity);
+  const mob = mobTags.get(entity);
+  if (!tf || !mob) return;
+  const loot = getMobLoot(mob.mobType);
+  spawnLootDrops(ecs, tf.x, tf.y + 0.5, tf.z, loot);
 }

@@ -11,6 +11,7 @@ import { playerTags } from '../components/playerTag';
 import { aiStates } from '../components/aiState';
 import { inputState } from '../components/inputState';
 import { accessoryTags } from '../components/accessoryTag';
+import { armorSlots, getArmorPoints, damageArmorPieces } from '../components/armor';
 import { alertPack } from './aiSystem';
 
 const ATTACK_RANGE = 3.0;
@@ -177,10 +178,18 @@ function processSingleMobAttack(
   if (mt.attackCooldown > 0) return;
   if (php.iframeCooldown && php.iframeCooldown > 0) return;
 
-  php.current = Math.max(0, php.current - mt.attackDamage);
+  let damage = mt.attackDamage;
+  const armor = armorSlots.get(playerEntity);
+  if (armor) {
+    const pts = getArmorPoints(armor);
+    const reduction = Math.min(pts * 0.04, 0.8);
+    damage = damage * (1 - reduction);
+    damageArmorPieces(armor);
+  }
+  php.current = Math.max(0, php.current - damage);
   php.iframeCooldown = IFRAME_DURATION;
   mt.attackCooldown = 1.0;
-  bus.emit('PlayerHurt', { entity: playerEntity, damage: mt.attackDamage });
+  bus.emit('PlayerHurt', { entity: playerEntity, damage });
 
   // Bee self-destructs after stinging
   if (mt.mobType === 'bee') {

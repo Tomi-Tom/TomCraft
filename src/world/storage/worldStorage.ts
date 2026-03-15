@@ -33,6 +33,12 @@ export interface PlayerState {
   saturation: number;
   gameTime: number;
   spawnPoint?: { x: number; y: number; z: number };
+  armor?: {
+    helmet: InventorySlot | null;
+    chestplate: InventorySlot | null;
+    leggings: InventorySlot | null;
+    boots: InventorySlot | null;
+  };
 }
 
 function openDB(): Promise<IDBDatabase> {

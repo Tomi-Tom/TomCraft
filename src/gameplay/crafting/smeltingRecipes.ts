@@ -20,6 +20,9 @@ addSmelt(BlockType.COBBLESTONE, BlockType.STONE, 1, 10);
 addSmelt(BlockType.WOOD_OAK, BlockType.COAL, 1, 10);
 addSmelt(BlockType.WOOD_BIRCH, BlockType.COAL, 1, 10);
 addSmelt(BlockType.WOOD_SPRUCE, BlockType.COAL, 1, 10);
+addSmelt(BlockType.RAW_BEEF, BlockType.COOKED_BEEF, 1, 10);
+addSmelt(BlockType.RAW_PORK, BlockType.COOKED_PORK, 1, 10);
+addSmelt(BlockType.RAW_CHICKEN, BlockType.COOKED_CHICKEN, 1, 10);
 
 export function getSmeltingRecipe(input: number): SmeltingRecipe | undefined {
   return smeltingMap.get(input);
