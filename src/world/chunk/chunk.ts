@@ -2,11 +2,13 @@ import { CHUNK_VOLUME } from '../../core/utils/constants';
 import { BlockType } from '../block/blockType';
 import { localToIndex, isInBounds } from './chunkCoord';
 
+export const FLUID_LEVEL_MAX = 8;
+
 export class Chunk {
   readonly cx: number;
   readonly cz: number;
   readonly blocks: Uint8Array;
-  readonly light: Uint8Array;
+  readonly light: Uint8Array; // repurposed: stores fluid levels (0-8)
   private dirty = true;
 
   constructor(cx: number, cz: number) {
@@ -27,14 +29,23 @@ export class Chunk {
     this.dirty = true;
   }
 
-  get isDirty(): boolean {
-    return this.dirty;
+  getFluidLevel(x: number, y: number, z: number): number {
+    if (!isInBounds(x, y, z)) return 0;
+    return this.light[localToIndex(x, y, z)];
   }
 
-  markDirty(): void {
+  setFluidLevel(x: number, y: number, z: number, level: number): void {
+    if (!isInBounds(x, y, z)) return;
+    this.light[localToIndex(x, y, z)] = level;
     this.dirty = true;
   }
 
+  get isDirty(): boolean {
+    return this.dirty;
+  }
+  markDirty(): void {
+    this.dirty = true;
+  }
   clearDirty(): void {
     this.dirty = false;
   }
@@ -42,10 +53,14 @@ export class Chunk {
   serialize(): ArrayBuffer {
     return this.blocks.buffer.slice(0) as ArrayBuffer;
   }
+  serializeLight(): ArrayBuffer {
+    return this.light.buffer.slice(0) as ArrayBuffer;
+  }
 
-  static deserialize(cx: number, cz: number, buffer: ArrayBuffer): Chunk {
+  static deserialize(cx: number, cz: number, buffer: ArrayBuffer, lightBuf?: ArrayBuffer): Chunk {
     const chunk = new Chunk(cx, cz);
     chunk.blocks.set(new Uint8Array(buffer));
+    if (lightBuf) chunk.light.set(new Uint8Array(lightBuf));
     return chunk;
   }
 }

@@ -5,7 +5,14 @@ import { BlockType } from '../block/blockType';
 import { isFluid } from '../block/blockRegistry';
 import { type FluidDef, getFluidForBlock } from './fluidType';
 import { processFluidInteractions } from './fluidInteractions';
-import { remeshWithNeighbors, getWorldBlock, setWorldBlock } from './fluidUtils';
+import {
+  remeshWithNeighbors,
+  getWorldBlock,
+  setWorldBlock,
+  getFluidLevel,
+  setFluidLevel,
+  FLUID_LEVEL_MAX,
+} from './fluidUtils';
 
 interface FluidUpdate {
   x: number;
@@ -69,25 +76,21 @@ function canReplace(b: BlockType): boolean {
   );
 }
 
-function distToSource(cm: ChunkManager, sx: number, sy: number, sz: number, f: FluidDef): number {
-  const visited = new Set<string>();
-  const q: Array<[number, number, number, number]> = [[sx, sy, sz, 0]];
-  visited.add(posKey(sx, sy, sz));
-  while (q.length > 0) {
-    const [cx, cy, cz, d] = q.shift()!; // eslint-disable-line @typescript-eslint/no-non-null-assertion
-    if (d > f.maxDistance) continue;
-    if (getWorldBlock(cm, cx, cy, cz) === f.sourceBlock) return d;
-    const above = getWorldBlock(cm, cx, cy + 1, cz);
-    if (above === f.sourceBlock || above === f.flowingBlock) return d;
-    for (const [dx, dz] of DIRS_H) {
-      const key = posKey(cx + dx, cy, cz + dz);
-      if (visited.has(key)) continue;
-      visited.add(key);
-      const nb = getWorldBlock(cm, cx + dx, cy, cz + dz);
-      if (nb === f.sourceBlock || nb === f.flowingBlock) q.push([cx + dx, cy, cz + dz, d + 1]);
-    }
-  }
-  return f.maxDistance + 1;
+function placeFluid(
+  cm: ChunkManager,
+  x: number,
+  y: number,
+  z: number,
+  f: FluidDef,
+  level: number,
+): void {
+  setWorldBlock(cm, x, y, z, level >= FLUID_LEVEL_MAX ? f.sourceBlock : f.flowingBlock);
+  setFluidLevel(cm, x, y, z, level);
+}
+
+function removeFluid(cm: ChunkManager, x: number, y: number, z: number): void {
+  setWorldBlock(cm, x, y, z, BlockType.AIR);
+  setFluidLevel(cm, x, y, z, 0);
 }
 
 function tryFlowDown(
@@ -97,14 +100,25 @@ function tryFlowDown(
   y: number,
   z: number,
   f: FluidDef,
+  _myLevel: number,
 ): boolean {
   if (y <= 0) return false;
   const below = getWorldBlock(cm, x, y - 1, z);
-  if (!canReplace(below)) return false;
-  setWorldBlock(cm, x, y - 1, z, f.flowingBlock);
-  scheduleFluidUpdate(x, y - 1, z, f.spreadDelay);
-  remeshWithNeighbors(cm, bus, x, z);
-  return true;
+  if (canReplace(below)) {
+    placeFluid(cm, x, y - 1, z, f, FLUID_LEVEL_MAX);
+    scheduleFluidUpdate(x, y - 1, z, f.spreadDelay);
+    remeshWithNeighbors(cm, bus, x, z);
+    return true;
+  }
+  // Can flow into weaker same-type fluid
+  const belowFluid = getFluidForBlock(below);
+  if (belowFluid === f && getFluidLevel(cm, x, y - 1, z) < FLUID_LEVEL_MAX) {
+    placeFluid(cm, x, y - 1, z, f, FLUID_LEVEL_MAX);
+    scheduleFluidUpdate(x, y - 1, z, f.spreadDelay);
+    remeshWithNeighbors(cm, bus, x, z);
+    return true;
+  }
+  return false;
 }
 
 function spreadHorizontally(
@@ -114,14 +128,22 @@ function spreadHorizontally(
   y: number,
   z: number,
   f: FluidDef,
-  level: number,
+  myLevel: number,
 ): boolean {
-  if (level >= f.maxDistance) return false;
+  const newLevel = myLevel - 1;
+  if (newLevel <= 0) return false;
   let changed = false;
   for (const [dx, dz] of DIRS_H) {
-    if (canReplace(getWorldBlock(cm, x + dx, y, z + dz))) {
-      setWorldBlock(cm, x + dx, y, z + dz, f.flowingBlock);
-      scheduleFluidUpdate(x + dx, y, z + dz, f.spreadDelay);
+    const nx = x + dx,
+      nz = z + dz;
+    const nb = getWorldBlock(cm, nx, y, nz);
+    if (canReplace(nb)) {
+      placeFluid(cm, nx, y, nz, f, newLevel);
+      scheduleFluidUpdate(nx, y, nz, f.spreadDelay);
+      changed = true;
+    } else if (getFluidForBlock(nb) === f && getFluidLevel(cm, nx, y, nz) < newLevel) {
+      placeFluid(cm, nx, y, nz, f, newLevel);
+      scheduleFluidUpdate(nx, y, nz, f.spreadDelay);
       changed = true;
     }
   }
@@ -129,7 +151,28 @@ function spreadHorizontally(
   return changed;
 }
 
-function retractIfOrphaned(
+function computeExpectedLevel(
+  cm: ChunkManager,
+  x: number,
+  y: number,
+  z: number,
+  f: FluidDef,
+): number {
+  // Above: fluid falling from above = full level
+  const above = getWorldBlock(cm, x, y + 1, z);
+  if (getFluidForBlock(above) === f) return FLUID_LEVEL_MAX;
+  // Horizontal: max neighbor level - 1
+  let maxNeighbor = 0;
+  for (const [dx, dz] of DIRS_H) {
+    const nb = getWorldBlock(cm, x + dx, y, z + dz);
+    if (getFluidForBlock(nb) === f) {
+      maxNeighbor = Math.max(maxNeighbor, getFluidLevel(cm, x + dx, y, z + dz));
+    }
+  }
+  return maxNeighbor > 0 ? maxNeighbor - 1 : 0;
+}
+
+function retractIfNeeded(
   cm: ChunkManager,
   bus: EventBus,
   x: number,
@@ -137,15 +180,22 @@ function retractIfOrphaned(
   z: number,
   f: FluidDef,
 ): void {
-  if (distToSource(cm, x, y, z, f) <= f.maxDistance) return;
-  setWorldBlock(cm, x, y, z, BlockType.AIR);
-  remeshWithNeighbors(cm, bus, x, z);
-  for (const [dx, dz] of DIRS_H) {
-    const nb = getWorldBlock(cm, x + dx, y, z + dz);
-    if (nb === f.flowingBlock) scheduleFluidUpdate(x + dx, y, z + dz, f.spreadDelay);
+  const expected = computeExpectedLevel(cm, x, y, z, f);
+  const current = getFluidLevel(cm, x, y, z);
+  if (current <= expected) return;
+  if (expected <= 0) {
+    removeFluid(cm, x, y, z);
+  } else {
+    placeFluid(cm, x, y, z, f, expected);
   }
-  const below = getWorldBlock(cm, x, y - 1, z);
-  if (below === f.flowingBlock) scheduleFluidUpdate(x, y - 1, z, f.spreadDelay);
+  remeshWithNeighbors(cm, bus, x, z);
+  // Propagate retraction to neighbors
+  for (const [dx, dz] of DIRS_H) {
+    if (getFluidForBlock(getWorldBlock(cm, x + dx, y, z + dz)) === f)
+      scheduleFluidUpdate(x + dx, y, z + dz, f.spreadDelay);
+  }
+  if (getFluidForBlock(getWorldBlock(cm, x, y - 1, z)) === f)
+    scheduleFluidUpdate(x, y - 1, z, f.spreadDelay);
 }
 
 function updateFluidBlock(cm: ChunkManager, bus: EventBus, x: number, y: number, z: number): void {
@@ -154,14 +204,13 @@ function updateFluidBlock(cm: ChunkManager, bus: EventBus, x: number, y: number,
   if (!fluid) return;
   if (processFluidInteractions(cm, bus, x, y, z, block)) return;
   const isSource = block === fluid.sourceBlock;
-  if (!tryFlowDown(cm, bus, x, y, z, fluid)) {
+  const level = isSource ? FLUID_LEVEL_MAX : getFluidLevel(cm, x, y, z);
+  if (!tryFlowDown(cm, bus, x, y, z, fluid, level)) {
     const below = getWorldBlock(cm, x, y - 1, z);
-    if (!(isFluid(below) && getFluidForBlock(below) === fluid)) {
-      const level = isSource ? 0 : distToSource(cm, x, y, z, fluid);
+    if (!(isFluid(below) && getFluidForBlock(below) === fluid))
       spreadHorizontally(cm, bus, x, y, z, fluid, level);
-    }
   }
-  if (!isSource) retractIfOrphaned(cm, bus, x, y, z, fluid);
+  if (!isSource) retractIfNeeded(cm, bus, x, y, z, fluid);
 }
 
 export function tickFluidSimulation(cm: ChunkManager, bus: EventBus): void {

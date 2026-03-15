@@ -1,23 +1,30 @@
 import { CHUNK_WIDTH, CHUNK_DEPTH, CHUNK_HEIGHT, SEA_LEVEL } from '../../core/utils/constants';
 import { NoiseGenerator } from '../../core/math/noise';
 import { BlockType } from '../block/blockType';
-import { Chunk } from '../chunk/chunk';
+import { Chunk, FLUID_LEVEL_MAX } from '../chunk/chunk';
 import { Biome, getBiomeSettings, getSurfaceBlock } from './biome';
 import { testOre } from './oreGenerator';
 import { isCave } from './caveGenerator';
 
+function isDryBiome(biome: Biome): boolean {
+  return biome === Biome.DESERT || biome === Biome.MESA;
+}
+
 function riverBlock(
   y: number,
-  riverBedY: number,
+  bedY: number,
+  surfY: number,
   biome: Biome,
   wx: number,
   wz: number,
   noise: NoiseGenerator,
 ): BlockType {
-  if (y === riverBedY + 1)
+  if (y === bedY + 1)
     return noise.raw2D(wx / 30 + 500, wz / 30 + 500) > 0.2 ? BlockType.SAND : BlockType.GRAVEL;
-  if (y <= SEA_LEVEL)
-    return biome === Biome.DESERT || biome === Biome.MESA ? BlockType.AIR : BlockType.WATER;
+  if (isDryBiome(biome)) return BlockType.AIR;
+  // Fill water up to surface-1 (or sea level, whichever is higher)
+  const waterLevel = Math.max(surfY - 1, SEA_LEVEL);
+  if (y <= waterLevel) return BlockType.WATER;
   return BlockType.AIR;
 }
 
@@ -54,7 +61,6 @@ function deepStoneBlock(
   return BlockType.STONE;
 }
 
-/** Determine the block type for a single voxel. */
 function computeBlock(
   wx: number,
   y: number,
@@ -95,8 +101,11 @@ export function fillColumn(
   const underwater = surf <= SEA_LEVEL;
   for (let y = 0; y < CHUNK_HEIGHT; y++) {
     let block = computeBlock(wx, y, wz, surf, biome, underwater, rBot, rTop, noise, caveNoise);
-    if (isRiver && y > bedY && y <= surf) block = riverBlock(y, bedY, biome, wx, wz, noise);
+    if (isRiver && y > bedY && y <= surf) block = riverBlock(y, bedY, surf, biome, wx, wz, noise);
     if (isBank && y === surf && !underwater) block = BlockType.SAND;
-    if (block !== BlockType.AIR) chunk.setBlock(x, y, z, block);
+    if (block !== BlockType.AIR) {
+      chunk.setBlock(x, y, z, block);
+      if (block === BlockType.WATER) chunk.setFluidLevel(x, y, z, FLUID_LEVEL_MAX);
+    }
   }
 }

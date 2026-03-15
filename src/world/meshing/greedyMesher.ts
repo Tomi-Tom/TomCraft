@@ -2,7 +2,7 @@ import { CHUNK_WIDTH, CHUNK_DEPTH, CHUNK_HEIGHT } from '../../core/utils/constan
 import { BlockType } from '../block/blockType';
 import { BlockFace, FACE_NORMALS } from '../block/blockFace';
 import { isSolid, isTransparent, isCrossSprite, isFluid } from '../block/blockRegistry';
-import { Chunk } from '../chunk/chunk';
+import { Chunk, FLUID_LEVEL_MAX } from '../chunk/chunk';
 import { createMeshBuffers, emitFaceVerts, emitFaceIndices, type MeshBuffers } from './meshBuffers';
 
 export type NeighborChunks = { px?: Chunk; nx?: Chunk; pz?: Chunk; nz?: Chunk };
@@ -169,6 +169,31 @@ function sampleAo(
   return ao;
 }
 
+function fluidTopHeight(chunk: Chunk, x: number, y: number, z: number): number {
+  const level = chunk.getFluidLevel(x, y, z);
+  if (level <= 0 || level >= FLUID_LEVEL_MAX) return 1.0;
+  return 0.1 + (level / FLUID_LEVEL_MAX) * 0.8; // 0.1 to 0.9
+}
+
+function emitFluidTop(
+  buf: MeshBuffers,
+  x: number,
+  y: number,
+  z: number,
+  h: number,
+  ao: number[],
+  block: BlockType,
+): void {
+  const verts = [
+    [0, h, 1],
+    [1, h, 1],
+    [1, h, 0],
+    [0, h, 0],
+  ];
+  emitFaceVerts(buf, x, y, z, BlockFace.TOP, ao, verts);
+  emitFaceIndices(buf, ao, block, BlockFace.TOP);
+}
+
 function emitFace(
   buf: MeshBuffers,
   x: number,
@@ -191,10 +216,14 @@ function meshBlock(
   block: BlockType,
   neighbors?: NeighborChunks,
 ): void {
+  const fluid = isFluid(block);
+  const topH = fluid ? fluidTopHeight(chunk, x, y, z) : 1.0;
   for (const face of FACES) {
     const n = FACE_NORMALS[face];
     if (shouldCull(block, x + n[0], y + n[1], z + n[2], chunk, neighbors)) continue;
-    emitFace(buf, x, y, z, face, sampleAo(x, y, z, n, AO_OFFSETS[face], chunk, neighbors), block);
+    const ao = sampleAo(x, y, z, n, AO_OFFSETS[face], chunk, neighbors);
+    if (fluid && face === BlockFace.TOP && topH < 1.0) emitFluidTop(buf, x, y, z, topH, ao, block);
+    else emitFace(buf, x, y, z, face, ao, block);
   }
 }
 

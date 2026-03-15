@@ -1,16 +1,18 @@
 import * as THREE from 'three';
 
-const RAIN_COUNT = 3000;
+const RAIN_COUNT = 2000;
 const RAIN_AREA = 60;
 const RAIN_TOP = 80;
 const RAIN_BOTTOM = -10;
+const DROP_LEN = 0.6;
+const STORM_DROP_LEN = 0.9;
 
 type WeatherPhase = 'clear' | 'rain' | 'storm';
 
 export interface WeatherState {
-  rainPoints: THREE.Points;
-  rainPos: Float32Array;
-  rainSpeeds: Float32Array;
+  rainMesh: THREE.LineSegments;
+  positions: Float32Array;
+  speeds: Float32Array;
   phase: WeatherPhase;
   timer: number;
   phaseDuration: number;
@@ -21,20 +23,6 @@ let flashTimer = 0;
 
 function rng(min: number, max: number): number {
   return min + Math.random() * (max - min);
-}
-
-function initRainDrop(
-  pos: Float32Array,
-  speeds: Float32Array,
-  i: number,
-  cx: number,
-  cz: number,
-): void {
-  const i3 = i * 3;
-  pos[i3] = cx + (Math.random() - 0.5) * RAIN_AREA;
-  pos[i3 + 1] = rng(RAIN_BOTTOM, RAIN_TOP);
-  pos[i3 + 2] = cz + (Math.random() - 0.5) * RAIN_AREA;
-  speeds[i] = rng(25, 35);
 }
 
 function pickDuration(phase: WeatherPhase): number {
@@ -49,28 +37,51 @@ function nextPhase(current: WeatherPhase): WeatherPhase {
   return 'clear';
 }
 
+function initDrop(
+  pos: Float32Array,
+  speeds: Float32Array,
+  i: number,
+  cx: number,
+  cz: number,
+): void {
+  const i6 = i * 6;
+  const x = cx + (Math.random() - 0.5) * RAIN_AREA;
+  const y = rng(RAIN_BOTTOM, RAIN_TOP);
+  const z = cz + (Math.random() - 0.5) * RAIN_AREA;
+  pos[i6] = x;
+  pos[i6 + 1] = y;
+  pos[i6 + 2] = z;
+  pos[i6 + 3] = x;
+  pos[i6 + 4] = y - DROP_LEN;
+  pos[i6 + 5] = z;
+  speeds[i] = rng(25, 35);
+}
+
 export function createWeatherSystem(scene: THREE.Scene): WeatherState {
-  const pos = new Float32Array(RAIN_COUNT * 3);
+  const positions = new Float32Array(RAIN_COUNT * 6);
   const speeds = new Float32Array(RAIN_COUNT);
-  for (let i = 0; i < RAIN_COUNT; i++) initRainDrop(pos, speeds, i, 0, 0);
+  for (let i = 0; i < RAIN_COUNT; i++) initDrop(positions, speeds, i, 0, 0);
+
   const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  const mat = new THREE.PointsMaterial({
-    color: 0xaaccff,
-    size: 1.5,
+  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+
+  const mat = new THREE.LineBasicMaterial({
+    color: 0xb0c4de,
     transparent: true,
     opacity: 0,
     depthWrite: false,
-    sizeAttenuation: true,
+    linewidth: 1,
   });
-  const rainPoints = new THREE.Points(geo, mat);
-  rainPoints.frustumCulled = false;
-  scene.add(rainPoints);
+
+  const rainMesh = new THREE.LineSegments(geo, mat);
+  rainMesh.frustumCulled = false;
+  scene.add(rainMesh);
+
   const phase: WeatherPhase = 'clear';
   return {
-    rainPoints,
-    rainPos: pos,
-    rainSpeeds: speeds,
+    rainMesh,
+    positions,
+    speeds,
     phase,
     timer: 0,
     phaseDuration: pickDuration(phase),
@@ -87,8 +98,8 @@ export function updateWeather(
   updatePhase(s, dt);
   updateFlash(dt);
   const raining = s.phase !== 'clear';
-  updateRainOpacity(s, raining);
-  if (pp && raining) updateRaindrops(s, dt, pp);
+  updateOpacity(s, raining);
+  if (pp && raining) moveDrops(s, dt, pp);
 }
 
 function updatePhase(s: WeatherState, dt: number): void {
@@ -100,44 +111,59 @@ function updatePhase(s: WeatherState, dt: number): void {
   s.windX = rng(-2, 2);
 }
 
-function updateRainOpacity(s: WeatherState, raining: boolean): void {
-  const mat = s.rainPoints.material as THREE.PointsMaterial;
-  const target = raining ? (s.phase === 'storm' ? 0.5 : 0.4) : 0;
+function updateOpacity(s: WeatherState, raining: boolean): void {
+  const mat = s.rainMesh.material as THREE.LineBasicMaterial;
+  const target = raining ? (s.phase === 'storm' ? 0.4 : 0.25) : 0;
   mat.opacity += (target - mat.opacity) * 0.02;
 }
 
-function updateRaindrops(
-  s: WeatherState,
-  dt: number,
-  pp: { x: number; y: number; z: number },
-): void {
-  const halfArea = RAIN_AREA / 2;
+function moveDrops(s: WeatherState, dt: number, pp: { x: number; y: number; z: number }): void {
+  const half = RAIN_AREA / 2;
+  const len = s.phase === 'storm' ? STORM_DROP_LEN : DROP_LEN;
+
   for (let i = 0; i < RAIN_COUNT; i++) {
-    const i3 = i * 3;
-    s.rainPos[i3] += s.windX * dt;
-    s.rainPos[i3 + 1] -= s.rainSpeeds[i] * dt;
-    if (s.rainPos[i3 + 1] < RAIN_BOTTOM || outOfRange(s.rainPos, i3, pp, halfArea)) {
-      resetDrop(s, i, pp);
+    const i6 = i * 6;
+    const windDx = s.windX * dt;
+    const fallDy = s.speeds[i] * dt;
+
+    s.positions[i6] += windDx;
+    s.positions[i6 + 1] -= fallDy;
+    s.positions[i6 + 3] += windDx;
+    s.positions[i6 + 4] -= fallDy;
+
+    if (s.positions[i6 + 1] < RAIN_BOTTOM || outOfRange(s.positions, i6, pp, half)) {
+      resetDrop(s, i, pp, len);
     }
   }
-  s.rainPoints.geometry.getAttribute('position').needsUpdate = true;
+  s.rainMesh.geometry.getAttribute('position').needsUpdate = true;
 }
 
 function outOfRange(
-  pos: Float32Array,
-  i3: number,
+  p: Float32Array,
+  i6: number,
   pp: { x: number; z: number },
   half: number,
 ): boolean {
-  return Math.abs(pos[i3] - pp.x) > half || Math.abs(pos[i3 + 2] - pp.z) > half;
+  return Math.abs(p[i6] - pp.x) > half || Math.abs(p[i6 + 2] - pp.z) > half;
 }
 
-function resetDrop(s: WeatherState, i: number, pp: { x: number; y: number; z: number }): void {
-  const i3 = i * 3;
-  s.rainPos[i3] = pp.x + (Math.random() - 0.5) * RAIN_AREA;
-  s.rainPos[i3 + 1] = pp.y + rng(30, RAIN_TOP - pp.y > 10 ? 50 : 30);
-  s.rainPos[i3 + 2] = pp.z + (Math.random() - 0.5) * RAIN_AREA;
-  s.rainSpeeds[i] = rng(25, 35);
+function resetDrop(
+  s: WeatherState,
+  i: number,
+  pp: { x: number; y: number; z: number },
+  len: number,
+): void {
+  const i6 = i * 6;
+  const x = pp.x + (Math.random() - 0.5) * RAIN_AREA;
+  const y = pp.y + rng(30, RAIN_TOP - pp.y > 10 ? 50 : 30);
+  const z = pp.z + (Math.random() - 0.5) * RAIN_AREA;
+  s.positions[i6] = x;
+  s.positions[i6 + 1] = y;
+  s.positions[i6 + 2] = z;
+  s.positions[i6 + 3] = x;
+  s.positions[i6 + 4] = y - len;
+  s.positions[i6 + 5] = z;
+  s.speeds[i] = rng(25, 35);
 }
 
 function updateFlash(dt: number): void {
@@ -154,7 +180,7 @@ export function getFlashIntensity(): number {
 }
 
 export function disposeWeather(s: WeatherState, scene: THREE.Scene): void {
-  scene.remove(s.rainPoints);
-  s.rainPoints.geometry.dispose();
-  (s.rainPoints.material as THREE.Material).dispose();
+  scene.remove(s.rainMesh);
+  s.rainMesh.geometry.dispose();
+  (s.rainMesh.material as THREE.Material).dispose();
 }

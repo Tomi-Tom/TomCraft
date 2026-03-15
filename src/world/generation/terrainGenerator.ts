@@ -98,9 +98,11 @@ function fillColumnData(
     cols.ravBot[idx] = rv[0];
     cols.ravTop[idx] = rv[1];
   }
+  const biome = cols.biomes[idx] as Biome;
+  const noRivers = biome === Biome.DESERT || biome === Biome.MESA;
   const river = sampleRiver(wx, wz, cols.surface[idx], ns.river, ns.riverWidth);
-  cols.isRiver[idx] = river.isRiver ? 1 : 0;
-  cols.isBank[idx] = river.isBank ? 1 : 0;
+  cols.isRiver[idx] = !noRivers && river.isRiver ? 1 : 0;
+  cols.isBank[idx] = !noRivers && river.isBank ? 1 : 0;
   cols.riverBedY[idx] = getRiverBedY(cols.surface[idx]);
   cols.structureZone[idx] = isInStructureZone(wx, wz, seed, biomeAt) ? 1 : 0;
 }
