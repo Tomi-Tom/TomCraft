@@ -82,8 +82,9 @@ function createMenuCallbacks(
       currentWorldId = meta.id;
       startGame(menuPano, meta.seed, meta.gameMode === 'creative', meta);
     },
-    async onDeleteWorld() {
-      await deleteWorld(currentWorldId);
+    async onDeleteWorld(worldId: string) {
+      await deleteWorld(worldId);
+      if (currentWorldId === worldId) currentWorldId = 'default';
       menuRef.setWorldInfo(null);
     },
     onResume() {
@@ -141,15 +142,6 @@ async function boot(): Promise<void> {
   setupListeners(menuRef, inv, craft, gameRef, canvas);
 }
 
-function bindPointerLock(menu: Menu, inv: InventoryUI, craft: CraftingTableUI, game: Game): void {
-  document.addEventListener('pointerlockchange', () => {
-    if (!document.pointerLockElement && menu.isPlaying() && !inv.isOpen && !craft.isOpen) {
-      game.setPaused(true);
-      menu.showPause();
-    }
-  });
-}
-
 function setupListeners(
   menu: Menu,
   inv: InventoryUI,
@@ -157,14 +149,19 @@ function setupListeners(
   game: Game,
   canvas: HTMLCanvasElement,
 ): void {
-  bindPointerLock(menu, inv, craft, game);
+  document.addEventListener('pointerlockchange', () => {
+    if (!document.pointerLockElement && menu.isPlaying() && !inv.isOpen && !craft.isOpen) {
+      game.setPaused(true);
+      menu.showPause();
+    }
+  });
   const deps = {
     menu,
     inventory: inv,
     craftingTable: craft,
-    onPointerLock: () => game.requestPointerLock(),
+    onPointerLock: (): void => game.requestPointerLock(),
   };
-  setupPauseMenu({ ...deps, onPause: () => game.setPaused(true) });
+  setupPauseMenu({ ...deps, onPause: (): void => game.setPaused(true) });
   setupInventoryKey(deps);
   game.events.on('OpenCraftingTable', () => {
     if (!menu.isPlaying() || inv.isOpen || craft.isOpen) return;
