@@ -15,14 +15,24 @@ export function setGameTime(t: number): void {
 }
 
 export function getDaylightFactor(): number {
-  const cos = Math.cos(gameTime * Math.PI * 2);
-  // Smoother curve: stays bright longer, transitions gradually
-  const raw = cos * 0.5 + 0.5; // 0-1 range
-  return Math.max(0, raw * raw * (3 - 2 * raw)); // smoothstep for gradual dusk/dawn
+  const t = gameTime;
+  // Day plateau: 0.0–0.22 and 0.78–1.0
+  if (t <= 0.22 || t >= 0.78) return 1;
+  // Night plateau: 0.28–0.72
+  if (t >= 0.28 && t <= 0.72) return 0;
+  // Sunset transition: 0.22–0.28 (daylight 1→0)
+  if (t < 0.28) return 1 - smoothstep((t - 0.22) / 0.06);
+  // Sunrise transition: 0.72–0.78 (daylight 0→1)
+  return smoothstep((t - 0.72) / 0.06);
+}
+
+function smoothstep(x: number): number {
+  const c = Math.max(0, Math.min(1, x));
+  return c * c * (3 - 2 * c);
 }
 
 export function getIsNight(): boolean {
-  return gameTime > 0.26 && gameTime < 0.74;
+  return gameTime > 0.28 && gameTime < 0.72;
 }
 
 export function createDayNightSystem(bus: EventBus): System {

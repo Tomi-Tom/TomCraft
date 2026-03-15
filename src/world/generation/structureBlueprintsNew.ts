@@ -19,7 +19,7 @@ export function buildWitchHut(_hash: number): StructureBlock[] {
   floor(b, -2, 3, -2, 2, 2, BlockType.PLANKS_SPRUCE);
   walls(b, -2, 4, -2, 2, 6, 2, BlockType.WOOD_SPRUCE);
   b.push({ rx: 0, ry: 4, rz: -2, type: BlockType.DOOR_SPRUCE });
-  b.push({ rx: 0, ry: 5, rz: -2, type: BlockType.AIR });
+  b.push({ rx: 0, ry: 5, rz: -2, type: BlockType.DOOR_SPRUCE });
   floor(b, -3, 7, -3, 3, 3, BlockType.PLANKS_SPRUCE);
   b.push({ rx: 0, ry: 4, rz: 0, type: BlockType.COBBLESTONE });
   b.push({ rx: 0, ry: 6, rz: 0, type: BlockType.LANTERN });
@@ -91,23 +91,42 @@ function addLighthouseBase(b: StructureBlock[]): void {
   floor(b, -2, 0, -2, 2, 2, BlockType.STONE_BRICKS);
   walls(b, -2, 1, -2, 2, 4, 2, BlockType.COBBLESTONE);
   b.push({ rx: 0, ry: 1, rz: -2, type: BlockType.DOOR_OAK });
-  b.push({ rx: 0, ry: 2, rz: -2, type: BlockType.AIR });
+  b.push({ rx: 0, ry: 2, rz: -2, type: BlockType.DOOR_OAK });
 }
 
 function addLighthouseTower(b: StructureBlock[]): void {
   walls(b, -1, 5, -1, 1, 10, 1, BlockType.STONE_BRICKS);
-  pillar(b, 0, 1, 10, -1, BlockType.LADDER);
+  addLighthouseSpiral(b);
   for (let y = 6; y <= 9; y += 3) {
     b.push({ rx: 1, ry: y, rz: 0, type: BlockType.GLASS });
     b.push({ rx: -1, ry: y, rz: 0, type: BlockType.GLASS });
   }
 }
 
+function addLighthouseSpiral(b: StructureBlock[]): void {
+  const positions: [number, number][] = [
+    [-1, 0],
+    [0, -1],
+    [1, 0],
+    [0, 1],
+  ];
+  for (let y = 1; y <= 10; y++) {
+    const [dx, dz] = positions[y % 4];
+    b.push({ rx: dx, ry: y, rz: dz, type: BlockType.LADDER });
+  }
+}
+
 function addLighthouseTop(b: StructureBlock[]): void {
   floor(b, -2, 11, -2, 2, 2, BlockType.STONE_BRICKS);
-  walls(b, -2, 12, -2, 2, 12, 2, BlockType.FENCE);
-  b.push({ rx: 0, ry: 12, rz: 0, type: BlockType.LANTERN });
-  b.push({ rx: 0, ry: 13, rz: 0, type: BlockType.LANTERN });
+  addLighthouseGlassRing(b);
+  floor(b, -2, 15, -2, 2, 2, BlockType.STONE_BRICKS);
+  walls(b, -2, 16, -2, 2, 16, 2, BlockType.FENCE);
+  b.push({ rx: 0, ry: 16, rz: 0, type: BlockType.LANTERN });
+  b.push({ rx: 0, ry: 17, rz: 0, type: BlockType.LANTERN });
+}
+
+function addLighthouseGlassRing(b: StructureBlock[]): void {
+  for (let y = 12; y <= 14; y++) walls(b, -2, y, -2, 2, y, 2, BlockType.GLASS);
 }
 
 export function buildLighthouse(_hash: number): StructureBlock[] {

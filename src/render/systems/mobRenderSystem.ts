@@ -11,7 +11,7 @@ import { aiStates } from '../../gameplay/components/aiState';
 import { buildMobMesh, isQuadruped, isHumanoid, isFlyer, MOB_HEIGHT } from './mobMeshBuilder';
 import { buildHat, buildHeldItem } from './accessoryBuilder';
 
-const FLASH_DURATION = 0.15;
+const FLASH_DURATION = 0.3;
 const HEAD_LOOK_RANGE = 8;
 const SEGMENT_HISTORY_SIZE = 12;
 
@@ -308,14 +308,17 @@ function setGroupFlash(group: THREE.Group, flash: boolean): void {
     if (flash) {
       if (obj.userData.origColor === undefined) {
         obj.userData.origColor = obj.material.color.getHex();
+        obj.userData.origEmissive = obj.material.emissive.getHex();
         obj.userData.origOpacity = obj.material.opacity;
       }
-      obj.material.color.setHex(0xffffff);
-      // Keep original opacity for transparent mobs (ghost, slime)
+      obj.material.color.setHex(0xff3333);
+      obj.material.emissive.setHex(0x330000);
     } else if (obj.userData.origColor !== undefined) {
       obj.material.color.setHex(obj.userData.origColor);
+      obj.material.emissive.setHex(obj.userData.origEmissive ?? 0x000000);
       obj.material.opacity = obj.userData.origOpacity ?? 1.0;
       delete obj.userData.origColor;
+      delete obj.userData.origEmissive;
       delete obj.userData.origOpacity;
     }
   });

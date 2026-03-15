@@ -3,14 +3,20 @@ import type { EventBus } from '../../core/events/eventBus';
 import type { ChunkManager } from '../../world/chunk/chunkManager';
 import { queryEntities } from '../../core/ecs/query';
 import { isSolid, getBlockDef, isFluid } from '../../world/block/blockRegistry';
-import { isFlowingBlock } from '../../world/fluid/fluidType';
+import { isDoor, isClosedDoor, breakDoorPartner, toggleDoor, tryPlaceDoor } from './doorHelpers';
+import {
+  overlapsAABB,
+  blockHardness,
+  miningSpeedFor,
+  consumeDurability,
+  isCreative,
+} from './blockInteractionHelpers';
 import { BlockType } from '../../world/block/blockType';
 import { transforms } from '../components/transform';
 import { colliders } from '../components/collider';
 import { playerTags } from '../components/playerTag';
 import { inventories } from '../components/inventory';
-import { getToolDef, getEffectiveCategory, isToolItem } from './toolDefs';
-import { queueDurabilityCost } from './durabilitySystem';
+import { isToolItem } from './toolDefs';
 import { ddaRaycast, readBlock, writeBlock, type RayHit } from './blockRaycast';
 import { inputState } from '../components/inputState';
 
@@ -75,8 +81,11 @@ function tick(
   while (placeQueue.length > 0) {
     placeQueue.pop();
     if (!hit) continue;
-    if (readBlock(hit.x, hit.y, hit.z, chunks) === BlockType.CRAFTING_TABLE) {
+    const clicked = readBlock(hit.x, hit.y, hit.z, chunks);
+    if (clicked === BlockType.CRAFTING_TABLE) {
       bus.emit('OpenCraftingTable', {});
+    } else if (isDoor(clicked)) {
+      toggleDoor(hit.x, hit.y, hit.z, clicked, chunks, bus);
     } else {
       tryPlace(hit, player, chunks, bus);
     }
@@ -104,17 +113,18 @@ function tickBreaking(dt: number, hit: RayHit | null, chunks: ChunkManager, bus:
     return;
   }
 
-  const speed = miningSpeedFor(block);
+  const speed = miningSpeedFor(block, HOTBAR_OFFSET + activeHotbarSlot);
   breakProgress += dt / ((hardness * BASE_BREAK_MULT) / speed);
   breakProgress = Math.min(1, breakProgress);
   if (breakProgress >= 1) {
-    consumeDurability();
+    consumeDurability(HOTBAR_OFFSET + activeHotbarSlot);
     doBreak(hit, block, chunks, bus);
   }
 }
 
 function doBreak(hit: RayHit, block: BlockType, chunks: ChunkManager, bus: EventBus): void {
   writeBlock(hit.x, hit.y, hit.z, BlockType.AIR, chunks);
+  if (isDoor(block)) breakDoorPartner(hit.x, hit.y, hit.z, chunks);
   bus.emit('BlockBroken', { x: hit.x, y: hit.y, z: hit.z, blockType: block });
   breakTarget = null;
   breakProgress = 0;
@@ -137,7 +147,12 @@ function tryPlace(
   const slot = inv.slots[slotIdx];
   if (!slot || slot.count <= 0) return;
   if (!isPlaceableBlock(slot.type)) return;
-  writeBlock(px, py, pz, slot.type as BlockType, chunks);
+  if (slot.type === BlockType.LADDER && !hasAdjacentSolid(px, py, pz, chunks)) return;
+  if (isClosedDoor(slot.type as BlockType)) {
+    if (!tryPlaceDoor(px, py, pz, slot.type as BlockType, player, chunks, overlapsAABB)) return;
+  } else {
+    writeBlock(px, py, pz, slot.type as BlockType, chunks);
+  }
   if (!playerTags.get(player.entity)?.creative) {
     slot.count -= 1;
     if (slot.count <= 0) inv.slots[slotIdx] = null;
@@ -147,7 +162,6 @@ function tryPlace(
 
 function isPlaceableBlock(type: number): boolean {
   if (type === BlockType.AIR) return false;
-  if (isToolItem(type)) return false;
   if (isToolItem(type)) return false;
   if (
     type === BlockType.STICK ||
@@ -178,50 +192,11 @@ function sameBlock(a: RayHit | null, b: RayHit): boolean {
   return a !== null && a.x === b.x && a.y === b.y && a.z === b.z;
 }
 
-function overlapsAABB(
-  bx: number,
-  by: number,
-  bz: number,
-  tf: { x: number; y: number; z: number },
-  col: { width: number; height: number },
-): boolean {
-  const hw = col.width / 2;
+function hasAdjacentSolid(px: number, py: number, pz: number, chunks: ChunkManager): boolean {
   return (
-    tf.x - hw < bx + 1 &&
-    tf.x + hw > bx &&
-    tf.y < by + 1 &&
-    tf.y + col.height > by &&
-    tf.z - hw < bz + 1 &&
-    tf.z + hw > bz
+    isSolid(readBlock(px - 1, py, pz, chunks)) ||
+    isSolid(readBlock(px + 1, py, pz, chunks)) ||
+    isSolid(readBlock(px, py, pz - 1, chunks)) ||
+    isSolid(readBlock(px, py, pz + 1, chunks))
   );
-}
-
-function blockHardness(block: BlockType): number {
-  if (block === BlockType.AIR) return -1;
-  // Flowing fluids can't be broken (they regenerate) but sources can't either
-  if (isFlowingBlock(block)) return -1;
-  const def = getBlockDef(block);
-  if (!def) return -1;
-  if (def.hardness < 0) return -1;
-  return def.hardness || 0.1;
-}
-
-function miningSpeedFor(block: BlockType): number {
-  const ps = queryEntities([transforms, playerTags]);
-  if (ps.length === 0) return 1;
-  const slot = inventories.get(ps[0])?.slots[HOTBAR_OFFSET + activeHotbarSlot];
-  const tool = slot ? getToolDef(slot.type) : null;
-  return tool && tool.category === getEffectiveCategory(block) ? tool.miningSpeed : 1;
-}
-
-function consumeDurability(): void {
-  const ps = queryEntities([transforms, playerTags]);
-  if (ps.length === 0) return;
-  if (playerTags.get(ps[0])?.creative) return;
-  queueDurabilityCost(ps[0], HOTBAR_OFFSET + activeHotbarSlot, 1);
-}
-
-function isCreative(): boolean {
-  const ps = queryEntities([transforms, playerTags]);
-  return ps.length > 0 && playerTags.get(ps[0])?.creative === true;
 }

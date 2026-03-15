@@ -4,6 +4,7 @@ import { worldToChunk, worldToLocal } from '../chunk/chunkCoord';
 import { CHUNK_WIDTH, CHUNK_DEPTH, CHUNK_HEIGHT } from '../../core/utils/constants';
 import { BlockType } from '../block/blockType';
 import { FLUID_LEVEL_MAX } from '../chunk/chunk';
+import { type FluidDef, getFluidForBlock } from './fluidType';
 import { buildChunkMesh } from '../meshing/meshBuilder';
 import type { NeighborChunks } from '../meshing/greedyMesher';
 
@@ -74,4 +75,57 @@ export function remeshWithNeighbors(cm: ChunkManager, bus: EventBus, x: number, 
   if (lx === CHUNK_WIDTH - 1) remeshChunkAt(cm, bus, x + 1, z);
   if (lz === 0) remeshChunkAt(cm, bus, x, z - 1);
   if (lz === CHUNK_DEPTH - 1) remeshChunkAt(cm, bus, x, z + 1);
+}
+
+// ── Fluid block helpers ──
+
+const REPLACEABLE = new Set<BlockType>([
+  BlockType.AIR,
+  BlockType.TALL_GRASS,
+  BlockType.FLOWER_RED,
+  BlockType.FLOWER_YELLOW,
+  BlockType.DANDELION,
+  BlockType.POPPY,
+  BlockType.FERN,
+]);
+
+export function canFluidReplace(b: BlockType): boolean {
+  return REPLACEABLE.has(b);
+}
+
+/** Get effective fluid level, treating source blocks as FLUID_LEVEL_MAX. */
+export function effectiveLevel(
+  cm: ChunkManager,
+  x: number,
+  y: number,
+  z: number,
+  f: FluidDef,
+): number {
+  const b = getWorldBlock(cm, x, y, z);
+  if (b === f.sourceBlock) return FLUID_LEVEL_MAX;
+  if (getFluidForBlock(b) !== f) return 0;
+  return getFluidLevel(cm, x, y, z);
+}
+
+/** Place a flowing fluid block. Returns true if the block actually changed. */
+export function placeFlowing(
+  cm: ChunkManager,
+  x: number,
+  y: number,
+  z: number,
+  f: FluidDef,
+  level: number,
+): boolean {
+  const clamped = Math.min(level, FLUID_LEVEL_MAX - 1);
+  const curBlock = getWorldBlock(cm, x, y, z);
+  const curLevel = getFluidLevel(cm, x, y, z);
+  if (curBlock === f.flowingBlock && curLevel === clamped) return false;
+  setWorldBlock(cm, x, y, z, f.flowingBlock);
+  setFluidLevel(cm, x, y, z, clamped);
+  return true;
+}
+
+export function removeFluid(cm: ChunkManager, x: number, y: number, z: number): void {
+  setWorldBlock(cm, x, y, z, BlockType.AIR);
+  setFluidLevel(cm, x, y, z, 0);
 }

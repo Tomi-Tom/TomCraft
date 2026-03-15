@@ -6,7 +6,10 @@ import { createPhysicsSystem } from '../../gameplay/systems/physicsSystem';
 import { GRAVITY } from '../../core/utils/constants';
 
 describe('PhysicsSystem', () => {
-  const system = createPhysicsSystem();
+  const mockChunks = {
+    get: () => null,
+  } as unknown as import('../../world/chunk/chunkManager').ChunkManager;
+  const system = createPhysicsSystem(mockChunks);
 
   beforeEach(() => {
     transforms.clear();

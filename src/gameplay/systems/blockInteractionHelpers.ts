@@ -1,0 +1,56 @@
+import { queryEntities } from '../../core/ecs/query';
+import { getBlockDef } from '../../world/block/blockRegistry';
+import { isFlowingBlock } from '../../world/fluid/fluidType';
+import { BlockType } from '../../world/block/blockType';
+import { transforms } from '../components/transform';
+import { playerTags } from '../components/playerTag';
+import { inventories } from '../components/inventory';
+import { getToolDef, getEffectiveCategory } from './toolDefs';
+import { queueDurabilityCost } from './durabilitySystem';
+
+export function overlapsAABB(
+  bx: number,
+  by: number,
+  bz: number,
+  tf: { x: number; y: number; z: number },
+  col: { width: number; height: number },
+): boolean {
+  const hw = col.width / 2;
+  return (
+    tf.x - hw < bx + 1 &&
+    tf.x + hw > bx &&
+    tf.y < by + 1 &&
+    tf.y + col.height > by &&
+    tf.z - hw < bz + 1 &&
+    tf.z + hw > bz
+  );
+}
+
+export function blockHardness(block: BlockType): number {
+  if (block === BlockType.AIR) return -1;
+  if (isFlowingBlock(block)) return -1;
+  const def = getBlockDef(block);
+  if (!def) return -1;
+  if (def.hardness < 0) return -1;
+  return def.hardness || 0.1;
+}
+
+export function miningSpeedFor(block: BlockType, hotbarSlot: number): number {
+  const ps = queryEntities([transforms, playerTags]);
+  if (ps.length === 0) return 1;
+  const slot = inventories.get(ps[0])?.slots[hotbarSlot];
+  const tool = slot ? getToolDef(slot.type) : null;
+  return tool && tool.category === getEffectiveCategory(block) ? tool.miningSpeed : 1;
+}
+
+export function consumeDurability(hotbarSlot: number): void {
+  const ps = queryEntities([transforms, playerTags]);
+  if (ps.length === 0) return;
+  if (playerTags.get(ps[0])?.creative) return;
+  queueDurabilityCost(ps[0], hotbarSlot, 1);
+}
+
+export function isCreative(): boolean {
+  const ps = queryEntities([transforms, playerTags]);
+  return ps.length > 0 && playerTags.get(ps[0])?.creative === true;
+}

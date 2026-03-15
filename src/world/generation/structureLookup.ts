@@ -82,7 +82,7 @@ export function getStructureSize(biome: Biome, level: 'A' | 'B' | 'C'): [number,
     if (biome === Biome.MESA) return [20, 20];
     if (biome === Biome.MOUNTAIN) return [24, 24];
     if (biome === Biome.FOREST || biome === Biome.BIRCH_FOREST) return [24, 24];
-    if (biome === Biome.TAIGA) return [20, 20];
+    if (biome === Biome.TAIGA) return [24, 24];
     return [32, 32];
   }
   if (level === 'B') {

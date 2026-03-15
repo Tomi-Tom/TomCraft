@@ -83,4 +83,7 @@ export enum BlockType {
   DOOR_OAK = 78,
   DOOR_BIRCH = 79,
   DOOR_SPRUCE = 80,
+  DOOR_OAK_OPEN = 81,
+  DOOR_BIRCH_OPEN = 82,
+  DOOR_SPRUCE_OPEN = 83,
 }

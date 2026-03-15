@@ -117,10 +117,11 @@ export function buildCabin(_hash: number, biome: Biome): StructureBlock[] {
   walls(b, -3, 1, -3, 3, 3, 3, log);
   const door = biome === Biome.BIRCH_FOREST ? BlockType.DOOR_BIRCH : BlockType.DOOR_OAK;
   b.push({ rx: 0, ry: 1, rz: -3, type: door });
-  b.push({ rx: 0, ry: 2, rz: -3, type: BlockType.AIR });
+  b.push({ rx: 0, ry: 2, rz: -3, type: door });
   b.push({ rx: 3, ry: 2, rz: 0, type: BlockType.GLASS });
   b.push({ rx: -3, ry: 2, rz: 0, type: BlockType.GLASS });
   addCabinInterior(b);
+  addCabinChimney(b);
   addCabinRoof(b, planks);
   addCabinGarden(b);
   return b;
@@ -132,8 +133,14 @@ function addCabinInterior(b: StructureBlock[]): void {
   b.push({ rx: -2, ry: 3, rz: -2, type: BlockType.LANTERN });
 }
 
+function addCabinChimney(b: StructureBlock[]): void {
+  pillar(b, -2, 4, 8, 2, BlockType.COBBLESTONE);
+  b.push({ rx: -2, ry: 9, rz: 2, type: BlockType.LANTERN });
+}
+
 function addCabinRoof(b: StructureBlock[], planks: BlockType): void {
   const p: [number, number][] = [
+    [-5, 4],
     [-4, 4],
     [-3, 5],
     [-2, 6],
@@ -143,8 +150,9 @@ function addCabinRoof(b: StructureBlock[], planks: BlockType): void {
     [2, 6],
     [3, 5],
     [4, 4],
+    [5, 4],
   ];
-  for (let dz = -4; dz <= 4; dz++) addRoofRow(b, dz, planks, p);
+  for (let dz = -5; dz <= 5; dz++) addRoofRow(b, dz, planks, p);
 }
 
 function addCabinGarden(b: StructureBlock[]): void {
