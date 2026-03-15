@@ -125,13 +125,16 @@ function tryPlaceFlora(
   cx: number,
   cz: number,
   seed: number,
+  biome: Biome,
 ): void {
   const aboveSurf = surf + 1;
   if (aboveSurf >= CHUNK_HEIGHT) return;
   const aboveIdx = x + z * CHUNK_WIDTH + aboveSurf * CHUNK_WIDTH * CHUNK_DEPTH;
   if (voxels[aboveIdx] !== BlockType.AIR) return;
   const rng = columnHash(cx * CHUNK_WIDTH + x + 7919, cz * CHUNK_DEPTH + z + 6271, seed);
-  if ((rng & 0xff) / 255 < 0.1) voxels[aboveIdx] = pickFlora((rng >>> 8) & 0x7);
+  const chance = biome === Biome.TAIGA ? 0.15 : 0.25;
+  if ((rng & 0xff) / 255 < chance)
+    voxels[aboveIdx] = biome === Biome.TAIGA ? BlockType.FERN : pickFlora((rng >>> 8) & 0x7);
 }
 
 export function placeFlora(
@@ -154,18 +157,23 @@ export function placeFlora(
         !hasFlora(biomes[idx] as Biome)
       )
         continue;
-      tryPlaceFlora(voxels, x, z, surface[idx], cx, cz, seed);
+      tryPlaceFlora(voxels, x, z, surface[idx], cx, cz, seed, biomes[idx] as Biome);
     }
 }
 
 function hasFlora(biome: Biome): boolean {
-  return biome === Biome.PLAINS || biome === Biome.FOREST || biome === Biome.BIRCH_FOREST;
+  return (
+    biome === Biome.PLAINS ||
+    biome === Biome.FOREST ||
+    biome === Biome.BIRCH_FOREST ||
+    biome === Biome.TAIGA
+  );
 }
 
 function pickFlora(kind: number): BlockType {
-  if (kind < 3) return BlockType.TALL_GRASS;
-  if (kind < 4) return BlockType.FLOWER_RED;
-  if (kind < 5) return BlockType.FLOWER_YELLOW;
-  if (kind < 6) return BlockType.FERN;
+  if (kind < 4) return BlockType.TALL_GRASS;
+  if (kind < 5) return BlockType.FLOWER_RED;
+  if (kind < 6) return BlockType.FLOWER_YELLOW;
+  if (kind < 7) return BlockType.FERN;
   return BlockType.POPPY;
 }
