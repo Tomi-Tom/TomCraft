@@ -13,14 +13,19 @@ import type { MobRenderState } from './systems/mobRenderSystem';
 import type { ItemDropRenderState } from './systems/itemDropRenderer';
 import { updateSceneLighting, updateSunPosition } from './sceneManager';
 import { renderFrame, updateFrustum } from './renderer';
-import { processPendingMeshes } from './chunkMeshManager';
+import { processPendingMeshes, disposeAll } from './chunkMeshManager';
 import { updateHighlight } from './effects/blockHighlight';
 import { updateParticles } from './effects/particles';
-import { updateAmbientEffects } from './effects/ambientEffects';
+import { updateAmbientEffects, disposeAmbientEffects } from './effects/ambientEffects';
 import { updateSky as updateSkyObj, getSunDirection, getSkyColor } from './sky/skyRenderer';
 import { updateRenderSystem } from './systems/renderSystem';
-import { updateMobRenderSystem } from './systems/mobRenderSystem';
-import { updateItemDropRenderer } from './systems/itemDropRenderer';
+import { updateMobRenderSystem, disposeMobRenderSystem } from './systems/mobRenderSystem';
+import { updateItemDropRenderer, disposeItemDropRenderer } from './systems/itemDropRenderer';
+import {
+  type FirstPersonHandState,
+  updateFirstPersonHand,
+  disposeFirstPersonHand,
+} from './systems/firstPersonHand';
 import { getBreakProgress, getLookTarget } from '../gameplay/systems/blockInteraction';
 import { getDaylightFactor, getGameTime } from '../gameplay/systems/dayNightSystem';
 import { inputState } from '../gameplay/components/inputState';
@@ -40,6 +45,7 @@ export interface RenderSystems {
   mrSys: MobRenderState;
   idSys: ItemDropRenderState;
   hotbar: HotbarUI;
+  hand: FirstPersonHandState;
 }
 
 export function drawFrame(
@@ -57,8 +63,9 @@ export function drawFrame(
   updateHighlight(rs.hl, getLookTarget(), getBreakProgress());
   updateParticles(rs.particles, dt);
   if (playerPos) updateAmbientEffects(rs.ambient, dt, playerPos, getDaylightFactor());
+  updateFirstPersonHand(rs.hand, ecs, dt);
   updateFrustum(rs.rdr, rs.rSys.camera);
-  renderFrame(rs.rdr, rs.rSys.camera);
+  renderFrame(rs.rdr, rs.rSys.camera, rs.hand.scene, rs.hand.camera);
   rs.hotbar.update(dt, ecs);
   updateHud(ecs, cm, dt, inputState.sprint, inputState.crouch);
 }
@@ -77,4 +84,12 @@ function updateSkyFrame(
   if (pp) updateSunPosition(rs.scenes, new THREE.Vector3(pp.x, pp.y + 1.6, pp.z), sdx, sdy, sdz);
   rs.material.uniforms['uFogColor'].value.copy(fog);
   rs.scenes.sunLight.castShadow = dl > 0.1;
+}
+
+export function disposeRenderSystems(rs: RenderSystems): void {
+  disposeAll(rs.cmm, rs.scenes.worldScene);
+  disposeAmbientEffects(rs.ambient, rs.scenes.worldScene);
+  disposeMobRenderSystem(rs.mrSys);
+  disposeItemDropRenderer(rs.idSys);
+  disposeFirstPersonHand(rs.hand);
 }

@@ -20,9 +20,14 @@ const hudChunks = document.getElementById('hud-chunks');
 const hudFps = document.getElementById('hud-fps');
 const hudState = document.getElementById('hud-state');
 const breakFill = document.getElementById('break-bar-fill');
-const heartEls = Array.from(
-  document.querySelectorAll('#health-bar .heart'),
-) as HTMLElement[];
+const heartEls = Array.from(document.querySelectorAll('#health-bar .heart')) as HTMLElement[];
+const healthBar = document.getElementById('health-bar');
+const foodBar = document.getElementById('food-bar');
+
+export function setCreativeMode(creative: boolean): void {
+  if (foodBar) foodBar.style.display = creative ? 'none' : '';
+  if (healthBar) healthBar.style.display = creative ? 'none' : '';
+}
 
 export function updateHud(
   ecs: EcsWorld,
@@ -49,12 +54,12 @@ function updatePlayerInfo(_ecs: EcsWorld, chunks: ChunkManager): void {
   const players = queryEntities([transforms, playerTags]);
   if (players.length === 0) return;
 
-  const tf = transforms.get(players[0])!;
+  const tf = transforms.get(players[0]);
+  if (!tf) return;
   const hp = healths.get(players[0]);
 
   if (hudPos) {
-    hudPos.textContent =
-      `pos  ${tf.x.toFixed(1)}, ${tf.y.toFixed(1)}, ${tf.z.toFixed(1)}`;
+    hudPos.textContent = `pos  ${tf.x.toFixed(1)}, ${tf.y.toFixed(1)}, ${tf.z.toFixed(1)}`;
   }
   if (hudChunk) {
     const cx = worldToChunk(Math.floor(tf.x));
@@ -93,11 +98,12 @@ function updateState(sprinting: boolean, crouching: boolean): void {
 function updateBreakBar(): void {
   if (!breakFill) return;
   const progress = getBreakProgress();
+  const parent = breakFill.parentElement;
   if (progress > 0.01) {
     breakFill.style.width = `${Math.round(progress * 100)}%`;
-    breakFill.parentElement!.style.display = 'block';
+    if (parent) parent.style.display = 'block';
   } else {
-    breakFill.parentElement!.style.display = 'none';
+    if (parent) parent.style.display = 'none';
   }
 }
 

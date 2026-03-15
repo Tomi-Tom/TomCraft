@@ -8,7 +8,7 @@ import { inventories } from './components/inventory';
 import { hungers } from './components/hunger';
 import { playerTags } from './components/playerTag';
 
-export function spawnPlayerEntity(ecs: EcsWorld): number {
+export function spawnPlayerEntity(ecs: EcsWorld, creative = false): number {
   const e = ecs.spawn();
   transforms.set(e, { x: 0, y: 50, z: 0, rx: 0, ry: 0, rz: 0 });
   velocities.set(e, { dx: 0, dy: 0, dz: 0 });
@@ -16,7 +16,7 @@ export function spawnPlayerEntity(ecs: EcsWorld): number {
   healths.set(e, { current: 20, max: 20, iframeCooldown: 0 });
   inventories.set(e, { slots: new Array(36).fill(null) as null[], size: 36 });
   hungers.set(e, { food: 20, saturation: 5, exhaustion: 0, tickTimer: 0 });
-  playerTags.set(e, {});
+  playerTags.set(e, { creative });
   return e;
 }
 

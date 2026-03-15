@@ -7,30 +7,21 @@ import { createScenes } from './render/sceneManager';
 import { createRenderer } from './render/renderer';
 import { createCamera, handleCameraResize } from './render/camera';
 import { createTerrainMaterial } from './render/shaders/terrainMaterial';
-import { createChunkMeshManager, removeChunkAt, disposeAll } from './render/chunkMeshManager';
+import { createChunkMeshManager, removeChunkAt } from './render/chunkMeshManager';
 import { createBlockHighlight } from './render/effects/blockHighlight';
 import { createParticleSystem } from './render/effects/particles';
-import { createAmbientEffects, disposeAmbientEffects } from './render/effects/ambientEffects';
+import { createAmbientEffects } from './render/effects/ambientEffects';
 import { createSkyObjects } from './render/sky/skyRenderer';
 import { createRenderSystem } from './render/systems/renderSystem';
-import { createMobRenderSystem, disposeMobRenderSystem } from './render/systems/mobRenderSystem';
-import { createItemDropRenderer, disposeItemDropRenderer } from './render/systems/itemDropRenderer';
-import { drawFrame, type RenderSystems } from './render/gameRenderer';
-import { createInputSystem } from './gameplay/systems/inputSystem';
-import { createBlockInteractionSystem } from './gameplay/systems/blockInteraction';
-import { createAiSystem } from './gameplay/systems/aiSystem';
-import { createPlayerMovementSystem } from './gameplay/systems/playerMovement';
-import { createPhysicsSystem } from './gameplay/systems/physicsSystem';
-import { createCollisionSystem } from './gameplay/systems/collisionSystem';
-import { createCombatSystem } from './gameplay/systems/combatSystem';
-import { createItemPickupSystem } from './gameplay/systems/itemPickupSystem';
-import { createSpawnSystem } from './gameplay/systems/spawnSystem';
-import { createDayNightSystem, getDaylightFactor } from './gameplay/systems/dayNightSystem';
-import { createHungerSystem } from './gameplay/systems/hungerSystem';
-import { createDurabilitySystem } from './gameplay/systems/durabilitySystem';
+import { createMobRenderSystem } from './render/systems/mobRenderSystem';
+import { createItemDropRenderer } from './render/systems/itemDropRenderer';
+import { createFirstPersonHand } from './render/systems/firstPersonHand';
+import { drawFrame, disposeRenderSystems, type RenderSystems } from './render/gameRenderer';
+import { getDaylightFactor } from './gameplay/systems/dayNightSystem';
 import { transforms } from './gameplay/components/transform';
 import { velocities } from './gameplay/components/velocity';
 import { spawnPlayerEntity, cleanupPlayerEntity } from './gameplay/playerEntity';
+import { registerAllSystems } from './gameplay/registerSystems';
 import { worldToChunk } from './world/chunk/chunkCoord';
 import { registerBlockEvents } from './world/blockEvents';
 import { findSpawnY } from './world/spawnFinder';
@@ -45,6 +36,7 @@ import {
 import { initAudio } from './audio/audioManager';
 import { preloadSounds, ALL_SOUNDS } from './audio/soundBank';
 import { HotbarUI } from './ui/hotbar';
+import { setCreativeMode } from './ui/hud';
 
 export class Game {
   private ecsWorld: EcsWorld;
@@ -73,7 +65,7 @@ export class Game {
     this.loader = createChunkLoader();
     this.loader.onSpawnChunkReady = () => this.fixSpawnPosition();
     this.cleanupResize = handleCameraResize(this.rs.rSys.camera);
-    this.registerSystems();
+    registerAllSystems(this.ecsWorld, this.chunkManager, this.eventBus);
     registerBlockEvents(this.ecsWorld, this.chunkManager, this.eventBus);
   }
 
@@ -94,37 +86,18 @@ export class Game {
       mrSys: createMobRenderSystem(scenes.worldScene),
       idSys: createItemDropRenderer(scenes.worldScene, atlas),
       hotbar: this.hotbar,
+      hand: createFirstPersonHand(),
     };
   }
 
-  private registerSystems(): void {
-    const w = this.ecsWorld,
-      cm = this.chunkManager,
-      bus = this.eventBus;
-    const r = (s: import('./core/ecs/system').System): void => {
-      w.registerSystem(s);
-    };
-    r(createInputSystem());
-    r(createBlockInteractionSystem(cm, bus));
-    r(createAiSystem());
-    r(createPlayerMovementSystem());
-    r(createPhysicsSystem());
-    r(createCollisionSystem(cm));
-    r(createCombatSystem(w, bus));
-    r(createItemPickupSystem(w));
-    r(createSpawnSystem(w, cm));
-    r(createDayNightSystem(bus));
-    r(createHungerSystem());
-    r(createDurabilitySystem());
-  }
-
-  start(seed: number, worldId: string): void {
+  start(seed: number, worldId: string, creative = false): void {
     this.loader.seed = seed;
     this.loader.worldId = worldId;
     this.running = true;
     initAudio();
     preloadSounds(ALL_SOUNDS);
-    this.playerEntity = spawnPlayerEntity(this.ecsWorld);
+    this.playerEntity = spawnPlayerEntity(this.ecsWorld, creative);
+    setCreativeMode(creative);
     startChunkWorker(this.loader, (r) =>
       handleChunkGenerated(this.loader, r, this.chunkManager, this.eventBus),
     );
@@ -139,10 +112,7 @@ export class Game {
     this.frameId = 0;
     this.cleanupResize?.();
     terminateChunkWorker(this.loader);
-    disposeAll(this.rs.cmm, this.rs.scenes.worldScene);
-    disposeAmbientEffects(this.rs.ambient, this.rs.scenes.worldScene);
-    disposeMobRenderSystem(this.rs.mrSys);
-    disposeItemDropRenderer(this.rs.idSys);
+    disposeRenderSystems(this.rs);
     this.chunkManager.clear();
     this.loader.pending.clear();
     cleanupPlayerEntity(this.ecsWorld, this.playerEntity);

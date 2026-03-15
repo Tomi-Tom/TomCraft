@@ -36,12 +36,21 @@ function setupResize(gl: THREE.WebGLRenderer): void {
   });
 }
 
-export function renderFrame(state: RendererState, camera: THREE.PerspectiveCamera): void {
+export function renderFrame(
+  state: RendererState,
+  camera: THREE.PerspectiveCamera,
+  hudScene?: THREE.Scene,
+  hudCamera?: THREE.PerspectiveCamera,
+): void {
   syncSkyCamera(state.scenes, camera);
   state.gl.clear(true, true, false);
   state.gl.render(state.scenes.skyScene, state.scenes.skyCamera);
   state.gl.clearDepth();
   state.gl.render(state.scenes.worldScene, camera);
+  if (hudScene && hudCamera) {
+    state.gl.clearDepth();
+    state.gl.render(hudScene, hudCamera);
+  }
 }
 
 function syncSkyCamera(scenes: SceneManagerState, camera: THREE.PerspectiveCamera): void {

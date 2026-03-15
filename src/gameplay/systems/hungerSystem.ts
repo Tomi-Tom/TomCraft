@@ -25,10 +25,9 @@ export function createHungerSystem(): System {
   return {
     name: 'hunger',
     update(dt: number): void {
-      const entities = queryEntities([
-        transforms, playerTags, hungers, healths,
-      ]);
+      const entities = queryEntities([transforms, playerTags, hungers, healths]);
       for (const entity of entities) {
+        if (playerTags.get(entity)?.creative) continue;
         const hunger = hungers.get(entity);
         if (!hunger) continue;
         accumulateExhaustion(hunger, dt);
@@ -41,9 +40,7 @@ export function createHungerSystem(): System {
   };
 }
 
-function accumulateExhaustion(
-  hunger: Hunger, _dt: number,
-): void {
+function accumulateExhaustion(hunger: Hunger, _dt: number): void {
   if (inputState.sprint && inputState.forward) {
     hunger.exhaustion += EXHAUSTION_SPRINT;
   }
@@ -64,9 +61,7 @@ function consumeExhaustion(hunger: Hunger): void {
   }
 }
 
-function applyRegenOrStarve(
-  entity: Entity, hunger: Hunger,
-): void {
+function applyRegenOrStarve(entity: Entity, hunger: Hunger): void {
   if (hunger.tickTimer < REGEN_INTERVAL) return;
   hunger.tickTimer = 0;
 

@@ -137,6 +137,7 @@ function processSingleMobAttack(
   playerEntity: number,
   bus: EventBus,
 ): void {
+  if (playerTags.get(playerEntity)?.creative) return;
   const ai = aiStates.get(mob);
   const mt = mobTags.get(mob);
   if (!ai || !mt || ai.state !== 'attack') return;
