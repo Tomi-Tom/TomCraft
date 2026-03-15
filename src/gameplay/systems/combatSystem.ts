@@ -50,13 +50,13 @@ function processPlayerAttacks(world: EcsWorld, bus: EventBus): void {
   if (!ptf) return;
 
   bus.emit('PlayerSwing', {});
+  playerAttackTimer = PLAYER_ATTACK_COOLDOWN;
 
   const mobs = queryEntities([transforms, healths, mobTags]);
   const target = findClosestMob(ptf, mobs);
   if (!target) return;
 
   applyDamage(target.entity, PLAYER_ATTACK_DAMAGE, ptf, world, bus);
-  playerAttackTimer = PLAYER_ATTACK_COOLDOWN;
 }
 
 function findClosestMob(
