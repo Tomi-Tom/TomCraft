@@ -12,6 +12,7 @@ import {
   type WorldMeta,
 } from './world/storage/worldStorage';
 import { createMenuPanorama, startMenuPanorama, stopMenuPanorama } from './render/menuPanorama';
+import { createMenuBlock, startMenuBlock, updateBlockSeed } from './render/menuBlock';
 import { getSettings, loadSettings } from './ui/settingsManager';
 import { initSettingsUI } from './ui/settingsUI';
 import { setMasterVolume } from './audio/audioManager';
@@ -76,6 +77,25 @@ function createMenuCallbacks(
   };
 }
 
+function initMenuBlockPreview(): void {
+  const blockCanvas = document.getElementById('create-block-canvas') as HTMLCanvasElement | null;
+  if (!blockCanvas) return;
+  const menuBlock = createMenuBlock(blockCanvas);
+  startMenuBlock(menuBlock);
+  const seedInput = document.getElementById('setting-seed') as HTMLInputElement | null;
+  const seedDisplay = document.getElementById('preview-seed-display');
+  if (!seedInput) return;
+  let seedTimeout: ReturnType<typeof setTimeout>;
+  seedInput.addEventListener('input', () => {
+    clearTimeout(seedTimeout);
+    seedTimeout = setTimeout(() => {
+      const val = seedInput.value.trim();
+      if (seedDisplay) seedDisplay.textContent = val ? `Seed : ${val}` : 'Seed : aléatoire';
+      updateBlockSeed(menuBlock, val || String(Math.random()));
+    }, 200);
+  });
+}
+
 async function boot(): Promise<void> {
   loadSettings();
   initSettingsUI();
@@ -84,6 +104,7 @@ async function boot(): Promise<void> {
   if (cssPanorama) cssPanorama.style.display = 'none';
   const menuPano = createMenuPanorama(canvas);
   startMenuPanorama(menuPano);
+  initMenuBlockPreview();
   const atlas = await buildTextureAtlas();
   gameRef = new Game(canvas, atlas);
   const inv = new InventoryUI(() => {
@@ -99,6 +120,15 @@ async function boot(): Promise<void> {
   setupListeners(menuRef, inv, craft, gameRef, canvas);
 }
 
+function bindPointerLock(menu: Menu, inv: InventoryUI, craft: CraftingTableUI, game: Game): void {
+  document.addEventListener('pointerlockchange', () => {
+    if (!document.pointerLockElement && menu.isPlaying() && !inv.isOpen && !craft.isOpen) {
+      game.setPaused(true);
+      menu.showPause();
+    }
+  });
+}
+
 function setupListeners(
   menu: Menu,
   inv: InventoryUI,
@@ -106,12 +136,7 @@ function setupListeners(
   game: Game,
   canvas: HTMLCanvasElement,
 ): void {
-  document.addEventListener('pointerlockchange', () => {
-    if (!document.pointerLockElement && menu.isPlaying() && !inv.isOpen && !craft.isOpen) {
-      game.setPaused(true);
-      menu.showPause();
-    }
-  });
+  bindPointerLock(menu, inv, craft, game);
   const deps = {
     menu,
     inventory: inv,
@@ -120,7 +145,6 @@ function setupListeners(
   };
   setupPauseMenu({ ...deps, onPause: () => game.setPaused(true) });
   setupInventoryKey(deps);
-  // Open crafting table on right-click
   game.events.on('OpenCraftingTable', () => {
     if (!menu.isPlaying() || inv.isOpen || craft.isOpen) return;
     document.exitPointerLock();

@@ -32,162 +32,6 @@ html, body { width: 100%; height: 100%; overflow: hidden; }
 /* ── Canvas ────────────────────────────────────────────────────────────────── */
 #canvas { position: fixed; inset: 0; display: block; width: 100%; height: 100%; z-index: 1; }
 
-/* ══════════════════════════════════════════════════════════════════════════════
-   PARALLAX PANORAMA — immersive multi-layer dusk scene, mouse-reactive
-   ══════════════════════════════════════════════════════════════════════════════ */
-#panorama {
-  position: fixed; inset: 0;
-  overflow: hidden;
-  z-index: 2;
-  contain: strict;
-  background: #050a14;
-}
-#panorama .parallax-layer {
-  position: absolute; inset: -60px;
-  will-change: transform;
-  transition: transform 0.6s cubic-bezier(0.25, 0.46, 0.45, 0.94);
-}
-
-/* ── Layer 0: starfield ──────────────────────────────────────────────────── */
-.pano-stars {
-  z-index: 0;
-  background:
-    radial-gradient(1px 1px at  5%  8%, #fff 50%, transparent 100%),
-    radial-gradient(1px 1px at 12% 22%, #ffe 50%, transparent 100%),
-    radial-gradient(1px 1px at 25% 15%, #ffd 50%, transparent 100%),
-    radial-gradient(1px 1px at 35%  5%, #fff 50%, transparent 100%),
-    radial-gradient(1px 1px at 48% 18%, #ffe 50%, transparent 100%),
-    radial-gradient(1px 1px at 62% 10%, #fff 50%, transparent 100%),
-    radial-gradient(1px 1px at 75% 25%, #ffd 50%, transparent 100%),
-    radial-gradient(1px 1px at 88% 12%, #fff 50%, transparent 100%),
-    radial-gradient(1px 1px at 92%  6%, #ffe 50%, transparent 100%),
-    radial-gradient(2px 2px at 18% 30%, rgba(255,255,200,.7) 50%, transparent 100%),
-    radial-gradient(2px 2px at 55% 28%, rgba(255,255,220,.6) 50%, transparent 100%),
-    radial-gradient(2px 2px at 80% 20%, rgba(255,220,180,.7) 50%, transparent 100%);
-  animation: stars-twinkle 6s ease-in-out infinite alternate;
-}
-@keyframes stars-twinkle { from { opacity: .6; } to { opacity: 1; } }
-
-/* ── Layer 1: sky gradient — dusk atmosphere ─────────────────────────────── */
-.pano-sky {
-  z-index: 1;
-  background: linear-gradient(175deg,
-    #0a0e1a 0%, #0c1530 12%, #14224a 25%, #1a3468 38%,
-    #2a5080 48%, #4a7ca0 56%, #8aaa70 64%,
-    #c8a050 72%, #e88840 80%, #d05828 88%, #8a2010 95%, #3a0a08 100%);
-  opacity: .92;
-}
-
-/* ── Layer 2: moon with glow ─────────────────────────────────────────────── */
-.pano-moon {
-  z-index: 2;
-  inset: auto; top: 8%; right: 15%; width: 80px; height: 80px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 40% 40%, #ffeedd 0%, #eeddbb 40%, #ccbb99 100%);
-  box-shadow: 0 0 60px 20px rgba(255,230,180,.25), 0 0 120px 60px rgba(255,200,120,.12);
-  filter: blur(0.5px);
-}
-
-/* ── Layer 3: distant clouds ─────────────────────────────────────────────── */
-.pano-clouds-far {
-  z-index: 3;
-  inset: -60px -300px;
-  width: calc(100% + 4800px);
-  background-image:
-    radial-gradient(ellipse 180px 40px at  15% 35%, rgba(200,140,80,.18) 0%, transparent 100%),
-    radial-gradient(ellipse 250px 50px at  35% 42%, rgba(220,160,90,.15) 0%, transparent 100%),
-    radial-gradient(ellipse 200px 45px at  58% 38%, rgba(180,120,70,.20) 0%, transparent 100%),
-    radial-gradient(ellipse 160px 35px at  78% 44%, rgba(210,150,85,.16) 0%, transparent 100%),
-    radial-gradient(ellipse 220px 42px at  92% 36%, rgba(190,130,75,.18) 0%, transparent 100%);
-  animation: drift-clouds-far 120s linear infinite;
-}
-@keyframes drift-clouds-far { to { transform: translate3d(-600px, 0, 0); } }
-
-/* ── Layer 4: far mountains — dark silhouettes ───────────────────────────── */
-.pano-mountains-far {
-  z-index: 4;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 400'%3E%3Cdefs%3E%3ClinearGradient id='mf' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23182848'/%3E%3Cstop offset='1' stop-color='%230e1828'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0,400 L0,280 50,260 120,220 200,250 280,180 370,210 460,150 540,175 620,120 710,155 800,95 890,130 960,80 1050,115 1140,150 1220,120 1300,165 1380,200 1460,230 1540,260 1600,280 1600,400Z' fill='url(%23mf)'/%3E%3C/svg%3E");
-  background-size: 1600px 100%;
-  background-repeat: repeat-x;
-  background-position: 0 bottom;
-}
-
-/* ── Layer 5: near mountains — warmer, with fog ──────────────────────────── */
-.pano-mountains-near {
-  z-index: 5;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 350'%3E%3Cdefs%3E%3ClinearGradient id='mn' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23142038'/%3E%3Cstop offset='.7' stop-color='%230c1420'/%3E%3Cstop offset='1' stop-color='%23080c14'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0,350 0,230 60,215 140,180 230,200 310,155 400,175 480,130 570,158 660,110 750,142 840,165 920,140 1010,175 1080,200 1140,220 1200,230 1200,350Z' fill='url(%23mn)'/%3E%3C/svg%3E");
-  background-size: 1200px 100%;
-  background-repeat: repeat-x;
-  background-position: 0 bottom;
-}
-
-/* ── Layer 6: forest tree line ───────────────────────────────────────────── */
-.pano-forest {
-  z-index: 6;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 960 200'%3E%3Cdefs%3E%3ClinearGradient id='tr' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23102818'/%3E%3Cstop offset='1' stop-color='%23081408'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect y='120' width='960' height='80' fill='%23081008'/%3E%3Cpath d='M0,120 20,118 40,90 52,100 64,70 76,95 88,55 100,80 112,95 136,110 148,85 160,65 172,88 184,105 196,80 208,50 220,75 232,100 260,112 284,100 296,70 308,45 320,72 332,95 356,108 380,85 392,58 404,78 416,100 440,88 452,62 464,42 476,68 488,92 512,108 536,95 548,68 560,48 572,72 584,95 608,82 620,55 632,38 644,60 656,85 680,100 704,90 716,65 728,80 740,100 764,112 788,98 800,72 812,52 824,78 836,95 860,85 872,60 884,45 896,70 908,90 932,105 960,120' fill='url(%23tr)'/%3E%3C/svg%3E");
-  background-size: 960px 100%;
-  background-repeat: repeat-x;
-  background-position: 0 bottom;
-  height: 28%; bottom: 0; top: auto;
-  inset: auto -60px 0 -60px;
-}
-
-/* ── Layer 7: ground terrain with grass ──────────────────────────────────── */
-.pano-ground {
-  z-index: 7;
-  background: linear-gradient(to bottom, #0c1a08 0%, #081008 30%, #060c04 100%);
-  height: 12%; bottom: 0; top: auto;
-  inset: auto -60px 0 -60px;
-}
-.pano-ground::before {
-  content: '';
-  position: absolute; top: 0; left: -60px; right: -60px; height: 8px;
-  background: linear-gradient(to bottom, #1a4010, #0c1a08);
-}
-
-/* ── Layer 8: atmospheric fog overlay ────────────────────────────────────── */
-.pano-fog {
-  z-index: 8;
-  background: linear-gradient(to bottom,
-    transparent 0%, transparent 50%,
-    rgba(20,14,8,.15) 65%, rgba(30,20,10,.35) 80%, rgba(15,10,5,.55) 100%);
-  pointer-events: none;
-}
-
-/* ── Ambient particles (fireflies) ───────────────────────────────────────── */
-.pano-particles {
-  position: absolute; inset: 0;
-  z-index: 9;
-  pointer-events: none;
-  overflow: hidden;
-}
-.firefly {
-  position: absolute;
-  width: 4px; height: 4px;
-  border-radius: 50%;
-  background: #ffe880;
-  box-shadow: 0 0 8px 3px rgba(255,220,80,.5), 0 0 20px 6px rgba(255,200,60,.2);
-  animation: firefly-float var(--dur) ease-in-out infinite alternate, firefly-glow var(--glow) ease-in-out infinite alternate;
-  opacity: 0;
-}
-@keyframes firefly-float {
-  0%   { transform: translate3d(0, 0, 0); opacity: 0; }
-  15%  { opacity: var(--brightness); }
-  85%  { opacity: var(--brightness); }
-  100% { transform: translate3d(var(--dx), var(--dy), 0); opacity: 0; }
-}
-@keyframes firefly-glow {
-  from { box-shadow: 0 0 6px 2px rgba(255,220,80,.4); }
-  to   { box-shadow: 0 0 14px 5px rgba(255,200,60,.7); }
-}
-
-/* ── Vignette overlay ────────────────────────────────────────────────────── */
-.pano-vignette {
-  position: absolute; inset: 0;
-  z-index: 10;
-  background: radial-gradient(ellipse 70% 65% at 50% 45%, transparent 0%, rgba(0,0,0,.55) 100%);
-  pointer-events: none;
-}
 
 /* ══════════════════════════════════════════════════════════════════════════════
    OVERLAY BASE  (shared by all screens)
@@ -205,415 +49,6 @@ html, body { width: 100%; height: 100%; overflow: hidden; }
   display: flex !important;
   opacity: 0 !important; visibility: hidden !important; pointer-events: none !important;
 }
-
-/* ── Main menu overlay — transparent to let panorama show ─────────────────── */
-#screen-main,
-#screen-world-select,
-#screen-create-world,
-#screen-settings {
-  background: transparent;
-}
-
-/* Main menu: no panel container, buttons float on panorama like MC Java */
-#screen-main .mc-panel {
-  background: none;
-  border: none;
-  box-shadow: none;
-  backdrop-filter: none; -webkit-backdrop-filter: none;
-  padding: 0;
-}
-
-/* ── Pause overlay — see below for background ─────────────────────────────── */
-
-/* ══════════════════════════════════════════════════════════════════════════════
-   PANEL CARD
-   ══════════════════════════════════════════════════════════════════════════════ */
-.mc-panel {
-  display: flex; flex-direction: column; align-items: center;
-  width: var(--panel-w); max-width: 96vw;
-  padding: var(--panel-pad);
-  background: #585858;
-  border: 3px solid;
-  border-color: #aaa #555 #555 #aaa;
-  border-radius: 0;
-  box-shadow: 0 8px 32px rgba(0,0,0,0.70),
-              inset 0 0 0 1px rgba(0,0,0,0.3);
-  backdrop-filter: none; -webkit-backdrop-filter: none;
-  animation: panel-in 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-@keyframes panel-in {
-  from { opacity: 0; transform: translateY(16px) scale(0.97); }
-  to   { opacity: 1; transform: translateY(0)    scale(1); }
-}
-
-/* Create-world panel */
-.mc-panel--create { }
-
-/* Pause panel — darker, sits over game world */
-.mc-panel--pause {
-  background: #484848;
-}
-
-/* ══════════════════════════════════════════════════════════════════════════════
-   TITLE + SPLASH  (main menu only)
-   ══════════════════════════════════════════════════════════════════════════════ */
-.mc-title {
-  font-family: var(--font);
-  font-size: var(--fs-title);
-  line-height: 1;
-  color: #fff;
-  letter-spacing: calc(8px * var(--scale));
-  margin-bottom: calc(4px * var(--scale));
-  position: relative; overflow: visible;
-  text-shadow:
-    4px 4px 0 #3f3f00,
-    -1px -1px 0 #000,
-    1px -1px 0 #000,
-    -1px 1px 0 #000,
-    1px 1px 0 #000,
-    0 4px 0 rgba(0,0,0,0.4);
-  -webkit-text-stroke: 1px #3a3a00;
-  paint-order: stroke fill;
-}
-
-#splash {
-  font-family: var(--font);
-  font-size: calc(20px * var(--scale));
-  font-weight: bold;
-  color: var(--yellow);
-  text-shadow: 2px 2px 0 #3f3f00;
-  transform: rotate(-20deg) translateX(calc(60px * var(--scale)));
-  transform-origin: center center;
-  margin-bottom: calc(20px * var(--scale));
-  max-width: calc(320px * var(--scale));
-  text-align: center;
-  pointer-events: none;
-  animation: splash-pulse 1.5s ease-in-out infinite;
-}
-@keyframes splash-pulse {
-  0%,100% { transform: rotate(-20deg) translateX(calc(60px * var(--scale))) scale(1); }
-  50%     { transform: rotate(-20deg) translateX(calc(60px * var(--scale))) scale(1.15); }
-}
-
-/* ── Headings ──────────────────────────────────────────────────────────────── */
-.mc-heading {
-  font-family: var(--font);
-  font-size: var(--fs-heading);
-  color: #e0e0e0;
-  text-shadow: 2px 2px 0 #3f3f3f;
-  margin-bottom: calc(12px * var(--scale));
-  letter-spacing: 1px;
-  align-self: center;
-}
-/* Pause heading */
-.mc-heading--pause {
-  font-size: calc(28px * var(--scale));
-  color: #e0e0e0;
-  text-shadow: 2px 2px 0 #3f3f3f;
-  letter-spacing: 1px;
-}
-
-/* ══════════════════════════════════════════════════════════════════════════════
-   BUTTONS
-   ══════════════════════════════════════════════════════════════════════════════ */
-.mc-btn {
-  display: block;
-  width: var(--btn-w); max-width: 92vw;
-  height: var(--btn-h);
-  padding: 0 12px;
-  margin: var(--gap) 0;
-  /* Classic MC stone button: two-tone split */
-  background: linear-gradient(180deg, #747474 0%, #747474 50%, #585858 50%, #585858 100%);
-  border: 2px solid #000;
-  box-shadow:
-    inset 2px 2px 0 rgba(255,255,255,0.20),
-    inset -2px -2px 0 rgba(0,0,0,0.40);
-  color: #e0e0e0;
-  font-family: var(--font); font-size: var(--fs-btn);
-  text-shadow: 2px 2px 0 #3f3f3f;
-  letter-spacing: 1px;
-  cursor: pointer; outline: none;
-  overflow: hidden; position: relative;
-  transition: none;
-  user-select: none;
-  image-rendering: pixelated;
-}
-.mc-btn:hover:not(:disabled) {
-  /* MC hover: blue-tinted highlight */
-  background: linear-gradient(180deg, #8b8bc4 0%, #8b8bc4 50%, #6565a0 50%, #6565a0 100%);
-  color: #ffffa0;
-  text-shadow: 2px 2px 0 #3f3f00;
-  box-shadow:
-    inset 2px 2px 0 rgba(255,255,255,0.30),
-    inset -2px -2px 0 rgba(0,0,0,0.40);
-}
-.mc-btn:active:not(:disabled) {
-  background: linear-gradient(180deg, #555555 0%, #555555 50%, #3c3c3c 50%, #3c3c3c 100%);
-  box-shadow:
-    inset -2px -2px 0 rgba(255,255,255,0.10),
-    inset 2px 2px 0 rgba(0,0,0,0.50);
-}
-.mc-btn:disabled, .mc-btn[aria-disabled="true"] {
-  background: linear-gradient(180deg, #404040 0%, #404040 50%, #2a2a2a 50%, #2a2a2a 100%);
-  color: #666; text-shadow: 2px 2px 0 #1a1a1a; cursor: not-allowed;
-  box-shadow: inset 2px 2px 0 rgba(255,255,255,0.08), inset -2px -2px 0 rgba(0,0,0,0.30);
-}
-
-/* Danger (red) */
-.mc-btn-danger       { color: #ff6666; text-shadow: 2px 2px 0 #3f0000; }
-.mc-btn-danger:hover:not(:disabled) {
-  color: #ff8888;
-  text-shadow: 2px 2px 0 #3f0000;
-}
-
-/* ── World select card ──────────────────────────────────────────────────────── */
-.mc-world-card {
-  display: flex;
-  align-items: center;
-  gap: calc(12px * var(--scale));
-  background: #000;
-  border: 2px solid;
-  border-color: #555 #000 #000 #555;
-  border-radius: 0;
-  padding: calc(10px * var(--scale)) calc(14px * var(--scale));
-  margin-bottom: calc(6px * var(--scale));
-  width: var(--btn-w); max-width: 92vw;
-  box-sizing: border-box;
-}
-.mc-world-icon {
-  font-size: calc(32px * var(--scale));
-  line-height: 1;
-  flex-shrink: 0;
-}
-.mc-world-info-block { display: flex; flex-direction: column; gap: calc(3px * var(--scale)); }
-.mc-world-name {
-  font-family: var(--font);
-  font-size: calc(22px * var(--scale));
-  color: #fff;
-  text-shadow: 1px 1px #000;
-}
-.mc-world-meta {
-  font-family: var(--font);
-  font-size: calc(16px * var(--scale));
-  color: #aaa;
-  text-shadow: 1px 1px #000;
-}
-
-/* Primary action — green (Create World / Continue) */
-.mc-btn-primary {
-  background: linear-gradient(to bottom, #55aa33 0%, #55aa33 50%, #3a7a22 50%, #3a7a22 100%);
-  color: #e0ffe0; text-shadow: 2px 2px 0 #1a3a0a;
-  box-shadow: inset 2px 2px 0 rgba(255,255,255,.25), inset -2px -2px 0 rgba(0,0,0,.45);
-}
-.mc-btn-primary:hover:not(:disabled) {
-  background: linear-gradient(to bottom, #77cc55 0%, #77cc55 50%, #55aa33 50%, #55aa33 100%);
-  color: #ffffaa; text-shadow: 2px 2px 0 #1a3a00;
-}
-
-/* Resume — same green as primary for MC consistency */
-.mc-btn-resume {
-  background: linear-gradient(to bottom, #55aa33 0%, #55aa33 50%, #3a7a22 50%, #3a7a22 100%);
-  color: #e0ffe0; text-shadow: 2px 2px 0 #1a3a0a;
-  box-shadow: inset 2px 2px 0 rgba(255,255,255,.25), inset -2px -2px 0 rgba(0,0,0,.45);
-}
-.mc-btn-resume:hover:not(:disabled) {
-  background: linear-gradient(to bottom, #77cc55 0%, #77cc55 50%, #55aa33 50%, #55aa33 100%);
-  color: #ffffaa; text-shadow: 2px 2px 0 #1a3a00;
-}
-
-/* Half-width row */
-.mc-btn-row { display: flex; gap: 6px; margin: var(--gap) 0; width: var(--btn-w); max-width: 92vw; }
-.mc-btn-row .mc-btn { flex: 1; width: auto; margin: 0; }
-
-/* Ripple (disabled — MC uses instant feedback) */
-.ripple { display: none; }
-
-/* ── Divider ───────────────────────────────────────────────────────────────── */
-.mc-divider {
-  width: 100%; height: 0;
-  margin: calc(4px * var(--scale)) 0;
-}
-
-/* ══════════════════════════════════════════════════════════════════════════════
-   FORM FIELDS
-   ══════════════════════════════════════════════════════════════════════════════ */
-.mc-field { width: var(--btn-w); max-width: 92vw; margin: calc(4px * var(--scale)) 0; }
-.mc-field label {
-  display: block; font-family: var(--font); font-size: var(--fs-label);
-  color: #e0e0e0; text-shadow: 2px 2px 0 #3f3f3f; margin-bottom: 3px;
-}
-.mc-field input[type="text"],
-.mc-field input[type="number"] {
-  width: 100%; height: var(--btn-h); padding: 0 12px;
-  background: #000;
-  border: 2px solid;
-  border-color: #555 #aaa #aaa #555;
-  box-shadow: none;
-  color: #e0e0e0; font-family: var(--font); font-size: var(--fs-btn);
-  text-shadow: 2px 2px 0 #3f3f3f;
-  outline: none;
-  transition: none;
-}
-.mc-field input[type="text"]:focus,
-.mc-field input[type="number"]:focus {
-  border-color: #555 #aaa #aaa #555;
-  box-shadow: none;
-  color: #ffffa0;
-}
-.mc-field input[type="range"] {
-  -webkit-appearance: none;
-  width: 100%; height: var(--btn-h);
-  background: linear-gradient(to bottom, #747474 0%, #747474 50%, #585858 50%, #585858 100%);
-  border: 2px solid #000;
-  box-shadow: inset 2px 2px 0 rgba(255,255,255,.20), inset -2px -2px 0 rgba(0,0,0,.40);
-  outline: none; cursor: pointer;
-}
-.mc-field input[type="range"]::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  width: 16px; height: calc(var(--btn-h) + 4px);
-  background: linear-gradient(to bottom, #c8c8c8 0%, #c8c8c8 50%, #8b8b8b 50%, #8b8b8b 100%);
-  border: 2px solid #000;
-  box-shadow: inset 1px 1px 0 rgba(255,255,255,.30), inset -1px -1px 0 rgba(0,0,0,.30);
-  cursor: pointer;
-}
-.mc-field .range-val { font-family: var(--font); font-size: var(--fs-label); color: var(--yellow); text-shadow: 2px 2px 0 var(--shadow); }
-
-/* UI scale toggle row */
-.mc-scale-row { display: flex; gap: 4px; width: 100%; }
-.mc-scale-btn {
-  flex: 1; height: var(--btn-h);
-  background: linear-gradient(to bottom, #747474 0%, #747474 50%, #585858 50%, #585858 100%);
-  border: 2px solid #000;
-  box-shadow: inset 2px 2px 0 rgba(255,255,255,.20), inset -2px -2px 0 rgba(0,0,0,.40);
-  color: #e0e0e0; font-family: var(--font); font-size: var(--fs-label);
-  text-shadow: 2px 2px 0 #3f3f3f;
-  cursor: pointer; outline: none;
-  transition: none;
-}
-.mc-scale-btn:hover  { background: linear-gradient(to bottom, #8b8bc4 0%, #8b8bc4 50%, #6565a0 50%, #6565a0 100%); color: #ffffa0; text-shadow: 2px 2px 0 #3f3f00; }
-.mc-scale-btn.active {
-  background: linear-gradient(to bottom, #55aa33 0%, #55aa33 50%, #3a7a22 50%, #3a7a22 100%);
-  color: #e0ffe0; text-shadow: 2px 2px 0 #1a3a0a;
-}
-
-/* ── Settings panel ───────────────────────────────────────────────────────── */
-.mc-panel--settings {
-  width: calc(520px * var(--scale));
-  max-height: 90vh;
-  overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: #747474 #3a3a3a;
-}
-.mc-panel--settings::-webkit-scrollbar { width: 8px; }
-.mc-panel--settings::-webkit-scrollbar-track { background: #3a3a3a; }
-.mc-panel--settings::-webkit-scrollbar-thumb { background: #747474; border: 1px solid #000; }
-
-.settings-page { width: 100%; display: flex; flex-direction: column; align-items: center; }
-.settings-page.hidden { display: none; }
-
-.settings-grid {
-  width: var(--btn-w); max-width: 92vw;
-  display: flex; flex-direction: column;
-  gap: calc(4px * var(--scale));
-}
-
-/* Toggle button (On/Off style) */
-.mc-btn-toggle {
-  display: block;
-  width: 100%; max-width: 92vw;
-  height: var(--btn-h);
-  padding: 0 12px;
-  background: linear-gradient(180deg, #747474 0%, #747474 50%, #585858 50%, #585858 100%);
-  border: 2px solid #000;
-  box-shadow: inset 2px 2px 0 rgba(255,255,255,.20), inset -2px -2px 0 rgba(0,0,0,.40);
-  color: #e0e0e0; font-family: var(--font); font-size: var(--fs-btn);
-  text-shadow: 2px 2px 0 #3f3f3f;
-  cursor: pointer; outline: none; text-align: center;
-}
-.mc-btn-toggle:hover {
-  background: linear-gradient(180deg, #8b8bc4 0%, #8b8bc4 50%, #6565a0 50%, #6565a0 100%);
-  color: #ffffa0; text-shadow: 2px 2px 0 #3f3f00;
-}
-.mc-btn-toggle .toggle-state { color: var(--yellow); }
-
-/* Toggle row (multi-option buttons) */
-.mc-toggle-row { display: flex; gap: 4px; width: 100%; }
-.mc-toggle-btn {
-  flex: 1; height: var(--btn-h);
-  background: linear-gradient(to bottom, #747474 0%, #747474 50%, #585858 50%, #585858 100%);
-  border: 2px solid #000;
-  box-shadow: inset 2px 2px 0 rgba(255,255,255,.20), inset -2px -2px 0 rgba(0,0,0,.40);
-  color: #e0e0e0; font-family: var(--font); font-size: var(--fs-label);
-  text-shadow: 2px 2px 0 #3f3f3f;
-  cursor: pointer; outline: none;
-}
-.mc-toggle-btn:hover {
-  background: linear-gradient(to bottom, #8b8bc4 0%, #8b8bc4 50%, #6565a0 50%, #6565a0 100%);
-  color: #ffffa0; text-shadow: 2px 2px 0 #3f3f00;
-}
-.mc-toggle-btn.active {
-  background: linear-gradient(to bottom, #55aa33 0%, #55aa33 50%, #3a7a22 50%, #3a7a22 100%);
-  color: #e0ffe0; text-shadow: 2px 2px 0 #1a3a0a;
-}
-
-/* Keybind button */
-.mc-keybind-row {
-  display: flex; gap: 4px; width: 100%; align-items: center;
-  margin: calc(2px * var(--scale)) 0;
-}
-.mc-keybind-label {
-  flex: 1; font-family: var(--font); font-size: var(--fs-label);
-  color: #e0e0e0; text-shadow: 2px 2px 0 #3f3f3f;
-}
-.mc-keybind-btn {
-  width: calc(160px * var(--scale)); height: var(--btn-h);
-  background: linear-gradient(to bottom, #747474 0%, #747474 50%, #585858 50%, #585858 100%);
-  border: 2px solid #000;
-  box-shadow: inset 2px 2px 0 rgba(255,255,255,.20), inset -2px -2px 0 rgba(0,0,0,.40);
-  color: var(--yellow); font-family: var(--font); font-size: var(--fs-label);
-  text-shadow: 2px 2px 0 var(--shadow);
-  cursor: pointer; outline: none; text-align: center;
-}
-.mc-keybind-btn:hover {
-  background: linear-gradient(to bottom, #8b8bc4 0%, #8b8bc4 50%, #6565a0 50%, #6565a0 100%);
-}
-.mc-keybind-btn.listening {
-  background: linear-gradient(to bottom, #aa5533 0%, #aa5533 50%, #7a3a22 50%, #7a3a22 100%);
-  color: #fff; animation: keybind-pulse 0.8s ease-in-out infinite;
-}
-@keyframes keybind-pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.6; }
-}
-
-/* Settings tooltip */
-.settings-tooltip {
-  font-family: var(--font); font-size: var(--fs-small);
-  color: #aaa; text-shadow: 1px 1px 0 #222;
-  margin-top: calc(-2px * var(--scale));
-  margin-bottom: calc(4px * var(--scale));
-  width: var(--btn-w); max-width: 92vw;
-  text-align: center;
-}
-
-/* Game mode row (Create World) */
-.mc-mode-row { display: flex; gap: 4px; width: 100%; }
-.mc-mode-btn {
-  flex: 1; height: var(--btn-h);
-  background: linear-gradient(to bottom, #747474 0%, #747474 50%, #585858 50%, #585858 100%);
-  border: 2px solid #000;
-  box-shadow: inset 2px 2px 0 rgba(255,255,255,.20), inset -2px -2px 0 rgba(0,0,0,.40);
-  color: #e0e0e0; font-family: var(--font); font-size: var(--fs-label);
-  text-shadow: 2px 2px 0 #3f3f3f;
-  cursor: pointer; outline: none;
-  transition: none;
-}
-.mc-mode-btn:hover:not(:disabled) { background: linear-gradient(to bottom, #8b8bc4 0%, #8b8bc4 50%, #6565a0 50%, #6565a0 100%); color: #ffffa0; text-shadow: 2px 2px 0 #3f3f00; }
-.mc-mode-btn.active {
-  background: linear-gradient(to bottom, #55aa33 0%, #55aa33 50%, #3a7a22 50%, #3a7a22 100%);
-  color: #e0ffe0; text-shadow: 2px 2px 0 #1a3a0a;
-}
-.mc-mode-btn:disabled { color: #666; text-shadow: 2px 2px 0 #1a1a1a; cursor: not-allowed; }
 
 /* ── Version / copyright ───────────────────────────────────────────────────── */
 #version-text   { position: fixed; bottom: 6px; left:  8px; }
@@ -767,123 +202,6 @@ html, body { width: 100%; height: 100%; overflow: hidden; }
   width: 28px; height: 28px; margin: 3px auto;
   image-rendering: pixelated;
   overflow: hidden;
-}
-
-/* ── Quit / farewell screen ───────────────────────────────────────────────── */
-.mc-panel--quit {
-  text-align: center;
-}
-.mc-heading--quit {
-  font-size: calc(36px * var(--scale));
-  color: var(--yellow);
-  text-shadow: 2px 2px 0 #3f3f00;
-  margin-bottom: calc(8px * var(--scale));
-}
-.mc-farewell {
-  font-family: var(--font);
-  font-size: var(--fs-label);
-  color: #e0e0e0;
-  text-shadow: 2px 2px 0 #3f3f3f;
-  margin-bottom: calc(4px * var(--scale));
-  line-height: 1.4;
-}
-.mc-farewell--sub {
-  font-size: calc(17px * var(--scale));
-  color: #aaa;
-  text-shadow: 2px 2px 0 #3f3f3f;
-  margin-bottom: calc(14px * var(--scale));
-}
-/* Site link button — gold */
-.mc-btn-site {
-  background: linear-gradient(to bottom, #c8920a 0%, #c8920a 50%, #8a6005 50%, #8a6005 100%);
-  color: #ffffa0;
-  text-shadow: 2px 2px 0 #3f3f00;
-  text-decoration: none;
-  display: flex; align-items: center; justify-content: center;
-  letter-spacing: 2px;
-}
-.mc-btn-site:hover {
-  background: linear-gradient(to bottom, #e0a81a 0%, #e0a81a 50%, #a07010 50%, #a07010 100%);
-  color: #ffffcc;
-  text-shadow: 2px 2px 0 #3f3f00;
-}
-
-/* ══════════════════════════════════════════════════════════════════════════════
-   LOADING SCREEN
-   ══════════════════════════════════════════════════════════════════════════════ */
-#screen-loading {
-  background: #3a2216;
-  z-index: 30;
-  gap: 18px;
-  flex-direction: column;
-}
-
-.loading-logo {
-  font-family: var(--font);
-  font-size: 72px;
-  line-height: 1;
-  color: #fff;
-  text-shadow: 4px 4px 0 #3f3f00;
-  letter-spacing: 6px;
-}
-
-.loading-world {
-  font-family: var(--font);
-  font-size: 26px;
-  color: #e0e0e0;
-  text-shadow: 2px 2px 0 #3f3f3f;
-  letter-spacing: 1px;
-  min-height: 32px;
-}
-
-.loading-bar-wrap {
-  width: 320px;
-  height: 10px;
-  background: #000;
-  border: 2px solid;
-  border-color: #555 #aaa #aaa #555;
-  position: relative;
-  overflow: hidden;
-}
-.loading-bar-fill {
-  height: 100%;
-  width: 0%;
-  background: #80ff20;
-  transition: width 0.4s cubic-bezier(0.22, 1, 0.36, 1);
-  position: relative;
-}
-/* No shimmer — MC loading bars are solid */
-.loading-bar-fill::after { display: none; }
-
-.loading-tip {
-  font-family: var(--font);
-  font-size: 18px;
-  color: #e0e0e0;
-  text-shadow: 2px 2px 0 #3f3f3f;
-  transition: opacity 0.45s ease;
-  min-height: 24px;
-  text-align: center;
-}
-
-/* ── Fade-in/out transitions on all overlays ───────────────────────────────── */
-.overlay {
-  transition: opacity 0.28s ease, visibility 0.28s ease;
-}
-
-/* Pause overlay — darken game behind */
-#screen-paused {
-  background: rgba(0, 0, 0, 0.65);
-}
-
-/* Pause world-name subtitle */
-.mc-world-label {
-  font-family: var(--font);
-  font-size: 18px;
-  color: #aaa;
-  text-shadow: 2px 2px 0 #3f3f3f;
-  margin-top: calc(-8px * var(--scale));
-  margin-bottom: calc(14px * var(--scale));
-  letter-spacing: 1px;
 }
 
 /* ── Utility ───────────────────────────────────────────────────────────────── */
@@ -1244,70 +562,9 @@ html, body { width: 100%; height: 100%; overflow: hidden; }
   filter: drop-shadow(0 3px 8px rgba(0,0,0,0.7));
 }
   </style>
+  <link rel="stylesheet" href="/src/ui/styles/menu.css">
 </head>
 <body>
-
-<!-- Immersive parallax panorama (hidden during gameplay) -->
-<div id="panorama" aria-hidden="true">
-  <div class="pano-stars parallax-layer"   data-depth="0.02"></div>
-  <div class="pano-sky parallax-layer"     data-depth="0.01"></div>
-  <div class="pano-moon parallax-layer"    data-depth="0.03"></div>
-  <div class="pano-clouds-far parallax-layer" data-depth="0.04"></div>
-  <div class="pano-mountains-far parallax-layer" data-depth="0.06"></div>
-  <div class="pano-mountains-near parallax-layer" data-depth="0.10"></div>
-  <div class="pano-forest parallax-layer"  data-depth="0.15"></div>
-  <div class="pano-ground parallax-layer"  data-depth="0.18"></div>
-  <div class="pano-fog parallax-layer"     data-depth="0.05"></div>
-  <div class="pano-particles" id="pano-particles"></div>
-  <div class="pano-vignette"></div>
-</div>
-
-<!-- Parallax mouse tracking + firefly spawner -->
-<script>
-(function() {
-  let mx = 0.5, my = 0.5;
-  document.addEventListener('mousemove', function(e) {
-    mx = e.clientX / window.innerWidth;
-    my = e.clientY / window.innerHeight;
-  });
-
-  function updateParallax() {
-    var layers = document.querySelectorAll('.parallax-layer');
-    var ox = (mx - 0.5) * 2;
-    var oy = (my - 0.5) * 2;
-    for (var i = 0; i < layers.length; i++) {
-      var d = parseFloat(layers[i].dataset.depth) || 0;
-      var tx = -ox * d * 120;
-      var ty = -oy * d * 60;
-      layers[i].style.transform = 'translate3d(' + tx + 'px,' + ty + 'px,0)';
-    }
-    requestAnimationFrame(updateParallax);
-  }
-  updateParallax();
-
-  // Spawn fireflies
-  var container = document.getElementById('pano-particles');
-  function spawnFirefly() {
-    var el = document.createElement('div');
-    el.className = 'firefly';
-    el.style.left = (10 + Math.random() * 80) + '%';
-    el.style.top = (40 + Math.random() * 45) + '%';
-    el.style.setProperty('--dur', (6 + Math.random() * 8) + 's');
-    el.style.setProperty('--glow', (2 + Math.random() * 3) + 's');
-    el.style.setProperty('--dx', (Math.random() * 80 - 40) + 'px');
-    el.style.setProperty('--dy', (Math.random() * 60 - 30) + 'px');
-    el.style.setProperty('--brightness', (0.4 + Math.random() * 0.5).toString());
-    el.style.animationDelay = (Math.random() * 4) + 's';
-    container.appendChild(el);
-    var dur = parseFloat(el.style.getPropertyValue('--dur')) * 1000;
-    setTimeout(function() { el.remove(); }, dur);
-  }
-  // Initial burst
-  for (var i = 0; i < 15; i++) setTimeout(spawnFirefly, i * 200);
-  // Continuous spawn
-  setInterval(spawnFirefly, 800);
-})();
-</script>
 
 <canvas id="canvas"></canvas>
 
@@ -1317,287 +574,276 @@ html, body { width: 100%; height: 100%; overflow: hidden; }
 <!-- ════════════════════════════════════════════════════════════════════════════
      LOADING SCREEN
      ════════════════════════════════════════════════════════════════════════ -->
-<div id="screen-loading" class="overlay hidden">
-  <div class="loading-logo">TomCraft</div>
-  <div class="loading-world" id="loading-world-name"></div>
-  <div class="loading-bar-wrap">
-    <div class="loading-bar-fill" id="loading-bar-fill"></div>
+<div id="screen-loading" class="overlay hidden sp-screen sp-screen--loading">
+  <div class="sp-loading-logo">MINEONLINE</div>
+  <div class="sp-loading-world" id="loading-world-name"></div>
+  <div class="sp-loading-bar">
+    <div class="sp-loading-fill" id="loading-bar-fill"></div>
   </div>
-  <div class="loading-tip" id="loading-tip">Génération du terrain...</div>
+  <div class="sp-loading-tip" id="loading-tip">Génération du terrain...</div>
 </div>
 
 <!-- ════════════════════════════════════════════════════════════════════════════
      MAIN MENU
      ════════════════════════════════════════════════════════════════════════ -->
-<div id="screen-main" class="overlay">
-  <div class="mc-title">TomCraft</div>
-  <div id="splash">Maintenant avec 100% de voxels !</div>
+<div id="screen-main" class="overlay sp-screen">
+  <div class="sp-decor-gear sp-decor-gear--tl"></div>
+  <div class="sp-decor-gear sp-decor-gear--br"></div>
+  <div class="sp-decor-pipe sp-decor-pipe--left"></div>
+  <div class="sp-decor-pipe sp-decor-pipe--right"></div>
+  <div class="sp-scanlines"></div>
 
-  <div class="mc-panel">
-    <button id="btn-play"  class="mc-btn">Jouer en solo</button>
-    <button                class="mc-btn" disabled aria-disabled="true">Multijoueur (bientôt)</button>
-    <div class="mc-divider"></div>
-    <div class="mc-btn-row">
-      <button id="btn-main-settings" class="mc-btn">Options...</button>
-      <button id="btn-quit-game"     class="mc-btn mc-btn-danger">Quitter</button>
+  <div class="sp-main-layout">
+    <h1 class="sp-title">MINEONLINE</h1>
+    <div class="sp-subtitle">━━━ EDITION ━━━</div>
+
+    <div class="sp-main-buttons">
+      <button id="btn-play" class="sp-btn sp-btn-primary sp-btn-wide">▸ JOUER</button>
+      <div class="sp-btn-row">
+        <button id="btn-main-settings" class="sp-btn sp-btn-secondary">⚙ OPTIONS</button>
+        <button id="btn-quit-game" class="sp-btn sp-btn-secondary">QUITTER</button>
+      </div>
     </div>
+
+    <div class="sp-version">v0.1.0</div>
   </div>
 </div>
 
 <!-- ════════════════════════════════════════════════════════════════════════════
      QUIT / FAREWELL
      ════════════════════════════════════════════════════════════════════════ -->
-<div id="screen-quit" class="overlay hidden">
-  <div class="mc-panel mc-panel--quit">
-    <div class="mc-heading mc-heading--quit">À bientôt !</div>
-
-    <p class="mc-farewell">Merci d'avoir joué à TomCraft.</p>
-    <p class="mc-farewell mc-farewell--sub">Curieux de voir ce que fait le développeur&nbsp;?</p>
-
-    <a href="https://tombp.fr" target="_blank" rel="noopener noreferrer"
-       class="mc-btn mc-btn-site" style="width:var(--btn-w);max-width:92vw;height:var(--btn-h);margin:var(--gap) 0;font-family:var(--font);font-size:var(--fs-btn);cursor:pointer;border:2px solid #000;box-shadow:inset 2px 2px 0 rgba(255,255,255,.22),inset -2px -2px 0 rgba(0,0,0,.45);">
-      ✦ &nbsp;tombp.fr&nbsp; ✦
+<div id="screen-quit" class="overlay hidden sp-screen">
+  <div class="sp-scanlines"></div>
+  <div class="sp-panel sp-panel--narrow">
+    <div class="sp-heading" style="color:var(--sp-brass-bright);font-size:28px;">À bientôt !</div>
+    <p style="font-family:var(--sp-font);font-size:16px;color:var(--sp-brass-light);margin-bottom:4px;">Merci d'avoir joué à MineOnline.</p>
+    <p style="font-family:var(--sp-font);font-size:14px;color:var(--sp-text-muted);margin-bottom:18px;">Curieux de voir ce que fait le développeur ?</p>
+    <a href="https://tombp.fr" target="_blank" rel="noopener noreferrer" class="sp-btn sp-btn-primary sp-btn-wide" style="text-decoration:none;display:flex;align-items:center;justify-content:center;">
+      ✦ tombp.fr ✦
     </a>
-
-    <div class="mc-divider"></div>
-    <button id="btn-back-from-quit" class="mc-btn">‹ Retour au menu</button>
+    <button id="btn-back-from-quit" class="sp-btn sp-btn-secondary sp-btn-wide" style="margin-top:8px;">← RETOUR</button>
   </div>
 </div>
 
 <!-- ════════════════════════════════════════════════════════════════════════════
      WORLD SELECT
      ════════════════════════════════════════════════════════════════════════ -->
-<div id="screen-world-select" class="overlay hidden">
-  <div class="mc-panel mc-panel--create">
-    <div class="mc-heading">Solo</div>
+<div id="screen-world-select" class="overlay hidden sp-screen">
+  <div class="sp-scanlines"></div>
+  <div class="sp-panel sp-panel--narrow">
+    <div class="sp-heading">SÉLECTION DU MONDE</div>
 
-    <div class="mc-world-card">
-      <div class="mc-world-icon">🌍</div>
-      <div class="mc-world-info-block">
-        <div id="world-select-name" class="mc-world-name">Mon monde</div>
-        <div id="world-select-meta" class="mc-world-meta">Seed : — · Créé le —</div>
+    <div class="sp-world-card">
+      <div class="sp-world-icon">🌍</div>
+      <div class="sp-world-info">
+        <div class="sp-world-name" id="world-select-name">Mon monde</div>
+        <div class="sp-world-meta" id="world-select-meta">Seed : — · Créé le —</div>
       </div>
     </div>
 
-    <div class="mc-divider"></div>
-    <button id="btn-continue-world"   class="mc-btn mc-btn-primary">Continuer  ›</button>
-    <button id="btn-new-world"        class="mc-btn">Nouveau monde</button>
-    <button id="btn-delete-world"     class="mc-btn mc-btn-danger">Effacer ce monde</button>
-    <div class="mc-divider"></div>
-    <button id="btn-back-from-select" class="mc-btn">‹ Retour</button>
+    <button id="btn-continue-world" class="sp-btn sp-btn-primary sp-btn-wide">▸ CONTINUER</button>
+    <button id="btn-new-world" class="sp-btn sp-btn-secondary sp-btn-wide">+ NOUVEAU MONDE</button>
+    <button id="btn-delete-world" class="sp-btn sp-btn-danger sp-btn-wide">EFFACER CE MONDE</button>
+    <button id="btn-back-from-select" class="sp-btn sp-btn-secondary sp-btn-wide" style="margin-top:8px;">← RETOUR</button>
   </div>
 </div>
 
 <!-- ════════════════════════════════════════════════════════════════════════════
      CREATE WORLD
      ════════════════════════════════════════════════════════════════════════ -->
-<div id="screen-create-world" class="overlay hidden">
-  <div class="mc-panel mc-panel--create">
-    <div class="mc-heading">Créer un monde</div>
-
-    <div class="mc-field">
-      <label>Nom du monde</label>
-      <input type="text" id="setting-world-name" maxlength="32" placeholder="Mon monde" />
+<div id="screen-create-world" class="overlay hidden sp-screen">
+  <div class="sp-scanlines"></div>
+  <div class="sp-create-layout">
+    <div class="sp-create-preview">
+      <canvas id="create-block-canvas" width="300" height="300"></canvas>
+      <div class="sp-preview-label">APERÇU DU MONDE</div>
+      <div class="sp-preview-seed" id="preview-seed-display">Seed : aléatoire</div>
     </div>
 
-    <div class="mc-field">
-      <label>Seed &nbsp;<span style="color:#aaa;font-size:calc(16px * var(--scale))">— vide = aléatoire</span></label>
-      <input type="number" id="setting-seed" placeholder="Aléatoire" min="-2147483648" max="2147483647" />
-    </div>
+    <div class="sp-create-form">
+      <div class="sp-heading">NOUVEAU MONDE</div>
 
-    <div class="mc-field" style="margin-bottom: calc(8px * var(--scale));">
-      <label>Mode de jeu</label>
-      <div class="mc-mode-row">
-        <button class="mc-mode-btn active" data-mode="survival">Survie</button>
-        <button class="mc-mode-btn" disabled aria-disabled="true">Créatif (bientôt)</button>
+      <div class="sp-field">
+        <label class="sp-label">NOM DU MONDE</label>
+        <input type="text" id="setting-world-name" class="sp-input" maxlength="32" placeholder="Mon monde" />
       </div>
-    </div>
 
-    <div class="mc-divider"></div>
-    <button id="btn-create-world" class="mc-btn mc-btn-primary">Créer le monde  ›</button>
-    <button id="btn-back-main"    class="mc-btn">‹ Retour</button>
+      <div class="sp-field">
+        <label class="sp-label">SEED</label>
+        <input type="text" id="setting-seed" class="sp-input" placeholder="Aléatoire..." />
+      </div>
+
+      <div class="sp-field">
+        <label class="sp-label">MODE DE JEU</label>
+        <div class="sp-mode-row">
+          <button class="sp-mode-btn active" data-mode="survival">⚔ Survie</button>
+          <button class="sp-mode-btn" data-mode="creative">✦ Créatif</button>
+        </div>
+      </div>
+
+      <button id="btn-create-world" class="sp-btn sp-btn-primary sp-btn-wide">⚡ CRÉER LE MONDE</button>
+      <button id="btn-back-main" class="sp-btn sp-btn-secondary sp-btn-wide">← RETOUR</button>
+    </div>
   </div>
 </div>
 
 <!-- ════════════════════════════════════════════════════════════════════════════
      OPTIONS
      ════════════════════════════════════════════════════════════════════════ -->
-<div id="screen-settings" class="overlay hidden">
-  <div class="mc-panel mc-panel--settings">
-    <!-- Main settings hub (category buttons) -->
-    <div id="settings-hub">
-      <div class="mc-heading">Options</div>
-      <div class="mc-btn-row">
-        <button class="mc-btn settings-cat-btn" data-cat="video">Vidéo</button>
-        <button class="mc-btn settings-cat-btn" data-cat="graphics">Graphismes</button>
-      </div>
-      <div class="mc-btn-row">
-        <button class="mc-btn settings-cat-btn" data-cat="audio">Audio</button>
-        <button class="mc-btn settings-cat-btn" data-cat="controls">Contrôles</button>
-      </div>
-      <div class="mc-btn-row">
-        <button class="mc-btn settings-cat-btn" data-cat="gameplay">Gameplay</button>
-        <button class="mc-btn settings-cat-btn" data-cat="accessibility">Accessibilité</button>
-      </div>
-      <div class="mc-divider"></div>
-      <button id="btn-settings-back" class="mc-btn">Terminé</button>
-    </div>
+<div id="screen-settings" class="overlay hidden sp-screen">
+  <div class="sp-scanlines"></div>
+  <div class="sp-settings-layout">
+    <nav class="sp-sidebar">
+      <div class="sp-sidebar-title">OPTIONS</div>
+      <button class="sp-sidebar-item active" data-cat="video"><span>⚙</span> Vidéo</button>
+      <button class="sp-sidebar-item" data-cat="graphics"><span>🎨</span> Graphismes</button>
+      <button class="sp-sidebar-item" data-cat="audio"><span>🔊</span> Audio</button>
+      <button class="sp-sidebar-item" data-cat="controls"><span>🎮</span> Contrôles</button>
+      <button class="sp-sidebar-item" data-cat="gameplay"><span>⚡</span> Gameplay</button>
+      <button class="sp-sidebar-item" data-cat="accessibility"><span>♿</span> Accessibilité</button>
+      <div class="sp-sidebar-spacer"></div>
+      <button id="btn-settings-back" class="sp-sidebar-done">✓ TERMINÉ</button>
+    </nav>
 
-    <!-- Video Settings -->
-    <div id="settings-video" class="settings-page hidden">
-      <div class="mc-heading">Vidéo</div>
-      <div class="settings-grid">
-        <div class="mc-field">
-          <label>Distance de rendu : <span class="range-val" id="s-renderDistance-val">4</span> chunks</label>
-          <input type="range" id="s-renderDistance" min="2" max="16" value="4" step="1" data-key="renderDistance" />
+    <div class="sp-settings-content">
+      <!-- Video -->
+      <div id="settings-video" class="sp-settings-page active">
+        <div class="sp-settings-cat-title">⚙ VIDÉO</div>
+        <div class="sp-slider-field">
+          <div class="sp-slider-header"><span class="sp-slider-label">Distance de rendu</span><span class="sp-slider-value" id="s-renderDistance-val">4</span></div>
+          <input type="range" class="sp-slider" min="2" max="16" value="4" step="1" data-key="renderDistance" />
         </div>
-        <div class="mc-field">
-          <label>Champ de vision : <span class="range-val" id="s-fov-val">75</span>°</label>
-          <input type="range" id="s-fov" min="60" max="110" value="75" step="1" data-key="fov" />
+        <div class="sp-slider-field">
+          <div class="sp-slider-header"><span class="sp-slider-label">Champ de vision</span><span class="sp-slider-value" id="s-fov-val">75</span></div>
+          <input type="range" class="sp-slider" min="60" max="110" value="75" step="1" data-key="fov" />
         </div>
-        <div class="mc-field">
-          <label>Limite FPS</label>
-          <div class="mc-toggle-row" data-key="fpsLimit">
-            <button class="mc-toggle-btn" data-value="0">Illimité</button>
-            <button class="mc-toggle-btn" data-value="120">120</button>
-            <button class="mc-toggle-btn" data-value="60">60</button>
-            <button class="mc-toggle-btn" data-value="30">30</button>
+        <div class="sp-field">
+          <label class="sp-label">Limite FPS</label>
+          <div class="sp-btn-group" data-key="fpsLimit">
+            <button class="sp-btn-group-item" data-value="0">∞</button>
+            <button class="sp-btn-group-item" data-value="120">120</button>
+            <button class="sp-btn-group-item" data-value="60">60</button>
+            <button class="sp-btn-group-item" data-value="30">30</button>
           </div>
         </div>
-        <div class="mc-field">
-          <label>Qualité graphique</label>
-          <div class="mc-toggle-row" data-key="graphicsQuality">
-            <button class="mc-toggle-btn" data-value="fast">Rapide</button>
-            <button class="mc-toggle-btn" data-value="fancy">Qualité</button>
+        <div class="sp-field">
+          <label class="sp-label">Qualité graphique</label>
+          <div class="sp-btn-group" data-key="graphicsQuality">
+            <button class="sp-btn-group-item" data-value="fast">Rapide</button>
+            <button class="sp-btn-group-item" data-value="fancy">Qualité</button>
           </div>
         </div>
-        <div class="mc-field">
-          <button class="mc-btn mc-btn-toggle" data-key="fullscreen">Plein écran : <span class="toggle-state">Non</span></button>
+        <div class="sp-toggle-field">
+          <span class="sp-slider-label">Plein écran</span>
+          <button class="sp-toggle" data-key="fullscreen"><span class="toggle-state">Non</span></button>
         </div>
       </div>
-      <div class="mc-divider"></div>
-      <button class="mc-btn settings-back-btn">Terminé</button>
-    </div>
 
-    <!-- Graphics Settings -->
-    <div id="settings-graphics" class="settings-page hidden">
-      <div class="mc-heading">Graphismes</div>
-      <div class="settings-grid">
-        <div class="mc-field">
-          <button class="mc-btn mc-btn-toggle" data-key="shadows">Ombres : <span class="toggle-state">Oui</span></button>
+      <!-- Graphics -->
+      <div id="settings-graphics" class="sp-settings-page">
+        <div class="sp-settings-cat-title">🎨 GRAPHISMES</div>
+        <div class="sp-toggle-field">
+          <span class="sp-slider-label">Ombres</span>
+          <button class="sp-toggle" data-key="shadows"><span class="toggle-state">Oui</span></button>
         </div>
-        <div class="mc-field">
-          <label>Particules</label>
-          <div class="mc-toggle-row" data-key="particles">
-            <button class="mc-toggle-btn" data-value="all">Toutes</button>
-            <button class="mc-toggle-btn" data-value="decreased">Réduites</button>
-            <button class="mc-toggle-btn" data-value="minimal">Minimales</button>
+        <div class="sp-field">
+          <label class="sp-label">Particules</label>
+          <div class="sp-btn-group" data-key="particles">
+            <button class="sp-btn-group-item" data-value="all">Toutes</button>
+            <button class="sp-btn-group-item" data-value="decreased">Réduites</button>
+            <button class="sp-btn-group-item" data-value="minimal">Minimales</button>
           </div>
         </div>
-        <div class="mc-field">
-          <button class="mc-btn mc-btn-toggle" data-key="ambientEffects">Effets ambiants : <span class="toggle-state">Oui</span></button>
+        <div class="sp-toggle-field">
+          <span class="sp-slider-label">Effets ambiants</span>
+          <button class="sp-toggle" data-key="ambientEffects"><span class="toggle-state">Oui</span></button>
         </div>
-        <div class="mc-field">
-          <label>Distance de brouillard</label>
-          <div class="mc-toggle-row" data-key="fogDistance">
-            <button class="mc-toggle-btn" data-value="near">Proche</button>
-            <button class="mc-toggle-btn" data-value="normal">Normal</button>
-            <button class="mc-toggle-btn" data-value="far">Loin</button>
+        <div class="sp-field">
+          <label class="sp-label">Distance de brouillard</label>
+          <div class="sp-btn-group" data-key="fogDistance">
+            <button class="sp-btn-group-item" data-value="near">Proche</button>
+            <button class="sp-btn-group-item" data-value="normal">Normal</button>
+            <button class="sp-btn-group-item" data-value="far">Loin</button>
           </div>
         </div>
       </div>
-      <div class="mc-divider"></div>
-      <button class="mc-btn settings-back-btn">Terminé</button>
-    </div>
 
-    <!-- Audio Settings -->
-    <div id="settings-audio" class="settings-page hidden">
-      <div class="mc-heading">Audio</div>
-      <div class="settings-grid">
-        <div class="mc-field">
-          <label>Volume principal : <span class="range-val" id="s-masterVolume-val">85</span>%</label>
-          <input type="range" id="s-masterVolume" min="0" max="100" value="85" step="1" data-key="masterVolume" />
+      <!-- Audio -->
+      <div id="settings-audio" class="sp-settings-page">
+        <div class="sp-settings-cat-title">🔊 AUDIO</div>
+        <div class="sp-slider-field">
+          <div class="sp-slider-header"><span class="sp-slider-label">Volume principal</span><span class="sp-slider-value" id="s-masterVolume-val">85</span></div>
+          <input type="range" class="sp-slider" min="0" max="100" value="85" step="1" data-key="masterVolume" />
         </div>
-        <div class="mc-field">
-          <label>Musique : <span class="range-val" id="s-musicVolume-val">50</span>%</label>
-          <input type="range" id="s-musicVolume" min="0" max="100" value="50" step="1" data-key="musicVolume" />
+        <div class="sp-slider-field">
+          <div class="sp-slider-header"><span class="sp-slider-label">Musique</span><span class="sp-slider-value" id="s-musicVolume-val">50</span></div>
+          <input type="range" class="sp-slider" min="0" max="100" value="50" step="1" data-key="musicVolume" />
         </div>
-        <div class="mc-field">
-          <label>Environnement : <span class="range-val" id="s-environmentVolume-val">80</span>%</label>
-          <input type="range" id="s-environmentVolume" min="0" max="100" value="80" step="1" data-key="environmentVolume" />
+        <div class="sp-slider-field">
+          <div class="sp-slider-header"><span class="sp-slider-label">Environnement</span><span class="sp-slider-value" id="s-environmentVolume-val">80</span></div>
+          <input type="range" class="sp-slider" min="0" max="100" value="80" step="1" data-key="environmentVolume" />
         </div>
-        <div class="mc-field">
-          <label>Sons d'interface : <span class="range-val" id="s-uiVolume-val">100</span>%</label>
-          <input type="range" id="s-uiVolume" min="0" max="100" value="100" step="1" data-key="uiVolume" />
+        <div class="sp-slider-field">
+          <div class="sp-slider-header"><span class="sp-slider-label">Sons d'interface</span><span class="sp-slider-value" id="s-uiVolume-val">100</span></div>
+          <input type="range" class="sp-slider" min="0" max="100" value="100" step="1" data-key="uiVolume" />
         </div>
       </div>
-      <div class="mc-divider"></div>
-      <button class="mc-btn settings-back-btn">Terminé</button>
-    </div>
 
-    <!-- Controls Settings -->
-    <div id="settings-controls" class="settings-page hidden">
-      <div class="mc-heading">Contrôles</div>
-      <div class="settings-grid">
-        <div class="mc-field">
-          <label>Sensibilité souris : <span class="range-val" id="s-mouseSensitivity-val">100</span>%</label>
-          <input type="range" id="s-mouseSensitivity" min="20" max="250" value="100" step="5" data-key="mouseSensitivity" />
+      <!-- Controls -->
+      <div id="settings-controls" class="sp-settings-page">
+        <div class="sp-settings-cat-title">🎮 CONTRÔLES</div>
+        <div class="sp-slider-field">
+          <div class="sp-slider-header"><span class="sp-slider-label">Sensibilité souris</span><span class="sp-slider-value" id="s-mouseSensitivity-val">100</span></div>
+          <input type="range" class="sp-slider" min="20" max="250" value="100" step="5" data-key="mouseSensitivity" />
         </div>
-        <div class="mc-field">
-          <button class="mc-btn mc-btn-toggle" data-key="invertMouseY">Inverser souris Y : <span class="toggle-state">Non</span></button>
+        <div class="sp-toggle-field">
+          <span class="sp-slider-label">Inverser souris Y</span>
+          <button class="sp-toggle" data-key="invertMouseY"><span class="toggle-state">Non</span></button>
         </div>
-        <div class="mc-field">
-          <button class="mc-btn mc-btn-toggle" data-key="autoJump">Saut automatique : <span class="toggle-state">Non</span></button>
+        <div class="sp-toggle-field">
+          <span class="sp-slider-label">Saut automatique</span>
+          <button class="sp-toggle" data-key="autoJump"><span class="toggle-state">Non</span></button>
         </div>
+        <div class="sp-settings-cat-title" style="margin-top:16px;font-size:14px;">TOUCHES</div>
+        <div id="keybinds-grid"></div>
       </div>
-      <div class="mc-divider"></div>
-      <div class="mc-heading" style="font-size: var(--fs-label); margin-top: calc(8px * var(--scale));">Touches</div>
-      <div class="settings-grid" id="keybinds-grid">
-        <!-- Keybindings are populated dynamically by settingsUI.ts -->
-      </div>
-      <div class="mc-divider"></div>
-      <button class="mc-btn settings-back-btn">Terminé</button>
-    </div>
 
-    <!-- Gameplay Settings -->
-    <div id="settings-gameplay" class="settings-page hidden">
-      <div class="mc-heading">Gameplay</div>
-      <div class="settings-grid">
-        <div class="mc-field">
-          <button class="mc-btn mc-btn-toggle" data-key="showHud">Afficher le HUD : <span class="toggle-state">Oui</span></button>
+      <!-- Gameplay -->
+      <div id="settings-gameplay" class="sp-settings-page">
+        <div class="sp-settings-cat-title">⚡ GAMEPLAY</div>
+        <div class="sp-toggle-field">
+          <span class="sp-slider-label">Afficher le HUD</span>
+          <button class="sp-toggle" data-key="showHud"><span class="toggle-state">Oui</span></button>
         </div>
-        <div class="mc-field">
-          <button class="mc-btn mc-btn-toggle" data-key="showCrosshair">Afficher le viseur : <span class="toggle-state">Oui</span></button>
+        <div class="sp-toggle-field">
+          <span class="sp-slider-label">Afficher le viseur</span>
+          <button class="sp-toggle" data-key="showCrosshair"><span class="toggle-state">Oui</span></button>
         </div>
-        <div class="mc-field">
-          <label>Échelle de l'interface</label>
-          <div class="mc-toggle-row" data-key="uiScale">
-            <button class="mc-toggle-btn" data-value="75">75%</button>
-            <button class="mc-toggle-btn" data-value="100">100%</button>
-            <button class="mc-toggle-btn" data-value="125">125%</button>
-            <button class="mc-toggle-btn" data-value="150">150%</button>
+        <div class="sp-field">
+          <label class="sp-label">Échelle de l'interface</label>
+          <div class="sp-btn-group" data-key="uiScale">
+            <button class="sp-btn-group-item" data-value="75">75%</button>
+            <button class="sp-btn-group-item" data-value="100">100%</button>
+            <button class="sp-btn-group-item" data-value="125">125%</button>
+            <button class="sp-btn-group-item" data-value="150">150%</button>
           </div>
         </div>
       </div>
-      <div class="mc-divider"></div>
-      <button class="mc-btn settings-back-btn">Terminé</button>
-    </div>
 
-    <!-- Accessibility Settings -->
-    <div id="settings-accessibility" class="settings-page hidden">
-      <div class="mc-heading">Accessibilité</div>
-      <div class="settings-grid">
-        <div class="mc-field">
-          <button class="mc-btn mc-btn-toggle" data-key="highContrast">Contraste élevé : <span class="toggle-state">Non</span></button>
+      <!-- Accessibility -->
+      <div id="settings-accessibility" class="sp-settings-page">
+        <div class="sp-settings-cat-title">♿ ACCESSIBILITÉ</div>
+        <div class="sp-toggle-field">
+          <span class="sp-slider-label">Contraste élevé</span>
+          <button class="sp-toggle" data-key="highContrast"><span class="toggle-state">Non</span></button>
         </div>
-        <div class="mc-field">
-          <button class="mc-btn mc-btn-toggle" data-key="reducedMotion">Mouvements réduits : <span class="toggle-state">Non</span></button>
+        <div class="sp-toggle-field">
+          <span class="sp-slider-label">Mouvements réduits</span>
+          <button class="sp-toggle" data-key="reducedMotion"><span class="toggle-state">Non</span></button>
         </div>
-      </div>
-      <div class="mc-divider"></div>
-      <div class="mc-btn-row">
-        <button class="mc-btn mc-btn-danger" id="btn-reset-settings">Réinitialiser</button>
-        <button class="mc-btn settings-back-btn">Terminé</button>
+        <div style="margin-top:16px;">
+          <button class="sp-btn sp-btn-danger sp-btn-wide" id="btn-reset-settings">RÉINITIALISER</button>
+        </div>
       </div>
     </div>
   </div>
@@ -1606,16 +852,14 @@ html, body { width: 100%; height: 100%; overflow: hidden; }
 <!-- ════════════════════════════════════════════════════════════════════════════
      PAUSE MENU  (game canvas visible behind — no backdrop-filter)
      ════════════════════════════════════════════════════════════════════════ -->
-<div id="screen-paused" class="overlay hidden">
-  <div class="mc-panel mc-panel--pause">
-    <div class="mc-heading mc-heading--pause">⏸ Jeu en Pause</div>
-    <div class="mc-world-label" id="pause-world-name"></div>
+<div id="screen-paused" class="overlay hidden sp-screen sp-screen--pause">
+  <div class="sp-panel sp-panel--narrow">
+    <div class="sp-heading">⏸ PAUSE</div>
+    <div class="sp-world-label" id="pause-world-name"></div>
 
-    <button id="btn-resume"         class="mc-btn mc-btn-resume">▶&nbsp; Retour au jeu</button>
-    <button id="btn-pause-settings" class="mc-btn">Options...</button>
-
-    <div class="mc-divider"></div>
-    <button id="btn-quit" class="mc-btn mc-btn-danger">Quitter la partie</button>
+    <button id="btn-resume" class="sp-btn sp-btn-primary sp-btn-wide">▸ REPRENDRE</button>
+    <button id="btn-pause-settings" class="sp-btn sp-btn-secondary sp-btn-wide">⚙ OPTIONS</button>
+    <button id="btn-quit" class="sp-btn sp-btn-danger sp-btn-wide" style="margin-top:8px;">QUITTER LE MONDE</button>
   </div>
 </div>
 
@@ -1752,23 +996,6 @@ html, body { width: 100%; height: 100%; overflow: hidden; }
   <div id="ct-cursor"  class="ct-cursor-el"></div>
   <div id="ct-tooltip" class="inv-tooltip-el"></div>
 </div>
-
-<!-- Button ripple (non-module — runs before main.ts) -->
-<script>
-document.addEventListener('click', function (e) {
-  var btn = e.target && e.target.closest && e.target.closest('.mc-btn');
-  if (!btn || btn.disabled || btn.getAttribute('aria-disabled') === 'true') return;
-  var rect = btn.getBoundingClientRect();
-  var span = document.createElement('span');
-  var size = Math.max(rect.width, rect.height);
-  span.className = 'ripple';
-  span.style.cssText = 'width:' + size + 'px;height:' + size + 'px;'
-    + 'left:' + (e.clientX - rect.left  - size / 2) + 'px;'
-    + 'top:'  + (e.clientY - rect.top   - size / 2) + 'px;';
-  btn.appendChild(span);
-  setTimeout(function () { span.remove(); }, 600);
-});
-</script>
 
 <script type="module" src="/src/main.ts"></script>
 </body>

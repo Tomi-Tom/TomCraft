@@ -45,19 +45,18 @@ export function getKeybinds(): Readonly<Record<string, string>> {
 }
 
 function bindCategoryNav(): void {
-  for (const btn of qsa<HTMLElement>('.settings-cat-btn[data-cat]')) {
+  for (const btn of qsa<HTMLElement>('.sp-sidebar-item[data-cat]')) {
     btn.addEventListener('click', () => {
       const cat = btn.dataset['cat'];
-      if (cat) {
-        hide('settings-hub');
-        show(`settings-${cat}`);
+      if (!cat) return;
+      // Update sidebar active state
+      for (const item of qsa<HTMLElement>('.sp-sidebar-item')) {
+        item.classList.toggle('active', item === btn);
       }
-    });
-  }
-  for (const btn of qsa<HTMLElement>('.settings-back-btn')) {
-    btn.addEventListener('click', () => {
-      for (const p of qsa<HTMLElement>('.settings-page')) p.classList.add('hidden');
-      show('settings-hub');
+      // Show matching page
+      for (const page of qsa<HTMLElement>('.sp-settings-page')) {
+        page.classList.toggle('active', page.id === `settings-${cat}`);
+      }
     });
   }
 }
@@ -87,7 +86,7 @@ function setLabel(key: string, val: number): void {
 }
 
 function bindToggleButtons(): void {
-  for (const btn of qsa<HTMLElement>('.mc-btn-toggle[data-key]')) {
+  for (const btn of qsa<HTMLElement>('.sp-toggle[data-key]')) {
     btn.addEventListener('click', () => {
       const key = btn.dataset['key'] as keyof GameSettings;
       if (key === 'fullscreen') {
@@ -102,7 +101,7 @@ function bindToggleButtons(): void {
 }
 
 function refreshToggles(s: Readonly<GameSettings>): void {
-  for (const btn of qsa<HTMLElement>('.mc-btn-toggle[data-key]')) {
+  for (const btn of qsa<HTMLElement>('.sp-toggle[data-key]')) {
     const key = btn.dataset['key'] as keyof GameSettings;
     setToggle(btn, key === 'fullscreen' ? !!document.fullscreenElement : (s[key] as boolean));
   }
@@ -120,14 +119,14 @@ function toggleFullscreen(): void {
 }
 
 function bindToggleRows(): void {
-  for (const row of qsa<HTMLElement>('.mc-toggle-row[data-key]')) {
-    for (const btn of row.querySelectorAll<HTMLElement>('.mc-toggle-btn')) {
+  for (const row of qsa<HTMLElement>('.sp-btn-group[data-key]')) {
+    for (const btn of row.querySelectorAll<HTMLElement>('.sp-btn-group-item')) {
       btn.addEventListener('click', () => {
         const key = row.dataset['key'] as keyof GameSettings;
         const raw = btn.dataset['value'] ?? '';
         const val = isNaN(Number(raw)) ? raw : Number(raw);
         updateSetting(key, val as GameSettings[typeof key]);
-        for (const b of row.querySelectorAll<HTMLElement>('.mc-toggle-btn'))
+        for (const b of row.querySelectorAll<HTMLElement>('.sp-btn-group-item'))
           b.classList.toggle('active', b === btn);
       });
     }
@@ -135,10 +134,10 @@ function bindToggleRows(): void {
 }
 
 function refreshToggleRows(s: Readonly<GameSettings>): void {
-  for (const row of qsa<HTMLElement>('.mc-toggle-row[data-key]')) {
+  for (const row of qsa<HTMLElement>('.sp-btn-group[data-key]')) {
     const key = row.dataset['key'] as keyof GameSettings;
     const val = String(s[key]);
-    for (const btn of row.querySelectorAll<HTMLElement>('.mc-toggle-btn'))
+    for (const btn of row.querySelectorAll<HTMLElement>('.sp-btn-group-item'))
       btn.classList.toggle('active', btn.dataset['value'] === val);
   }
 }
@@ -150,10 +149,10 @@ function refreshKeybindGrid(): void {
   for (const [label, action, def] of DEFAULT_BINDS) {
     const key = keybinds[action] ?? def;
     const row = document.createElement('div');
-    row.className = 'mc-field keybind-row';
+    row.className = 'sp-keybind-row';
     row.innerHTML =
-      `<span>${label}</span>` +
-      `<button class="mc-btn keybind-btn" data-action="${action}">${fmtKey(key)}</button>`;
+      `<span class="sp-keybind-label">${label}</span>` +
+      `<button class="sp-keybind-btn keybind-btn" data-action="${action}">${fmtKey(key)}</button>`;
     grid.appendChild(row);
   }
   for (const btn of grid.querySelectorAll<HTMLButtonElement>('.keybind-btn'))
@@ -219,10 +218,4 @@ function saveKeybinds(): void {
 
 function qsa<T extends Element>(sel: string): NodeListOf<T> {
   return document.querySelectorAll<T>(sel);
-}
-function show(id: string): void {
-  document.getElementById(id)?.classList.remove('hidden');
-}
-function hide(id: string): void {
-  document.getElementById(id)?.classList.add('hidden');
 }
