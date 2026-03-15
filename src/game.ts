@@ -56,6 +56,7 @@ export class Game {
   private lastTime = 0;
   private accumulator = 0;
   private running = false;
+  private paused = false;
   private cleanupResize: (() => void) | null = null;
   private loader: ChunkLoaderState;
   readonly hotbar: HotbarUI;
@@ -100,18 +101,21 @@ export class Game {
     const w = this.ecsWorld,
       cm = this.chunkManager,
       bus = this.eventBus;
-    w.registerSystem(createInputSystem());
-    w.registerSystem(createBlockInteractionSystem(cm, bus));
-    w.registerSystem(createAiSystem());
-    w.registerSystem(createPlayerMovementSystem());
-    w.registerSystem(createPhysicsSystem());
-    w.registerSystem(createCollisionSystem(cm));
-    w.registerSystem(createCombatSystem(w, bus));
-    w.registerSystem(createItemPickupSystem(w));
-    w.registerSystem(createSpawnSystem(w, cm));
-    w.registerSystem(createDayNightSystem(bus));
-    w.registerSystem(createHungerSystem());
-    w.registerSystem(createDurabilitySystem());
+    const r = (s: import('./core/ecs/system').System): void => {
+      w.registerSystem(s);
+    };
+    r(createInputSystem());
+    r(createBlockInteractionSystem(cm, bus));
+    r(createAiSystem());
+    r(createPlayerMovementSystem());
+    r(createPhysicsSystem());
+    r(createCollisionSystem(cm));
+    r(createCombatSystem(w, bus));
+    r(createItemPickupSystem(w));
+    r(createSpawnSystem(w, cm));
+    r(createDayNightSystem(bus));
+    r(createHungerSystem());
+    r(createDurabilitySystem());
   }
 
   start(seed: number, worldId: string): void {
@@ -170,6 +174,10 @@ export class Game {
   setRenderDist(dist: number): void {
     this.loader.renderDist = dist;
   }
+  setPaused(p: boolean): void {
+    this.paused = p;
+    if (!p) this.lastTime = performance.now();
+  }
 
   private fixSpawnPosition(): void {
     const tf = transforms.get(this.playerEntity);
@@ -188,21 +196,29 @@ export class Game {
     if (!this.running) return;
     const dt = Math.min((timestamp - this.lastTime) / 1000, 0.1);
     this.lastTime = timestamp;
-    this.accumulator += dt;
-    while (this.accumulator >= TICK_RATE) {
-      this.ecsWorld.update(TICK_RATE);
-      this.accumulator -= TICK_RATE;
+    if (!this.paused) {
+      this.accumulator += dt;
+      while (this.accumulator >= TICK_RATE) {
+        this.ecsWorld.update(TICK_RATE);
+        this.accumulator -= TICK_RATE;
+      }
+      this.rs.material.uniforms['uTime'].value += dt;
+      this.rs.material.uniforms['uDaylight'].value = getDaylightFactor();
+      const tf = transforms.get(this.playerEntity);
+      if (tf) {
+        const pcx = worldToChunk(Math.floor(tf.x)),
+          pcz = worldToChunk(Math.floor(tf.z));
+        updateChunkLoading(this.loader, this.chunkManager, this.eventBus, pcx, pcz);
+        this.unloadFar(pcx, pcz);
+      }
     }
-    this.rs.material.uniforms['uTime'].value += dt;
-    this.rs.material.uniforms['uDaylight'].value = getDaylightFactor();
-    const tf = transforms.get(this.playerEntity);
-    if (tf) {
-      const pcx = worldToChunk(Math.floor(tf.x)),
-        pcz = worldToChunk(Math.floor(tf.z));
-      updateChunkLoading(this.loader, this.chunkManager, this.eventBus, pcx, pcz);
-      this.unloadFar(pcx, pcz);
-    }
-    drawFrame(this.rs, this.ecsWorld, this.chunkManager, dt, tf ?? undefined);
+    drawFrame(
+      this.rs,
+      this.ecsWorld,
+      this.chunkManager,
+      this.paused ? 0 : dt,
+      transforms.get(this.playerEntity) ?? undefined,
+    );
     this.frameId = requestAnimationFrame((t) => this.loop(t));
   }
 
