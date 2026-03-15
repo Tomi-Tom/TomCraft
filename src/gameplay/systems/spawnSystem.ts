@@ -167,6 +167,11 @@ function spawnMob(world: EcsWorld, mobType: MobType, x: number, y: number, z: nu
     target: Math.random() * Math.PI * 2,
     timer: 1 + Math.random() * 3,
     stuckTimer: 0,
+    wanderChangeTimer: 2 + Math.random() * 4,
+    headYaw: 0,
+    lookTimer: 1 + Math.random() * 3,
+    lastX: x,
+    lastZ: z,
   });
   mobTags.set(entity, {
     mobType,
