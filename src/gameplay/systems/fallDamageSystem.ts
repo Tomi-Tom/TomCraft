@@ -6,6 +6,9 @@ import { colliders } from '../components/collider';
 import { healths } from '../components/health';
 import { playerTags } from '../components/playerTag';
 import { groundedMap } from './collisionSystem';
+import type { EventBus } from '../../core/events/eventBus';
+
+let fallBus: EventBus | null = null;
 
 const THRESHOLD = 3;
 const MAX_DAMAGE = 40;
@@ -15,7 +18,8 @@ const highestY = new Map<number, number>();
 /** Per-entity: was the entity falling last tick? */
 const wasFalling = new Map<number, boolean>();
 
-export function createFallDamageSystem(): System {
+export function createFallDamageSystem(bus?: EventBus): System {
+  if (bus) fallBus = bus;
   return {
     name: 'fallDamage',
     update(): void {
@@ -41,6 +45,11 @@ function processFall(entity: number): void {
 
   const was = wasFalling.get(entity) ?? false;
   if (was && grounded) {
+    const origin = highestY.get(entity);
+    const fallDist = origin !== undefined ? origin - tf.y : 0;
+    if (playerTags.has(entity)) {
+      fallBus?.emit('PlayerLand', { fallDist });
+    }
     applyFallDamage(entity, tf.y);
   }
 
