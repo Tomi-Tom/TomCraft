@@ -9,6 +9,7 @@ export class Chunk {
   readonly cz: number;
   readonly blocks: Uint8Array;
   readonly light: Uint8Array; // repurposed: stores fluid levels (0-8)
+  readonly meta: Uint8Array; // per-block metadata (rotation etc.)
   private dirty = true;
 
   constructor(cx: number, cz: number) {
@@ -16,6 +17,7 @@ export class Chunk {
     this.cz = cz;
     this.blocks = new Uint8Array(CHUNK_VOLUME);
     this.light = new Uint8Array(CHUNK_VOLUME);
+    this.meta = new Uint8Array(CHUNK_VOLUME);
   }
 
   getBlock(x: number, y: number, z: number): BlockType {
@@ -56,11 +58,21 @@ export class Chunk {
   serializeLight(): ArrayBuffer {
     return this.light.buffer.slice(0) as ArrayBuffer;
   }
+  serializeMeta(): ArrayBuffer {
+    return this.meta.buffer.slice(0) as ArrayBuffer;
+  }
 
-  static deserialize(cx: number, cz: number, buffer: ArrayBuffer, lightBuf?: ArrayBuffer): Chunk {
+  static deserialize(
+    cx: number,
+    cz: number,
+    buffer: ArrayBuffer,
+    lightBuf?: ArrayBuffer,
+    metaBuf?: ArrayBuffer,
+  ): Chunk {
     const chunk = new Chunk(cx, cz);
     chunk.blocks.set(new Uint8Array(buffer));
     if (lightBuf) chunk.light.set(new Uint8Array(lightBuf));
+    if (metaBuf) chunk.meta.set(new Uint8Array(metaBuf));
     return chunk;
   }
 }

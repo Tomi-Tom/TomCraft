@@ -1,6 +1,7 @@
 import { REACH_DISTANCE } from '../../core/utils/constants';
 import { isSolid } from '../../world/block/blockRegistry';
 import { BlockType } from '../../world/block/blockType';
+import { setBlockRotation, getBlockRotation } from '../../world/block/blockMeta';
 import type { ChunkManager } from '../../world/chunk/chunkManager';
 import { worldToChunk, worldToLocal } from '../../world/chunk/chunkCoord';
 
@@ -115,4 +116,16 @@ export function writeBlock(
   const chunk = cm.get(worldToChunk(wx), worldToChunk(wz));
   if (!chunk) return;
   chunk.setBlock(worldToLocal(wx), wy, worldToLocal(wz), b);
+}
+
+export function writeMeta(wx: number, wy: number, wz: number, rot: number, cm: ChunkManager): void {
+  const chunk = cm.get(worldToChunk(wx), worldToChunk(wz));
+  if (!chunk) return;
+  setBlockRotation(chunk, worldToLocal(wx), wy, worldToLocal(wz), rot);
+}
+
+export function readMeta(wx: number, wy: number, wz: number, cm: ChunkManager): number {
+  const chunk = cm.get(worldToChunk(wx), worldToChunk(wz));
+  if (!chunk) return 0;
+  return getBlockRotation(chunk, worldToLocal(wx), wy, worldToLocal(wz));
 }
