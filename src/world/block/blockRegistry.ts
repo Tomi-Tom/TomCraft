@@ -43,6 +43,26 @@ export function getAtlasIndex(id: BlockType): number {
   return registry.get(id)?.atlasIndex ?? -1;
 }
 
+/** True when the block is any fluid (water, lava, flowing variants). */
+export function isFluid(id: BlockType): boolean {
+  return (
+    id === BlockType.WATER ||
+    id === BlockType.LAVA ||
+    id === BlockType.FLOWING_WATER ||
+    id === BlockType.FLOWING_LAVA
+  );
+}
+
+/** True when the block is a water type (source or flowing). */
+export function isWater(id: BlockType): boolean {
+  return id === BlockType.WATER || id === BlockType.FLOWING_WATER;
+}
+
+/** True when the block is a lava type (source or flowing). */
+export function isLava(id: BlockType): boolean {
+  return id === BlockType.LAVA || id === BlockType.FLOWING_LAVA;
+}
+
 // ─── Atlas cell order must match BLOCK_ORDER in textureAtlas.ts ───────────
 // cell 0: GRASS, 1: DIRT, 2: STONE, 3: SAND, 4: WATER, 5: WOOD_OAK,
 // 6: LEAVES_OAK, 7: BEDROCK, 8: COBBLESTONE, 9: GRAVEL, 10: COAL_ORE,
@@ -104,3 +124,6 @@ register(BlockType.LANTERN, true, true, false, 0.3, 38);
 register(BlockType.WOOL, true, false, false, 0.8, 39);
 register(BlockType.RED_SANDSTONE, true, false, false, 0.8, 40);
 register(BlockType.FARMLAND, true, false, false, 0.6, 41);
+register(BlockType.LAVA, false, true, false, -1, 42);
+register(BlockType.FLOWING_WATER, false, true, false, -1, 4); // reuse water atlas
+register(BlockType.FLOWING_LAVA, false, true, false, -1, 42); // reuse lava atlas

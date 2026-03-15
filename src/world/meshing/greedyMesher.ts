@@ -1,7 +1,7 @@
 import { CHUNK_WIDTH, CHUNK_DEPTH, CHUNK_HEIGHT } from '../../core/utils/constants';
 import { BlockType } from '../block/blockType';
 import { BlockFace, FACE_NORMALS } from '../block/blockFace';
-import { isSolid, isTransparent, isCrossSprite } from '../block/blockRegistry';
+import { isSolid, isTransparent, isCrossSprite, isFluid } from '../block/blockRegistry';
 import { Chunk } from '../chunk/chunk';
 import { createMeshBuffers, emitFaceVerts, emitFaceIndices, type MeshBuffers } from './meshBuffers';
 
@@ -104,6 +104,13 @@ function getBlockWithNeighbors(
   return chunk.getBlock(x, y, z);
 }
 
+function sameFluidFamily(a: BlockType, b: BlockType): boolean {
+  if (a === b) return true;
+  const w = (t: BlockType): boolean => t === BlockType.WATER || t === BlockType.FLOWING_WATER;
+  const l = (t: BlockType): boolean => t === BlockType.LAVA || t === BlockType.FLOWING_LAVA;
+  return (w(a) && w(b)) || (l(a) && l(b));
+}
+
 function shouldCull(
   src: BlockType,
   nx: number,
@@ -114,6 +121,8 @@ function shouldCull(
 ): boolean {
   const neighbor = getBlockWithNeighbors(chunk, nx, ny, nz, neighbors);
   if (neighbor === BlockType.AIR || isCrossSprite(neighbor)) return false;
+  // Fluid blocks of the same family cull each other
+  if (isFluid(src) && isFluid(neighbor) && sameFluidFamily(src, neighbor)) return true;
   if (isTransparent(src) && isTransparent(neighbor) && src === neighbor) return true;
   return isSolid(neighbor) && !isTransparent(neighbor);
 }

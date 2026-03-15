@@ -69,6 +69,10 @@ export enum BlockType {
   DIAMOND_AXE = 67,
   DIAMOND_SHOVEL = 68,
   DIAMOND_SWORD = 69,
+  // ── Fluid blocks ──
+  LAVA = 75,
+  FLOWING_WATER = 76,
+  FLOWING_LAVA = 77,
   // ── Crafting materials ──
   STICK = 70,
   COAL = 71,

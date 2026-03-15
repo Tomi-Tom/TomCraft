@@ -25,7 +25,13 @@ function scanColumn(cm: ChunkManager, wx: number, wz: number): number {
     lz = worldToLocal(wz);
   for (let y = CHUNK_HEIGHT - 2; y >= 0; y--) {
     const block = chunk.getBlock(lx, y, lz);
-    if (block === BlockType.WATER) return -1;
+    if (
+      block === BlockType.WATER ||
+      block === BlockType.LAVA ||
+      block === BlockType.FLOWING_WATER ||
+      block === BlockType.FLOWING_LAVA
+    )
+      return -1;
     if (isSolid(block)) return y + 1;
   }
   return -1;

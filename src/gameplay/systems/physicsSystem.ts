@@ -5,11 +5,13 @@ import { transforms } from '../components/transform';
 import { velocities } from '../components/velocity';
 import { colliders } from '../components/collider';
 import { playerTags } from '../components/playerTag';
+import { fallingBlocks } from '../components/fallingBlock';
 
 /**
  * Physics system: applies gravity only.
  * Position integration is handled by the collision system
  * which sweeps the AABB per-axis to prevent clipping.
+ * Falling blocks have their own physics in fallingBlockSystem.
  */
 export function createPhysicsSystem(): System {
   return {
@@ -17,12 +19,16 @@ export function createPhysicsSystem(): System {
     update(dt: number): void {
       const withCollider = queryEntities([transforms, velocities, colliders]);
       for (const entity of withCollider) {
+        // Skip falling blocks - they handle their own physics
+        if (fallingBlocks.has(entity)) continue;
         applyGravity(entity, dt);
       }
       // Entities without colliders still need gravity + integration
       const all = queryEntities([transforms, velocities]);
       for (const entity of all) {
         if (colliders.has(entity)) continue;
+        // Skip falling blocks
+        if (fallingBlocks.has(entity)) continue;
         applyGravity(entity, dt);
         integrateNoCollision(entity, dt);
       }

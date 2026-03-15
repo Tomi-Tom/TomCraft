@@ -3,6 +3,8 @@ import { queryEntities } from '../../core/ecs/query';
 import { transforms } from '../components/transform';
 import { velocities } from '../components/velocity';
 import { colliders } from '../components/collider';
+import { itemDrops } from '../components/itemDrop';
+import { fallingBlocks } from '../components/fallingBlock';
 import type { ChunkManager } from '../../world/chunk/chunkManager';
 import { worldToChunk, worldToLocal } from '../../world/chunk/chunkCoord';
 import { isSolid } from '../../world/block/blockRegistry';
@@ -17,6 +19,8 @@ export function createCollisionSystem(chunks: ChunkManager): System {
     update(dt: number): void {
       const entities = queryEntities([transforms, velocities, colliders]);
       for (const entity of entities) {
+        // Skip falling blocks - they handle their own physics
+        if (fallingBlocks.has(entity)) continue;
         resolveCollision(entity, dt, chunks);
       }
     },
@@ -37,6 +41,16 @@ function resolveCollision(entity: number, dt: number, chunks: ChunkManager): voi
   sweepAxis(entity, tf, vel, col, hw, 0, vel.dx * dt, chunks);
   sweepAxis(entity, tf, vel, col, hw, 1, vel.dy * dt, chunks);
   sweepAxis(entity, tf, vel, col, hw, 2, vel.dz * dt, chunks);
+
+  // Apply friction for item drops when grounded
+  if (itemDrops.has(entity) && groundedMap.get(entity)) {
+    vel.dx *= 0.8;
+    vel.dz *= 0.8;
+    // Small bounce
+    if (Math.abs(vel.dy) < 0.1) {
+      vel.dy = 0;
+    }
+  }
 }
 
 function sweepAxis(

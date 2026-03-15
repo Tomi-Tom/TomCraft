@@ -2,6 +2,8 @@ import type { System } from '../../core/ecs/system';
 import type { EcsWorld } from '../../core/ecs/world';
 import { queryEntities } from '../../core/ecs/query';
 import { transforms } from '../components/transform';
+import { velocities } from '../components/velocity';
+import { colliders } from '../components/collider';
 import { playerTags } from '../components/playerTag';
 import { inventories } from '../components/inventory';
 import { itemDrops } from '../components/itemDrop';
@@ -37,43 +39,55 @@ function getPlayerPos(): { x: number; y: number; z: number; entity: number } | n
   return { x: tf.x, y: tf.y, z: tf.z, entity: players[0] };
 }
 
+function attractToward(
+  entity: number,
+  tf: { x: number; y: number; z: number },
+  dx: number,
+  dy: number,
+  dz: number,
+  dist: number,
+  dt: number,
+): void {
+  const vel = velocities.get(entity);
+  if (vel) {
+    const s = ATTRACT_SPEED / dist;
+    vel.dx = dx * s;
+    vel.dy = dy * s;
+    vel.dz = dz * s;
+  } else {
+    const s = (ATTRACT_SPEED * dt) / dist;
+    tf.x += dx * s;
+    tf.y += dy * s;
+    tf.z += dz * s;
+  }
+}
+
 function updateDrop(
   entity: number,
   dt: number,
   player: { x: number; y: number; z: number; entity: number } | null,
   world: EcsWorld,
 ): void {
-  const drop = itemDrops.get(entity);
-  const tf = transforms.get(entity);
+  const drop = itemDrops.get(entity),
+    tf = transforms.get(entity);
   if (!drop || !tf) return;
   drop.age += dt;
   drop.bobOffset += BOB_SPEED * dt;
-
   if (drop.age > DESPAWN_TIME) {
     despawn(entity, world);
     return;
   }
   if (!player || drop.age < PICKUP_DELAY) return;
-
-  const dx = player.x - tf.x;
-  const dy = player.y + 0.9 - tf.y;
-  const dz = player.z - tf.z;
+  const dx = player.x - tf.x,
+    dy = player.y + 0.9 - tf.y,
+    dz = player.z - tf.z;
   const distSq = dx * dx + dy * dy + dz * dz;
-
   if (distSq < PICKUP_DIST * PICKUP_DIST) {
-    if (tryPickup(player.entity, drop)) {
-      despawn(entity, world);
-    }
+    if (tryPickup(player.entity, drop)) despawn(entity, world);
     return;
   }
-
-  if (distSq < ATTRACT_DIST * ATTRACT_DIST) {
-    const dist = Math.sqrt(distSq);
-    const s = (ATTRACT_SPEED * dt) / dist;
-    tf.x += dx * s;
-    tf.y += dy * s;
-    tf.z += dz * s;
-  }
+  if (distSq < ATTRACT_DIST * ATTRACT_DIST)
+    attractToward(entity, tf, dx, dy, dz, Math.sqrt(distSq), dt);
 }
 
 function tryPickup(playerEntity: number, drop: { blockType: number; count: number }): boolean {
@@ -129,6 +143,8 @@ function placeEmpty(
 
 function despawn(entity: number, world: EcsWorld): void {
   transforms.remove(entity);
+  velocities.remove(entity);
+  colliders.remove(entity);
   itemDrops.remove(entity);
   world.despawn(entity);
 }

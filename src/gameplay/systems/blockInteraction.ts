@@ -2,7 +2,8 @@ import type { System } from '../../core/ecs/system';
 import type { EventBus } from '../../core/events/eventBus';
 import type { ChunkManager } from '../../world/chunk/chunkManager';
 import { queryEntities } from '../../core/ecs/query';
-import { isSolid, getBlockDef } from '../../world/block/blockRegistry';
+import { isSolid, getBlockDef, isFluid } from '../../world/block/blockRegistry';
+import { isFlowingBlock } from '../../world/fluid/fluidType';
 import { BlockType } from '../../world/block/blockType';
 import { transforms } from '../components/transform';
 import { colliders } from '../components/collider';
@@ -145,8 +146,12 @@ function tryPlace(
 function isPlaceableBlock(type: number): boolean {
   if (type === BlockType.AIR) return false;
   if (isToolItem(type)) return false;
-  if (type >= 70) return false;
-  return isSolid(type as BlockType) || getBlockDef(type as BlockType) !== undefined;
+  if (type >= 70 && type !== BlockType.LAVA && type !== BlockType.WATER) return false;
+  return (
+    isSolid(type as BlockType) ||
+    isFluid(type as BlockType) ||
+    getBlockDef(type as BlockType) !== undefined
+  );
 }
 
 type PlayerTf = { x: number; y: number; z: number; rx: number; ry: number; rz: number };
@@ -183,6 +188,8 @@ function overlapsAABB(
 
 function blockHardness(block: BlockType): number {
   if (block === BlockType.AIR) return -1;
+  // Flowing fluids can't be broken (they regenerate) but sources can't either
+  if (isFlowingBlock(block)) return -1;
   const def = getBlockDef(block);
   if (!def) return -1;
   if (def.hardness < 0) return -1;
