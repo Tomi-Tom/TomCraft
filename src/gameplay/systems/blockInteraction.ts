@@ -17,7 +17,7 @@ import { inputState } from '../components/inputState';
 export type { RayHit } from './blockRaycast';
 
 const HOTBAR_OFFSET = 27;
-const BASE_BREAK_MULT = 2.5;
+const BASE_BREAK_MULT = 1.2;
 
 let breakTarget: RayHit | null = null;
 let breakProgress = 0;
@@ -148,7 +148,15 @@ function tryPlace(
 function isPlaceableBlock(type: number): boolean {
   if (type === BlockType.AIR) return false;
   if (isToolItem(type)) return false;
-  if (type >= 70 && type !== BlockType.LAVA && type !== BlockType.WATER) return false;
+  if (isToolItem(type)) return false;
+  if (
+    type === BlockType.STICK ||
+    type === BlockType.COAL ||
+    type === BlockType.IRON_INGOT ||
+    type === BlockType.GOLD_INGOT ||
+    type === BlockType.DIAMOND
+  )
+    return false;
   return (
     isSolid(type as BlockType) ||
     isFluid(type as BlockType) ||

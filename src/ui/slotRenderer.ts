@@ -17,7 +17,7 @@ export function renderSlot(el: HTMLElement | null, slot: InventorySlot | null): 
     const img = document.createElement('img');
     img.src = getItemIconDataUrl(slot.type, atlas);
     img.style.cssText =
-      'width:80%;height:80%;margin:10%;image-rendering:pixelated;pointer-events:none;';
+      'width:85%;height:85%;margin:7.5%;image-rendering:pixelated;pointer-events:none;';
     el.appendChild(img);
   }
   if (slot.count > 1) {
