@@ -39,29 +39,26 @@ function toggleCrosshair(visible: boolean): void {
   if (el) el.style.display = visible ? '' : 'none';
 }
 
+function startGame(menuPano: ReturnType<typeof createMenuPanorama>, seed: number): void {
+  applySettings();
+  stopMenuPanorama(menuPano);
+  gameRef.start(seed, currentWorldId);
+}
+
 function createMenuCallbacks(
   menuPano: ReturnType<typeof createMenuPanorama>,
 ): import('./ui/menu').MenuCallbacks {
   return {
     async onPlay(seed: number, name: string) {
       currentWorldId = `world_${Date.now()}`;
-      const meta: WorldMeta = {
-        id: currentWorldId,
-        name,
-        seed,
-        createdAt: Date.now(),
-        lastPlayed: Date.now(),
-      };
+      const now = Date.now();
+      const meta: WorldMeta = { id: currentWorldId, name, seed, createdAt: now, lastPlayed: now };
       await saveWorldMeta(meta);
       menuRef.setWorldInfo(meta);
-      applySettings();
-      stopMenuPanorama(menuPano);
-      gameRef.start(seed, currentWorldId);
+      startGame(menuPano, seed);
     },
     onContinue(seed: number) {
-      applySettings();
-      stopMenuPanorama(menuPano);
-      gameRef.start(seed, currentWorldId);
+      startGame(menuPano, seed);
     },
     async onDeleteWorld() {
       await deleteWorld(currentWorldId);
@@ -69,6 +66,7 @@ function createMenuCallbacks(
     },
     onResume() {
       applySettings();
+      gameRef.setPaused(false);
       gameRef.requestPointerLock();
     },
     onQuit() {
@@ -109,21 +107,19 @@ function setupListeners(
   canvas: HTMLCanvasElement,
 ): void {
   document.addEventListener('pointerlockchange', () => {
-    if (!document.pointerLockElement && menu.isPlaying() && !inv.isOpen && !craft.isOpen)
+    if (!document.pointerLockElement && menu.isPlaying() && !inv.isOpen && !craft.isOpen) {
+      game.setPaused(true);
       menu.showPause();
+    }
   });
-  setupPauseMenu({
+  const deps = {
     menu,
     inventory: inv,
     craftingTable: craft,
     onPointerLock: () => game.requestPointerLock(),
-  });
-  setupInventoryKey({
-    menu,
-    inventory: inv,
-    craftingTable: craft,
-    onPointerLock: () => game.requestPointerLock(),
-  });
+  };
+  setupPauseMenu({ ...deps, onPause: () => game.setPaused(true) });
+  setupInventoryKey(deps);
   document.addEventListener('contextmenu', (e) => e.preventDefault());
   window.addEventListener('resize', () => {
     canvas.width = window.innerWidth;

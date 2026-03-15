@@ -9,6 +9,7 @@ export interface PauseMenuDeps {
   inventory: InventoryUI;
   craftingTable: CraftingTableUI;
   onPointerLock: () => void;
+  onPause?: () => void;
 }
 
 export function setupPauseMenu(deps: PauseMenuDeps): void {
@@ -17,12 +18,14 @@ export function setupPauseMenu(deps: PauseMenuDeps): void {
 
     if (deps.craftingTable.isOpen) {
       deps.craftingTable.closeForPause();
+      deps.onPause?.();
       deps.menu.showPause();
       return;
     }
 
     if (deps.inventory.isOpen) {
       deps.inventory.closeForPause();
+      deps.onPause?.();
       deps.menu.showPause();
       return;
     }
