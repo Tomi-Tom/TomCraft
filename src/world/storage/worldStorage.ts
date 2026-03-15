@@ -3,11 +3,12 @@ import { chunkKey } from '../chunk/chunkCoord';
 import type { InventorySlot } from '../../gameplay/components/inventory';
 
 const DB_NAME = 'TomCraftV2';
-const DB_VERSION = 2;
+const DB_VERSION = 3;
 const CHUNKS_STORE = 'chunks';
 const WORLDS_STORE = 'worlds';
 const PLAYER_STORE = 'players';
 const FLUID_STORE = 'fluids';
+const META_STORE = 'meta';
 
 export interface WorldMeta {
   id: string;
@@ -42,6 +43,7 @@ function openDB(): Promise<IDBDatabase> {
         db.createObjectStore(WORLDS_STORE, { keyPath: 'id' });
       if (!db.objectStoreNames.contains(PLAYER_STORE)) db.createObjectStore(PLAYER_STORE);
       if (!db.objectStoreNames.contains(FLUID_STORE)) db.createObjectStore(FLUID_STORE);
+      if (!db.objectStoreNames.contains(META_STORE)) db.createObjectStore(META_STORE);
     };
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
@@ -62,9 +64,10 @@ function reqToPromise<T>(req: IDBRequest<T>): Promise<T> {
 export async function saveChunk(worldId: string, chunk: Chunk): Promise<void> {
   const db = await openDB();
   const key = `${worldId}:${chunkKey(chunk.cx, chunk.cz)}`;
-  const t = db.transaction([CHUNKS_STORE, FLUID_STORE], 'readwrite');
+  const t = db.transaction([CHUNKS_STORE, FLUID_STORE, META_STORE], 'readwrite');
   t.objectStore(CHUNKS_STORE).put(chunk.serialize(), key);
   t.objectStore(FLUID_STORE).put(chunk.serializeLight(), key);
+  t.objectStore(META_STORE).put(chunk.serializeMeta(), key);
   await txComplete(t);
   db.close();
 }
@@ -78,13 +81,15 @@ function txComplete(t: IDBTransaction): Promise<void> {
 
 export async function saveAllChunks(worldId: string, chunks: Iterable<Chunk>): Promise<void> {
   const db = await openDB();
-  const t = db.transaction([CHUNKS_STORE, FLUID_STORE], 'readwrite');
+  const t = db.transaction([CHUNKS_STORE, FLUID_STORE, META_STORE], 'readwrite');
   const bs = t.objectStore(CHUNKS_STORE);
   const fs = t.objectStore(FLUID_STORE);
+  const ms = t.objectStore(META_STORE);
   for (const chunk of chunks) {
     const key = `${worldId}:${chunkKey(chunk.cx, chunk.cz)}`;
     bs.put(chunk.serialize(), key);
     fs.put(chunk.serializeLight(), key);
+    ms.put(chunk.serializeMeta(), key);
   }
   await txComplete(t);
   db.close();
@@ -93,12 +98,19 @@ export async function saveAllChunks(worldId: string, chunks: Iterable<Chunk>): P
 export async function loadChunk(worldId: string, cx: number, cz: number): Promise<Chunk | null> {
   const db = await openDB();
   const key = `${worldId}:${chunkKey(cx, cz)}`;
-  const t = db.transaction([CHUNKS_STORE, FLUID_STORE], 'readonly');
+  const t = db.transaction([CHUNKS_STORE, FLUID_STORE, META_STORE], 'readonly');
   const buf = await reqToPromise(t.objectStore(CHUNKS_STORE).get(key));
   const fluidBuf = await reqToPromise(t.objectStore(FLUID_STORE).get(key));
+  const metaBuf = await reqToPromise(t.objectStore(META_STORE).get(key));
   db.close();
   if (!buf) return null;
-  return Chunk.deserialize(cx, cz, buf as ArrayBuffer, fluidBuf as ArrayBuffer | undefined);
+  return Chunk.deserialize(
+    cx,
+    cz,
+    buf as ArrayBuffer,
+    fluidBuf as ArrayBuffer | undefined,
+    metaBuf as ArrayBuffer | undefined,
+  );
 }
 
 export async function saveWorldMeta(meta: WorldMeta): Promise<void> {
@@ -143,13 +155,22 @@ export async function deleteWorld(id: string): Promise<void> {
     if (String(key).startsWith(prefix)) store.delete(key);
   }
   await deleteFluidData(db, prefix);
+  await deleteStoreByPrefix(db, META_STORE, prefix);
   await reqToPromise(tx(db, WORLDS_STORE, 'readwrite').delete(id));
   await reqToPromise(tx(db, PLAYER_STORE, 'readwrite').delete(id));
   db.close();
 }
 
 async function deleteFluidData(db: IDBDatabase, prefix: string): Promise<void> {
-  const store = tx(db, FLUID_STORE, 'readwrite');
+  await deleteStoreByPrefix(db, FLUID_STORE, prefix);
+}
+
+async function deleteStoreByPrefix(
+  db: IDBDatabase,
+  storeName: string,
+  prefix: string,
+): Promise<void> {
+  const store = tx(db, storeName, 'readwrite');
   const keys = await reqToPromise(store.getAllKeys());
   for (const key of keys) {
     if (String(key).startsWith(prefix)) store.delete(key);

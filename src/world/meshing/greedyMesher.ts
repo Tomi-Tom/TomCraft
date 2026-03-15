@@ -1,9 +1,11 @@
 import { CHUNK_WIDTH, CHUNK_DEPTH, CHUNK_HEIGHT } from '../../core/utils/constants';
 import { BlockType } from '../block/blockType';
 import { BlockFace, FACE_NORMALS } from '../block/blockFace';
-import { isSolid, isTransparent, isCrossSprite, isFluid } from '../block/blockRegistry';
+import { isSolid, isTransparent, isCrossSprite, isFluid, isDoor } from '../block/blockRegistry';
 import { Chunk, FLUID_LEVEL_MAX } from '../chunk/chunk';
 import { createMeshBuffers, emitFaceVerts, emitFaceIndices, type MeshBuffers } from './meshBuffers';
+import { emitDoorFaces } from './doorMesher';
+import { getBlockRotation } from '../block/blockMeta';
 
 export type NeighborChunks = { px?: Chunk; nx?: Chunk; pz?: Chunk; nz?: Chunk };
 
@@ -237,6 +239,10 @@ function meshBlock(
   block: BlockType,
   neighbors?: NeighborChunks,
 ): void {
+  if (isDoor(block)) {
+    emitDoorFaces(buf, x, y, z, block, getBlockRotation(chunk, x, y, z));
+    return;
+  }
   const fl = isFluid(block);
   const sideH = fl ? fluidH(chunk, x, y, z) : 1.0;
   const topH = fl ? smoothFluidH(chunk, x, y, z, neighbors) : 1.0;
