@@ -408,32 +408,70 @@ const BLOCKS = {
 
   fence: unif(p=>{
     for(let y=0;y<S;y++)for(let x=0;x<S;x++)p(x,y,0,0,0,0);
+    // Post: 4px wide centered, with wood grain
     for(let y=0;y<S;y++)for(let x=6;x<=9;x++){
+      const edge=x===6||x===9;
       const n=rng(x,y,340)*14;
-      p(x,y,166+n*0.6,118+n*0.7,68+n*0.4);
+      if(edge)p(x,y,138+n*0.4,96+n*0.5,52+n*0.3);
+      else{const grain=Math.sin(y*0.8)*4;p(x,y,172+n*0.6+grain,124+n*0.7+grain*0.6,72+n*0.4+grain*0.3);}
     }
+    // Top cap
+    for(let x=6;x<=9;x++){const n=rng(x,0,343)*8;p(x,0,148+n,106+n*0.7,60+n*0.4);}
+    // Rails: 2px tall with wood texture
     for(let x=0;x<S;x++){
-      for(let ry=3;ry<=5;ry++){const n=rng(x,ry,341)*12;p(x,ry,152+n*0.5,108+n*0.6,62+n*0.3);}
-      for(let ry=10;ry<=12;ry++){const n=rng(x,ry,342)*12;p(x,ry,152+n*0.5,108+n*0.6,62+n*0.3);}
+      for(let ry=4;ry<=5;ry++){const n=rng(x,ry,341)*10;p(x,ry,158+n*0.5,112+n*0.6,64+n*0.3);}
+      for(let ry=10;ry<=11;ry++){const n=rng(x,ry,342)*10;p(x,ry,158+n*0.5,112+n*0.6,64+n*0.3);}
     }
   }),
 
   ladder: unif(p=>{
     for(let y=0;y<S;y++)for(let x=0;x<S;x++)p(x,y,0,0,0,0);
-    for(let y=0;y<S;y++){const n=rng(2,y,350)*10;p(2,y,132+n,94+n*0.7,54+n*0.4);p(3,y,132+n,94+n*0.7,54+n*0.4);}
-    for(let y=0;y<S;y++){const n=rng(12,y,351)*10;p(12,y,132+n,94+n*0.7,54+n*0.4);p(13,y,132+n,94+n*0.7,54+n*0.4);}
-    for(const ry of [2,5,8,11,14]){if(ry>=S)continue;for(let x=3;x<=12;x++){const n=rng(x,ry,352)*10;p(x,ry,148+n,106+n*0.7,62+n*0.4);}}
+    // Side rails: 2px wide with wood grain detail
+    for(let y=0;y<S;y++){
+      const n=rng(1,y,350)*10,grain=Math.sin(y*0.7)*3;
+      for(let x=1;x<=2;x++)p(x,y,142+n+grain,102+n*0.7+grain*0.6,58+n*0.4+grain*0.3);
+      const n2=rng(13,y,351)*10;
+      for(let x=13;x<=14;x++)p(x,y,142+n2+grain,102+n2*0.7+grain*0.6,58+n2*0.4+grain*0.3);
+    }
+    // Nail detail at rail intersections
+    const nailC=[82,82,86];
+    // Rungs: evenly spaced, slightly rounded
+    for(const ry of [2,5,8,11,14]){
+      if(ry>=S)continue;
+      for(let x=3;x<=12;x++){
+        const n=rng(x,ry,352)*10;
+        const edge=x===3||x===12;
+        if(edge)p(x,ry,128+n*0.5,90+n*0.5,50+n*0.3);
+        else p(x,ry,156+n,112+n*0.7,66+n*0.4);
+      }
+      // Nails where rungs meet rails
+      p(3,ry,nailC[0],nailC[1],nailC[2]);p(12,ry,nailC[0],nailC[1],nailC[2]);
+    }
   }),
 
   lantern: unif(p=>{
     for(let y=0;y<S;y++)for(let x=0;x<S;x++)p(x,y,0,0,0,0);
-    for(let y=2;y<=13;y++)for(let x=4;x<=11;x++){
-      const edge=x===4||x===11||y===2||y===13;
-      const n=rng(x,y,360)*16;
-      if(edge)p(x,y,42+n*0.3,38+n*0.3,36+n*0.2);
-      else p(x,y,220+n*0.5,180+n*0.4,52+n*0.3);
+    // Chain/hook at top
+    for(let x=7;x<=8;x++){p(x,0,58,54,52);p(x,1,62,58,56);}
+    // Top cap (iron)
+    for(let x=5;x<=10;x++){const n=rng(x,2,361)*6;p(x,2,52+n,48+n,46+n);}
+    // Glass body with warm glow
+    for(let y=3;y<=10;y++)for(let x=5;x<=10;x++){
+      const frame=x===5||x===10;
+      const n=rng(x,y,360)*12;
+      if(frame)p(x,y,48+n*0.3,44+n*0.3,42+n*0.2);
+      else{
+        const glow=Math.sin((y-3)*0.5)*20;
+        p(x,y,235+n*0.3+glow*0.2,195+n*0.3+glow*0.3,68+n*0.2);
+      }
     }
-    for(let x=6;x<=9;x++){p(x,0,52,48,44);p(x,1,52,48,44);}
+    // Iron bars across glass (horizontal detail)
+    for(let x=6;x<=9;x++){const n=rng(x,7,363)*4;p(x,7,56+n,52+n,50+n);}
+    // Bottom cap (iron)
+    for(let x=5;x<=10;x++){const n=rng(x,11,362)*6;p(x,11,52+n,48+n,46+n);}
+    // Bottom point
+    for(let x=6;x<=9;x++){const n=rng(x,12,364)*4;p(x,12,48+n,44+n,42+n);}
+    for(let x=7;x<=8;x++){p(x,13,44,40,38);}
   }),
 
   wool: unif(p=>{
@@ -450,6 +488,146 @@ const BLOCKS = {
       if(band)p(x,y,168+n*0.5,78+n*0.3,32+n*0.2);
       else p(x,y,196+n,98+n*0.45,42+n*0.25);
     }
+  }),
+
+  lava: unif(p=>{
+    for(let y=0;y<S;y++)for(let x=0;x<S;x++){
+      const n=rng(x,y,400)*2-1,n2=rng(x,y,401);
+      const hot=n2<0.15?30:n2>0.85?-20:0;
+      p(x,y,220+n*20+hot,100+n*14+hot*0.5,12+n*8);
+    }
+  }),
+
+  door_oak: cube(
+    // top: plank edge
+    p=>{for(let y=0;y<S;y++)for(let x=0;x<S;x++){const n=rng(x,y,410)*10;p(x,y,168+n,120+n*0.7,68+n*0.4);}},
+    // side: upper half has window, lower half has planks
+    p=>{
+      for(let y=0;y<S;y++)for(let x=0;x<S;x++){
+        const n=rng(x,y,411)*12;
+        // Frame edges
+        if(x===0||x===15){p(x,y,128+n*0.5,88+n*0.4,48+n*0.3);continue;}
+        // Upper panel: window with frame (y 1-6)
+        if(y>=1&&y<=6){
+          if(y===1||y===6||x===3||x===12){p(x,y,138+n*0.4,96+n*0.4,54+n*0.3);}
+          else if(x>=4&&x<=11){p(x,y,172+n*0.3,198+n*0.3,212+n*0.2);}
+          else{const grain=Math.sin(y*0.9)*4;p(x,y,178+n+grain,130+n*0.7+grain*0.5,76+n*0.4);}
+          continue;
+        }
+        // Divider
+        if(y===7){p(x,y,138+n*0.4,96+n*0.4,54+n*0.3);continue;}
+        // Lower panel: solid planks with grain
+        const grain=Math.sin((y%4)*1.1)*5,hLine=y===11;
+        if(hLine){p(x,y,138+n*0.4,96+n*0.4,54+n*0.3);}
+        else{p(x,y,178+n+grain,130+n*0.7+grain*0.5,76+n*0.4);}
+      }
+    },
+  ),
+  door_birch: cube(
+    p=>{for(let y=0;y<S;y++)for(let x=0;x<S;x++){const n=rng(x,y,420)*8;p(x,y,210+n,196+n*0.8,162+n*0.6);}},
+    p=>{
+      for(let y=0;y<S;y++)for(let x=0;x<S;x++){
+        const n=rng(x,y,421)*10;
+        if(x===0||x===15){p(x,y,168+n*0.4,148+n*0.4,118+n*0.3);continue;}
+        if(y>=1&&y<=6){
+          if(y===1||y===6||x===3||x===12){p(x,y,178+n*0.3,160+n*0.3,128+n*0.3);}
+          else if(x>=4&&x<=11){p(x,y,182+n*0.2,208+n*0.2,218+n*0.2);}
+          else{p(x,y,218+n,204+n*0.7,168+n*0.5);}
+          continue;
+        }
+        if(y===7){p(x,y,178+n*0.3,160+n*0.3,128+n*0.3);continue;}
+        const grain=Math.sin((y%4)*1.1)*4,hLine=y===11;
+        if(hLine){p(x,y,178+n*0.3,160+n*0.3,128+n*0.3);}
+        else{p(x,y,218+n+grain,204+n*0.7+grain*0.5,168+n*0.5);}
+      }
+    },
+  ),
+  door_spruce: cube(
+    p=>{for(let y=0;y<S;y++)for(let x=0;x<S;x++){const n=rng(x,y,430)*10;p(x,y,108+n,76+n*0.7,44+n*0.4);}},
+    p=>{
+      for(let y=0;y<S;y++)for(let x=0;x<S;x++){
+        const n=rng(x,y,431)*10;
+        if(x===0||x===15){p(x,y,68+n*0.4,46+n*0.3,26+n*0.2);continue;}
+        if(y>=1&&y<=6){
+          if(y===1||y===6||x===3||x===12){p(x,y,78+n*0.4,54+n*0.3,32+n*0.2);}
+          else if(x>=4&&x<=11){p(x,y,142+n*0.2,168+n*0.2,182+n*0.2);}
+          else{p(x,y,108+n,76+n*0.7,44+n*0.4);}
+          continue;
+        }
+        if(y===7){p(x,y,78+n*0.4,54+n*0.3,32+n*0.2);continue;}
+        const grain=Math.sin((y%4)*1.1)*4,hLine=y===11;
+        if(hLine){p(x,y,78+n*0.4,54+n*0.3,32+n*0.2);}
+        else{p(x,y,108+n+grain,76+n*0.7+grain*0.5,44+n*0.4);}
+      }
+    },
+  ),
+  door_oak_open: cube(
+    p=>{for(let y=0;y<S;y++)for(let x=0;x<S;x++){const n=rng(x,y,440)*10;p(x,y,168+n,120+n*0.7,68+n*0.4);}},
+    p=>{
+      for(let y=0;y<S;y++)for(let x=0;x<S;x++){
+        const n=rng(x,y,441)*12;
+        if(x===0||x===15){p(x,y,128+n*0.5,88+n*0.4,48+n*0.3);continue;}
+        if(y>=1&&y<=6){
+          if(y===1||y===6||x===3||x===12)p(x,y,138+n*0.4,96+n*0.4,54+n*0.3);
+          else if(x>=4&&x<=11)p(x,y,172+n*0.3,198+n*0.3,212+n*0.2);
+          else{p(x,y,178+n,130+n*0.7,76+n*0.4);}
+          continue;
+        }
+        if(y===7){p(x,y,138+n*0.4,96+n*0.4,54+n*0.3);continue;}
+        const grain=Math.sin((y%4)*1.1)*5,hLine=y===11;
+        if(hLine)p(x,y,138+n*0.4,96+n*0.4,54+n*0.3);
+        else p(x,y,178+n+grain,130+n*0.7+grain*0.5,76+n*0.4);
+      }
+    },
+  ),
+  door_birch_open: cube(
+    p=>{for(let y=0;y<S;y++)for(let x=0;x<S;x++){const n=rng(x,y,450)*8;p(x,y,210+n,196+n*0.8,162+n*0.6);}},
+    p=>{
+      for(let y=0;y<S;y++)for(let x=0;x<S;x++){
+        const n=rng(x,y,451)*10;
+        if(x===0||x===15){p(x,y,168+n*0.4,148+n*0.4,118+n*0.3);continue;}
+        if(y>=1&&y<=6){
+          if(y===1||y===6||x===3||x===12)p(x,y,178+n*0.3,160+n*0.3,128+n*0.3);
+          else if(x>=4&&x<=11)p(x,y,182+n*0.2,208+n*0.2,218+n*0.2);
+          else p(x,y,218+n,204+n*0.7,168+n*0.5);
+          continue;
+        }
+        if(y===7){p(x,y,178+n*0.3,160+n*0.3,128+n*0.3);continue;}
+        const grain=Math.sin((y%4)*1.1)*4,hLine=y===11;
+        if(hLine)p(x,y,178+n*0.3,160+n*0.3,128+n*0.3);
+        else p(x,y,218+n+grain,204+n*0.7+grain*0.5,168+n*0.5);
+      }
+    },
+  ),
+  door_spruce_open: cube(
+    p=>{for(let y=0;y<S;y++)for(let x=0;x<S;x++){const n=rng(x,y,460)*10;p(x,y,108+n,76+n*0.7,44+n*0.4);}},
+    p=>{
+      for(let y=0;y<S;y++)for(let x=0;x<S;x++){
+        const n=rng(x,y,461)*10;
+        if(x===0||x===15){p(x,y,68+n*0.4,46+n*0.3,26+n*0.2);continue;}
+        if(y>=1&&y<=6){
+          if(y===1||y===6||x===3||x===12)p(x,y,78+n*0.4,54+n*0.3,32+n*0.2);
+          else if(x>=4&&x<=11)p(x,y,142+n*0.2,168+n*0.2,182+n*0.2);
+          else p(x,y,108+n,76+n*0.7,44+n*0.4);
+          continue;
+        }
+        if(y===7){p(x,y,78+n*0.4,54+n*0.3,32+n*0.2);continue;}
+        const grain=Math.sin((y%4)*1.1)*4,hLine=y===11;
+        if(hLine)p(x,y,78+n*0.4,54+n*0.3,32+n*0.2);
+        else p(x,y,108+n+grain,76+n*0.7+grain*0.5,44+n*0.4);
+      }
+    },
+  ),
+  torch: unif(p=>{
+    for(let y=0;y<S;y++)for(let x=0;x<S;x++)p(x,y,0,0,0,0);
+    // Stick
+    for(let y=3;y<=14;y++)for(let x=7;x<=8;x++){
+      const n=rng(x,y,470)*10;
+      p(x,y,148+n,108+n*0.7,58+n*0.4);
+    }
+    // Flame
+    for(let x=7;x<=8;x++){p(x,2,255,220,80);p(x,1,255,180,40);}
+    p(7,0,255,160,20);p(8,0,255,160,20);
   }),
 
   farmland: cube(
@@ -474,9 +652,10 @@ const BLOCKS = {
 
 fs.mkdirSync(OUT_DIR, { recursive: true });
 
-// Remove all old files in the directory (individual face PNGs from the old format)
+// Remove all old PNG files in the directory
 for (const f of fs.readdirSync(OUT_DIR)) {
-  fs.rmSync(path.join(OUT_DIR, f));
+  const fp = path.join(OUT_DIR, f);
+  if (fs.statSync(fp).isFile()) fs.rmSync(fp);
 }
 
 let written = 0;
