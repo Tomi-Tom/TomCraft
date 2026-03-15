@@ -152,7 +152,7 @@ export class Game {
     if (tf) {
       tf.x = 0;
       tf.z = 0;
-      tf.y = findSpawnY(this.chunkManager, 0, 0) + 0.5;
+      tf.y = findSpawnY(this.chunkManager, 0, 0) + 1.0;
     }
     const v = velocities.get(this.playerEntity);
     if (v) {
@@ -165,7 +165,7 @@ export class Game {
   private fixSpawnPosition(): void {
     const tf = transforms.get(this.playerEntity);
     if (!tf) return;
-    tf.y = findSpawnY(this.chunkManager, 0, 0) + 0.5;
+    tf.y = findSpawnY(this.chunkManager, 0, 0) + 1.0;
     const v = velocities.get(this.playerEntity);
     if (v) {
       v.dx = 0;
