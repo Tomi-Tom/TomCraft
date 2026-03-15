@@ -16,7 +16,7 @@ export type GameMode = 'survival' | 'creative';
 export interface MenuCallbacks {
   onPlay: (seed: number, name: string, mode: GameMode) => void;
   onContinue: (meta: import('../world/storage/worldStorage').WorldMeta) => void;
-  onDeleteWorld: () => void;
+  onDeleteWorld: (worldId: string) => void;
   onResume: () => void;
   onQuit: () => void;
 }
@@ -77,7 +77,6 @@ export class Menu {
   isLoading(): boolean {
     return this.state === 'loading';
   }
-
   showLoading(name: string): void {
     const el = document.getElementById('loading-world-name');
     if (el) el.textContent = name;
@@ -85,12 +84,10 @@ export class Menu {
     this.goto('loading');
     this.startTips();
   }
-
   setLoadingProgress(cur: number, total: number): void {
     const fill = document.getElementById('loading-bar-fill');
     if (fill) fill.style.width = `${Math.round((cur / total) * 100)}%`;
   }
-
   startPlaying(): void {
     this.stopTips();
     this.setLoadingProgress(1, 1);
@@ -159,8 +156,9 @@ export class Menu {
     }
     btn.dataset['confirm'] = '0';
     btn.textContent = 'EFFACER CE MONDE';
+    const id = this.worldMeta?.id;
     this.worldMeta = null;
-    this.cb.onDeleteWorld();
+    if (id) this.cb.onDeleteWorld(id);
     this.goto('main');
   }
 
@@ -195,7 +193,6 @@ export class Menu {
     this.state = next;
     this.render();
   }
-
   private render(): void {
     const map: Record<string, MenuState[]> = {
       'screen-main': ['main'],
