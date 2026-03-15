@@ -95,6 +95,8 @@ function processPlaceQueue(
       bus.emit('OpenCraftingTable', {});
     } else if (clicked === BlockType.CHEST) {
       bus.emit('OpenChest', { x: hit.x, y: hit.y, z: hit.z });
+    } else if (clicked === BlockType.FURNACE || clicked === BlockType.FURNACE_LIT) {
+      bus.emit('OpenFurnace', { x: hit.x, y: hit.y, z: hit.z });
     } else if (isDoor(clicked)) {
       toggleDoor(hit.x, hit.y, hit.z, clicked, chunks, bus);
     } else {

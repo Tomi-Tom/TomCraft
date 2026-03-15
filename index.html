@@ -550,7 +550,12 @@ html, body { width: 100%; height: 100%; overflow: hidden; }
    CRAFTING TABLE UI
    ══════════════════════════════════════════════════════════════════════════ */
 
-#screen-crafting-table, #screen-chest { background: rgba(0,0,0,0.7); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); z-index: 20; cursor: default; }
+#screen-crafting-table, #screen-chest, #screen-furnace { background: rgba(0,0,0,0.7); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); z-index: 20; cursor: default; }
+
+.furnace-layout { display: flex; align-items: center; gap: 12px; justify-content: center; padding: 12px; }
+.furnace-arrows { display: flex; flex-direction: column; gap: 4px; }
+.furnace-bar { width: 40px; height: 8px; background: #333; border-radius: 2px; position: relative; --bar-width: 0%; }
+.furnace-bar::after { content: ''; position: absolute; left: 0; top: 0; height: 100%; background: #f90; border-radius: 2px; width: var(--bar-width); transition: width 0.2s; }
 
 .ct-panel {
   background: rgba(255,255,255,0.03);
@@ -1074,6 +1079,28 @@ html, body { width: 100%; height: 100%; overflow: hidden; }
   </div>
   <div id="chest-cursor"  class="ct-cursor-el"></div>
   <div id="chest-tooltip" class="inv-tooltip-el"></div>
+</div>
+
+<div id="screen-furnace" class="overlay hidden">
+  <div class="ct-panel">
+    <span class="ct-title">Fourneau</span>
+    <div class="furnace-layout">
+      <div id="furnace-input" class="inv-slot"></div>
+      <div class="furnace-arrows">
+        <div id="furnace-fuel-bar" class="furnace-bar"></div>
+        <div id="furnace-cook-bar" class="furnace-bar"></div>
+      </div>
+      <div id="furnace-output" class="inv-slot inv-slot--result"></div>
+    </div>
+    <div id="furnace-fuel" class="inv-slot"></div>
+    <div class="ct-separator"></div>
+    <span class="inv-label">Inventaire</span>
+    <div id="furnace-inv-storage" class="inv-grid-storage"></div>
+    <div id="furnace-inv-hotbar"  class="inv-grid-hotbar"></div>
+    <span class="ct-hint">E ou Échap pour fermer</span>
+  </div>
+  <div id="furnace-cursor"  class="ct-cursor-el"></div>
+  <div id="furnace-tooltip" class="inv-tooltip-el"></div>
 </div>
 
 <script type="module" src="/src/main.ts"></script>

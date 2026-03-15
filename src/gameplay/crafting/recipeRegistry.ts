@@ -139,10 +139,6 @@ addToolSet(BlockType.IRON_INGOT, 'iron', BlockType.IRON_PICKAXE);
 addToolSet(BlockType.GOLD_INGOT, 'gold', BlockType.GOLD_PICKAXE);
 addToolSet(BlockType.DIAMOND, 'diamond', BlockType.DIAMOND_PICKAXE);
 
-// ── Smelting stand-ins (1x1 shaped) ──
-addBoth([[BlockType.IRON_ORE]], { type: BlockType.IRON_INGOT, count: 1 });
-addBoth([[BlockType.GOLD_ORE]], { type: BlockType.GOLD_INGOT, count: 1 });
-
 // ── Torch recipe (coal + stick) ──
 addBoth([[C], [S]], { type: BlockType.TORCH, count: 4 });
 
@@ -154,6 +150,17 @@ add(
     [P, P, P],
   ],
   { type: BlockType.CHEST, count: 1 },
+  3,
+);
+
+// ── Furnace recipe (8 cobblestone ring) ──
+add(
+  [
+    [CB, CB, CB],
+    [CB, _, CB],
+    [CB, CB, CB],
+  ],
+  { type: BlockType.FURNACE, count: 1 },
   3,
 );
 

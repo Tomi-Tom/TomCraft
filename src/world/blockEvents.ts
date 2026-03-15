@@ -14,7 +14,14 @@ import { itemDrops } from '../gameplay/components/itemDrop';
 import { spawnFallingBlock, isGravityBlock } from '../gameplay/systems/fallingBlockSystem';
 import { onBlockChangedForFluids } from './fluid/fluidSimulation';
 import { setFluidLevel, FLUID_LEVEL_MAX } from './fluid/fluidUtils';
-import { removeTile, setTile, createChest, type ChestData } from './block/tileEntity';
+import {
+  removeTile,
+  setTile,
+  createChest,
+  createFurnace,
+  type ChestData,
+  type FurnaceData,
+} from './block/tileEntity';
 
 function getNeighbors(cm: ChunkManager, cx: number, cz: number): NeighborChunks {
   return {
@@ -128,11 +135,24 @@ function dropChestContents(ecs: EcsWorld, x: number, y: number, z: number): void
   }
 }
 
+function dropFurnaceContents(ecs: EcsWorld, x: number, y: number, z: number): void {
+  const tile = removeTile(x, y, z) as FurnaceData | undefined;
+  if (!tile || tile.kind !== 'furnace') return;
+  const slots = [tile.input, tile.fuel, tile.output];
+  for (const slot of slots) {
+    if (slot) {
+      for (let n = 0; n < slot.count; n++) spawnItemDrop(ecs, x + 0.5, y + 0.5, z + 0.5, slot.type);
+    }
+  }
+}
+
 export function registerBlockEvents(ecs: EcsWorld, cm: ChunkManager, bus: EventBus): void {
   bus.on<{ x: number; y: number; z: number; blockType?: number }>('BlockBroken', (ev) => {
     remeshWithNeighbors(cm, bus, ev.x, ev.z);
     const bt = ev.blockType ?? 0;
     if (bt === BlockType.CHEST) dropChestContents(ecs, ev.x, ev.y, ev.z);
+    if (bt === BlockType.FURNACE || bt === BlockType.FURNACE_LIT)
+      dropFurnaceContents(ecs, ev.x, ev.y, ev.z);
     if (bt > 0 && !isFluid(bt as BlockType)) {
       spawnItemDrop(ecs, ev.x + 0.5, ev.y + 0.5, ev.z + 0.5, bt);
     }
@@ -145,6 +165,7 @@ export function registerBlockEvents(ecs: EcsWorld, cm: ChunkManager, bus: EventB
     if (ev.blockType && isFluid(ev.blockType as BlockType))
       setFluidLevel(cm, ev.x, ev.y, ev.z, FLUID_LEVEL_MAX);
     if (ev.blockType === BlockType.CHEST) setTile(ev.x, ev.y, ev.z, createChest());
+    if (ev.blockType === BlockType.FURNACE) setTile(ev.x, ev.y, ev.z, createFurnace());
     checkGravityOnPlace(ecs, cm, bus, ev.x, ev.y, ev.z);
     onBlockChangedForFluids(cm, ev.x, ev.y, ev.z);
   });
