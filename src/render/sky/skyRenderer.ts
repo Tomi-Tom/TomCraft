@@ -43,19 +43,31 @@ function createCelestial(
   return mesh;
 }
 
+function starRng(seed: number): number {
+  let h = (seed * 0x45d9f3b + 0x9e3779b9) | 0;
+  h = ((h >> 16) ^ h) * 0x45d9f3b;
+  return (((h >> 16) ^ h) & 0x7fffffff) / 0x7fffffff;
+}
+
 function createStars(scene: THREE.Scene): THREE.Points {
-  const N = 2500,
+  const N = 3000,
     R = 480;
   const pos = new Float32Array(N * 3);
+  const sizes = new Float32Array(N);
   for (let i = 0; i < N; i++) {
-    const phi = Math.acos(1 - (2 * (i + 0.5)) / N);
-    const theta = Math.PI * (1 + Math.sqrt(5)) * i;
-    pos[i * 3] = R * Math.sin(phi) * Math.cos(theta);
-    pos[i * 3 + 1] = R * Math.cos(phi);
-    pos[i * 3 + 2] = R * Math.sin(phi) * Math.sin(theta);
+    // Random spherical distribution (not Fibonacci)
+    const u = starRng(i * 7 + 1) * 2 - 1; // cos(phi) in [-1,1]
+    const theta = starRng(i * 13 + 3) * Math.PI * 2;
+    const sinPhi = Math.sqrt(1 - u * u);
+    pos[i * 3] = R * sinPhi * Math.cos(theta);
+    pos[i * 3 + 1] = R * u; // only upper hemisphere visible anyway
+    pos[i * 3 + 2] = R * sinPhi * Math.sin(theta);
+    // Varied sizes: mostly small, some bright
+    sizes[i] = 1.0 + starRng(i * 31 + 7) * 2.0 + (starRng(i * 53 + 11) > 0.92 ? 2.5 : 0);
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('size', new THREE.BufferAttribute(sizes, 1));
   const mat = new THREE.PointsMaterial({
     color: 0xffffff,
     size: 2.0,
@@ -160,9 +172,10 @@ export function updateSky(sky: SkyState, daylight: number, time: number, dt: num
   moonMat.color.setRGB(0.84 + daylight * 0.16, 0.9 + daylight * 0.1, 1);
   const starMat = sky.stars.material as THREE.PointsMaterial;
   const baseStarOpacity = getStarOpacity(daylight);
-  // Twinkle: subtle oscillation when stars are visible
-  const twinkle = baseStarOpacity > 0 ? Math.sin(time * 12) * 0.08 : 0;
-  starMat.opacity = Math.min(1, baseStarOpacity + twinkle);
+  // Per-star twinkle via subtle global oscillation at varying frequencies
+  const twinkle =
+    baseStarOpacity > 0 ? Math.sin(time * 8.3) * 0.06 + Math.sin(time * 13.7) * 0.04 : 0;
+  starMat.opacity = Math.min(1, Math.max(0, baseStarOpacity + twinkle));
   updateClouds(sky.clouds, daylight, dt);
   updateShootingStars(sky.shootingStars, daylight, dt);
 }
