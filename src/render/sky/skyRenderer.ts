@@ -26,7 +26,11 @@ export function createSkyObjects(skyScene: THREE.Scene): SkyState {
 }
 
 function createCelestial(
-  scene: THREE.Scene, r: number, ws: number, hs: number, color: number,
+  scene: THREE.Scene,
+  r: number,
+  ws: number,
+  hs: number,
+  color: number,
 ): THREE.Mesh {
   const mesh = new THREE.Mesh(
     new THREE.SphereGeometry(r, ws, hs),
@@ -37,10 +41,11 @@ function createCelestial(
 }
 
 function createStars(scene: THREE.Scene): THREE.Points {
-  const N = 1800, R = 480;
+  const N = 2500,
+    R = 480;
   const pos = new Float32Array(N * 3);
   for (let i = 0; i < N; i++) {
-    const phi = Math.acos(1 - 2 * (i + 0.5) / N);
+    const phi = Math.acos(1 - (2 * (i + 0.5)) / N);
     const theta = Math.PI * (1 + Math.sqrt(5)) * i;
     pos[i * 3] = R * Math.sin(phi) * Math.cos(theta);
     pos[i * 3 + 1] = R * Math.cos(phi);
@@ -49,8 +54,12 @@ function createStars(scene: THREE.Scene): THREE.Points {
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   const mat = new THREE.PointsMaterial({
-    color: 0xffffff, size: 1.6, sizeAttenuation: false,
-    transparent: true, opacity: 0, depthWrite: false,
+    color: 0xffffff,
+    size: 2.0,
+    sizeAttenuation: false,
+    transparent: true,
+    opacity: 0,
+    depthWrite: false,
   });
   const pts = new THREE.Points(geo, mat);
   scene.add(pts);
@@ -61,17 +70,27 @@ function createClouds(scene: THREE.Scene): CloudEntry[] {
   const tex = buildCloudTexture();
   const entries: CloudEntry[] = [];
   const cfgs: [number, number, number, number, number][] = [
-    [0.0, 0.0028, 340, 72, 180],   [0.55, 0.0022, 310, 95, 150],
-    [1.20, 0.0035, 360, 80, 200],  [1.80, 0.0018, 290, 110, 140],
-    [2.40, 0.0030, 380, 65, 170],  [2.95, 0.0025, 320, 88, 160],
-    [3.60, 0.0032, 350, 100, 190], [4.10, 0.0020, 300, 75, 145],
-    [4.70, 0.0027, 370, 90, 175],  [5.30, 0.0038, 280, 120, 130],
-    [0.90, 0.0015, 400, 55, 220],  [2.10, 0.0033, 330, 85, 155],
-    [3.30, 0.0022, 360, 105, 165], [4.90, 0.0029, 310, 70, 140],
+    [0.0, 0.0028, 340, 72, 180],
+    [0.55, 0.0022, 310, 95, 150],
+    [1.2, 0.0035, 360, 80, 200],
+    [1.8, 0.0018, 290, 110, 140],
+    [2.4, 0.003, 380, 65, 170],
+    [2.95, 0.0025, 320, 88, 160],
+    [3.6, 0.0032, 350, 100, 190],
+    [4.1, 0.002, 300, 75, 145],
+    [4.7, 0.0027, 370, 90, 175],
+    [5.3, 0.0038, 280, 120, 130],
+    [0.9, 0.0015, 400, 55, 220],
+    [2.1, 0.0033, 330, 85, 155],
+    [3.3, 0.0022, 360, 105, 165],
+    [4.9, 0.0029, 310, 70, 140],
   ];
   for (const [angle, speed, dist, y, scaleW] of cfgs) {
     const mat = new THREE.SpriteMaterial({
-      map: tex, transparent: true, opacity: 0.75, depthWrite: false,
+      map: tex,
+      transparent: true,
+      opacity: 0.75,
+      depthWrite: false,
     });
     const sprite = new THREE.Sprite(mat);
     sprite.scale.set(scaleW, scaleW * 0.36, 1);
@@ -86,10 +105,17 @@ function buildCloudTexture(): THREE.CanvasTexture {
   const S = 256;
   const cvs = document.createElement('canvas');
   cvs.width = cvs.height = S;
-  const ctx = cvs.getContext('2d')!;
+  const ctx = cvs.getContext('2d');
+  if (!ctx) return new THREE.CanvasTexture(cvs);
   const puffs: [number, number, number][] = [
-    [128, 150, 92], [78, 145, 62], [182, 143, 66], [128, 106, 55],
-    [90, 122, 46], [170, 120, 46], [50, 158, 38], [210, 155, 38],
+    [128, 150, 92],
+    [78, 145, 62],
+    [182, 143, 66],
+    [128, 106, 55],
+    [90, 122, 46],
+    [170, 120, 46],
+    [50, 158, 38],
+    [210, 155, 38],
   ];
   for (const [cx, cy, r] of puffs) {
     const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
@@ -102,9 +128,7 @@ function buildCloudTexture(): THREE.CanvasTexture {
   return new THREE.CanvasTexture(cvs);
 }
 
-export function updateSky(
-  sky: SkyState, daylight: number, time: number, dt: number,
-): void {
+export function updateSky(sky: SkyState, daylight: number, time: number, dt: number): void {
   const angle = time * Math.PI * 2;
   const ORBIT = 400;
   const ox = Math.sin(angle) * ORBIT;
@@ -119,7 +143,11 @@ export function updateSky(
   sunMat.color.setRGB(1, 0.9 + h * 0.1 - h * 0.35, 0.6 - h * 0.5);
   const moonMat = sky.moonMesh.material as THREE.MeshBasicMaterial;
   moonMat.color.setRGB(0.84 + daylight * 0.16, 0.9 + daylight * 0.1, 1);
-  (sky.stars.material as THREE.PointsMaterial).opacity = getStarOpacity(daylight);
+  const starMat = sky.stars.material as THREE.PointsMaterial;
+  const baseStarOpacity = getStarOpacity(daylight);
+  // Twinkle: subtle oscillation when stars are visible
+  const twinkle = baseStarOpacity > 0 ? Math.sin(time * 12) * 0.08 : 0;
+  starMat.opacity = Math.min(1, baseStarOpacity + twinkle);
   updateClouds(sky.clouds, daylight, dt);
 }
 

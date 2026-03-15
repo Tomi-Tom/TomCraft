@@ -12,7 +12,7 @@ import type { RenderSystemState } from './systems/renderSystem';
 import type { MobRenderState } from './systems/mobRenderSystem';
 import type { ItemDropRenderState } from './systems/itemDropRenderer';
 import { updateSceneLighting, updateSunPosition } from './sceneManager';
-import { renderFrame, updateFrustum } from './renderer';
+import { renderFrame, updateFrustum, updateClearColor } from './renderer';
 import { processPendingMeshes, disposeAll } from './chunkMeshManager';
 import { updateHighlight } from './effects/blockHighlight';
 import { updateParticles } from './effects/particles';
@@ -84,7 +84,7 @@ function updateSkyFrame(
   if (pp) updateSunPosition(rs.scenes, new THREE.Vector3(pp.x, pp.y + 1.6, pp.z), sdx, sdy, sdz);
   rs.material.uniforms['uFogColor'].value.copy(fog);
   rs.material.uniforms['uDaylight'].value = dl;
-  // Shadows active whenever there's meaningful sunlight
+  updateClearColor(rs.rdr, fog);
   rs.scenes.sunLight.castShadow = dl > 0.05;
 }
 

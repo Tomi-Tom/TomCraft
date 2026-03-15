@@ -31,9 +31,9 @@ export function getCloudTint(daylight: number): [number, number, number] {
 }
 
 export function getCloudOpacity(daylight: number): number {
-  return 0.55 + daylight * 0.25;
+  return 0.15 + daylight * 0.6;
 }
 
 export function getStarOpacity(daylight: number): number {
-  return Math.max(0, Math.min(1, (0.3 - daylight) / 0.3));
+  return Math.max(0, Math.min(1, (0.4 - daylight) / 0.35));
 }
