@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { hashSeed, createBlockContent, disposeBlockContent } from './blockShapeGen';
 
 interface ParticleOrbit {
   radius: number;
@@ -11,7 +12,6 @@ interface SeedTween {
   elapsed: number;
   pendingHash: number;
 }
-
 export interface MenuBlockState {
   gl: THREE.WebGLRenderer;
   scene: THREE.Scene;
@@ -33,44 +33,6 @@ export interface MenuBlockState {
   cleanups: (() => void)[];
 }
 
-function hashSeed(seed: string): number {
-  let h = 0;
-  for (let i = 0; i < seed.length; i++) h = ((h << 5) - h + seed.charCodeAt(i)) | 0;
-  return h >>> 0;
-}
-function applyHashColor(hash: number, mat: THREE.MeshStandardMaterial): void {
-  const t = ((hash >> 4) & 0xff) / 255;
-  mat.color.copy(new THREE.Color(0xc9a84c)).lerp(new THREE.Color(0xb47830), t);
-  mat.emissive.copy(new THREE.Color(0xb88e4a)).lerp(new THREE.Color(0x935e28), t);
-}
-function createVariantGeometry(variant: number, mat: THREE.MeshStandardMaterial): THREE.Object3D {
-  switch (variant) {
-    case 1:
-      return new THREE.Mesh(new THREE.BoxGeometry(1.2, 2.8, 1.2), mat);
-    case 2:
-      return new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.8, 2.8), mat);
-    case 3: {
-      const g = new THREE.Group();
-      const m1 = new THREE.Mesh(new THREE.BoxGeometry(2, 1, 1), mat);
-      m1.position.set(0, -0.5, 0);
-      const m2 = new THREE.Mesh(new THREE.BoxGeometry(1, 2, 1), mat);
-      m2.position.set(-0.5, 0.5, 0);
-      g.add(m1, m2);
-      return g;
-    }
-    default:
-      return new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), mat);
-  }
-}
-function createBlockContent(hash: number, mat: THREE.MeshStandardMaterial): THREE.Object3D {
-  applyHashColor(hash, mat);
-  return createVariantGeometry(hash & 0x3, mat);
-}
-function disposeBlockContent(obj: THREE.Object3D): void {
-  if (obj instanceof THREE.Mesh) obj.geometry.dispose();
-  else if (obj instanceof THREE.Group)
-    for (const c of obj.children) if (c instanceof THREE.Mesh) c.geometry.dispose();
-}
 function createLighting(scene: THREE.Scene): THREE.PointLight {
   const d = new THREE.DirectionalLight(0xfff0dd, 1.2);
   d.position.set(3, 4, 2);
@@ -127,28 +89,38 @@ function bindEvents(
   cam: THREE.PerspectiveCamera,
 ): void {
   const onResize = (): void => {
-    gl.setSize(window.innerWidth, window.innerHeight);
-    cam.aspect = window.innerWidth / window.innerHeight;
+    gl.setSize(innerWidth, innerHeight);
+    cam.aspect = innerWidth / innerHeight;
     cam.updateProjectionMatrix();
   };
-  window.addEventListener('resize', onResize);
-  s.cleanups.push(() => window.removeEventListener('resize', onResize));
   const onMouse = (e: MouseEvent): void => {
-    s.mouseX = e.clientX / window.innerWidth;
-    s.mouseY = e.clientY / window.innerHeight;
+    s.mouseX = e.clientX / innerWidth;
+    s.mouseY = e.clientY / innerHeight;
   };
+  addEventListener('resize', onResize);
   document.addEventListener('mousemove', onMouse);
-  s.cleanups.push(() => document.removeEventListener('mousemove', onMouse));
+  s.cleanups.push(
+    () => removeEventListener('resize', onResize),
+    () => document.removeEventListener('mousemove', onMouse),
+  );
 }
-export function createMenuBlock(canvas: HTMLCanvasElement): MenuBlockState {
+function initRenderer(canvas: HTMLCanvasElement): {
+  gl: THREE.WebGLRenderer;
+  scene: THREE.Scene;
+  camera: THREE.PerspectiveCamera;
+} {
   const gl = new THREE.WebGLRenderer({ canvas, antialias: true });
-  gl.setSize(window.innerWidth, window.innerHeight);
-  gl.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  gl.setSize(innerWidth, innerHeight);
+  gl.setPixelRatio(Math.min(devicePixelRatio, 2));
   gl.setClearColor(0x0d0b0f);
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 100);
+  const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 100);
   camera.position.set(0, 0.5, 5.5);
   camera.lookAt(0, 0, 0);
+  return { gl, scene, camera };
+}
+export function createMenuBlock(canvas: HTMLCanvasElement): MenuBlockState {
+  const { gl, scene, camera } = initRenderer(canvas);
   const orbitLight = createLighting(scene);
   const { blockGroup, blockMaterial } = createBlockMesh(scene);
   const { pts, orbits } = createParticles(scene);
@@ -198,8 +170,8 @@ export function stopMenuBlock(s: MenuBlockState): void {
 }
 export function disposeMenuBlock(s: MenuBlockState): void {
   stopMenuBlock(s);
-  for (const fn of s.cleanups) fn();
-  for (const child of s.blockGroup.children) disposeBlockContent(child);
+  s.cleanups.forEach((fn) => fn());
+  s.blockGroup.children.forEach((c) => disposeBlockContent(c));
   s.blockMaterial.dispose();
   s.particles.geometry.dispose();
   (s.particles.material as THREE.PointsMaterial).dispose();
