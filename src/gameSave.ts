@@ -13,6 +13,8 @@ import {
   type WorldMeta,
 } from './world/storage/worldStorage';
 import type { ChunkManager } from './world/chunk/chunkManager';
+import { serializeTiles } from './world/block/tileEntity';
+import { CHUNK_WIDTH, CHUNK_DEPTH } from './core/utils/constants';
 
 export async function saveGame(
   worldId: string,
@@ -21,7 +23,10 @@ export async function saveGame(
   playerEntity: number,
   chunks: ChunkManager,
 ): Promise<void> {
-  await saveAllChunks(worldId, chunks.allChunks());
+  await saveAllChunks(worldId, chunks.allChunks(), (cx, cz) => {
+    const tj = serializeTiles(cx * CHUNK_WIDTH, cz * CHUNK_DEPTH, CHUNK_WIDTH, CHUNK_DEPTH);
+    return tj || undefined;
+  });
   await savePlayerData(worldId, playerEntity);
   await saveWorldMeta(buildMeta(worldId, seed, meta));
 }

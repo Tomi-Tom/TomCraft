@@ -3,12 +3,13 @@ import { chunkKey } from '../chunk/chunkCoord';
 import type { InventorySlot } from '../../gameplay/components/inventory';
 
 const DB_NAME = 'TomCraftV2';
-const DB_VERSION = 3;
+const DB_VERSION = 4;
 const CHUNKS_STORE = 'chunks';
 const WORLDS_STORE = 'worlds';
 const PLAYER_STORE = 'players';
 const FLUID_STORE = 'fluids';
 const META_STORE = 'meta';
+const TILE_STORE = 'tiles';
 
 export interface WorldMeta {
   id: string;
@@ -44,6 +45,7 @@ function openDB(): Promise<IDBDatabase> {
       if (!db.objectStoreNames.contains(PLAYER_STORE)) db.createObjectStore(PLAYER_STORE);
       if (!db.objectStoreNames.contains(FLUID_STORE)) db.createObjectStore(FLUID_STORE);
       if (!db.objectStoreNames.contains(META_STORE)) db.createObjectStore(META_STORE);
+      if (!db.objectStoreNames.contains(TILE_STORE)) db.createObjectStore(TILE_STORE);
     };
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
@@ -61,13 +63,15 @@ function reqToPromise<T>(req: IDBRequest<T>): Promise<T> {
   });
 }
 
-export async function saveChunk(worldId: string, chunk: Chunk): Promise<void> {
+export async function saveChunk(worldId: string, chunk: Chunk, tileJson?: string): Promise<void> {
   const db = await openDB();
   const key = `${worldId}:${chunkKey(chunk.cx, chunk.cz)}`;
-  const t = db.transaction([CHUNKS_STORE, FLUID_STORE, META_STORE], 'readwrite');
+  const stores = [CHUNKS_STORE, FLUID_STORE, META_STORE, TILE_STORE];
+  const t = db.transaction(stores, 'readwrite');
   t.objectStore(CHUNKS_STORE).put(chunk.serialize(), key);
   t.objectStore(FLUID_STORE).put(chunk.serializeLight(), key);
   t.objectStore(META_STORE).put(chunk.serializeMeta(), key);
+  if (tileJson) t.objectStore(TILE_STORE).put(tileJson, key);
   await txComplete(t);
   db.close();
 }
@@ -79,38 +83,56 @@ function txComplete(t: IDBTransaction): Promise<void> {
   });
 }
 
-export async function saveAllChunks(worldId: string, chunks: Iterable<Chunk>): Promise<void> {
+export async function saveAllChunks(
+  worldId: string,
+  chunks: Iterable<Chunk>,
+  getTileJson?: (cx: number, cz: number) => string | undefined,
+): Promise<void> {
   const db = await openDB();
-  const t = db.transaction([CHUNKS_STORE, FLUID_STORE, META_STORE], 'readwrite');
+  const t = db.transaction([CHUNKS_STORE, FLUID_STORE, META_STORE, TILE_STORE], 'readwrite');
   const bs = t.objectStore(CHUNKS_STORE);
   const fs = t.objectStore(FLUID_STORE);
   const ms = t.objectStore(META_STORE);
+  const ts = t.objectStore(TILE_STORE);
   for (const chunk of chunks) {
     const key = `${worldId}:${chunkKey(chunk.cx, chunk.cz)}`;
     bs.put(chunk.serialize(), key);
     fs.put(chunk.serializeLight(), key);
     ms.put(chunk.serializeMeta(), key);
+    const tj = getTileJson?.(chunk.cx, chunk.cz);
+    if (tj) ts.put(tj, key);
   }
   await txComplete(t);
   db.close();
 }
 
-export async function loadChunk(worldId: string, cx: number, cz: number): Promise<Chunk | null> {
+export interface LoadedChunk {
+  chunk: Chunk;
+  tileJson?: string;
+}
+
+export async function loadChunk(
+  worldId: string,
+  cx: number,
+  cz: number,
+): Promise<LoadedChunk | null> {
   const db = await openDB();
   const key = `${worldId}:${chunkKey(cx, cz)}`;
-  const t = db.transaction([CHUNKS_STORE, FLUID_STORE, META_STORE], 'readonly');
+  const t = db.transaction([CHUNKS_STORE, FLUID_STORE, META_STORE, TILE_STORE], 'readonly');
   const buf = await reqToPromise(t.objectStore(CHUNKS_STORE).get(key));
   const fluidBuf = await reqToPromise(t.objectStore(FLUID_STORE).get(key));
   const metaBuf = await reqToPromise(t.objectStore(META_STORE).get(key));
+  const tileJson = await reqToPromise(t.objectStore(TILE_STORE).get(key));
   db.close();
   if (!buf) return null;
-  return Chunk.deserialize(
+  const chunk = Chunk.deserialize(
     cx,
     cz,
     buf as ArrayBuffer,
     fluidBuf as ArrayBuffer | undefined,
     metaBuf as ArrayBuffer | undefined,
   );
+  return { chunk, tileJson: tileJson as string | undefined };
 }
 
 export async function saveWorldMeta(meta: WorldMeta): Promise<void> {
