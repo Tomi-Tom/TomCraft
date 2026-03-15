@@ -28,16 +28,24 @@
   justify-content: center;
   background: transparent;
   z-index: 100;
+  font-size: calc(1em * var(--sp-scale, 1));
+}
+
+/* Scale wrapper — panels/layouts inside sp-screen scale with --sp-scale */
+.sp-screen > .sp-panel,
+.sp-screen > .sp-settings-layout {
+  transform: scale(var(--sp-scale, 1));
+  transform-origin: center center;
 }
 
 /* ---------- Panels ---------- */
 .sp-panel {
-  background: var(--sp-panel-bg);
-  border: 1px solid var(--sp-panel-border);
+  background: rgba(13, 11, 15, 0.85);
+  border: 1px solid rgba(184, 142, 74, 0.25);
   border-radius: 8px;
   box-shadow:
-    0 8px 32px rgba(0, 0, 0, 0.6),
-    inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    0 8px 32px rgba(0, 0, 0, 0.7),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05);
   padding: 36px;
   position: relative;
   overflow: hidden;
@@ -84,8 +92,8 @@
 
 /* ---------- Button System ---------- */
 .sp-btn {
-  background: linear-gradient(180deg, rgba(184, 142, 74, 0.2) 0%, rgba(184, 142, 74, 0.08) 100%);
-  border: 1px solid rgba(184, 142, 74, 0.35);
+  background: linear-gradient(180deg, rgba(184, 142, 74, 0.35) 0%, rgba(184, 142, 74, 0.15) 100%);
+  border: 1px solid rgba(184, 142, 74, 0.45);
   border-radius: 5px;
   color: #e8d5a3;
   font-family: var(--sp-font);
@@ -148,16 +156,16 @@
 
 /* Primary */
 .sp-btn-primary {
-  background: linear-gradient(180deg, rgba(184, 142, 74, 0.3) 0%, rgba(184, 142, 74, 0.12) 100%);
-  border: 1px solid rgba(184, 142, 74, 0.4);
+  background: linear-gradient(180deg, rgba(184, 142, 74, 0.5) 0%, rgba(184, 142, 74, 0.25) 100%);
+  border: 1px solid rgba(184, 142, 74, 0.55);
   animation: sp-pulse 3s ease-in-out infinite;
 }
 
 /* Secondary */
 .sp-btn-secondary {
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  color: rgba(255, 255, 255, 0.45);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: rgba(255, 255, 255, 0.55);
 }
 
 .sp-btn-secondary:hover {
@@ -167,9 +175,9 @@
 
 /* Danger */
 .sp-btn-danger {
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  color: rgba(255, 255, 255, 0.45);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: rgba(255, 255, 255, 0.55);
 }
 
 .sp-btn-danger:hover {
@@ -206,8 +214,8 @@
 }
 
 .sp-input {
-  background: rgba(0, 0, 0, 0.4);
-  border: 1px solid rgba(184, 142, 74, 0.15);
+  background: rgba(0, 0, 0, 0.5);
+  border: 1px solid rgba(184, 142, 74, 0.25);
   border-radius: 5px;
   padding: 12px 14px;
   color: #e8d5a3;
@@ -304,9 +312,9 @@
 }
 
 .sp-btn-group-item {
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  color: rgba(255, 255, 255, 0.45);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: rgba(255, 255, 255, 0.55);
   font-family: var(--sp-font);
   font-size: 18px;
   padding: 10px 16px;
@@ -317,8 +325,8 @@
 }
 
 .sp-btn-group-item.active {
-  background: linear-gradient(180deg, rgba(184, 142, 74, 0.25) 0%, rgba(184, 142, 74, 0.1) 100%);
-  border-color: rgba(184, 142, 74, 0.35);
+  background: linear-gradient(180deg, rgba(184, 142, 74, 0.4) 0%, rgba(184, 142, 74, 0.2) 100%);
+  border-color: rgba(184, 142, 74, 0.5);
   color: var(--sp-brass-light);
 }
 
@@ -358,9 +366,9 @@
 }
 
 .sp-mode-btn {
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  color: rgba(255, 255, 255, 0.45);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: rgba(255, 255, 255, 0.55);
   font-family: var(--sp-font);
   font-size: 18px;
   padding: 10px 18px;
@@ -371,16 +379,16 @@
 }
 
 .sp-mode-btn.active {
-  background: linear-gradient(180deg, rgba(184, 142, 74, 0.25) 0%, rgba(184, 142, 74, 0.1) 100%);
-  border-color: rgba(184, 142, 74, 0.35);
+  background: linear-gradient(180deg, rgba(184, 142, 74, 0.4) 0%, rgba(184, 142, 74, 0.2) 100%);
+  border-color: rgba(184, 142, 74, 0.5);
   color: var(--sp-brass-light);
 }
 
 /* ---------- Settings Sidebar Layout ---------- */
 .sp-settings-layout {
   display: flex;
-  background: var(--sp-panel-bg);
-  border: 1px solid var(--sp-panel-border);
+  background: rgba(13, 11, 15, 0.88);
+  border: 1px solid rgba(184, 142, 74, 0.25);
   border-radius: 10px;
   width: 90vw;
   max-width: 820px;
@@ -395,7 +403,7 @@
 
 .sp-sidebar {
   width: 200px;
-  background: rgba(0, 0, 0, 0.25);
+  background: rgba(0, 0, 0, 0.35);
   border-right: 1px solid rgba(184, 142, 74, 0.12);
   padding: 20px 0;
   display: flex;
