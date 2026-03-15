@@ -101,7 +101,7 @@ function fillColumnData(
   const river = sampleRiver(wx, wz, cols.surface[idx], ns.river, ns.riverWidth);
   cols.isRiver[idx] = river.isRiver ? 1 : 0;
   cols.isBank[idx] = river.isBank ? 1 : 0;
-  cols.riverBedY[idx] = getRiverBedY(river.carveFactor);
+  cols.riverBedY[idx] = getRiverBedY(cols.surface[idx]);
   cols.structureZone[idx] = isInStructureZone(wx, wz, seed, biomeAt) ? 1 : 0;
 }
 
