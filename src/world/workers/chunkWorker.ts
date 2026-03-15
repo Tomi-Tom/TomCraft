@@ -19,6 +19,7 @@ export interface ChunkWorkerResponse {
   cx: number;
   cz: number;
   blocks: ArrayBuffer;
+  light: ArrayBuffer;
   mesh: MeshData;
   patches: ChunkPatch[];
 }
@@ -31,13 +32,15 @@ export function processChunk(req: ChunkWorkerRequest): ChunkWorkerResponse {
   const patches = collectPatches();
   const mesh = buildChunkMesh(chunk);
   const blocks = chunk.serialize();
-  return { cx: req.cx, cz: req.cz, blocks, mesh, patches };
+  const light = chunk.serializeLight();
+  return { cx: req.cx, cz: req.cz, blocks, light, mesh, patches };
 }
 
 /** Collect transferable ArrayBuffers from a response for postMessage. */
 export function getTransferables(resp: ChunkWorkerResponse): ArrayBuffer[] {
   return [
     resp.blocks,
+    resp.light,
     resp.mesh.positions.buffer as ArrayBuffer,
     resp.mesh.normals.buffer as ArrayBuffer,
     resp.mesh.uvs.buffer as ArrayBuffer,

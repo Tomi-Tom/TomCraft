@@ -13,6 +13,7 @@ import { colliders } from '../gameplay/components/collider';
 import { itemDrops } from '../gameplay/components/itemDrop';
 import { spawnFallingBlock, isGravityBlock } from '../gameplay/systems/fallingBlockSystem';
 import { onBlockChangedForFluids } from './fluid/fluidSimulation';
+import { setFluidLevel, FLUID_LEVEL_MAX } from './fluid/fluidUtils';
 import { playBlockBreak, playBlockPlace } from '../audio/gameSounds';
 
 function getNeighbors(cm: ChunkManager, cx: number, cz: number): NeighborChunks {
@@ -131,6 +132,9 @@ export function registerBlockEvents(ecs: EcsWorld, cm: ChunkManager, bus: EventB
   bus.on<{ x: number; y: number; z: number; blockType?: number }>('BlockPlaced', (ev) => {
     remeshWithNeighbors(cm, bus, ev.x, ev.z);
     if (ev.blockType) playBlockPlace(ev.blockType);
+    // Set fluid level for placed fluid source blocks
+    if (ev.blockType && isFluid(ev.blockType as BlockType))
+      setFluidLevel(cm, ev.x, ev.y, ev.z, FLUID_LEVEL_MAX);
     checkGravityOnPlace(ecs, cm, bus, ev.x, ev.y, ev.z);
     onBlockChangedForFluids(cm, ev.x, ev.y, ev.z);
   });

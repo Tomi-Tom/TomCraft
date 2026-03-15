@@ -42,7 +42,7 @@ export function handleChunkGenerated(
   cm: ChunkManager,
   bus: EventBus,
 ): void {
-  const chunk = Chunk.deserialize(r.cx, r.cz, r.blocks);
+  const chunk = Chunk.deserialize(r.cx, r.cz, r.blocks, r.light);
   cm.set(r.cx, r.cz, chunk);
   state.pending.delete(`${r.cx},${r.cz}`);
   bus.emit('ChunkMeshed', { cx: r.cx, cz: r.cz, data: r.mesh });

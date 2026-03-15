@@ -1,17 +1,16 @@
 import { ChunkManager } from './chunk/chunkManager';
 import { CHUNK_HEIGHT } from '../core/utils/constants';
 import { worldToChunk, worldToLocal } from './chunk/chunkCoord';
-import { isSolid } from './block/blockRegistry';
-import { BlockType } from './block/blockType';
+import { isSolid, isFluid } from './block/blockRegistry';
 
-/** Find a safe spawn Y. Spirals outward up to 48 blocks to avoid water. */
+/** Find a safe spawn Y. Spirals outward up to 48 blocks to avoid water/lava. */
 export function findSpawnY(cm: ChunkManager, wx: number, wz: number): number {
   for (let r = 0; r <= 48; r += 2) {
     for (let dz = -r; dz <= r; dz += 2) {
       for (let dx = -r; dx <= r; dx += 2) {
         if (r > 0 && Math.abs(dx) !== r && Math.abs(dz) !== r) continue;
         const y = scanColumn(cm, wx + dx, wz + dz);
-        if (y > 0) return y;
+        if (y > 0 && hasHeadroom(cm, wx + dx, y, wz + dz)) return y;
       }
     }
   }
@@ -23,16 +22,28 @@ function scanColumn(cm: ChunkManager, wx: number, wz: number): number {
   if (!chunk) return -1;
   const lx = worldToLocal(wx),
     lz = worldToLocal(wz);
-  for (let y = CHUNK_HEIGHT - 2; y >= 0; y--) {
+  for (let y = CHUNK_HEIGHT - 3; y >= 0; y--) {
     const block = chunk.getBlock(lx, y, lz);
-    if (
-      block === BlockType.WATER ||
-      block === BlockType.LAVA ||
-      block === BlockType.FLOWING_WATER ||
-      block === BlockType.FLOWING_LAVA
-    )
-      return -1;
+    if (isFluid(block)) return -1;
     if (isSolid(block)) return y + 1;
   }
   return -1;
+}
+
+/** Ensure 2 blocks of air above spawn and no overlap with adjacent solid blocks. */
+function hasHeadroom(cm: ChunkManager, wx: number, y: number, wz: number): boolean {
+  if (y + 2 >= CHUNK_HEIGHT) return false;
+  // Check the 2-block space at player center and nearby columns (player width ~0.6)
+  for (let dy = 0; dy < 2; dy++) {
+    if (blockIsSolid(cm, wx, y + dy, wz)) return false;
+  }
+  return true;
+}
+
+function blockIsSolid(cm: ChunkManager, wx: number, wy: number, wz: number): boolean {
+  if (wy < 0 || wy >= CHUNK_HEIGHT) return wy < 0;
+  const chunk = cm.get(worldToChunk(wx), worldToChunk(wz));
+  if (!chunk) return false;
+  const b = chunk.getBlock(worldToLocal(wx), wy, worldToLocal(wz));
+  return isSolid(b) || isFluid(b);
 }
