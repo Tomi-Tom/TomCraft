@@ -22,7 +22,7 @@ describe('PhysicsSystem', () => {
     const dt = 1 / 60;
     system.update(dt);
 
-    const vel = velocities.get(e)!;
+    const vel = velocities.get(e) as { dx: number; dy: number; dz: number };
     expect(vel.dy).toBeCloseTo(-GRAVITY * dt, 5);
   });
 
@@ -35,7 +35,14 @@ describe('PhysicsSystem', () => {
     const dt = 0.1;
     system.update(dt);
 
-    const tf = transforms.get(e)!;
+    const tf = transforms.get(e) as {
+      x: number;
+      y: number;
+      z: number;
+      rx: number;
+      ry: number;
+      rz: number;
+    };
     // dx=5 integrated: x += 5 * 0.1 = 0.5
     // But gravity also applied first: dy = -GRAVITY*0.1
     // Then y += dy * 0.1
@@ -50,7 +57,14 @@ describe('PhysicsSystem', () => {
 
     system.update(1 / 60);
 
-    const tf = transforms.get(e)!;
+    const tf = transforms.get(e) as {
+      x: number;
+      y: number;
+      z: number;
+      rx: number;
+      ry: number;
+      rz: number;
+    };
     expect(tf.x).toBe(10);
     expect(tf.y).toBe(20);
     expect(tf.z).toBe(30);
@@ -66,7 +80,7 @@ describe('PhysicsSystem', () => {
     system.update(dt);
     system.update(dt);
 
-    const vel = velocities.get(e)!;
+    const vel = velocities.get(e) as { dx: number; dy: number; dz: number };
     expect(vel.dy).toBeCloseTo(-GRAVITY * dt * 2, 4);
   });
 });

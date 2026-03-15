@@ -1,0 +1,76 @@
+import { Biome } from './biome';
+import {
+  buildWell,
+  buildFarm,
+  buildVillage,
+  buildLumberCamp,
+  buildCabin,
+  buildTotem,
+  buildWatchtower,
+  buildIgloo,
+  buildChalet,
+  type StructureBlock,
+} from './structureBlueprints';
+import {
+  buildHamlet,
+  buildOutpost,
+  buildSnowVillage,
+  buildGiantCactus,
+  buildDesertTemple,
+  buildOasis,
+  buildRuin,
+  buildAbandonedMine,
+  buildPueblo,
+  buildCairn,
+  buildRefuge,
+  buildMonastery,
+} from './structureTemplates';
+
+function getBiomeBlueprints(
+  biome: Biome,
+  hash: number,
+): [StructureBlock[], StructureBlock[], StructureBlock[]] | null {
+  switch (biome) {
+    case Biome.PLAINS:
+      return [buildWell(hash), buildFarm(hash), buildVillage(hash)];
+    case Biome.FOREST:
+    case Biome.BIRCH_FOREST:
+      return [buildLumberCamp(hash, biome), buildCabin(hash, biome), buildHamlet(hash, biome)];
+    case Biome.TAIGA:
+      return [buildTotem(hash), buildWatchtower(hash), buildOutpost(hash)];
+    case Biome.SNOW:
+      return [buildIgloo(hash), buildChalet(hash), buildSnowVillage(hash)];
+    case Biome.DESERT:
+      return [buildGiantCactus(hash), buildDesertTemple(hash), buildOasis(hash)];
+    case Biome.MESA:
+      return [buildRuin(hash), buildAbandonedMine(hash), buildPueblo(hash)];
+    case Biome.MOUNTAIN:
+      return [buildCairn(hash), buildRefuge(hash), buildMonastery(hash)];
+    default:
+      return null;
+  }
+}
+
+export function getBlueprint(biome: Biome, level: 'A' | 'B' | 'C', hash: number): StructureBlock[] {
+  const bps = getBiomeBlueprints(biome, hash);
+  if (!bps) return [];
+  if (level === 'A') return bps[0];
+  return level === 'B' ? bps[1] : bps[2];
+}
+
+export function getStructureSize(biome: Biome, level: 'A' | 'B' | 'C'): [number, number] {
+  if (level === 'C') {
+    if (biome === Biome.SNOW) return [28, 28];
+    if (biome === Biome.DESERT) return [24, 24];
+    if (biome === Biome.MESA) return [20, 20];
+    if (biome === Biome.MOUNTAIN) return [24, 24];
+    if (biome === Biome.FOREST || biome === Biome.BIRCH_FOREST) return [24, 24];
+    if (biome === Biome.TAIGA) return [20, 20];
+    return [32, 32];
+  }
+  if (level === 'B') {
+    if (biome === Biome.DESERT) return [10, 10];
+    return [8, 8];
+  }
+  return [5, 5];
+}

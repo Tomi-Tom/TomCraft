@@ -16,15 +16,11 @@ interface DurabilityCost {
 
 const pending: DurabilityCost[] = [];
 
-export function queueDurabilityCost(
-  entity: Entity, slot: number, amount: number,
-): void {
+export function queueDurabilityCost(entity: Entity, slot: number, amount: number): void {
   pending.push({ entity, slot, amount });
 }
 
-export function initSlotDurability(
-  itemType: number,
-): number | undefined {
+export function initSlotDurability(itemType: number): number | undefined {
   const def = getToolDef(itemType);
   return def ? def.durability : undefined;
 }
@@ -40,7 +36,8 @@ export function createDurabilitySystem(): System {
 
 function processPending(): void {
   while (pending.length > 0) {
-    const cost = pending.pop()!;
+    const cost = pending.pop();
+    if (!cost) break;
     applyCost(cost);
   }
 }

@@ -101,7 +101,8 @@ function buildCrackTextures(): THREE.CanvasTexture[] {
 function buildCrackStage(stage: number): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = CRACK_SIZE;
-  const ctx = canvas.getContext('2d')!;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return new THREE.CanvasTexture(canvas);
   ctx.clearRect(0, 0, CRACK_SIZE, CRACK_SIZE);
 
   ctx.fillStyle = `rgba(0,0,0,${0.04 + stage * 0.042})`;
@@ -136,9 +137,13 @@ function drawCrackArms(ctx: CanvasRenderingContext2D, stage: number): void {
 
 function drawBranch(
   ctx: CanvasRenderingContext2D,
-  cx: number, cy: number,
-  baseAngle: number, armLen: number, numSegs: number,
-  stage: number, arm: number,
+  cx: number,
+  cy: number,
+  baseAngle: number,
+  armLen: number,
+  numSegs: number,
+  stage: number,
+  arm: number,
 ): void {
   if (stage >= 3 && arm < stage) {
     const brPt = armLen * 0.48;
@@ -170,9 +175,12 @@ function drawCenterGlow(ctx: CanvasRenderingContext2D, stage: number): void {
 
 function drawCrackArm(
   ctx: CanvasRenderingContext2D,
-  x: number, y: number,
-  angle: number, len: number,
-  numSegs: number, seed: number,
+  x: number,
+  y: number,
+  angle: number,
+  len: number,
+  numSegs: number,
+  seed: number,
 ): void {
   ctx.beginPath();
   ctx.moveTo(x, y);
@@ -180,7 +188,7 @@ function drawCrackArm(
   let py = y;
   const dl = len / numSegs;
   for (let s = 1; s <= numSegs; s++) {
-    const a = angle + Math.sin(seed + s * 43) * 0.40;
+    const a = angle + Math.sin(seed + s * 43) * 0.4;
     px = Math.max(0.5, Math.min(31.5, px + Math.cos(a) * dl));
     py = Math.max(0.5, Math.min(31.5, py + Math.sin(a) * dl));
     ctx.lineTo(px, py);

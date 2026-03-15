@@ -1,44 +1,19 @@
 import * as THREE from 'three';
+import {
+  type WindStreak,
+  type DustMote,
+  type Firefly,
+  spawnWind,
+  spawnDust,
+  spawnFirefly,
+  rng,
+  WIND_RADIUS,
+  DUST_RADIUS,
+} from './ambientSpawners';
 
 const WIND_COUNT = 30;
 const DUST_COUNT = 50;
 const FLY_COUNT = 25;
-const WIND_RADIUS = 20;
-const DUST_RADIUS = 15;
-
-interface WindStreak {
-  x: number;
-  y: number;
-  z: number;
-  vx: number;
-  vy: number;
-  vz: number;
-  life: number;
-  maxLife: number;
-}
-interface DustMote {
-  x: number;
-  y: number;
-  z: number;
-  vx: number;
-  vy: number;
-  vz: number;
-  life: number;
-  maxLife: number;
-  phase: number;
-}
-interface Firefly {
-  x: number;
-  y: number;
-  z: number;
-  vx: number;
-  vy: number;
-  vz: number;
-  life: number;
-  maxLife: number;
-  phase: number;
-  timer: number;
-}
 
 export interface AmbientEffectsState {
   windStreaks: THREE.LineSegments;
@@ -52,57 +27,6 @@ export interface AmbientEffectsState {
   dustSizes: Float32Array;
   flyPos: Float32Array;
   flySizes: Float32Array;
-}
-
-function rng(min: number, max: number): number {
-  return min + Math.random() * (max - min);
-}
-function spread(radius: number, cx: number): number {
-  return cx + (Math.random() - 0.5) * 2 * radius;
-}
-
-function spawnWind(px: number, py: number, pz: number): WindStreak {
-  const speed = rng(8, 12),
-    angle = rng(-0.3, 0.3);
-  return {
-    x: spread(WIND_RADIUS, px),
-    y: py + rng(-5, 10),
-    z: spread(WIND_RADIUS, pz),
-    vx: Math.cos(angle) * speed,
-    vy: rng(-0.5, 0.5),
-    vz: Math.sin(angle) * speed * 0.4,
-    life: 0,
-    maxLife: rng(1, 2),
-  };
-}
-
-function spawnDust(px: number, py: number, pz: number): DustMote {
-  return {
-    x: spread(DUST_RADIUS, px),
-    y: py + rng(0, 8),
-    z: spread(DUST_RADIUS, pz),
-    vx: rng(-0.2, 0.2),
-    vy: rng(0.1, 0.3),
-    vz: rng(-0.2, 0.2),
-    life: 0,
-    maxLife: rng(3, 6),
-    phase: Math.random() * Math.PI * 2,
-  };
-}
-
-function spawnFirefly(px: number, py: number, pz: number): Firefly {
-  return {
-    x: spread(DUST_RADIUS, px),
-    y: py + rng(-2, 5),
-    z: spread(DUST_RADIUS, pz),
-    vx: rng(-0.3, 0.3),
-    vy: rng(-0.1, 0.1),
-    vz: rng(-0.3, 0.3),
-    life: 0,
-    maxLife: rng(4, 8),
-    phase: Math.random() * Math.PI * 2,
-    timer: rng(0.5, 2),
-  };
 }
 
 function makeLines(
@@ -240,6 +164,21 @@ function updateDust(
   s.dustMotes.geometry.getAttribute('size').needsUpdate = true;
 }
 
+function stepFirefly(f: Firefly, dt: number): void {
+  f.life += dt;
+  f.phase += dt;
+  f.timer -= dt;
+  if (f.timer <= 0) {
+    f.vx = rng(-0.3, 0.3);
+    f.vy = rng(-0.1, 0.1);
+    f.vz = rng(-0.3, 0.3);
+    f.timer = rng(0.5, 2);
+  }
+  f.x += f.vx * dt;
+  f.y += f.vy * dt;
+  f.z += f.vz * dt;
+}
+
 function updateFireflies(
   s: AmbientEffectsState,
   dt: number,
@@ -249,20 +188,11 @@ function updateFireflies(
   (s.fireflies.material as THREE.PointsMaterial).opacity =
     daylight < 0.3 ? Math.min((0.3 - daylight) * 3, 0.7) : 0;
   for (let i = 0; i < s.fireflyData.length; i++) {
-    const f = s.fireflyData[i];
-    f.life += dt;
-    f.phase += dt;
-    f.timer -= dt;
-    if (f.timer <= 0) {
-      f.vx = rng(-0.3, 0.3);
-      f.vy = rng(-0.1, 0.1);
-      f.vz = rng(-0.3, 0.3);
-      f.timer = rng(0.5, 2);
-    }
-    f.x += f.vx * dt;
-    f.y += f.vy * dt;
-    f.z += f.vz * dt;
-    if (f.life >= f.maxLife || Math.abs(f.x - pp.x) > DUST_RADIUS * 1.5)
+    stepFirefly(s.fireflyData[i], dt);
+    if (
+      s.fireflyData[i].life >= s.fireflyData[i].maxLife ||
+      Math.abs(s.fireflyData[i].x - pp.x) > DUST_RADIUS * 1.5
+    )
       s.fireflyData[i] = spawnFirefly(pp.x, pp.y, pp.z);
     const m = s.fireflyData[i],
       i3 = i * 3;

@@ -132,8 +132,7 @@ export class Menu {
 
   private handleContinue(): void {
     this.showLoading(this.worldMeta?.name ?? 'Mon monde');
-    const mode = this.worldMeta?.gameMode ?? 'survival';
-    this.cb.onContinue(this.worldMeta?.seed ?? 0, mode);
+    this.cb.onContinue(this.worldMeta?.seed ?? 0, this.worldMeta?.gameMode ?? 'survival');
   }
 
   private handleCreate(): void {

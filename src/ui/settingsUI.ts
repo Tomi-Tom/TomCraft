@@ -50,14 +50,10 @@ function bindCategoryNav(): void {
     btn.addEventListener('click', () => {
       const cat = btn.dataset['cat'];
       if (!cat) return;
-      // Update sidebar active state
-      for (const item of qsa<HTMLElement>('.sp-sidebar-item')) {
+      for (const item of qsa<HTMLElement>('.sp-sidebar-item'))
         item.classList.toggle('active', item === btn);
-      }
-      // Show matching page
-      for (const page of qsa<HTMLElement>('.sp-settings-page')) {
+      for (const page of qsa<HTMLElement>('.sp-settings-page'))
         page.classList.toggle('active', page.id === `settings-${cat}`);
-      }
     });
   }
 }
@@ -158,9 +154,7 @@ function refreshKeybindGrid(): void {
     const key = keybinds[action] ?? def;
     const row = document.createElement('div');
     row.className = 'sp-keybind-row';
-    row.innerHTML =
-      `<span class="sp-keybind-label">${label}</span>` +
-      `<button class="sp-keybind-btn keybind-btn" data-action="${action}">${fmtKey(key)}</button>`;
+    row.innerHTML = `<span class="sp-keybind-label">${label}</span><button class="sp-keybind-btn keybind-btn" data-action="${action}">${fmtKey(key)}</button>`;
     grid.appendChild(row);
   }
   for (const btn of grid.querySelectorAll<HTMLButtonElement>('.keybind-btn'))

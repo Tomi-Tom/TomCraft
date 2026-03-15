@@ -99,36 +99,27 @@ function extractBlockTexture(
   return tex;
 }
 
+function getToolColor(blockType: number): number {
+  if (blockType >= 50 && blockType <= 53) return 0xb8956a;
+  if (blockType >= 54 && blockType <= 57) return 0x888888;
+  if (blockType >= 58 && blockType <= 61) return 0xcccccc;
+  if (blockType >= 62 && blockType <= 65) return 0xffd700;
+  if (blockType >= 66 && blockType <= 69) return 0x55ffff;
+  return 0xb8956a;
+}
+
 function createToolMesh(blockType: number): THREE.Mesh {
-  const colors: Record<number, number> = {
-    50: 0xb8956a,
-    51: 0xb8956a,
-    52: 0xb8956a,
-    53: 0xb8956a,
-    54: 0x888888,
-    55: 0x888888,
-    56: 0x888888,
-    57: 0x888888,
-    58: 0xcccccc,
-    59: 0xcccccc,
-    60: 0xcccccc,
-    61: 0xcccccc,
-    62: 0xffd700,
-    63: 0xffd700,
-    64: 0xffd700,
-    65: 0xffd700,
-    66: 0x55ffff,
-    67: 0x55ffff,
-    68: 0x55ffff,
-    69: 0x55ffff,
-  };
-  const color = colors[blockType] ?? 0xb8956a;
-  const handleMat = new THREE.MeshLambertMaterial({ color: 0x8b6914 });
-  const headMat = new THREE.MeshLambertMaterial({ color });
+  const color = getToolColor(blockType);
   const group = new THREE.Group();
-  const handle = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.3, 0.04), handleMat);
+  const handle = new THREE.Mesh(
+    new THREE.BoxGeometry(0.04, 0.3, 0.04),
+    new THREE.MeshLambertMaterial({ color: 0x8b6914 }),
+  );
   group.add(handle);
-  const head = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.1, 0.04), headMat);
+  const head = new THREE.Mesh(
+    new THREE.BoxGeometry(0.12, 0.1, 0.04),
+    new THREE.MeshLambertMaterial({ color }),
+  );
   head.position.y = 0.18;
   group.add(head);
   const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.01, 0.01));

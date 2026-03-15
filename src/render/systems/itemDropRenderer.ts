@@ -19,8 +19,8 @@ export function createItemDropRenderer(
   atlas: THREE.Texture,
 ): ItemDropRenderState {
   const mat = new THREE.MeshBasicMaterial({ map: atlas });
-  mat.map!.magFilter = THREE.NearestFilter;
-  mat.map!.minFilter = THREE.NearestFilter;
+  atlas.magFilter = THREE.NearestFilter;
+  atlas.minFilter = THREE.NearestFilter;
   return { scene, material: mat, meshes: new Map(), spinAngles: new Map() };
 }
 
@@ -44,11 +44,7 @@ function removeDeadEntities(state: ItemDropRenderState, ecs: EcsWorld): void {
   }
 }
 
-function syncDropMeshes(
-  state: ItemDropRenderState,
-  ecs: EcsWorld,
-  dt: number,
-): void {
+function syncDropMeshes(state: ItemDropRenderState, ecs: EcsWorld, dt: number): void {
   for (const entity of ecs.allEntities()) {
     const drop = itemDrops.get(entity);
     const tf = transforms.get(entity);
@@ -79,10 +75,7 @@ function updateDropTransform(
   mesh.rotation.y = angle;
 }
 
-function buildDropMesh(
-  material: THREE.MeshBasicMaterial,
-  blockType: number,
-): THREE.Mesh {
+function buildDropMesh(material: THREE.MeshBasicMaterial, blockType: number): THREE.Mesh {
   const geo = new THREE.BoxGeometry(0.3, 0.3, 0.3);
   applyFrontFaceUVs(geo, blockType);
   return new THREE.Mesh(geo, material);
@@ -95,9 +88,7 @@ function applyFrontFaceUVs(geo: THREE.BoxGeometry, blockType: number): void {
   setAllFaceUVs(geo, uvs);
 }
 
-function computeFrontFaceUV(
-  idx: number,
-): [number, number, number, number] {
+function computeFrontFaceUV(idx: number): [number, number, number, number] {
   const cellCol = idx % BLOCKS_PER_ROW;
   const cellRow = Math.floor(idx / BLOCKS_PER_ROW);
   const atlasW = BLOCKS_PER_ROW * NET_COLS;
