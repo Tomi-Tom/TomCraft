@@ -8,11 +8,15 @@ import { inputState } from '../components/inputState';
 import { groundedMap } from './collisionSystem';
 import { inFluidMap } from './fluidEffectsSystem';
 import { onLadderMap } from './physicsSystem';
+import type { EventBus } from '../../core/events/eventBus';
 
 const LADDER_CLIMB_SPEED = 3;
 const LADDER_DESCEND_SPEED = 2;
 
-export function createPlayerMovementSystem(): System {
+let movementBus: EventBus | null = null;
+
+export function createPlayerMovementSystem(bus?: EventBus): System {
+  if (bus) movementBus = bus;
   return {
     name: 'playerMovement',
     update(dt: number): void {
@@ -115,6 +119,7 @@ function updateJump(entity: number): void {
     vel.dy = 4.0;
   } else if (inputState.jump && grounded && !inputState.crouch) {
     vel.dy = JUMP_VELOCITY;
+    movementBus?.emit('PlayerJump', {});
   }
 }
 

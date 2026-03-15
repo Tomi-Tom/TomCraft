@@ -29,6 +29,7 @@ import { HotbarUI } from './ui/hotbar';
 import { setCreativeMode } from './ui/hud';
 import { healths } from './gameplay/components/health';
 import { hungers } from './gameplay/components/hunger';
+import { updateSoundSystem } from './audio/soundSystem';
 
 export class Game {
   private ecsWorld: EcsWorld;
@@ -182,6 +183,7 @@ export class Game {
         this.ecsWorld.update(TICK_RATE);
         this.accumulator -= TICK_RATE;
       }
+      updateSoundSystem(dt);
       this.rs.material.uniforms['uTime'].value += dt;
       this.rs.waterMaterial.uniforms['uTime'].value += dt;
       const tf = transforms.get(this.playerEntity);

@@ -48,6 +48,9 @@ function processPlayerAttacks(world: EcsWorld, bus: EventBus): void {
 
   const ptf = transforms.get(players[0]);
   if (!ptf) return;
+
+  bus.emit('PlayerSwing', {});
+
   const mobs = queryEntities([transforms, healths, mobTags]);
   const target = findClosestMob(ptf, mobs);
   if (!target) return;
@@ -89,8 +92,9 @@ function applyDamage(
   // Neutral mobs retaliate and alert pack
   alertPack(entity);
 
-  // Enderman teleports when hit
+  // Enderman teleports when hit + emit mob hurt sound
   const mob = mobTags.get(entity);
+  if (mob) bus.emit('MobHurt', { entity, mobType: mob.mobType });
   if (mob && mob.mobType === 'enderman' && hp.current > 0) {
     const ai = aiStates.get(entity);
     if (ai) {
@@ -176,6 +180,7 @@ function processSingleMobAttack(
   php.current = Math.max(0, php.current - mt.attackDamage);
   php.iframeCooldown = IFRAME_DURATION;
   mt.attackCooldown = 1.0;
+  bus.emit('PlayerHurt', { entity: playerEntity, damage: mt.attackDamage });
 
   // Bee self-destructs after stinging
   if (mt.mobType === 'bee') {

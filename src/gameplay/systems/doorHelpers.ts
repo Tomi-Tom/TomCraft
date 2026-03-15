@@ -33,6 +33,8 @@ export function toggleDoor(
   if (isDoor(readBlock(x, y - 1, z, chunks))) {
     writeBlock(x, y - 1, z, toggled, chunks);
   }
+  const opening = !isClosedDoor(toggled);
+  bus.emit('DoorToggled', { open: opening });
   bus.emit('BlockPlaced', { x, y, z, blockType: toggled });
 }
 

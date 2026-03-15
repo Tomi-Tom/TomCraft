@@ -7,6 +7,9 @@ import { colliders } from '../components/collider';
 import { playerTags } from '../components/playerTag';
 import { inventories } from '../components/inventory';
 import { itemDrops } from '../components/itemDrop';
+import type { EventBus } from '../../core/events/eventBus';
+
+let pickupBus: EventBus | null = null;
 
 const PICKUP_DELAY = 0.5;
 const ATTRACT_DIST = 2.5;
@@ -18,7 +21,8 @@ const BOB_SPEED = 2.0;
 const HOTBAR_START = 27;
 const HOTBAR_END = 36;
 
-export function createItemPickupSystem(world: EcsWorld): System {
+export function createItemPickupSystem(world: EcsWorld, bus?: EventBus): System {
+  if (bus) pickupBus = bus;
   return {
     name: 'itemPickup',
     update(dt: number): void {
@@ -84,6 +88,7 @@ function updateDrop(
   const distSq = dx * dx + dy * dy + dz * dz;
   if (distSq < PICKUP_DIST * PICKUP_DIST) {
     if (tryPickup(player.entity, drop)) {
+      pickupBus?.emit('ItemPickedUp', { blockType: drop.blockType });
       despawn(entity, world);
     }
     return;
