@@ -179,6 +179,17 @@ register(BlockType.LAVA, false, true, false, -1, 42, 15);
 register(BlockType.FLOWING_WATER, false, true, false, -1, 4); // reuse water atlas
 register(BlockType.FLOWING_LAVA, false, true, false, -1, 42, 15); // reuse lava atlas
 register(BlockType.TORCH, false, true, false, 0.0, 49, 14);
+register(BlockType.CHEST, true, false, false, 2.5, 50);
+register(BlockType.FURNACE, true, false, false, 3.5, 51);
+register(BlockType.FURNACE_LIT, true, false, false, 3.5, 52, 13);
+register(BlockType.BED_HEAD, true, false, false, 0.2, 53);
+register(BlockType.BED_FOOT, true, false, false, 0.2, 54);
+register(BlockType.SLAB_OAK, true, true, false, 1.2, 55);
+register(BlockType.SLAB_STONE, true, true, false, 1.0, 56);
+register(BlockType.SLAB_COBBLE, true, true, false, 1.2, 57);
+register(BlockType.STAIRS_OAK, true, true, false, 1.2, 58);
+register(BlockType.STAIRS_STONE, true, true, false, 1.0, 59);
+register(BlockType.STAIRS_COBBLE, true, true, false, 1.2, 60);
 register(BlockType.DOOR_OAK, true, true, false, 1.5, 43);
 register(BlockType.DOOR_BIRCH, true, true, false, 1.5, 44);
 register(BlockType.DOOR_SPRUCE, true, true, false, 1.5, 45);

@@ -630,6 +630,63 @@ const BLOCKS = {
     p(7,0,255,160,20);p(8,0,255,160,20);
   }),
 
+  chest: cube(
+    // top: wooden planks with iron band
+    p=>{for(let y=0;y<S;y++)for(let x=0;x<S;x++){
+      const n=rng(x,y,500)*12;
+      if(y===7||y===8){p(x,y,62+n*0.3,58+n*0.3,56+n*0.2);}
+      else{const grain=Math.sin(x*0.9)*4;p(x,y,168+n+grain,122+n*0.7+grain*0.5,72+n*0.4);}
+    }},
+    // side: wooden with lock
+    p=>{for(let y=0;y<S;y++)for(let x=0;x<S;x++){
+      const n=rng(x,y,501)*12;
+      const border=x===0||x===15||y===0||y===15;
+      if(border){p(x,y,128+n*0.4,88+n*0.4,48+n*0.3);continue;}
+      if(y===7&&x>=6&&x<=9){p(x,y,52+n*0.2,48+n*0.2,46+n*0.2);continue;}
+      if(y===8&&x===7){p(x,y,62,58,56);continue;}
+      const grain=Math.sin((y%4)*1.1)*4;
+      p(x,y,178+n+grain,130+n*0.7+grain*0.5,76+n*0.4);
+    }},
+  ),
+  furnace: cube(
+    p=>{for(let y=0;y<S;y++)for(let x=0;x<S;x++){const n=(rng(x,y,510)*2-1)*14;p(x,y,130+n,130+n,130+n);}},
+    p=>{for(let y=0;y<S;y++)for(let x=0;x<S;x++){
+      const n=(rng(x,y,511)*2-1)*12;
+      if(x>=5&&x<=10&&y>=6&&y<=12){
+        if(y===6||y===12||x===5||x===10)p(x,y,68+n*0.3,68+n*0.3,68+n*0.3);
+        else p(x,y,42+n*0.2,38+n*0.2,36+n*0.2);
+      } else p(x,y,140+n,140+n,140+n);
+    }},
+  ),
+  furnace_lit: cube(
+    p=>{for(let y=0;y<S;y++)for(let x=0;x<S;x++){const n=(rng(x,y,520)*2-1)*14;p(x,y,130+n,130+n,130+n);}},
+    p=>{for(let y=0;y<S;y++)for(let x=0;x<S;x++){
+      const n=(rng(x,y,521)*2-1)*12;
+      if(x>=5&&x<=10&&y>=6&&y<=12){
+        if(y===6||y===12||x===5||x===10)p(x,y,68+n*0.3,68+n*0.3,68+n*0.3);
+        else{const glow=Math.sin((y-6)*0.6)*15;p(x,y,220+glow,120+glow*0.5,32);}
+      } else p(x,y,140+n,140+n,140+n);
+    }},
+  ),
+  bed_head: cube(
+    p=>{for(let y=0;y<S;y++)for(let x=0;x<S;x++){const n=rng(x,y,530)*8;p(x,y,180+n,42+n*0.3,42+n*0.3);}},
+    p=>{for(let y=0;y<S;y++)for(let x=0;x<S;x++){
+      const n=rng(x,y,531)*10;
+      if(y>=8){p(x,y,168+n,122+n*0.7,72+n*0.4);}
+      else{p(x,y,182+n*0.8,44+n*0.3,44+n*0.3);}
+    }},
+    p=>{for(let y=0;y<S;y++)for(let x=0;x<S;x++){const n=rng(x,y,532)*10;p(x,y,168+n,122+n*0.7,72+n*0.4);}},
+  ),
+  bed_foot: cube(
+    p=>{for(let y=0;y<S;y++)for(let x=0;x<S;x++){const n=rng(x,y,540)*8;p(x,y,180+n,42+n*0.3,42+n*0.3);}},
+    p=>{for(let y=0;y<S;y++)for(let x=0;x<S;x++){
+      const n=rng(x,y,541)*10;
+      if(y>=8){p(x,y,168+n,122+n*0.7,72+n*0.4);}
+      else{p(x,y,182+n*0.8,44+n*0.3,44+n*0.3);}
+    }},
+    p=>{for(let y=0;y<S;y++)for(let x=0;x<S;x++){const n=rng(x,y,542)*10;p(x,y,168+n,122+n*0.7,72+n*0.4);}},
+  ),
+
   farmland: cube(
     p=>{
       for(let y=0;y<S;y++)for(let x=0;x<S;x++){

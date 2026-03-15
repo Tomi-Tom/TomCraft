@@ -81,6 +81,17 @@ const BLOCK_ORDER: [BlockType, string][] = [
   [BlockType.DOOR_BIRCH_OPEN, 'door_birch_open'],
   [BlockType.DOOR_SPRUCE_OPEN, 'door_spruce_open'],
   [BlockType.TORCH, 'torch'],
+  [BlockType.CHEST, 'chest'],
+  [BlockType.FURNACE, 'furnace'],
+  [BlockType.FURNACE_LIT, 'furnace_lit'],
+  [BlockType.BED_HEAD, 'bed_head'],
+  [BlockType.BED_FOOT, 'bed_foot'],
+  [BlockType.SLAB_OAK, 'oak_planks'],
+  [BlockType.SLAB_STONE, 'stone'],
+  [BlockType.SLAB_COBBLE, 'cobblestone'],
+  [BlockType.STAIRS_OAK, 'oak_planks'],
+  [BlockType.STAIRS_STONE, 'stone'],
+  [BlockType.STAIRS_COBBLE, 'cobblestone'],
 ];
 
 export const N_BLOCKS = BLOCK_ORDER.length;
