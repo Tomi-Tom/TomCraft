@@ -5,10 +5,7 @@ export interface CraftResult {
   count: number;
 }
 
-export function matchRecipe(
-  grid: (number | null)[][],
-  gridSize: 2 | 3,
-): CraftResult | null {
+export function matchRecipe(grid: (number | null)[][], gridSize: 2 | 3): CraftResult | null {
   const compact = compactGrid(grid);
   if (compact.length === 0) return null;
 
@@ -26,7 +23,7 @@ export function matchRecipe(
 }
 
 function compactGrid(grid: (number | null)[][]): (number | null)[][] {
-  let rows = grid.filter(row => row.some(cell => cell !== null));
+  const rows = grid.filter((row) => row.some((cell) => cell !== null));
   if (rows.length === 0) return [];
 
   const cols = rows[0].length;
@@ -43,13 +40,10 @@ function compactGrid(grid: (number | null)[][]): (number | null)[][] {
   }
 
   if (maxC < 0) return [];
-  return rows.map(row => row.slice(minC, maxC + 1));
+  return rows.map((row) => row.slice(minC, maxC + 1));
 }
 
-function gridsMatch(
-  a: (number | null)[][],
-  b: (number | null)[][],
-): boolean {
+function gridsMatch(a: (number | null)[][], b: (number | null)[][]): boolean {
   if (a.length !== b.length) return false;
   for (let r = 0; r < a.length; r++) {
     if (a[r].length !== b[r].length) return false;
@@ -61,5 +55,5 @@ function gridsMatch(
 }
 
 function mirrorGrid(grid: (number | null)[][]): (number | null)[][] {
-  return grid.map(row => [...row].reverse());
+  return grid.map((row) => [...row].reverse());
 }

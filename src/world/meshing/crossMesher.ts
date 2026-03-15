@@ -80,9 +80,9 @@ function emitCrossBlock(buf: CrossBuf, x: number, y: number, z: number, tile: nu
   }
 }
 
-export function buildCrossSprites(chunk: Chunk): RawGeometry {
+function createCrossBuf(): CrossBuf {
   const maxVerts = CHUNK_WIDTH * CHUNK_DEPTH * CHUNK_HEIGHT * 8;
-  const buf: CrossBuf = {
+  return {
     positions: new Float32Array(maxVerts * 3),
     normals: new Float32Array(maxVerts * 3),
     uvs: new Float32Array(maxVerts * 2),
@@ -93,6 +93,10 @@ export function buildCrossSprites(chunk: Chunk): RawGeometry {
     vc: 0,
     ic: 0,
   };
+}
+
+export function buildCrossSprites(chunk: Chunk): RawGeometry {
+  const buf = createCrossBuf();
   for (let y = 0; y < CHUNK_HEIGHT; y++)
     for (let z = 0; z < CHUNK_DEPTH; z++)
       for (let x = 0; x < CHUNK_WIDTH; x++) {

@@ -13,7 +13,7 @@ export class ObjectPool<T> {
 
   acquire(): T {
     if (this.pool.length > 0) {
-      return this.pool.pop()!;
+      return this.pool.pop() as T;
     }
     return this.factory();
   }

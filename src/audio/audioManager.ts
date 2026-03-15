@@ -8,8 +8,7 @@ export function initAudio(): void {
   if (ctx) return;
   const Ctor =
     window.AudioContext ??
-    (window as unknown as { webkitAudioContext: typeof AudioContext })
-      .webkitAudioContext;
+    (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
   ctx = new Ctor();
   masterGain = ctx.createGain();
   masterGain.gain.value = volume;
@@ -18,13 +17,14 @@ export function initAudio(): void {
 
 export function getAudioContext(): AudioContext {
   if (!ctx) initAudio();
-  if (ctx!.state === 'suspended') ctx!.resume().catch(() => {});
-  return ctx!;
+  const c = ctx as AudioContext;
+  if (c.state === 'suspended') c.resume().catch(() => {});
+  return c;
 }
 
 export function getMasterGain(): GainNode {
   if (!masterGain) initAudio();
-  return masterGain!;
+  return masterGain as GainNode;
 }
 
 export function setMasterVolume(v: number): void {

@@ -38,31 +38,38 @@ function getPlayerPos(): { x: number; y: number; z: number; entity: number } | n
 }
 
 function updateDrop(
-  entity: number, dt: number,
+  entity: number,
+  dt: number,
   player: { x: number; y: number; z: number; entity: number } | null,
   world: EcsWorld,
 ): void {
-  const drop = itemDrops.get(entity)!;
-  const tf = transforms.get(entity)!;
+  const drop = itemDrops.get(entity);
+  const tf = transforms.get(entity);
+  if (!drop || !tf) return;
   drop.age += dt;
   drop.bobOffset += BOB_SPEED * dt;
 
-  if (drop.age > DESPAWN_TIME) { despawn(entity, world); return; }
+  if (drop.age > DESPAWN_TIME) {
+    despawn(entity, world);
+    return;
+  }
   if (!player || drop.age < PICKUP_DELAY) return;
 
   const dx = player.x - tf.x;
-  const dy = (player.y + 0.9) - tf.y;
+  const dy = player.y + 0.9 - tf.y;
   const dz = player.z - tf.z;
   const distSq = dx * dx + dy * dy + dz * dz;
 
   if (distSq < PICKUP_DIST * PICKUP_DIST) {
-    if (tryPickup(player.entity, drop)) { despawn(entity, world); }
+    if (tryPickup(player.entity, drop)) {
+      despawn(entity, world);
+    }
     return;
   }
 
   if (distSq < ATTRACT_DIST * ATTRACT_DIST) {
     const dist = Math.sqrt(distSq);
-    const s = ATTRACT_SPEED * dt / dist;
+    const s = (ATTRACT_SPEED * dt) / dist;
     tf.x += dx * s;
     tf.y += dy * s;
     tf.z += dz * s;
@@ -77,7 +84,8 @@ function tryPickup(playerEntity: number, drop: { blockType: number; count: numbe
 
 function addToInventory(
   inv: { slots: Array<{ type: number; count: number } | null>; size: number },
-  type: number, count: number,
+  type: number,
+  count: number,
 ): boolean {
   if (stackInto(inv, type, count, HOTBAR_START, HOTBAR_END)) return true;
   if (stackInto(inv, type, count, 0, HOTBAR_START)) return true;
@@ -88,21 +96,33 @@ function addToInventory(
 
 function stackInto(
   inv: { slots: Array<{ type: number; count: number } | null> },
-  type: number, count: number, from: number, to: number,
+  type: number,
+  count: number,
+  from: number,
+  to: number,
 ): boolean {
   for (let i = from; i < to; i++) {
     const s = inv.slots[i];
-    if (s && s.type === type && s.count < 64) { s.count += count; return true; }
+    if (s && s.type === type && s.count < 64) {
+      s.count += count;
+      return true;
+    }
   }
   return false;
 }
 
 function placeEmpty(
   inv: { slots: Array<{ type: number; count: number } | null> },
-  type: number, count: number, from: number, to: number,
+  type: number,
+  count: number,
+  from: number,
+  to: number,
 ): boolean {
   for (let i = from; i < to; i++) {
-    if (inv.slots[i] === null) { inv.slots[i] = { type, count }; return true; }
+    if (inv.slots[i] === null) {
+      inv.slots[i] = { type, count };
+      return true;
+    }
   }
   return false;
 }

@@ -1,4 +1,3 @@
-// ─── InventoryUI — 27 storage + 9 hotbar grid with 2x2 crafting ─────────────
 import { queryEntities } from '../core/ecs/query';
 import { playerTags } from '../gameplay/components/playerTag';
 import { inventories, type Inventory, type InventorySlot } from '../gameplay/components/inventory';
@@ -57,14 +56,12 @@ export class InventoryUI {
   get isOpen(): boolean {
     return this._isOpen;
   }
-
   open(): void {
     this._isOpen = true;
     this.overlay.classList.remove('hidden');
     this.cursor = returnCursor(this.cursor, this.getInv());
     this.refresh();
   }
-
   close(): void {
     this._close();
     this.onResume();

@@ -14,7 +14,7 @@ export function createEntityManager(): EntityManager {
 
   return {
     create(): Entity {
-      const id = recycled.length > 0 ? recycled.pop()! : nextId++;
+      const id = recycled.length > 0 ? (recycled.pop() as Entity) : nextId++;
       alive.add(id);
       return id;
     },

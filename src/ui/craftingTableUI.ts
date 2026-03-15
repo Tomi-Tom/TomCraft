@@ -1,4 +1,3 @@
-// ─── CraftingTableUI — 3x3 crafting grid with inventory ──────────────────────
 import { queryEntities } from '../core/ecs/query';
 import { playerTags } from '../gameplay/components/playerTag';
 import { inventories, type Inventory, type InventorySlot } from '../gameplay/components/inventory';
@@ -19,11 +18,10 @@ import {
   tryDragAddSlot,
   shiftClickMove,
   shiftClickCraftGrid,
-  showTooltip,
-  hideTooltip,
   type DragState,
   type DragPending,
 } from './inventoryInteractions';
+import { mkSlot, buildSlotSection } from './craftingTableBuilder';
 
 const S0 = 0,
   SC = 27,
@@ -65,7 +63,6 @@ export class CraftingTableUI {
     this.overlay.classList.remove('hidden');
     this.refresh();
   }
-
   close(): void {
     this._close();
     this.onResume();
@@ -123,23 +120,6 @@ export class CraftingTableUI {
     return hi >= 0 ? H0 + hi : null;
   }
 
-  private mkSlot(
-    click: (e: MouseEvent) => void,
-    ctx: (e: MouseEvent) => void,
-    getData: () => InventorySlot | null,
-  ): HTMLElement {
-    const el = document.createElement('div');
-    el.className = 'inv-slot';
-    el.addEventListener('click', click);
-    el.addEventListener('contextmenu', ctx);
-    if (this.tipEl) {
-      const tip = this.tipEl;
-      el.addEventListener('mouseenter', () => showTooltip(el, getData(), tip));
-      el.addEventListener('mouseleave', () => hideTooltip(tip));
-    }
-    return el;
-  }
-
   private buildAll(): void {
     this.buildGrid();
     this.resultEl = document.getElementById('ct-result');
@@ -149,15 +129,36 @@ export class CraftingTableUI {
       this.recompute();
       this.refresh();
     });
-    this.buildInvSection('ct-inv-storage', this.stEls, S0, SC);
-    this.buildInvSection('ct-inv-hotbar', this.hbEls, H0, HC);
+    buildSlotSection('ct-inv-storage', this.stEls, S0, SC, (si) => this.mkInvSlot(si));
+    buildSlotSection('ct-inv-hotbar', this.hbEls, H0, HC, (si) => this.mkInvSlot(si));
+  }
+
+  private mkInvSlot(si: number): HTMLElement {
+    const el = mkSlot(
+      (e) => {
+        e.stopPropagation();
+        this.onInvClick(e, si);
+      },
+      (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        this.onInvRight(si);
+      },
+      () => this.getInv()?.slots[si] ?? null,
+      this.tipEl,
+    );
+    el.addEventListener('mousedown', (e) => {
+      if (this.cursor && (e.button === 0 || e.button === 2))
+        this.pending = { button: e.button as 0 | 2, ri: si };
+    });
+    return el;
   }
 
   private buildGrid(): void {
     const gc = document.getElementById('ct-grid');
     if (!gc) return;
     for (let i = 0; i < 9; i++) {
-      const el = this.mkSlot(
+      const el = mkSlot(
         (e) => {
           e.stopPropagation();
           this.onGridClick(e, i);
@@ -168,35 +169,10 @@ export class CraftingTableUI {
           this.onGridRight(i);
         },
         () => this.grid[i] ?? null,
+        this.tipEl,
       );
       gc.appendChild(el);
       this.gridEls.push(el);
-    }
-  }
-
-  private buildInvSection(id: string, arr: HTMLElement[], base: number, count: number): void {
-    const ct = document.getElementById(id);
-    if (!ct) return;
-    for (let i = 0; i < count; i++) {
-      const si = base + i;
-      const el = this.mkSlot(
-        (e) => {
-          e.stopPropagation();
-          this.onInvClick(e, si);
-        },
-        (e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          this.onInvRight(si);
-        },
-        () => this.getInv()?.slots[si] ?? null,
-      );
-      el.addEventListener('mousedown', (e) => {
-        if (this.cursor && (e.button === 0 || e.button === 2))
-          this.pending = { button: e.button as 0 | 2, ri: si };
-      });
-      ct.appendChild(el);
-      arr.push(el);
     }
   }
 
@@ -231,13 +207,11 @@ export class CraftingTableUI {
     if (this.drag.active) return;
     const inv = this.getInv();
     if (!inv) return;
-    if (e.shiftKey) {
-      shiftClickMove(inv, si);
-    } else {
+    if (e.shiftKey) shiftClickMove(inv, si);
+    else
       this.cursor = swapOrMerge(this.cursor, inv.slots[si], (s) => {
         inv.slots[si] = s;
       });
-    }
     this.refresh();
   }
 

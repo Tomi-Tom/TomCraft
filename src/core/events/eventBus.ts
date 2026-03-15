@@ -7,7 +7,7 @@ export class EventBus {
     if (!this.listeners.has(event)) {
       this.listeners.set(event, new Set());
     }
-    const handlers = this.listeners.get(event)!;
+    const handlers = this.listeners.get(event) as Set<Handler>;
     handlers.add(handler as Handler);
     return () => handlers.delete(handler as Handler);
   }
