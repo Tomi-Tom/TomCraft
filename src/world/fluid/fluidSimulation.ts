@@ -43,26 +43,26 @@ export function scheduleFluidUpdate(x: number, y: number, z: number, delay: numb
   pending.push({ x, y, z, ticksRemaining: delay });
 }
 
+const NEIGH_OFFS = [
+  [0, 0, 0],
+  [1, 0, 0],
+  [-1, 0, 0],
+  [0, 1, 0],
+  [0, -1, 0],
+  [0, 0, 1],
+  [0, 0, -1],
+];
 export function scheduleNeighborFluidUpdates(
   cm: ChunkManager,
   x: number,
   y: number,
   z: number,
 ): void {
-  const offsets = [
-    [0, 0, 0],
-    [1, 0, 0],
-    [-1, 0, 0],
-    [0, 1, 0],
-    [0, -1, 0],
-    [0, 0, 1],
-    [0, 0, -1],
-  ];
-  for (const [dx, dy, dz] of offsets) {
+  for (const [dx, dy, dz] of NEIGH_OFFS) {
     const ny = y + dy;
     if (ny < 0 || ny >= CHUNK_HEIGHT) continue;
-    const fluid = getFluidForBlock(getWorldBlock(cm, x + dx, ny, z + dz));
-    if (fluid) scheduleFluidUpdate(x + dx, ny, z + dz, fluid.spreadDelay);
+    const f = getFluidForBlock(getWorldBlock(cm, x + dx, ny, z + dz));
+    if (f) scheduleFluidUpdate(x + dx, ny, z + dz, f.spreadDelay);
   }
 }
 
@@ -121,7 +121,7 @@ function computeExpectedLevel(
   f: FluidDef,
 ): number {
   const above = getWorldBlock(cm, x, y + 1, z);
-  if (getFluidForBlock(above) === f) return FLUID_LEVEL_MAX - 1;
+  if (getFluidForBlock(above) === f) return sourceLevel(f) - 1;
   let maxNeighbor = 0;
   for (const [dx, dz] of DIRS_H) {
     maxNeighbor = Math.max(maxNeighbor, effectiveLevel(cm, x + dx, y, z + dz, f));
@@ -166,13 +166,18 @@ function retractIfNeeded(
   scheduleRetractionNeighbors(cm, x, y, z, f);
 }
 
+/** Source blocks spread at maxDistance+1 so flowing reaches maxDistance blocks. */
+function sourceLevel(f: FluidDef): number {
+  return Math.min(FLUID_LEVEL_MAX, f.maxDistance + 1);
+}
+
 function updateFluidBlock(cm: ChunkManager, bus: EventBus, x: number, y: number, z: number): void {
   const block = getWorldBlock(cm, x, y, z);
   const fluid = getFluidForBlock(block);
   if (!fluid) return;
   if (processFluidInteractions(cm, bus, x, y, z, block)) return;
   const isSource = block === fluid.sourceBlock;
-  const level = isSource ? FLUID_LEVEL_MAX : getFluidLevel(cm, x, y, z);
+  const level = isSource ? sourceLevel(fluid) : getFluidLevel(cm, x, y, z);
   if (!tryFlowDown(cm, bus, x, y, z, fluid)) {
     const below = getWorldBlock(cm, x, y - 1, z);
     if (!(isFluid(below) && getFluidForBlock(below) === fluid))
@@ -182,25 +187,25 @@ function updateFluidBlock(cm: ChunkManager, bus: EventBus, x: number, y: number,
 }
 
 function collectReady(ready: FluidUpdate[]): void {
-  let write = 0;
+  let w = 0;
   for (let i = 0; i < pending.length; i++) {
-    if (--pending[i].ticksRemaining <= 0) {
-      ready.push(pending[i]);
-      scheduled.delete(posKey(pending[i].x, pending[i].y, pending[i].z));
-    } else {
-      pending[write++] = pending[i];
-    }
+    const u = pending[i];
+    if (--u.ticksRemaining <= 0) {
+      ready.push(u);
+      scheduled.delete(posKey(u.x, u.y, u.z));
+    } else pending[w++] = u;
   }
-  pending.length = write;
+  pending.length = w;
 }
 
 function requeueOverflow(ready: FluidUpdate[], limit: number): void {
   for (let i = limit; i < ready.length; i++) {
-    const u = ready[i];
-    const key = posKey(u.x, u.y, u.z);
-    if (scheduled.has(key)) continue;
-    scheduled.add(key);
-    pending.push({ x: u.x, y: u.y, z: u.z, ticksRemaining: 1 });
+    const u = ready[i],
+      key = posKey(u.x, u.y, u.z);
+    if (!scheduled.has(key)) {
+      scheduled.add(key);
+      pending.push({ x: u.x, y: u.y, z: u.z, ticksRemaining: 1 });
+    }
   }
 }
 

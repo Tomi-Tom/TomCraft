@@ -63,7 +63,7 @@ registerFluid({
   sourceBlock: BlockType.WATER,
   flowingBlock: BlockType.FLOWING_WATER,
   maxDistance: 7,
-  spreadDelay: 3, // ticks between updates
+  spreadDelay: 8, // ticks between updates
   damagePerSecond: 0,
   movementModifier: 0.4,
   lightEmission: 0,
@@ -74,8 +74,8 @@ registerFluid({
   id: 'lava',
   sourceBlock: BlockType.LAVA,
   flowingBlock: BlockType.FLOWING_LAVA,
-  maxDistance: 4,
-  spreadDelay: 15, // much slower than water
+  maxDistance: 3,
+  spreadDelay: 30, // much slower than water
   damagePerSecond: 4,
   movementModifier: 0.2,
   lightEmission: 15,
