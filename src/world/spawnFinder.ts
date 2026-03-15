@@ -3,9 +3,9 @@ import { CHUNK_HEIGHT } from '../core/utils/constants';
 import { worldToChunk, worldToLocal } from './chunk/chunkCoord';
 import { isSolid, isFluid } from './block/blockRegistry';
 
-/** Find a safe spawn Y. Spirals outward up to 48 blocks to avoid water/lava. */
+/** Find a safe spawn Y. Spirals outward up to 64 blocks to avoid water/lava. */
 export function findSpawnY(cm: ChunkManager, wx: number, wz: number): number {
-  for (let r = 0; r <= 48; r += 2) {
+  for (let r = 0; r <= 64; r += 2) {
     for (let dz = -r; dz <= r; dz += 2) {
       for (let dx = -r; dx <= r; dx += 2) {
         if (r > 0 && Math.abs(dx) !== r && Math.abs(dz) !== r) continue;
@@ -30,9 +30,11 @@ function scanColumn(cm: ChunkManager, wx: number, wz: number): number {
   return -1;
 }
 
-/** Ensure 2 blocks of air above spawn and no overlap with adjacent solid blocks. */
+/** Ensure 2 blocks of air above spawn, ground below is solid, and no overlap with adjacent solid blocks. */
 function hasHeadroom(cm: ChunkManager, wx: number, y: number, wz: number): boolean {
   if (y + 2 >= CHUNK_HEIGHT) return false;
+  // Verify the ground block (Y-1) is actually solid (not air or fluid)
+  if (!blockIsSolidGround(cm, wx, y - 1, wz)) return false;
   // Check a 3x2x3 volume to account for player width (~0.6 blocks)
   for (let dy = 0; dy < 2; dy++)
     for (let dz = -1; dz <= 1; dz++)
@@ -48,4 +50,12 @@ function blockIsSolid(cm: ChunkManager, wx: number, wy: number, wz: number): boo
   if (!chunk) return false;
   const b = chunk.getBlock(worldToLocal(wx), wy, worldToLocal(wz));
   return isSolid(b) || isFluid(b);
+}
+
+/** Check that a block is solid ground (not air, not fluid). */
+function blockIsSolidGround(cm: ChunkManager, wx: number, wy: number, wz: number): boolean {
+  if (wy < 0 || wy >= CHUNK_HEIGHT) return wy < 0;
+  const chunk = cm.get(worldToChunk(wx), worldToChunk(wz));
+  if (!chunk) return false;
+  return isSolid(chunk.getBlock(worldToLocal(wx), wy, worldToLocal(wz)));
 }
