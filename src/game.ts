@@ -34,8 +34,6 @@ import {
   updateChunkLoading,
   type ChunkLoaderState,
 } from './world/chunkLoader';
-import { initAudio } from './audio/audioManager';
-import { preloadSounds, ALL_SOUNDS } from './audio/soundBank';
 import { HotbarUI } from './ui/hotbar';
 import { setCreativeMode } from './ui/hud';
 
@@ -97,8 +95,6 @@ export class Game {
     this.loader.seed = seed;
     this.loader.worldId = worldId;
     this.running = true;
-    initAudio();
-    preloadSounds(ALL_SOUNDS);
     this.playerEntity = spawnPlayerEntity(this.ecsWorld, creative);
     setCreativeMode(creative);
     startChunkWorker(this.loader, (r) =>

@@ -6,7 +6,6 @@ import { colliders } from '../components/collider';
 import { healths } from '../components/health';
 import { playerTags } from '../components/playerTag';
 import { groundedMap } from './collisionSystem';
-import { playSound } from '../../audio/soundPlayer';
 
 const THRESHOLD = 3;
 const MAX_DAMAGE = 40;
@@ -63,5 +62,4 @@ function applyFallDamage(entity: number, landY: number): void {
   if (!hp) return;
 
   hp.current = Math.max(0, hp.current - damage);
-  playSound('player_hurt', { volume: 0.8 });
 }
