@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { getSkyColor, getCloudTint, getCloudOpacity, getStarOpacity } from './skyColors';
+import { createShootingStarGroup, updateShootingStars } from './shootingStars';
 
 export interface CloudEntry {
   sprite: THREE.Sprite;
@@ -14,6 +15,7 @@ export interface SkyState {
   moonMesh: THREE.Mesh;
   stars: THREE.Points;
   clouds: CloudEntry[];
+  shootingStars: THREE.Group;
 }
 
 export function createSkyObjects(skyScene: THREE.Scene): SkyState {
@@ -22,6 +24,7 @@ export function createSkyObjects(skyScene: THREE.Scene): SkyState {
     moonMesh: createCelestial(skyScene, 8, 10, 7, 0xddeeff),
     stars: createStars(skyScene),
     clouds: createClouds(skyScene),
+    shootingStars: createShootingStarGroup(skyScene),
   };
 }
 
@@ -66,39 +69,51 @@ function createStars(scene: THREE.Scene): THREE.Points {
   return pts;
 }
 
+const CLOUD_CFGS: [number, number, number, number, number][] = [
+  [0.0, 0.0028, 340, 72, 180],
+  [0.55, 0.0022, 310, 95, 150],
+  [1.2, 0.0035, 360, 80, 200],
+  [1.8, 0.0018, 290, 110, 140],
+  [2.4, 0.003, 380, 65, 170],
+  [2.95, 0.0025, 320, 88, 160],
+  [3.6, 0.0032, 350, 100, 190],
+  [4.1, 0.002, 300, 75, 145],
+  [4.7, 0.0027, 370, 90, 175],
+  [5.3, 0.0038, 280, 120, 130],
+  [0.9, 0.0015, 400, 55, 220],
+  [2.1, 0.0033, 330, 85, 155],
+  [3.3, 0.0022, 360, 105, 165],
+  [4.9, 0.0029, 310, 70, 140],
+];
+
 function createClouds(scene: THREE.Scene): CloudEntry[] {
   const tex = buildCloudTexture();
   const entries: CloudEntry[] = [];
-  const cfgs: [number, number, number, number, number][] = [
-    [0.0, 0.0028, 340, 72, 180],
-    [0.55, 0.0022, 310, 95, 150],
-    [1.2, 0.0035, 360, 80, 200],
-    [1.8, 0.0018, 290, 110, 140],
-    [2.4, 0.003, 380, 65, 170],
-    [2.95, 0.0025, 320, 88, 160],
-    [3.6, 0.0032, 350, 100, 190],
-    [4.1, 0.002, 300, 75, 145],
-    [4.7, 0.0027, 370, 90, 175],
-    [5.3, 0.0038, 280, 120, 130],
-    [0.9, 0.0015, 400, 55, 220],
-    [2.1, 0.0033, 330, 85, 155],
-    [3.3, 0.0022, 360, 105, 165],
-    [4.9, 0.0029, 310, 70, 140],
-  ];
-  for (const [angle, speed, dist, y, scaleW] of cfgs) {
-    const mat = new THREE.SpriteMaterial({
-      map: tex,
-      transparent: true,
-      opacity: 0.75,
-      depthWrite: false,
-    });
-    const sprite = new THREE.Sprite(mat);
-    sprite.scale.set(scaleW, scaleW * 0.36, 1);
-    sprite.position.set(Math.cos(angle) * dist, y, Math.sin(angle) * dist);
+  for (const [angle, speed, dist, y, scaleW] of CLOUD_CFGS) {
+    const sprite = buildCloudSprite(tex, angle, dist, y, scaleW);
     scene.add(sprite);
     entries.push({ sprite, angle, speed, dist, y });
   }
   return entries;
+}
+
+function buildCloudSprite(
+  tex: THREE.CanvasTexture,
+  angle: number,
+  dist: number,
+  y: number,
+  scaleW: number,
+): THREE.Sprite {
+  const mat = new THREE.SpriteMaterial({
+    map: tex,
+    transparent: true,
+    opacity: 0.75,
+    depthWrite: false,
+  });
+  const sprite = new THREE.Sprite(mat);
+  sprite.scale.set(scaleW, scaleW * 0.36, 1);
+  sprite.position.set(Math.cos(angle) * dist, y, Math.sin(angle) * dist);
+  return sprite;
 }
 
 function buildCloudTexture(): THREE.CanvasTexture {
@@ -149,6 +164,7 @@ export function updateSky(sky: SkyState, daylight: number, time: number, dt: num
   const twinkle = baseStarOpacity > 0 ? Math.sin(time * 12) * 0.08 : 0;
   starMat.opacity = Math.min(1, baseStarOpacity + twinkle);
   updateClouds(sky.clouds, daylight, dt);
+  updateShootingStars(sky.shootingStars, daylight, dt);
 }
 
 function updateClouds(clouds: CloudEntry[], daylight: number, dt: number): void {
