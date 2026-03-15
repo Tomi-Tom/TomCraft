@@ -6,6 +6,7 @@ export interface PendingBlock {
   ly: number;
   lz: number;
   type: BlockType;
+  onlyAir: boolean;
 }
 
 /** Module-level storage — persists across chunk requests in the single worker. */
@@ -30,6 +31,7 @@ function queuePending(
   ly: number,
   wz: number,
   type: BlockType,
+  onlyAir: boolean,
 ): void {
   const key = chunkKey(tcx, tcz);
   let list = pendingMap.get(key);
@@ -37,7 +39,7 @@ function queuePending(
     list = [];
     pendingMap.set(key, list);
   }
-  list.push({ lx: wx, ly, lz: wz, type });
+  list.push({ lx: wx, ly, lz: wz, type, onlyAir });
 }
 
 /**
@@ -62,7 +64,7 @@ export function setVGlobal(
     if (onlyAir && voxels[i] !== BlockType.AIR) return;
     voxels[i] = type;
   } else {
-    queuePending(tcx, tcz, wx, ly, wz, type);
+    queuePending(tcx, tcz, wx, ly, wz, type, onlyAir);
   }
 }
 
@@ -73,7 +75,7 @@ export function applyPendingDecorations(cx: number, cz: number, voxels: Uint8Arr
 
   for (const block of pending) {
     const i = block.lx + block.lz * CHUNK_WIDTH + block.ly * CHUNK_WIDTH * CHUNK_DEPTH;
-    if (voxels[i] === BlockType.AIR) {
+    if (!block.onlyAir || voxels[i] === BlockType.AIR) {
       voxels[i] = block.type;
     }
   }
