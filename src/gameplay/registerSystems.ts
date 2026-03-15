@@ -14,6 +14,7 @@ import { createSpawnSystem } from './systems/spawnSystem';
 import { createDayNightSystem } from './systems/dayNightSystem';
 import { createHungerSystem } from './systems/hungerSystem';
 import { createDurabilitySystem } from './systems/durabilitySystem';
+import { createFallDamageSystem } from './systems/fallDamageSystem';
 
 export function registerAllSystems(w: EcsWorld, cm: ChunkManager, bus: EventBus): void {
   const r = (s: System): void => {
@@ -25,6 +26,7 @@ export function registerAllSystems(w: EcsWorld, cm: ChunkManager, bus: EventBus)
   r(createPlayerMovementSystem());
   r(createPhysicsSystem());
   r(createCollisionSystem(cm));
+  r(createFallDamageSystem());
   r(createCombatSystem(w, bus));
   r(createItemPickupSystem(w));
   r(createSpawnSystem(w, cm));

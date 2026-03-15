@@ -7,6 +7,7 @@ import type { ChunkMeshManagerState } from './chunkMeshManager';
 import type { BlockHighlightState } from './effects/blockHighlight';
 import type { ParticleSystemState } from './effects/particles';
 import type { AmbientEffectsState } from './effects/ambientEffects';
+import type { WeatherState } from './effects/weatherSystem';
 import type { SkyState } from './sky/skyRenderer';
 import type { RenderSystemState } from './systems/renderSystem';
 import type { MobRenderState } from './systems/mobRenderSystem';
@@ -17,6 +18,12 @@ import { processPendingMeshes, disposeAll } from './chunkMeshManager';
 import { updateHighlight } from './effects/blockHighlight';
 import { updateParticles } from './effects/particles';
 import { updateAmbientEffects, disposeAmbientEffects } from './effects/ambientEffects';
+import {
+  updateWeather,
+  tryThunder,
+  getFlashIntensity,
+  disposeWeather,
+} from './effects/weatherSystem';
 import { updateSky as updateSkyObj, getSunDirection, getSkyColor } from './sky/skyRenderer';
 import { updateRenderSystem } from './systems/renderSystem';
 import { updateMobRenderSystem, disposeMobRenderSystem } from './systems/mobRenderSystem';
@@ -40,6 +47,7 @@ export interface RenderSystems {
   hl: BlockHighlightState;
   particles: ParticleSystemState;
   ambient: AmbientEffectsState;
+  weather: WeatherState;
   sky: SkyState;
   rSys: RenderSystemState;
   mrSys: MobRenderState;
@@ -63,6 +71,8 @@ export function drawFrame(
   updateHighlight(rs.hl, getLookTarget(), getBreakProgress());
   updateParticles(rs.particles, dt);
   if (playerPos) updateAmbientEffects(rs.ambient, dt, playerPos, getDaylightFactor());
+  updateWeather(rs.weather, dt, playerPos, getDaylightFactor());
+  tryThunder(rs.weather, dt);
   updateFirstPersonHand(rs.hand, ecs, dt);
   updateFrustum(rs.rdr, rs.rSys.camera);
   renderFrame(rs.rdr, rs.rSys.camera, rs.hand.scene, rs.hand.camera);
@@ -86,11 +96,14 @@ function updateSkyFrame(
   rs.material.uniforms['uDaylight'].value = dl;
   updateClearColor(rs.rdr, fog);
   rs.scenes.sunLight.castShadow = dl > 0.05;
+  const flash = getFlashIntensity();
+  if (flash > 0) rs.scenes.ambientLight.intensity = 2.0;
 }
 
 export function disposeRenderSystems(rs: RenderSystems): void {
   disposeAll(rs.cmm, rs.scenes.worldScene);
   disposeAmbientEffects(rs.ambient, rs.scenes.worldScene);
+  disposeWeather(rs.weather, rs.scenes.worldScene);
   disposeMobRenderSystem(rs.mrSys);
   disposeItemDropRenderer(rs.idSys);
   disposeFirstPersonHand(rs.hand);

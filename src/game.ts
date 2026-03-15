@@ -11,6 +11,7 @@ import { createChunkMeshManager, removeChunkAt } from './render/chunkMeshManager
 import { createBlockHighlight } from './render/effects/blockHighlight';
 import { createParticleSystem } from './render/effects/particles';
 import { createAmbientEffects } from './render/effects/ambientEffects';
+import { createWeatherSystem } from './render/effects/weatherSystem';
 import { createSkyObjects } from './render/sky/skyRenderer';
 import { createRenderSystem } from './render/systems/renderSystem';
 import { createMobRenderSystem } from './render/systems/mobRenderSystem';
@@ -80,6 +81,7 @@ export class Game {
       hl: createBlockHighlight(scenes.worldScene),
       particles: createParticleSystem(scenes.worldScene),
       ambient: createAmbientEffects(scenes.worldScene),
+      weather: createWeatherSystem(scenes.worldScene),
       sky: createSkyObjects(scenes.skyScene),
       rSys: createRenderSystem(camera),
       mrSys: createMobRenderSystem(scenes.worldScene),

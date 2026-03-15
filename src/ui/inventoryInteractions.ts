@@ -16,13 +16,7 @@ export interface DragState {
 }
 
 export function createDragState(): DragState {
-  return {
-    active: false,
-    button: 0,
-    indices: [],
-    startCursor: null,
-    originalSlots: new Map(),
-  };
+  return { active: false, button: 0, indices: [], startCursor: null, originalSlots: new Map() };
 }
 
 export function startDrag(state: DragState, button: 0 | 2, cursor: InventorySlot | null): void {
@@ -109,6 +103,46 @@ export function resetDrag(state: DragState): void {
   state.originalSlots = new Map();
 }
 
+/** Cancel drag and restore cursor to start state. Returns restored cursor. */
+export function cancelDragRestore(
+  drag: DragState,
+  inv: Inventory | undefined,
+): InventorySlot | null {
+  const sc = drag.startCursor;
+  if (inv) cancelDrag(drag, inv);
+  return sc;
+}
+
+/** Shared pending-drag state type. */
+export interface DragPending {
+  button: 0 | 2;
+  ri: number;
+}
+
+/** Try to add a slot to an active drag, activating from pending if needed. */
+export function tryDragAddSlot(
+  drag: DragState,
+  pending: DragPending | null,
+  ri: number,
+  cursor: InventorySlot | null,
+  inv: Inventory,
+): { cursor: InventorySlot | null; pending: DragPending | null } {
+  if (!cursor) return { cursor, pending };
+  if (!drag.active && pending && ri !== pending.ri) {
+    startDrag(drag, pending.button, cursor);
+    const origSlot = inv.slots[pending.ri];
+    addDragSlot(drag, pending.ri, origSlot ? ({ ...origSlot } as InventorySlot) : null);
+    pending = null;
+  }
+  if (!drag.active) return { cursor, pending };
+  const orig = drag.originalSlots.get(ri) ?? inv.slots[ri];
+  if (!canAddDragSlot(drag, ri, orig)) return { cursor, pending };
+  addDragSlot(drag, ri, orig);
+  const newCursor =
+    drag.button === 0 ? computeLeftDragPreview(drag, inv) : computeRightDragPreview(drag, inv);
+  return { cursor: newCursor, pending };
+}
+
 /** Shift-click: move items between storage and hotbar. */
 export function shiftClickMove(inv: Inventory, fromIdx: number): void {
   const isHotbar = fromIdx >= HOTBAR_START && fromIdx < HOTBAR_START + HOTBAR_COUNT;
@@ -120,13 +154,11 @@ export function shiftClickMove(inv: Inventory, fromIdx: number): void {
 function moveSlotToRange(inv: Inventory, fromIdx: number, toStart: number, toEnd: number): void {
   const slot = inv.slots[fromIdx];
   if (!slot) return;
-  let rem = slot.count;
-  rem = stackIntoExisting(inv, slot.type, rem, toStart, toEnd);
-  rem = fillEmpty(inv, slot.type, rem, toStart, toEnd);
+  const rem = distributeToRange(inv, slot.type, slot.count, toStart, toEnd);
   inv.slots[fromIdx] = rem > 0 ? { type: slot.type, count: rem } : null;
 }
 
-function stackIntoExisting(
+function distributeToRange(
   inv: Inventory,
   type: number,
   count: number,
@@ -142,17 +174,6 @@ function stackIntoExisting(
       rem -= add;
     }
   }
-  return rem;
-}
-
-function fillEmpty(
-  inv: Inventory,
-  type: number,
-  count: number,
-  start: number,
-  end: number,
-): number {
-  let rem = count;
   for (let i = start; i < end && rem > 0; i++) {
     if (!inv.slots[i]) {
       const put = Math.min(rem, 64);
@@ -171,11 +192,14 @@ export function shiftClickCraftGrid(
 ): void {
   const slot = grid[gridIdx];
   if (!slot) return;
-  let rem = slot.count;
-  rem = stackIntoExisting(inv, slot.type, rem, HOTBAR_START, HOTBAR_START + HOTBAR_COUNT);
-  rem = stackIntoExisting(inv, slot.type, rem, STORAGE_START, STORAGE_START + STORAGE_COUNT);
-  rem = fillEmpty(inv, slot.type, rem, HOTBAR_START, HOTBAR_START + HOTBAR_COUNT);
-  rem = fillEmpty(inv, slot.type, rem, STORAGE_START, STORAGE_START + STORAGE_COUNT);
+  let rem = distributeToRange(
+    inv,
+    slot.type,
+    slot.count,
+    HOTBAR_START,
+    HOTBAR_START + HOTBAR_COUNT,
+  );
+  rem = distributeToRange(inv, slot.type, rem, STORAGE_START, STORAGE_START + STORAGE_COUNT);
   grid[gridIdx] = rem > 0 ? { type: slot.type, count: rem } : null;
 }
 
@@ -184,11 +208,7 @@ export function showTooltip(
   slot: InventorySlot | null,
   tooltipEl: HTMLElement,
 ): void {
-  if (!slot) {
-    tooltipEl.style.display = 'none';
-    return;
-  }
-  const name = BLOCK_NAMES[slot.type];
+  const name = slot ? BLOCK_NAMES[slot.type] : undefined;
   if (!name) {
     tooltipEl.style.display = 'none';
     return;
