@@ -7,7 +7,6 @@ import { colliders } from '../components/collider';
 import { playerTags } from '../components/playerTag';
 import { inventories } from '../components/inventory';
 import { itemDrops } from '../components/itemDrop';
-import { playPickup } from '../../audio/gameSounds';
 
 const PICKUP_DELAY = 0.5;
 const ATTRACT_DIST = 2.5;
@@ -85,7 +84,6 @@ function updateDrop(
   const distSq = dx * dx + dy * dy + dz * dz;
   if (distSq < PICKUP_DIST * PICKUP_DIST) {
     if (tryPickup(player.entity, drop)) {
-      playPickup();
       despawn(entity, world);
     }
     return;

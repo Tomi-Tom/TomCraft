@@ -15,7 +15,6 @@ import { createMenuPanorama, startMenuPanorama, stopMenuPanorama } from './rende
 import { createMenuBlock, startMenuBlock, updateBlockSeed } from './render/menuBlock';
 import { getSettings, loadSettings } from './ui/settingsManager';
 import { initSettingsUI } from './ui/settingsUI';
-import { setMasterVolume } from './audio/audioManager';
 
 let currentWorldId = 'default';
 let gameRef: Game;
@@ -26,7 +25,6 @@ function applySettings(): void {
   gameRef.setFov(s.fov);
   gameRef.setRenderDist(s.renderDistance);
   setMouseSensitivity(s.mouseSensitivity);
-  setMasterVolume(s.masterVolume / 100);
   toggleHud(s.showHud);
   toggleCrosshair(s.showCrosshair);
 }

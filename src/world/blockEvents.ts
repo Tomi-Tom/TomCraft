@@ -14,7 +14,6 @@ import { itemDrops } from '../gameplay/components/itemDrop';
 import { spawnFallingBlock, isGravityBlock } from '../gameplay/systems/fallingBlockSystem';
 import { onBlockChangedForFluids } from './fluid/fluidSimulation';
 import { setFluidLevel, FLUID_LEVEL_MAX } from './fluid/fluidUtils';
-import { playBlockBreak, playBlockPlace } from '../audio/gameSounds';
 
 function getNeighbors(cm: ChunkManager, cx: number, cz: number): NeighborChunks {
   return {
@@ -122,7 +121,6 @@ export function registerBlockEvents(ecs: EcsWorld, cm: ChunkManager, bus: EventB
   bus.on<{ x: number; y: number; z: number; blockType?: number }>('BlockBroken', (ev) => {
     remeshWithNeighbors(cm, bus, ev.x, ev.z);
     const bt = ev.blockType ?? 0;
-    if (bt > 0) playBlockBreak(bt);
     if (bt > 0 && !isFluid(bt as BlockType)) {
       spawnItemDrop(ecs, ev.x + 0.5, ev.y + 0.5, ev.z + 0.5, bt);
     }
@@ -131,7 +129,6 @@ export function registerBlockEvents(ecs: EcsWorld, cm: ChunkManager, bus: EventB
   });
   bus.on<{ x: number; y: number; z: number; blockType?: number }>('BlockPlaced', (ev) => {
     remeshWithNeighbors(cm, bus, ev.x, ev.z);
-    if (ev.blockType) playBlockPlace(ev.blockType);
     // Set fluid level for placed fluid source blocks
     if (ev.blockType && isFluid(ev.blockType as BlockType))
       setFluidLevel(cm, ev.x, ev.y, ev.z, FLUID_LEVEL_MAX);

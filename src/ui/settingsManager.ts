@@ -12,12 +12,6 @@ export interface GameSettings {
   ambientEffects: boolean; // default true
   fogDistance: 'near' | 'normal' | 'far'; // default 'normal'
 
-  // Audio
-  masterVolume: number; // 0-100, default 85
-  musicVolume: number; // 0-100, default 50
-  environmentVolume: number; // 0-100, default 80
-  uiVolume: number; // 0-100, default 100
-
   // Controls
   mouseSensitivity: number; // 20-250, default 100
   invertMouseY: boolean; // default false
@@ -41,10 +35,6 @@ const DEFAULTS: GameSettings = {
   particles: 'all',
   ambientEffects: true,
   fogDistance: 'normal',
-  masterVolume: 85,
-  musicVolume: 50,
-  environmentVolume: 80,
-  uiVolume: 100,
   mouseSensitivity: 100,
   invertMouseY: false,
   autoJump: false,

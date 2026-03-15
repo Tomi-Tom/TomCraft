@@ -4,14 +4,14 @@ import type { EcsWorld } from '../../core/ecs/world';
 import { queryEntities } from '../../core/ecs/query';
 import { transforms } from '../components/transform';
 import { velocities } from '../components/velocity';
+import { colliders } from '../components/collider';
 import { healths, IFRAME_DURATION } from '../components/health';
 import { mobTags } from '../components/mobTag';
 import { playerTags } from '../components/playerTag';
 import { aiStates } from '../components/aiState';
 import { inputState } from '../components/inputState';
+import { accessoryTags } from '../components/accessoryTag';
 import { alertPack } from './aiSystem';
-import { playSwing } from '../../audio/gameSounds';
-import { playSound } from '../../audio/soundPlayer';
 
 const ATTACK_RANGE = 3.0;
 const KNOCKBACK_STRENGTH = 6.0;
@@ -28,6 +28,7 @@ export function createCombatSystem(world: EcsWorld, bus: EventBus): System {
       tickIframes(dt);
       processPlayerAttacks(world, bus);
       processMobAttacks(bus);
+      processGolemAttacks(world, bus);
     },
   };
 }
@@ -51,7 +52,6 @@ function processPlayerAttacks(world: EcsWorld, bus: EventBus): void {
   const target = findClosestMob(ptf, mobs);
   if (!target) return;
 
-  playSwing();
   applyDamage(target.entity, PLAYER_ATTACK_DAMAGE, ptf, world, bus);
   playerAttackTimer = PLAYER_ATTACK_COOLDOWN;
 }
@@ -83,12 +83,21 @@ function applyDamage(
   if (hp.iframeCooldown && hp.iframeCooldown > 0) return;
   hp.current = Math.max(0, hp.current - damage);
   hp.iframeCooldown = IFRAME_DURATION;
-  playSound('player_hit', { volume: 0.6 });
 
   applyKnockback(entity, attackerPos);
 
   // Neutral mobs retaliate and alert pack
   alertPack(entity);
+
+  // Enderman teleports when hit
+  const mob = mobTags.get(entity);
+  if (mob && mob.mobType === 'enderman' && hp.current > 0) {
+    const ai = aiStates.get(entity);
+    if (ai) {
+      ai.state = 'teleport';
+      ai.timer = 0.1;
+    }
+  }
 
   if (hp.current <= 0) {
     bus.emit('EntityDied', { entity });
@@ -118,6 +127,8 @@ function cleanupComponents(entity: number): void {
   healths.remove(entity);
   mobTags.remove(entity);
   aiStates.remove(entity);
+  colliders.remove(entity);
+  accessoryTags.remove(entity);
 }
 
 function processMobAttacks(bus: EventBus): void {
@@ -152,11 +163,51 @@ function processSingleMobAttack(
 
   php.current = Math.max(0, php.current - mt.attackDamage);
   php.iframeCooldown = IFRAME_DURATION;
-  playSound('player_hurt', { volume: 0.8 });
   mt.attackCooldown = 1.0;
+
+  // Bee self-destructs after stinging
+  if (mt.mobType === 'bee') {
+    const beeHp = healths.get(mob);
+    if (beeHp) beeHp.current = 0;
+  }
 
   if (php.current <= 0) {
     bus.emit('EntityDied', { entity: playerEntity });
+  }
+}
+
+function processGolemAttacks(world: EcsWorld, bus: EventBus): void {
+  const mobs = queryEntities([transforms, aiStates, mobTags, healths]);
+  for (const entity of mobs) {
+    const mt = mobTags.get(entity);
+    const ai = aiStates.get(entity);
+    if (!mt || !ai || mt.mobType !== 'golem' || ai.state !== 'defend') continue;
+    if (ai.targetEntity === null) continue;
+
+    mt.attackCooldown = Math.max(0, mt.attackCooldown - 0.016);
+    if (mt.attackCooldown > 0) continue;
+
+    const golemTf = transforms.get(entity);
+    const targetTf = transforms.get(ai.targetEntity);
+    const targetHp = healths.get(ai.targetEntity);
+    if (!golemTf || !targetTf || !targetHp) {
+      ai.targetEntity = null;
+      continue;
+    }
+
+    const dist = distance3D(golemTf, targetTf);
+    if (dist > 2.5) continue;
+
+    targetHp.current = Math.max(0, targetHp.current - mt.attackDamage);
+    mt.attackCooldown = 1.5;
+    applyKnockback(ai.targetEntity, golemTf);
+
+    if (targetHp.current <= 0) {
+      bus.emit('EntityDied', { entity: ai.targetEntity });
+      world.despawn(ai.targetEntity);
+      cleanupComponents(ai.targetEntity);
+      ai.targetEntity = null;
+    }
   }
 }
 
