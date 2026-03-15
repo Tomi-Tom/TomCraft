@@ -4,6 +4,7 @@ import type { Game } from '../game';
 import type { Menu } from './menu';
 import type { InventoryUI } from './inventoryUI';
 import type { CraftingTableUI } from './craftingTableUI';
+import type { ChestUI } from './chestUI';
 import { setupPauseMenu, setupInventoryKey } from './pauseMenu';
 import {
   showDeathScreen,
@@ -17,13 +18,20 @@ function isPlayerEntity(entity: number): boolean {
   return playerTags.has(entity);
 }
 
-function setupPointerLock(menu: Menu, inv: InventoryUI, craft: CraftingTableUI, game: Game): void {
+function setupPointerLock(
+  menu: Menu,
+  inv: InventoryUI,
+  craft: CraftingTableUI,
+  chest: ChestUI,
+  game: Game,
+): void {
   document.addEventListener('pointerlockchange', () => {
     if (
       !document.pointerLockElement &&
       menu.isPlaying() &&
       !inv.isOpen &&
       !craft.isOpen &&
+      !chest.isOpen &&
       !isDeathScreenOpen()
     ) {
       game.setPaused(true);
@@ -32,17 +40,32 @@ function setupPointerLock(menu: Menu, inv: InventoryUI, craft: CraftingTableUI, 
   });
 }
 
-function setupGameEvents(menu: Menu, inv: InventoryUI, craft: CraftingTableUI, game: Game): void {
+function setupGameEvents(
+  menu: Menu,
+  inv: InventoryUI,
+  craft: CraftingTableUI,
+  chest: ChestUI,
+  game: Game,
+): void {
   game.events.on('OpenCraftingTable', () => {
-    if (!menu.isPlaying() || inv.isOpen || craft.isOpen) return;
+    if (!menu.isPlaying() || inv.isOpen || craft.isOpen || chest.isOpen) return;
     document.exitPointerLock();
     craft.open();
+  });
+  game.events.on('OpenChest', (d: { x: number; y: number; z: number }) => {
+    if (!menu.isPlaying() || inv.isOpen || craft.isOpen || chest.isOpen) return;
+    document.exitPointerLock();
+    chest.open(d.x, d.y, d.z);
   });
   game.events.on('EntityDied', (data: { entity: number }) => {
     if (!isPlayerEntity(data.entity)) return;
     game.setPaused(true);
     showDeathScreen('Un monstre vous a tué...');
   });
+  setupDeathHandlers(menu, game);
+}
+
+function setupDeathHandlers(menu: Menu, game: Game): void {
   bindDeathScreen(
     () => {
       game.respawnPlayer();
@@ -62,19 +85,21 @@ export function setupListeners(
   menu: Menu,
   inv: InventoryUI,
   craft: CraftingTableUI,
+  chest: ChestUI,
   game: Game,
   canvas: HTMLCanvasElement,
 ): void {
-  setupPointerLock(menu, inv, craft, game);
+  setupPointerLock(menu, inv, craft, chest, game);
   const deps = {
     menu,
     inventory: inv,
     craftingTable: craft,
+    chest,
     onPointerLock: (): void => game.requestPointerLock(),
   };
   setupPauseMenu({ ...deps, onPause: (): void => game.setPaused(true) });
   setupInventoryKey(deps);
-  setupGameEvents(menu, inv, craft, game);
+  setupGameEvents(menu, inv, craft, chest, game);
   document.addEventListener('contextmenu', (e) => e.preventDefault());
   window.addEventListener('resize', () => {
     canvas.width = window.innerWidth;

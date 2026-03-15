@@ -78,12 +78,23 @@ function tick(
     breakTarget = null;
     breakProgress = 0;
   }
+  processPlaceQueue(hit, player, chunks, bus);
+}
+
+function processPlaceQueue(
+  hit: RayHit | null,
+  player: { entity: number; tf: PlayerTf },
+  chunks: ChunkManager,
+  bus: EventBus,
+): void {
   while (placeQueue.length > 0) {
     placeQueue.pop();
     if (!hit) continue;
     const clicked = readBlock(hit.x, hit.y, hit.z, chunks);
     if (clicked === BlockType.CRAFTING_TABLE) {
       bus.emit('OpenCraftingTable', {});
+    } else if (clicked === BlockType.CHEST) {
+      bus.emit('OpenChest', { x: hit.x, y: hit.y, z: hit.z });
     } else if (isDoor(clicked)) {
       toggleDoor(hit.x, hit.y, hit.z, clicked, chunks, bus);
     } else {

@@ -14,6 +14,7 @@ import { itemDrops } from '../gameplay/components/itemDrop';
 import { spawnFallingBlock, isGravityBlock } from '../gameplay/systems/fallingBlockSystem';
 import { onBlockChangedForFluids } from './fluid/fluidSimulation';
 import { setFluidLevel, FLUID_LEVEL_MAX } from './fluid/fluidUtils';
+import { removeTile, setTile, createChest, type ChestData } from './block/tileEntity';
 
 function getNeighbors(cm: ChunkManager, cx: number, cz: number): NeighborChunks {
   return {
@@ -117,10 +118,21 @@ function spawnItemDrop(ecs: EcsWorld, x: number, y: number, z: number, blockType
   itemDrops.set(e, { blockType, count: 1, age: 0, bobOffset: Math.random() * Math.PI * 2 });
 }
 
+function dropChestContents(ecs: EcsWorld, x: number, y: number, z: number): void {
+  const tile = removeTile(x, y, z) as ChestData | undefined;
+  if (!tile || tile.kind !== 'chest') return;
+  for (const slot of tile.items) {
+    if (slot) {
+      for (let n = 0; n < slot.count; n++) spawnItemDrop(ecs, x + 0.5, y + 0.5, z + 0.5, slot.type);
+    }
+  }
+}
+
 export function registerBlockEvents(ecs: EcsWorld, cm: ChunkManager, bus: EventBus): void {
   bus.on<{ x: number; y: number; z: number; blockType?: number }>('BlockBroken', (ev) => {
     remeshWithNeighbors(cm, bus, ev.x, ev.z);
     const bt = ev.blockType ?? 0;
+    if (bt === BlockType.CHEST) dropChestContents(ecs, ev.x, ev.y, ev.z);
     if (bt > 0 && !isFluid(bt as BlockType)) {
       spawnItemDrop(ecs, ev.x + 0.5, ev.y + 0.5, ev.z + 0.5, bt);
     }
@@ -132,6 +144,7 @@ export function registerBlockEvents(ecs: EcsWorld, cm: ChunkManager, bus: EventB
     // Set fluid level for placed fluid source blocks
     if (ev.blockType && isFluid(ev.blockType as BlockType))
       setFluidLevel(cm, ev.x, ev.y, ev.z, FLUID_LEVEL_MAX);
+    if (ev.blockType === BlockType.CHEST) setTile(ev.x, ev.y, ev.z, createChest());
     checkGravityOnPlace(ecs, cm, bus, ev.x, ev.y, ev.z);
     onBlockChangedForFluids(cm, ev.x, ev.y, ev.z);
   });

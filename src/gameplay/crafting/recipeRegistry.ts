@@ -146,6 +146,17 @@ addBoth([[BlockType.GOLD_ORE]], { type: BlockType.GOLD_INGOT, count: 1 });
 // ── Torch recipe (coal + stick) ──
 addBoth([[C], [S]], { type: BlockType.TORCH, count: 4 });
 
+// ── Chest recipe (8 planks ring) ──
+add(
+  [
+    [P, P, P],
+    [P, _, P],
+    [P, P, P],
+  ],
+  { type: BlockType.CHEST, count: 1 },
+  3,
+);
+
 // ── Door recipes (2 columns of 3 planks) ──
 add(
   [

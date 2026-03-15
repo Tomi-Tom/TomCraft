@@ -4,6 +4,7 @@ import { setMouseSensitivity } from './gameplay/systems/inputSystem';
 import { Menu } from './ui/menu';
 import { InventoryUI } from './ui/inventoryUI';
 import { CraftingTableUI } from './ui/craftingTableUI';
+import { ChestUI } from './ui/chestUI';
 import {
   listWorlds,
   saveWorldMeta,
@@ -130,11 +131,12 @@ async function boot(): Promise<void> {
   };
   const inv = new InventoryUI(rpl);
   const craft = new CraftingTableUI(rpl);
+  const chest = new ChestUI(rpl);
   menuRef = new Menu(createMenuCallbacks(menuPano));
   menuRef.onLoadingComplete = () => gameRef.requestPointerLock();
   monitorLoading(gameRef, menuRef);
   await refreshWorldList();
-  setupListeners(menuRef, inv, craft, gameRef, canvas);
+  setupListeners(menuRef, inv, craft, chest, gameRef, canvas);
 }
 
 function monitorLoading(game: Game, menu: Menu): void {
