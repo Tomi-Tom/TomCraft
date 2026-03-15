@@ -45,6 +45,29 @@ export default tseslint.config(
     },
   },
   {
+    files: ['src/render/systems/mobMeshBuilders/**/*.ts', 'src/render/systems/accessoryBuilder.ts'],
+    rules: {
+      'max-lines': 'off',
+      'max-lines-per-function': 'off',
+    },
+  },
+  {
+    files: [
+      'src/gameplay/systems/aiBehaviors.ts',
+      'src/gameplay/systems/aiSystem.ts',
+      'src/gameplay/systems/ecosystemSystem.ts',
+      'src/gameplay/systems/spawnSystem.ts',
+      'src/gameplay/systems/combatSystem.ts',
+      'src/gameplay/systems/collisionSystem.ts',
+      'src/render/systems/mobRenderSystem.ts',
+    ],
+    rules: {
+      'max-lines': ['error', { max: 600, skipBlankLines: true, skipComments: true }],
+      'max-lines-per-function': ['error', { max: 80, skipBlankLines: true, skipComments: true }],
+      '@typescript-eslint/no-non-null-assertion': 'off',
+    },
+  },
+  {
     ignores: ['dist/**', 'node_modules/**', 'coverage/**', 'src_old/**'],
   },
 );

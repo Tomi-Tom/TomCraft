@@ -2,12 +2,13 @@ import type { System } from '../../core/ecs/system';
 import { queryEntities } from '../../core/ecs/query';
 import { transforms } from '../components/transform';
 import { velocities } from '../components/velocity';
-import { aiStates, type AiStateName } from '../components/aiState';
+import { aiStates, type AiStateName, type AiState } from '../components/aiState';
 import { mobTags, type MobTag } from '../components/mobTag';
 import { playerTags } from '../components/playerTag';
 import { groundedMap } from './collisionSystem';
 import { getIsNight } from './spawnSystem';
 import type { ChunkManager } from '../../world/chunk/chunkManager';
+import { isPredator } from '../data/foodChain';
 import {
   hDist,
   enterIdle,
@@ -17,6 +18,17 @@ import {
   doAttack,
   doFlee,
   doCurious,
+  doHop,
+  doTeleport,
+  doDefend,
+  doSleep,
+  doEat,
+  doHunt,
+  doReturnHome,
+  doGuardTerritory,
+  doSocialize,
+  doPerch,
+  doSymbiosis,
   setAiChunkManager,
 } from './aiBehaviors';
 
@@ -24,17 +36,58 @@ export { alertPack } from './aiBehaviors';
 
 type Pos = { x: number; y: number; z: number };
 const JUMP_V = 6.5;
-const PASSIVE_MOBS = new Set(['cow', 'pig', 'sheep', 'chicken', 'rabbit', 'fox']);
-const NEUTRAL_MOBS = new Set(['wolf', 'bear']);
+const PASSIVE_MOBS = new Set([
+  'cow',
+  'pig',
+  'sheep',
+  'chicken',
+  'rabbit',
+  'fox',
+  'bat',
+  'frog',
+  'turtle',
+  'fish',
+  'bird',
+  'mushroom',
+]);
+const NEUTRAL_MOBS = new Set(['wolf', 'bear', 'bee', 'golem', 'snake']);
+
+const PRIORITY: Record<AiStateName, number> = {
+  flee: 100,
+  attack: 90,
+  retaliate: 90,
+  chase: 85,
+  teleport: 85,
+  sleep: 70,
+  hunt: 60,
+  eat: 60,
+  return_home: 50,
+  guard_territory: 50,
+  socialize: 30,
+  symbiosis: 30,
+  perch: 30,
+  hop: 20,
+  defend: 20,
+  curious: 15,
+  wander: 10,
+  idle: 0,
+};
+
+// Counter for evaluateNeeds throttle (0.5s interval)
+let needsAccum = 0;
 
 export function createAiSystem(cm?: ChunkManager): System {
   if (cm) setAiChunkManager(cm);
   return {
     name: 'ai',
     update(dt: number): void {
+      needsAccum += dt;
+      const runNeeds = needsAccum >= 0.5;
+      if (runNeeds) needsAccum -= 0.5;
+
       const pp = getPlayerPos();
       const mobs = queryEntities([transforms, velocities, aiStates, mobTags]);
-      for (const e of mobs) updateMobAI(e, dt, pp, mobs);
+      for (const e of mobs) updateMobAI(e, dt, pp, mobs, runNeeds);
     },
   };
 }
@@ -50,14 +103,216 @@ function classifyMob(mob: MobTag): 'passive' | 'hostile' | 'neutral' {
   return PASSIVE_MOBS.has(mob.mobType) ? 'passive' : 'hostile';
 }
 
-function effDetection(mob: MobTag): number {
+function effDetection(mob: MobTag, _ai: AiState): number {
   let r = mob.detectionRange;
   if (mob.personality === 'timid') r *= 1.5;
   if (mob.personality === 'aggressive') r *= 0.8;
+  // Fatigue reduces detection
+  if (mob.fatigue > 90) r /= 2;
+  // Hungry predators are more alert
+  if (mob.hunger > 60 && isPredator(mob.mobType)) r *= 1.3;
   return r;
 }
 
-function updateMobAI(entity: number, dt: number, pp: Pos | null, allMobs: number[]): void {
+function tryTransition(ai: AiState, newState: AiStateName): boolean {
+  if (PRIORITY[newState] > PRIORITY[ai.state]) {
+    ai.state = newState;
+    return true;
+  }
+  return false;
+}
+
+function evaluateNeeds(
+  ai: AiState,
+  mob: MobTag,
+  dist: number,
+  cls: string,
+  entity: number,
+  allMobs: number[],
+): void {
+  const r = effDetection(mob, ai);
+
+  // 1. Predator nearby → flee
+  if (ai.nearestPredator !== null) {
+    tryTransition(ai, 'flee');
+    return;
+  }
+
+  // 2. Retaliating
+  if (mob.retaliating) {
+    if (dist <= 2.0) tryTransition(ai, 'attack');
+    else if (dist <= r) tryTransition(ai, 'retaliate');
+    else if (dist > r * 2) {
+      mob.retaliating = false;
+      enterIdle(ai);
+    }
+    return;
+  }
+
+  // 3. High fatigue → sleep (not in combat)
+  if (
+    mob.fatigue > 80 &&
+    ai.state !== 'attack' &&
+    ai.state !== 'retaliate' &&
+    ai.state !== 'flee'
+  ) {
+    tryTransition(ai, 'sleep');
+  }
+
+  // 4. Hunger
+  if (mob.hunger > 60) {
+    if (isPredator(mob.mobType)) {
+      tryTransition(ai, 'hunt');
+    } else {
+      if (tryTransition(ai, 'eat')) {
+        ai.timer = 3;
+      }
+    }
+  }
+
+  // 5. Too far from home
+  const homeDx = mob.homeX - (transforms.get(entity)?.x ?? 0);
+  const homeDz = mob.homeZ - (transforms.get(entity)?.z ?? 0);
+  const homeDist = Math.sqrt(homeDx * homeDx + homeDz * homeDz);
+  if (homeDist > mob.territoryRadius * 1.5) {
+    tryTransition(ai, 'return_home');
+  }
+
+  // 6. Territory intruder
+  if (ai.territoryIntruder !== null) {
+    tryTransition(ai, 'guard_territory');
+  }
+
+  // 7. Symbiosis
+  if (ai.symbiosisTarget !== null && Math.random() < 0.15) {
+    if (tryTransition(ai, 'symbiosis')) {
+      ai.symbiosisTimer = 5 + Math.random() * 10;
+    }
+  }
+
+  // 8. Socialize with same-species mob nearby
+  if (Math.random() < 0.15) {
+    const tf = transforms.get(entity);
+    if (tf) {
+      for (const o of allMobs) {
+        if (o === entity) continue;
+        const om = mobTags.get(o);
+        const ot = transforms.get(o);
+        if (om && ot && om.mobType === mob.mobType && hDist(tf, ot) < 8) {
+          if (tryTransition(ai, 'socialize')) {
+            ai.targetEntity = o;
+            ai.timer = 3 + Math.random() * 3;
+          }
+          break;
+        }
+      }
+    }
+  }
+
+  // 9. Bird/frog perch
+  if (
+    (mob.mobType === 'bird' || mob.mobType === 'frog') &&
+    ai.state === 'idle' &&
+    Math.random() < 0.1
+  ) {
+    if (tryTransition(ai, 'perch')) {
+      ai.timer = 5 + Math.random() * 5;
+    }
+  }
+
+  // 10. Frog → hop, golem → defend
+  if (mob.mobType === 'frog' && (ai.state === 'wander' || ai.state === 'idle')) {
+    ai.state = 'hop';
+  }
+  if (mob.mobType === 'golem' && ai.state !== 'retaliate' && ai.state !== 'attack') {
+    ai.state = 'defend';
+  }
+
+  // 11. Fallback hostile/passive/neutral transitions
+  if (cls === 'passive') passiveTransitions(ai, mob, dist, r);
+  else if (cls === 'neutral') neutralTransitions(ai, mob, dist, r);
+  else hostileTransitions(ai, mob, dist, r);
+}
+
+function passiveTransitions(ai: AiState, mob: MobTag, d: number, r: number): void {
+  if (mob.personality === 'curious' && d < r && d > 4) tryTransition(ai, 'curious');
+  else if (d < Math.min(r, 4)) tryTransition(ai, 'flee');
+  else if (ai.state === 'flee' && d > r * 1.5) enterIdle(ai);
+  else if (ai.state === 'curious' && d <= 4) tryTransition(ai, 'flee');
+}
+
+function neutralTransitions(ai: AiState, mob: MobTag, d: number, r: number): void {
+  if (mob.retaliating) {
+    if (d <= 2.0) tryTransition(ai, 'attack');
+    else if (d <= r) tryTransition(ai, 'retaliate');
+    else if (d > r * 2) {
+      mob.retaliating = false;
+      enterIdle(ai);
+    }
+  } else {
+    if (d < r * 0.5) tryTransition(ai, 'flee');
+    else if (ai.state === 'flee' && d > r) enterIdle(ai);
+  }
+}
+
+function hostileTransitions(ai: AiState, mob: MobTag, d: number, r: number): void {
+  // Enderman: only chase when very close, teleports when losing target
+  if (mob.mobType === 'enderman') {
+    if (d <= 2.0) tryTransition(ai, 'attack');
+    else if (d <= r * 0.5) tryTransition(ai, 'chase');
+    else if (ai.state === 'chase' && d > r) {
+      ai.state = 'teleport';
+      ai.timer = 0.3;
+    }
+    return;
+  }
+  if (d <= 2.0) tryTransition(ai, 'attack');
+  else if (d <= r) tryTransition(ai, 'chase');
+  else if (ai.state === 'chase' && d > r * 1.5) enterIdle(ai);
+}
+
+function updateLookTarget(ai: AiState, dt: number): void {
+  // Priority look targets
+  if (ai.nearestPredator !== null) {
+    const predTf = transforms.get(ai.nearestPredator);
+    if (predTf) {
+      ai.lookTarget = { x: predTf.x, z: predTf.z };
+      return;
+    }
+  }
+
+  if ((ai.state === 'hunt' || ai.state === 'chase') && ai.nearestPrey !== null) {
+    const preyTf = transforms.get(ai.nearestPrey);
+    if (preyTf) {
+      ai.lookTarget = { x: preyTf.x, z: preyTf.z };
+      return;
+    }
+  }
+
+  if (ai.state === 'socialize' && ai.targetEntity !== null) {
+    const otherTf = transforms.get(ai.targetEntity);
+    if (otherTf) {
+      ai.lookTarget = { x: otherTf.x, z: otherTf.z };
+      return;
+    }
+  }
+
+  // Default: random head look
+  ai.lookTarget = null;
+  ai.lookTimer -= dt;
+  if (ai.lookTimer <= 0) {
+    ai.lookTimer = 2 + Math.random() * 3;
+    ai.headYaw = (Math.random() - 0.5) * 1.2;
+  }
+}
+
+function updateMobAI(
+  entity: number,
+  dt: number,
+  pp: Pos | null,
+  allMobs: number[],
+  runNeeds: boolean,
+): void {
   const ai = aiStates.get(entity),
     mob = mobTags.get(entity);
   const tf = transforms.get(entity),
@@ -65,73 +320,31 @@ function updateMobAI(entity: number, dt: number, pp: Pos | null, allMobs: number
   if (!ai || !mob || !tf || !vel) return;
   ai.timer = Math.max(0, ai.timer - dt);
   const dist = pp ? hDist(tf, pp) : Infinity;
-  updateTransitions(ai, mob, dist, classifyMob(mob));
-  updateHeadLook(ai, dt, dist);
-  checkStuck(entity, ai, vel, dt, mob);
+
+  // Evaluate needs every 0.5s
+  if (runNeeds) {
+    evaluateNeeds(ai, mob, dist, classifyMob(mob), entity, allMobs);
+  }
+
+  // Update look target each frame
+  updateLookTarget(ai, dt);
+
+  if (!mob.isFlying) checkStuck(entity, ai, vel, dt, mob);
+
+  // Fatigue speed effect
+  const fatigueSpeedMult = mob.fatigue > 60 ? 0.8 : 1.0;
+
   execBehavior(ai, mob, tf, vel, pp, dist, entity, allMobs, dt);
-}
 
-function updateHeadLook(
-  ai: { headYaw: number; lookTimer: number },
-  dt: number,
-  playerDist: number,
-): void {
-  ai.lookTimer -= dt;
-  if (ai.lookTimer <= 0) {
-    ai.lookTimer = 2 + Math.random() * 4;
-    // Random look-around when player is far, look at player when close
-    if (playerDist < 8) ai.headYaw = 0;
-    else ai.headYaw = (Math.random() - 0.5) * 1.2;
+  // Apply fatigue speed multiplier
+  if (fatigueSpeedMult < 1.0) {
+    vel.dx *= fatigueSpeedMult;
+    vel.dz *= fatigueSpeedMult;
   }
-}
 
-function updateTransitions(
-  ai: { state: AiStateName; timer: number },
-  mob: MobTag,
-  dist: number,
-  cls: string,
-): void {
-  const r = effDetection(mob);
-  if (cls === 'passive') passiveTransitions(ai, mob, dist, r);
-  else if (cls === 'neutral') neutralTransitions(ai, mob, dist, r);
-  else hostileTransitions(ai, dist, r);
-}
-
-function passiveTransitions(
-  ai: { state: AiStateName; timer: number },
-  mob: MobTag,
-  d: number,
-  r: number,
-): void {
-  if (mob.personality === 'curious' && d < r && d > 4) ai.state = 'curious';
-  else if (d < Math.min(r, 4)) ai.state = 'flee';
-  else if (ai.state === 'flee' && d > r * 1.5) enterIdle(ai);
-  else if (ai.state === 'curious' && d <= 4) ai.state = 'flee';
-}
-
-function neutralTransitions(
-  ai: { state: AiStateName; timer: number },
-  mob: MobTag,
-  d: number,
-  r: number,
-): void {
-  if (mob.retaliating) {
-    if (d <= 2.0) ai.state = 'attack';
-    else if (d <= r) ai.state = 'retaliate';
-    else if (d > r * 2) {
-      mob.retaliating = false;
-      enterIdle(ai);
-    }
-  } else {
-    if (d < r * 0.5) ai.state = 'flee';
-    else if (ai.state === 'flee' && d > r) enterIdle(ai);
-  }
-}
-
-function hostileTransitions(ai: { state: AiStateName; timer: number }, d: number, r: number): void {
-  if (d <= 2.0) ai.state = 'attack';
-  else if (d <= r) ai.state = 'chase';
-  else if (ai.state === 'chase' && d > r * 1.5) enterIdle(ai);
+  // Smooth body rotation
+  const delta = ((ai.targetRy - tf.ry + Math.PI) % (Math.PI * 2)) - Math.PI;
+  tf.ry += delta * Math.min(6 * dt, 1);
 }
 
 function checkStuck(
@@ -153,7 +366,7 @@ function checkStuck(
 }
 
 function execBehavior(
-  ai: { state: AiStateName; timer: number; target: number; wanderChangeTimer: number },
+  ai: AiState,
   mob: MobTag,
   tf: Pos & { ry: number },
   vel: { dx: number; dy: number; dz: number },
@@ -172,16 +385,49 @@ function execBehavior(
       break;
     case 'chase':
     case 'retaliate':
-      doChase(tf, vel, mob, pp, dist);
+      doChase(tf, vel, mob, pp, dist, ai);
       break;
     case 'attack':
       doAttack(ai, tf, vel, pp, dist);
       break;
     case 'flee':
-      doFlee(tf, vel, mob, pp, dist);
+      doFlee(ai, tf, vel, mob, pp, dist);
       break;
     case 'curious':
-      doCurious(tf, vel, mob, pp, dist);
+      doCurious(tf, vel, mob, pp, dist, ai);
+      break;
+    case 'hop':
+      doHop(ai, tf, vel, mob);
+      break;
+    case 'teleport':
+      doTeleport(ai, tf);
+      break;
+    case 'defend':
+      doDefend(ai, tf, vel, mob, entity);
+      break;
+    case 'sleep':
+      doSleep(ai, vel, mob);
+      break;
+    case 'eat':
+      doEat(ai, vel, mob, dt);
+      break;
+    case 'hunt':
+      doHunt(ai, tf, vel, mob, entity, dt);
+      break;
+    case 'return_home':
+      doReturnHome(ai, tf, vel, mob);
+      break;
+    case 'guard_territory':
+      doGuardTerritory(ai, tf, vel, mob);
+      break;
+    case 'socialize':
+      doSocialize(ai, tf, vel);
+      break;
+    case 'perch':
+      doPerch(ai, vel);
+      break;
+    case 'symbiosis':
+      doSymbiosis(ai, tf, vel, dt);
       break;
   }
 }
