@@ -93,7 +93,7 @@ export function canFluidReplace(b: BlockType): boolean {
   return REPLACEABLE.has(b);
 }
 
-/** Get effective fluid level, treating source blocks as FLUID_LEVEL_MAX. */
+/** Get effective fluid level, treating source blocks as maxDistance+1. */
 export function effectiveLevel(
   cm: ChunkManager,
   x: number,
@@ -102,7 +102,7 @@ export function effectiveLevel(
   f: FluidDef,
 ): number {
   const b = getWorldBlock(cm, x, y, z);
-  if (b === f.sourceBlock) return FLUID_LEVEL_MAX;
+  if (b === f.sourceBlock) return Math.min(FLUID_LEVEL_MAX, f.maxDistance + 1);
   if (getFluidForBlock(b) !== f) return 0;
   return getFluidLevel(cm, x, y, z);
 }

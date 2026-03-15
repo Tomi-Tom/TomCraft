@@ -59,27 +59,48 @@
 }
 
 /* ---------- Title System ---------- */
+.sp-title-block {
+  position: relative;
+  text-align: center;
+  margin-bottom: 30px;
+}
+
 .sp-title {
   font-family: var(--sp-font);
-  font-size: 140px;
+  font-size: clamp(100px, 14vw, 200px);
   color: var(--sp-brass-light);
-  letter-spacing: 14px;
+  letter-spacing: 18px;
   text-shadow:
-    0 0 60px rgba(184, 142, 74, 0.6),
-    0 0 120px rgba(184, 142, 74, 0.3),
-    0 6px 12px rgba(0, 0, 0, 0.95);
+    0 0 80px rgba(184, 142, 74, 0.7),
+    0 0 160px rgba(184, 142, 74, 0.35),
+    0 8px 16px rgba(0, 0, 0, 0.95);
   text-align: center;
   margin: 0;
   animation: sp-title-glow 3s ease-in-out infinite;
 }
 
-.sp-subtitle {
+.sp-splash {
+  position: absolute;
+  right: -30px;
+  bottom: 10px;
   font-family: var(--sp-font);
-  font-size: 18px;
-  color: rgba(184, 142, 74, 0.5);
-  letter-spacing: 10px;
-  text-align: center;
-  margin-top: 6px;
+  font-size: 22px;
+  color: #ffee44;
+  text-shadow: 0 0 12px rgba(255, 238, 68, 0.5), 0 2px 4px rgba(0, 0, 0, 0.8);
+  transform: rotate(-15deg);
+  animation: sp-splash-pulse 1.5s ease-in-out infinite;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+@keyframes sp-splash-pulse {
+  0%,
+  100% {
+    transform: rotate(-15deg) scale(1);
+  }
+  50% {
+    transform: rotate(-15deg) scale(1.12);
+  }
 }
 
 .sp-heading {
@@ -189,17 +210,24 @@
   border-color: #cc4444;
 }
 
+/* Big variant */
+.sp-btn-big {
+  font-size: 28px;
+  padding: 20px 44px;
+  letter-spacing: 4px;
+}
+
 /* Wide & Row */
 .sp-btn-wide {
   width: 100%;
-  max-width: 460px;
+  max-width: 520px;
 }
 
 .sp-btn-row {
   display: flex;
   gap: 14px;
   width: 100%;
-  max-width: 460px;
+  max-width: 520px;
 }
 
 /* ---------- Form Controls ---------- */
