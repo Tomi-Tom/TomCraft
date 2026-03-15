@@ -29,7 +29,7 @@ function riverBlock(
   if (y === bedY + 1)
     return noise.raw2D(wx / 30 + 500, wz / 30 + 500) > 0.2 ? BlockType.SAND : BlockType.GRAVEL;
   if (isDryBiome(biome)) return BlockType.AIR;
-  const waterLevel = Math.max(surfY, SEA_LEVEL);
+  const waterLevel = Math.max(surfY - 1, SEA_LEVEL);
   if (y <= waterLevel) return BlockType.WATER;
   return BlockType.AIR;
 }
