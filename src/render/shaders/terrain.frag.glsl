@@ -1,5 +1,6 @@
 #include <common>
 #include <packing>
+#include <lights_pars_begin>
 #include <shadowmap_pars_fragment>
 
 uniform sampler2D uAtlas;

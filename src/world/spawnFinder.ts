@@ -3,18 +3,31 @@ import { CHUNK_HEIGHT } from '../core/utils/constants';
 import { worldToChunk, worldToLocal } from './chunk/chunkCoord';
 import { isSolid, isFluid } from './block/blockRegistry';
 
-/** Find a safe spawn Y. Spirals outward up to 64 blocks to avoid water/lava. */
-export function findSpawnY(cm: ChunkManager, wx: number, wz: number): number {
+export interface SpawnPos {
+  x: number;
+  y: number;
+  z: number;
+}
+
+/** Find a safe spawn position. Spirals outward up to 64 blocks to avoid water/lava. */
+export function findSpawnPos(cm: ChunkManager, wx: number, wz: number): SpawnPos {
   for (let r = 0; r <= 64; r += 2) {
     for (let dz = -r; dz <= r; dz += 2) {
       for (let dx = -r; dx <= r; dx += 2) {
         if (r > 0 && Math.abs(dx) !== r && Math.abs(dz) !== r) continue;
-        const y = scanColumn(cm, wx + dx, wz + dz);
-        if (y > 0 && hasHeadroom(cm, wx + dx, y, wz + dz)) return y;
+        const sx = wx + dx,
+          sz = wz + dz;
+        const y = scanColumn(cm, sx, sz);
+        if (y > 0 && hasHeadroom(cm, sx, y, sz)) return { x: sx, y, z: sz };
       }
     }
   }
-  return 50;
+  return { x: wx, y: 50, z: wz };
+}
+
+/** @deprecated Use findSpawnPos instead */
+export function findSpawnY(cm: ChunkManager, wx: number, wz: number): number {
+  return findSpawnPos(cm, wx, wz).y;
 }
 
 function scanColumn(cm: ChunkManager, wx: number, wz: number): number {
