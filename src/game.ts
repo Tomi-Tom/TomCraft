@@ -13,7 +13,7 @@ import { spawnPlayerEntity, cleanupPlayerEntity } from './gameplay/playerEntity'
 import { registerAllSystems } from './gameplay/registerSystems';
 import { worldToChunk } from './world/chunk/chunkCoord';
 import { registerBlockEvents } from './world/blockEvents';
-import { findSpawnY } from './world/spawnFinder';
+import { findSpawnPos } from './world/spawnFinder';
 import {
   createChunkLoader,
   startChunkWorker,
@@ -149,31 +149,27 @@ export class Game {
       h.saturation = 5;
       h.exhaustion = 0;
     }
-    const tf = transforms.get(this.playerEntity);
-    if (tf) {
-      tf.x = 0;
-      tf.z = 0;
-      tf.y = findSpawnY(this.chunkManager, 0, 0) + 1.0;
-    }
-    const v = velocities.get(this.playerEntity);
-    if (v) {
-      v.dx = 0;
-      v.dy = 0;
-      v.dz = 0;
-    }
+    this.teleportToSpawn();
   }
 
   private fixSpawnPosition(): void {
+    this.teleportToSpawn();
+    this.loader.onSpawnChunkReady = undefined;
+  }
+
+  private teleportToSpawn(): void {
     const tf = transforms.get(this.playerEntity);
     if (!tf) return;
-    tf.y = findSpawnY(this.chunkManager, 0, 0) + 1.0;
+    const sp = findSpawnPos(this.chunkManager, 0, 0);
+    tf.x = sp.x;
+    tf.z = sp.z;
+    tf.y = sp.y + 1.0;
     const v = velocities.get(this.playerEntity);
     if (v) {
       v.dx = 0;
       v.dy = 0;
       v.dz = 0;
     }
-    this.loader.onSpawnChunkReady = undefined;
   }
   private loop(timestamp: number): void {
     if (!this.running) return;
