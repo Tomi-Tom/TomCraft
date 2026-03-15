@@ -120,6 +120,12 @@ function setupListeners(
   };
   setupPauseMenu({ ...deps, onPause: () => game.setPaused(true) });
   setupInventoryKey(deps);
+  // Open crafting table on right-click
+  game.events.on('OpenCraftingTable', () => {
+    if (!menu.isPlaying() || inv.isOpen || craft.isOpen) return;
+    document.exitPointerLock();
+    craft.open();
+  });
   document.addEventListener('contextmenu', (e) => e.preventDefault());
   window.addEventListener('resize', () => {
     canvas.width = window.innerWidth;
