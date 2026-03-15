@@ -161,72 +161,26 @@ function evaluateNeeds(
 
   // 4. Hunger
   if (mob.hunger > 60) {
-    if (isPredator(mob.mobType)) {
-      tryTransition(ai, 'hunt');
-    } else {
-      if (tryTransition(ai, 'eat')) {
-        ai.timer = 3;
-      }
-    }
+    if (isPredator(mob.mobType)) tryTransition(ai, 'hunt');
+    else if (tryTransition(ai, 'eat')) ai.timer = 3;
   }
 
   // 5. Too far from home
-  const homeDx = mob.homeX - (transforms.get(entity)?.x ?? 0);
-  const homeDz = mob.homeZ - (transforms.get(entity)?.z ?? 0);
-  const homeDist = Math.sqrt(homeDx * homeDx + homeDz * homeDz);
-  if (homeDist > mob.territoryRadius * 1.5) {
-    tryTransition(ai, 'return_home');
-  }
+  evaluateHomeDistance(ai, mob, entity);
 
   // 6. Territory intruder
-  if (ai.territoryIntruder !== null) {
-    tryTransition(ai, 'guard_territory');
-  }
+  if (ai.territoryIntruder !== null) tryTransition(ai, 'guard_territory');
 
   // 7. Symbiosis
   if (ai.symbiosisTarget !== null && Math.random() < 0.15) {
-    if (tryTransition(ai, 'symbiosis')) {
-      ai.symbiosisTimer = 5 + Math.random() * 10;
-    }
+    if (tryTransition(ai, 'symbiosis')) ai.symbiosisTimer = 5 + Math.random() * 10;
   }
 
   // 8. Socialize with same-species mob nearby
-  if (Math.random() < 0.15) {
-    const tf = transforms.get(entity);
-    if (tf) {
-      for (const o of allMobs) {
-        if (o === entity) continue;
-        const om = mobTags.get(o);
-        const ot = transforms.get(o);
-        if (om && ot && om.mobType === mob.mobType && hDist(tf, ot) < 8) {
-          if (tryTransition(ai, 'socialize')) {
-            ai.targetEntity = o;
-            ai.timer = 3 + Math.random() * 3;
-          }
-          break;
-        }
-      }
-    }
-  }
+  trySocialize(ai, mob, entity, allMobs);
 
-  // 9. Bird/frog perch
-  if (
-    (mob.mobType === 'bird' || mob.mobType === 'frog') &&
-    ai.state === 'idle' &&
-    Math.random() < 0.1
-  ) {
-    if (tryTransition(ai, 'perch')) {
-      ai.timer = 5 + Math.random() * 5;
-    }
-  }
-
-  // 10. Frog → hop, golem → defend
-  if (mob.mobType === 'frog' && (ai.state === 'wander' || ai.state === 'idle')) {
-    ai.state = 'hop';
-  }
-  if (mob.mobType === 'golem' && ai.state !== 'retaliate' && ai.state !== 'attack') {
-    ai.state = 'defend';
-  }
+  // 9-10. Special mob behaviors
+  evaluateSpecialMobs(ai, mob);
 
   // 11. Fallback hostile/passive/neutral transitions
   if (cls === 'passive') passiveTransitions(ai, mob, dist, r);
@@ -234,11 +188,52 @@ function evaluateNeeds(
   else hostileTransitions(ai, mob, dist, r);
 }
 
+function evaluateHomeDistance(ai: AiState, mob: MobTag, entity: number): void {
+  const homeDx = mob.homeX - (transforms.get(entity)?.x ?? 0);
+  const homeDz = mob.homeZ - (transforms.get(entity)?.z ?? 0);
+  const homeDist = Math.sqrt(homeDx * homeDx + homeDz * homeDz);
+  if (homeDist > mob.territoryRadius * 1.5) tryTransition(ai, 'return_home');
+}
+
+function trySocialize(ai: AiState, mob: MobTag, entity: number, allMobs: number[]): void {
+  if (Math.random() >= 0.15) return;
+  const tf = transforms.get(entity);
+  if (!tf) return;
+  for (const o of allMobs) {
+    if (o === entity) continue;
+    const om = mobTags.get(o),
+      ot = transforms.get(o);
+    if (om && ot && om.mobType === mob.mobType && hDist(tf, ot) < 8) {
+      if (tryTransition(ai, 'socialize')) {
+        ai.targetEntity = o;
+        ai.timer = 3 + Math.random() * 3;
+      }
+      break;
+    }
+  }
+}
+
+function evaluateSpecialMobs(ai: AiState, mob: MobTag): void {
+  if (
+    (mob.mobType === 'bird' || mob.mobType === 'frog') &&
+    ai.state === 'idle' &&
+    Math.random() < 0.1
+  ) {
+    if (tryTransition(ai, 'perch')) ai.timer = 5 + Math.random() * 5;
+  }
+  if (mob.mobType === 'frog' && (ai.state === 'wander' || ai.state === 'idle')) ai.state = 'hop';
+  if (mob.mobType === 'golem' && ai.state !== 'retaliate' && ai.state !== 'attack')
+    ai.state = 'defend';
+}
+
 function passiveTransitions(ai: AiState, mob: MobTag, d: number, r: number): void {
-  if (mob.personality === 'curious' && d < r && d > 4) tryTransition(ai, 'curious');
-  else if (d < Math.min(r, 4)) tryTransition(ai, 'flee');
-  else if (ai.state === 'flee' && d > r * 1.5) enterIdle(ai);
-  else if (ai.state === 'curious' && d <= 4) tryTransition(ai, 'flee');
+  if (mob.personality === 'curious' && d < r && d > 2.5) tryTransition(ai, 'curious');
+  else if (d < Math.min(r, 2.5)) {
+    // 30% chance passive mobs just watch curiously instead of fleeing
+    if (Math.random() < 0.3) tryTransition(ai, 'curious');
+    else tryTransition(ai, 'flee');
+  } else if (ai.state === 'flee' && d > r * 1.5) enterIdle(ai);
+  else if (ai.state === 'curious' && d <= 2.5) tryTransition(ai, 'flee');
 }
 
 function neutralTransitions(ai: AiState, mob: MobTag, d: number, r: number): void {
@@ -250,7 +245,7 @@ function neutralTransitions(ai: AiState, mob: MobTag, d: number, r: number): voi
       enterIdle(ai);
     }
   } else {
-    if (d < r * 0.5) tryTransition(ai, 'flee');
+    if (d < r * 0.25) tryTransition(ai, 'flee');
     else if (ai.state === 'flee' && d > r) enterIdle(ai);
   }
 }

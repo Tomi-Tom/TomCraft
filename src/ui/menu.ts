@@ -15,7 +15,7 @@ export type GameMode = 'survival' | 'creative';
 
 export interface MenuCallbacks {
   onPlay: (seed: number, name: string, mode: GameMode) => void;
-  onContinue: (seed: number, mode: GameMode) => void;
+  onContinue: (meta: import('../world/storage/worldStorage').WorldMeta) => void;
   onDeleteWorld: () => void;
   onResume: () => void;
   onQuit: () => void;
@@ -113,26 +113,28 @@ export class Menu {
   }
 
   private getSeed(): number {
-    const el = document.getElementById('setting-seed') as HTMLInputElement | null;
-    const r = el?.value?.trim();
+    const r = (document.getElementById('setting-seed') as HTMLInputElement | null)?.value?.trim();
     if (!r) return Math.floor(Math.random() * 2_147_483_647);
     const n = parseInt(r, 10);
     return Number.isFinite(n) ? n : Math.floor(Math.random() * 2_147_483_647);
   }
 
   private getWorldName(): string {
-    const el = document.getElementById('setting-world-name') as HTMLInputElement | null;
-    return el?.value?.trim() || 'Mon monde';
+    return (
+      (document.getElementById('setting-world-name') as HTMLInputElement | null)?.value?.trim() ||
+      'Mon monde'
+    );
   }
-
   private getGameMode(): GameMode {
-    const active = document.querySelector('.sp-mode-btn.active');
-    return active?.getAttribute('data-mode') === 'creative' ? 'creative' : 'survival';
+    return document.querySelector('.sp-mode-btn.active')?.getAttribute('data-mode') === 'creative'
+      ? 'creative'
+      : 'survival';
   }
 
   private handleContinue(): void {
-    this.showLoading(this.worldMeta?.name ?? 'Mon monde');
-    this.cb.onContinue(this.worldMeta?.seed ?? 0, this.worldMeta?.gameMode ?? 'survival');
+    if (!this.worldMeta) return;
+    this.showLoading(this.worldMeta.name);
+    this.cb.onContinue(this.worldMeta);
   }
 
   private handleCreate(): void {

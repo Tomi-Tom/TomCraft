@@ -68,39 +68,39 @@ pnpm coverage      # coverage report
 
 ## Controls
 
-| Action | Input |
-|---|---|
-| Move | `W` `A` `S` `D` |
-| Sprint | Double-tap `W` |
-| Crouch | `Shift` |
-| Look | Mouse |
-| Jump | `Space` |
-| Break block | Hold `Left Mouse Button` |
-| Place block / Open crafting table | `Right Mouse Button` |
-| Open / close inventory | `E` |
-| Select slot | `1`–`9` or `Mouse Wheel` |
-| Pause / Menu | `Esc` (pointer unlock) |
+| Action                            | Input                    |
+| --------------------------------- | ------------------------ |
+| Move                              | `W` `A` `S` `D`          |
+| Sprint                            | Double-tap `W`           |
+| Crouch                            | `Shift`                  |
+| Look                              | Mouse                    |
+| Jump                              | `Space`                  |
+| Break block                       | Hold `Left Mouse Button` |
+| Place block / Open crafting table | `Right Mouse Button`     |
+| Open / close inventory            | `E`                      |
+| Select slot                       | `1`–`9` or `Mouse Wheel` |
+| Pause / Menu                      | `Esc` (pointer unlock)   |
 
 ---
 
 ## Tech Stack
 
-| Layer | Technology |
-|---|---|
-| Language | TypeScript 5 |
-| 3D engine | Three.js r170 |
-| Build tool | Vite 6 |
-| Noise | simplex-noise 4 |
-| Persistence | IndexedDB (browser-native) |
-| Workers | Web Workers (Vite `?worker` syntax) |
-| Tests | Vitest 2 |
+| Layer       | Technology                          |
+| ----------- | ----------------------------------- |
+| Language    | TypeScript 5                        |
+| 3D engine   | Three.js r170                       |
+| Build tool  | Vite 6                              |
+| Noise       | simplex-noise 4                     |
+| Persistence | IndexedDB (browser-native)          |
+| Workers     | Web Workers (Vite `?worker` syntax) |
+| Tests       | Vitest 2                            |
 
 ---
 
 ## Project Structure
 
 ```
-MineOnline/
+TomCraft/
 ├── public/
 │   └── assets/textures/blocks/   # PNG pixel-art tile textures
 ├── src/
@@ -141,12 +141,12 @@ MineOnline/
 
 ## Documentation
 
-| Document | Contents |
-|---|---|
-| [Architecture](docs/architecture.md) | System overview, data-flow diagram, module boundaries |
-| [Engine](docs/engine.md) | Chunk format, World lifecycle, terrain generation, crafting recipes, item entities, persistence |
-| [Rendering](docs/rendering.md) | Greedy mesher, texture atlas, GLSL shaders, frustum culling |
-| [Gameplay](docs/gameplay.md) | Player physics, sprint/crouch, block interaction, inventory, crafting, item drops, hotbar, menu, HUD |
+| Document                             | Contents                                                                                             |
+| ------------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| [Architecture](docs/architecture.md) | System overview, data-flow diagram, module boundaries                                                |
+| [Engine](docs/engine.md)             | Chunk format, World lifecycle, terrain generation, crafting recipes, item entities, persistence      |
+| [Rendering](docs/rendering.md)       | Greedy mesher, texture atlas, GLSL shaders, frustum culling                                          |
+| [Gameplay](docs/gameplay.md)         | Player physics, sprint/crouch, block interaction, inventory, crafting, item drops, hotbar, menu, HUD |
 
 ---
 

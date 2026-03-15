@@ -1,10 +1,13 @@
 import { Chunk } from '../chunk/chunk';
 import { chunkKey } from '../chunk/chunkCoord';
+import type { InventorySlot } from '../../gameplay/components/inventory';
 
 const DB_NAME = 'TomCraftV2';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 const CHUNKS_STORE = 'chunks';
 const WORLDS_STORE = 'worlds';
+const PLAYER_STORE = 'players';
+const FLUID_STORE = 'fluids';
 
 export interface WorldMeta {
   id: string;
@@ -15,17 +18,30 @@ export interface WorldMeta {
   gameMode?: 'survival' | 'creative';
 }
 
+export interface PlayerState {
+  worldId: string;
+  x: number;
+  y: number;
+  z: number;
+  rx: number;
+  ry: number;
+  inventory: Array<InventorySlot | null>;
+  health: number;
+  food: number;
+  saturation: number;
+  gameTime: number;
+}
+
 function openDB(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const req = indexedDB.open(DB_NAME, DB_VERSION);
     req.onupgradeneeded = () => {
       const db = req.result;
-      if (!db.objectStoreNames.contains(CHUNKS_STORE)) {
-        db.createObjectStore(CHUNKS_STORE);
-      }
-      if (!db.objectStoreNames.contains(WORLDS_STORE)) {
+      if (!db.objectStoreNames.contains(CHUNKS_STORE)) db.createObjectStore(CHUNKS_STORE);
+      if (!db.objectStoreNames.contains(WORLDS_STORE))
         db.createObjectStore(WORLDS_STORE, { keyPath: 'id' });
-      }
+      if (!db.objectStoreNames.contains(PLAYER_STORE)) db.createObjectStore(PLAYER_STORE);
+      if (!db.objectStoreNames.contains(FLUID_STORE)) db.createObjectStore(FLUID_STORE);
     };
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
@@ -46,17 +62,43 @@ function reqToPromise<T>(req: IDBRequest<T>): Promise<T> {
 export async function saveChunk(worldId: string, chunk: Chunk): Promise<void> {
   const db = await openDB();
   const key = `${worldId}:${chunkKey(chunk.cx, chunk.cz)}`;
-  await reqToPromise(tx(db, CHUNKS_STORE, 'readwrite').put(chunk.serialize(), key));
+  const t = db.transaction([CHUNKS_STORE, FLUID_STORE], 'readwrite');
+  t.objectStore(CHUNKS_STORE).put(chunk.serialize(), key);
+  t.objectStore(FLUID_STORE).put(chunk.serializeLight(), key);
+  await txComplete(t);
+  db.close();
+}
+
+function txComplete(t: IDBTransaction): Promise<void> {
+  return new Promise((resolve, reject) => {
+    t.oncomplete = () => resolve();
+    t.onerror = () => reject(t.error);
+  });
+}
+
+export async function saveAllChunks(worldId: string, chunks: Iterable<Chunk>): Promise<void> {
+  const db = await openDB();
+  const t = db.transaction([CHUNKS_STORE, FLUID_STORE], 'readwrite');
+  const bs = t.objectStore(CHUNKS_STORE);
+  const fs = t.objectStore(FLUID_STORE);
+  for (const chunk of chunks) {
+    const key = `${worldId}:${chunkKey(chunk.cx, chunk.cz)}`;
+    bs.put(chunk.serialize(), key);
+    fs.put(chunk.serializeLight(), key);
+  }
+  await txComplete(t);
   db.close();
 }
 
 export async function loadChunk(worldId: string, cx: number, cz: number): Promise<Chunk | null> {
   const db = await openDB();
   const key = `${worldId}:${chunkKey(cx, cz)}`;
-  const buf = await reqToPromise(tx(db, CHUNKS_STORE, 'readonly').get(key));
+  const t = db.transaction([CHUNKS_STORE, FLUID_STORE], 'readonly');
+  const buf = await reqToPromise(t.objectStore(CHUNKS_STORE).get(key));
+  const fluidBuf = await reqToPromise(t.objectStore(FLUID_STORE).get(key));
   db.close();
   if (!buf) return null;
-  return Chunk.deserialize(cx, cz, buf as ArrayBuffer);
+  return Chunk.deserialize(cx, cz, buf as ArrayBuffer, fluidBuf as ArrayBuffer | undefined);
 }
 
 export async function saveWorldMeta(meta: WorldMeta): Promise<void> {
@@ -79,16 +121,37 @@ export async function listWorlds(): Promise<WorldMeta[]> {
   return result as WorldMeta[];
 }
 
+export async function savePlayerState(state: PlayerState): Promise<void> {
+  const db = await openDB();
+  await reqToPromise(tx(db, PLAYER_STORE, 'readwrite').put(state, state.worldId));
+  db.close();
+}
+
+export async function loadPlayerState(worldId: string): Promise<PlayerState | null> {
+  const db = await openDB();
+  const result = await reqToPromise(tx(db, PLAYER_STORE, 'readonly').get(worldId));
+  db.close();
+  return (result as PlayerState) ?? null;
+}
+
 export async function deleteWorld(id: string): Promise<void> {
   const db = await openDB();
   const store = tx(db, CHUNKS_STORE, 'readwrite');
   const keys = await reqToPromise(store.getAllKeys());
   const prefix = `${id}:`;
   for (const key of keys) {
-    if (String(key).startsWith(prefix)) {
-      store.delete(key);
-    }
+    if (String(key).startsWith(prefix)) store.delete(key);
   }
+  await deleteFluidData(db, prefix);
   await reqToPromise(tx(db, WORLDS_STORE, 'readwrite').delete(id));
+  await reqToPromise(tx(db, PLAYER_STORE, 'readwrite').delete(id));
   db.close();
+}
+
+async function deleteFluidData(db: IDBDatabase, prefix: string): Promise<void> {
+  const store = tx(db, FLUID_STORE, 'readwrite');
+  const keys = await reqToPromise(store.getAllKeys());
+  for (const key of keys) {
+    if (String(key).startsWith(prefix)) store.delete(key);
+  }
 }

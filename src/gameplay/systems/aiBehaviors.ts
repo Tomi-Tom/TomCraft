@@ -42,7 +42,7 @@ export function hDist(a: Pos2, b: Pos2): number {
 
 export function enterIdle(ai: { state: AiStateName; timer: number }): void {
   ai.state = 'idle';
-  ai.timer = 1.5 + Math.random() * 3;
+  ai.timer = 3 + Math.random() * 5;
 }
 
 function getBlock(wx: number, wy: number, wz: number): BlockType {
@@ -139,7 +139,7 @@ export function doWander(
   if (mob.personality === 'social') angle = biasToAlly(angle, entity, mob, allMobs);
   angle = findSafeAngle(tf, angle, ai);
   ai.target = angle;
-  const sm = mob.personality === 'lazy' ? 0.5 : 1.0;
+  const sm = mob.personality === 'lazy' ? 0.3 : 1.0;
   vel.dx = Math.cos(angle) * mob.moveSpeed * 0.45 * sm;
   vel.dz = Math.sin(angle) * mob.moveSpeed * 0.45 * sm;
   ai.targetRy = Math.atan2(-vel.dx, -vel.dz);
@@ -228,7 +228,7 @@ export function doFlee(
   dist: number,
 ): void {
   if (!pp || dist < 0.001) return;
-  const fm = mob.personality === 'timid' ? 1.3 : 1.0;
+  const fm = mob.personality === 'timid' ? 1.15 : 1.0;
   const threatAngle = Math.atan2(pp.z - tf.z, pp.x - tf.x);
   const homeAngle = Math.atan2(mob.homeZ - tf.z, mob.homeX - tf.x);
 
@@ -252,8 +252,8 @@ export function doFlee(
     }
   }
 
-  vel.dx = Math.cos(bestAngle) * mob.moveSpeed * 1.3 * fm;
-  vel.dz = Math.sin(bestAngle) * mob.moveSpeed * 1.3 * fm;
+  vel.dx = Math.cos(bestAngle) * mob.moveSpeed * 1.1 * fm;
+  vel.dz = Math.sin(bestAngle) * mob.moveSpeed * 1.1 * fm;
   ai.targetRy = Math.atan2(-vel.dx, -vel.dz);
 }
 

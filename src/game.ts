@@ -3,23 +3,10 @@ import { EcsWorld } from './core/ecs/world';
 import { EventBus } from './core/events/eventBus';
 import { ChunkManager } from './world/chunk/chunkManager';
 import { TICK_RATE } from './core/utils/constants';
-import { createScenes } from './render/sceneManager';
-import { createRenderer } from './render/renderer';
-import { createCamera, handleCameraResize } from './render/camera';
-import { createTerrainMaterial, createWaterMaterial } from './render/shaders/terrainMaterial';
-import { createChunkMeshManager, removeChunkAt } from './render/chunkMeshManager';
-import { createBlockHighlight } from './render/effects/blockHighlight';
-import { createParticleSystem } from './render/effects/particles';
-import { createAmbientEffects } from './render/effects/ambientEffects';
-import { createWeatherSystem } from './render/effects/weatherSystem';
-import { createSkyObjects } from './render/sky/skyRenderer';
-import { createRenderSystem } from './render/systems/renderSystem';
-import { createMobRenderSystem } from './render/systems/mobRenderSystem';
-import { createItemDropRenderer } from './render/systems/itemDropRenderer';
-import { createFallingBlockRenderer } from './render/systems/fallingBlockRenderer';
-import { createFirstPersonHand } from './render/systems/firstPersonHand';
-import { createPostProcessing } from './render/postProcessing';
+import { handleCameraResize } from './render/camera';
+import { removeChunkAt } from './render/chunkMeshManager';
 import { drawFrame, disposeRenderSystems, type RenderSystems } from './render/gameRenderer';
+import { initRenderSystems } from './render/renderInit';
 import { transforms } from './gameplay/components/transform';
 import { velocities } from './gameplay/components/velocity';
 import { spawnPlayerEntity, cleanupPlayerEntity } from './gameplay/playerEntity';
@@ -35,6 +22,8 @@ import {
   updateChunkLoading,
   type ChunkLoaderState,
 } from './world/chunkLoader';
+import { saveGame, tryRestorePlayer } from './gameSave';
+import type { WorldMeta } from './world/storage/worldStorage';
 import { HotbarUI } from './ui/hotbar';
 import { setCreativeMode } from './ui/hud';
 
@@ -51,6 +40,7 @@ export class Game {
   private paused = false;
   private cleanupResize: (() => void) | null = null;
   private loader: ChunkLoaderState;
+  private worldMeta: WorldMeta | null = null;
   readonly hotbar: HotbarUI;
 
   constructor(
@@ -61,7 +51,7 @@ export class Game {
     this.eventBus = new EventBus();
     this.chunkManager = new ChunkManager(this.eventBus);
     this.hotbar = new HotbarUI();
-    this.rs = this.initRenderSystems(canvas, atlas);
+    this.rs = initRenderSystems(canvas, atlas, this.eventBus, this.hotbar);
     this.loader = createChunkLoader();
     this.loader.onSpawnChunkReady = () => this.fixSpawnPosition();
     this.cleanupResize = handleCameraResize(this.rs.rSys.camera);
@@ -69,32 +59,8 @@ export class Game {
     registerBlockEvents(this.ecsWorld, this.chunkManager, this.eventBus);
   }
 
-  private initRenderSystems(canvas: HTMLCanvasElement, atlas: THREE.CanvasTexture): RenderSystems {
-    const scenes = createScenes();
-    const camera = createCamera(75);
-    const material = createTerrainMaterial(atlas);
-    const waterMaterial = createWaterMaterial(atlas);
-    const rdr = createRenderer(canvas, scenes);
-    return {
-      scenes,
-      rdr,
-      material,
-      waterMaterial,
-      cmm: createChunkMeshManager(this.eventBus, scenes.worldScene, material),
-      hl: createBlockHighlight(scenes.worldScene),
-      particles: createParticleSystem(scenes.worldScene),
-      ambient: createAmbientEffects(scenes.worldScene),
-      weather: createWeatherSystem(scenes.worldScene),
-      sky: createSkyObjects(scenes.skyScene),
-      rSys: createRenderSystem(camera),
-      mrSys: createMobRenderSystem(scenes.worldScene),
-      idSys: createItemDropRenderer(scenes.worldScene, atlas),
-      fbSys: createFallingBlockRenderer(scenes.worldScene, atlas),
-      hotbar: this.hotbar,
-      hand: createFirstPersonHand(),
-      postFx: createPostProcessing(rdr.gl),
-      sunDir: new THREE.Vector3(0, 1, 0),
-    };
+  setWorldMeta(meta: WorldMeta | null): void {
+    this.worldMeta = meta;
   }
 
   start(seed: number, worldId: string, creative = false): void {
@@ -103,6 +69,9 @@ export class Game {
     this.running = true;
     this.playerEntity = spawnPlayerEntity(this.ecsWorld, creative);
     setCreativeMode(creative);
+    tryRestorePlayer(worldId, this.playerEntity).then((restored) => {
+      if (restored) this.loader.onSpawnChunkReady = undefined;
+    });
     startChunkWorker(this.loader, (r) =>
       handleChunkGenerated(this.loader, r, this.chunkManager, this.eventBus),
     );
@@ -111,10 +80,17 @@ export class Game {
     this.frameId = requestAnimationFrame((t) => this.loop(t));
   }
 
-  stop(): void {
+  async stop(): Promise<void> {
     this.running = false;
     if (this.frameId) cancelAnimationFrame(this.frameId);
     this.frameId = 0;
+    await saveGame(
+      this.loader.worldId,
+      this.loader.seed,
+      this.worldMeta,
+      this.playerEntity,
+      this.chunkManager,
+    );
     this.cleanupResize?.();
     terminateChunkWorker(this.loader);
     disposeRenderSystems(this.rs);

@@ -63,6 +63,13 @@ export function isLava(id: BlockType): boolean {
   return id === BlockType.LAVA || id === BlockType.FLOWING_LAVA;
 }
 
+/** True when the block is a leaf type. */
+export function isLeaves(id: BlockType): boolean {
+  return (
+    id === BlockType.LEAVES_OAK || id === BlockType.LEAVES_BIRCH || id === BlockType.LEAVES_SPRUCE
+  );
+}
+
 // ─── Atlas cell order must match BLOCK_ORDER in textureAtlas.ts ───────────
 // cell 0: GRASS, 1: DIRT, 2: STONE, 3: SAND, 4: WATER, 5: WOOD_OAK,
 // 6: LEAVES_OAK, 7: BEDROCK, 8: COBBLESTONE, 9: GRAVEL, 10: COAL_ORE,
@@ -127,3 +134,6 @@ register(BlockType.FARMLAND, true, false, false, 0.6, 41);
 register(BlockType.LAVA, false, true, false, -1, 42);
 register(BlockType.FLOWING_WATER, false, true, false, -1, 4); // reuse water atlas
 register(BlockType.FLOWING_LAVA, false, true, false, -1, 42); // reuse lava atlas
+register(BlockType.DOOR_OAK, true, true, false, 3.0, 43);
+register(BlockType.DOOR_BIRCH, true, true, false, 3.0, 44);
+register(BlockType.DOOR_SPRUCE, true, true, false, 3.0, 45);

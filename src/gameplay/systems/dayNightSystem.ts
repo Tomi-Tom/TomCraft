@@ -10,6 +10,10 @@ export function getGameTime(): number {
   return gameTime;
 }
 
+export function setGameTime(t: number): void {
+  gameTime = t % 1;
+}
+
 export function getDaylightFactor(): number {
   const cos = Math.cos(gameTime * Math.PI * 2);
   return Math.max(0, cos * 0.55 + 0.55);

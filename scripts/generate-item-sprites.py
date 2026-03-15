@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Generate 32x32 pixel art item sprites for MineOnline tools & materials.
+Generate 32x32 pixel art item sprites for TomCraft tools & materials.
 Pastel warm palette matching restyled block textures.
 """
 

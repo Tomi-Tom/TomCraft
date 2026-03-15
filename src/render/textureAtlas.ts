@@ -74,6 +74,9 @@ const BLOCK_ORDER: [BlockType, string][] = [
   [BlockType.RED_SANDSTONE, 'red_sandstone'],
   [BlockType.FARMLAND, 'farmland'],
   [BlockType.LAVA, 'lava'],
+  [BlockType.DOOR_OAK, 'door_oak'],
+  [BlockType.DOOR_BIRCH, 'door_birch'],
+  [BlockType.DOOR_SPRUCE, 'door_spruce'],
 ];
 
 export const N_BLOCKS = BLOCK_ORDER.length;

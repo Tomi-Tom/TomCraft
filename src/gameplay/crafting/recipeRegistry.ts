@@ -24,18 +24,12 @@ function add(
   recipes.push({ grid, result, gridSize });
 }
 
-function addBoth(
-  grid: (number | null)[][],
-  result: { type: number; count: number },
-): void {
+function addBoth(grid: (number | null)[][], result: { type: number; count: number }): void {
   add(grid, result, 2);
   add(grid, result, 3);
 }
 
-function addToolSet(
-  mat: number, material: string,
-  baseId: number,
-): void {
+function addToolSet(mat: number, material: string, baseId: number): void {
   addPickaxe(mat, baseId);
   addAxe(mat, baseId + 1);
   addShovel(mat, baseId + 2);
@@ -44,19 +38,51 @@ function addToolSet(
 }
 
 function addPickaxe(m: number, id: number): void {
-  add([[m, m, m], [_, S, _], [_, S, _]], { type: id, count: 1 }, 3);
+  add(
+    [
+      [m, m, m],
+      [_, S, _],
+      [_, S, _],
+    ],
+    { type: id, count: 1 },
+    3,
+  );
 }
 
 function addAxe(m: number, id: number): void {
-  add([[m, m, _], [m, S, _], [_, S, _]], { type: id, count: 1 }, 3);
+  add(
+    [
+      [m, m, _],
+      [m, S, _],
+      [_, S, _],
+    ],
+    { type: id, count: 1 },
+    3,
+  );
 }
 
 function addShovel(m: number, id: number): void {
-  add([[_, m, _], [_, S, _], [_, S, _]], { type: id, count: 1 }, 3);
+  add(
+    [
+      [_, m, _],
+      [_, S, _],
+      [_, S, _],
+    ],
+    { type: id, count: 1 },
+    3,
+  );
 }
 
 function addSword(m: number, id: number): void {
-  add([[_, m, _], [_, m, _], [_, S, _]], { type: id, count: 1 }, 3);
+  add(
+    [
+      [_, m, _],
+      [_, m, _],
+      [_, S, _],
+    ],
+    { type: id, count: 1 },
+    3,
+  );
 }
 
 // ── Wood → Planks ──
@@ -68,24 +94,40 @@ addBoth([[BlockType.WOOD_SPRUCE]], { type: P, count: 4 });
 addBoth([[P], [P]], { type: S, count: 4 });
 
 // ── Planks → Crafting Table (2x2) ──
-addBoth([[P, P], [P, P]], { type: BlockType.CRAFTING_TABLE, count: 1 });
+addBoth(
+  [
+    [P, P],
+    [P, P],
+  ],
+  { type: BlockType.CRAFTING_TABLE, count: 1 },
+);
 
 // ── Sand → Sandstone (2x2) ──
 addBoth(
-  [[BlockType.SAND, BlockType.SAND], [BlockType.SAND, BlockType.SAND]],
+  [
+    [BlockType.SAND, BlockType.SAND],
+    [BlockType.SAND, BlockType.SAND],
+  ],
   { type: BlockType.SANDSTONE, count: 1 },
 );
 
 // ── Stone → Stone Bricks (2x2) ──
 addBoth(
-  [[BlockType.STONE, BlockType.STONE], [BlockType.STONE, BlockType.STONE]],
+  [
+    [BlockType.STONE, BlockType.STONE],
+    [BlockType.STONE, BlockType.STONE],
+  ],
   { type: BlockType.STONE_BRICKS, count: 4 },
 );
 
 // ── Coal Block (9 coal → obsidian placeholder) ──
 const C = BlockType.COAL;
 add(
-  [[C, C, C], [C, C, C], [C, C, C]],
+  [
+    [C, C, C],
+    [C, C, C],
+    [C, C, C],
+  ],
   { type: BlockType.OBSIDIAN, count: 1 },
   3,
 );
@@ -98,11 +140,36 @@ addToolSet(BlockType.GOLD_INGOT, 'gold', BlockType.GOLD_PICKAXE);
 addToolSet(BlockType.DIAMOND, 'diamond', BlockType.DIAMOND_PICKAXE);
 
 // ── Smelting stand-ins (1x1 shaped) ──
-addBoth(
-  [[BlockType.IRON_ORE]],
-  { type: BlockType.IRON_INGOT, count: 1 },
+addBoth([[BlockType.IRON_ORE]], { type: BlockType.IRON_INGOT, count: 1 });
+addBoth([[BlockType.GOLD_ORE]], { type: BlockType.GOLD_INGOT, count: 1 });
+
+// ── Door recipes (2 columns of 3 planks) ──
+add(
+  [
+    [P, P],
+    [P, P],
+    [P, P],
+  ],
+  { type: BlockType.DOOR_OAK, count: 3 },
+  3,
 );
-addBoth(
-  [[BlockType.GOLD_ORE]],
-  { type: BlockType.GOLD_INGOT, count: 1 },
+const PB = BlockType.PLANKS_BIRCH;
+add(
+  [
+    [PB, PB],
+    [PB, PB],
+    [PB, PB],
+  ],
+  { type: BlockType.DOOR_BIRCH, count: 3 },
+  3,
+);
+const PS = BlockType.PLANKS_SPRUCE;
+add(
+  [
+    [PS, PS],
+    [PS, PS],
+    [PS, PS],
+  ],
+  { type: BlockType.DOOR_SPRUCE, count: 3 },
+  3,
 );
