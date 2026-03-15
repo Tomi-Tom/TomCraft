@@ -61,6 +61,7 @@ export function preloadSounds(names: readonly string[]): void {
   for (const n of names) loadSound(n);
 }
 
+/** Core sounds preloaded at startup. Mob sounds load on demand. */
 export const ALL_SOUNDS: readonly string[] = [
   'step_grass',
   'step_stone',
@@ -87,30 +88,4 @@ export const ALL_SOUNDS: readonly string[] = [
   'block_place_glass',
   'block_place_leaves',
   'ui_pickup',
-  'ui_inventory_open',
-  'ui_inventory_close',
-  'mob_zombie_idle',
-  'mob_zombie_hurt',
-  'mob_zombie_death',
-  'mob_zombie_attack',
-  'mob_creeper_idle',
-  'mob_creeper_attack',
-  'mob_creeper_hurt',
-  'mob_creeper_death',
-  'mob_skeleton_idle',
-  'mob_skeleton_attack',
-  'mob_skeleton_hurt',
-  'mob_skeleton_death',
-  'mob_cow_idle',
-  'mob_cow_hurt',
-  'mob_cow_death',
-  'mob_pig_idle',
-  'mob_pig_hurt',
-  'mob_pig_death',
-  'mob_sheep_idle',
-  'mob_sheep_hurt',
-  'mob_sheep_death',
-  'mob_chicken_idle',
-  'mob_chicken_hurt',
-  'mob_chicken_death',
 ];
