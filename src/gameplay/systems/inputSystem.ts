@@ -1,6 +1,7 @@
 import type { System } from '../../core/ecs/system';
 import { inputState } from '../components/inputState';
 import { requestPlace, setAttackHeld, setActiveHotbarSlot } from './blockInteraction';
+import { getKeyForAction } from '../../ui/settingsUI';
 
 let MOUSE_SENS = 0.002;
 let invertY = false;
@@ -14,8 +15,8 @@ export function setInvertMouseY(invert: boolean): void {
 }
 
 let isLocked = false;
-let wPressTime = 0;
-let wWasUp = true;
+let forwardPressTime = 0;
+let forwardWasUp = true;
 let sprintActive = false;
 
 const keysDown = new Set<string>();
@@ -27,18 +28,20 @@ function onKeyDown(e: KeyboardEvent): void {
 
   if ((e.code === 'Digit0' || e.code === 'KeyV') && fresh)
     inputState.thirdPerson = !inputState.thirdPerson;
-  if (e.code === 'KeyW' && fresh) {
+
+  const fwdKey = getKeyForAction('forward');
+  if (e.code === fwdKey && fresh) {
     const now = performance.now();
-    if (wWasUp && now - wPressTime < 300) sprintActive = true;
-    wPressTime = now;
-    wWasUp = false;
+    if (forwardWasUp && now - forwardPressTime < 300) sprintActive = true;
+    forwardPressTime = now;
+    forwardWasUp = false;
   }
 }
 
 function onKeyUp(e: KeyboardEvent): void {
   keysDown.delete(e.code);
-  if (e.code === 'KeyW') {
-    wWasUp = true;
+  if (e.code === getKeyForAction('forward')) {
+    forwardWasUp = true;
     sprintActive = false;
   }
 }
@@ -55,12 +58,13 @@ function onPointerLockChange(): void {
 
 function onMouseDown(e: MouseEvent): void {
   if (!isLocked) return;
-  if (e.button === 0) inputState.attack = true;
-  if (e.button === 2) requestPlace();
+  const mouseCode = `Mouse${e.button}`;
+  if (mouseCode === getKeyForAction('attack')) inputState.attack = true;
+  if (mouseCode === getKeyForAction('place')) requestPlace();
 }
 
 function onMouseUp(e: MouseEvent): void {
-  if (e.button === 0) inputState.attack = false;
+  if (`Mouse${e.button}` === getKeyForAction('attack')) inputState.attack = false;
 }
 
 let listenersRegistered = false;
@@ -87,21 +91,19 @@ export function createInputSystem(): System {
 }
 
 function syncKeysToState(): void {
-  inputState.forward = keysDown.has('KeyW');
-  inputState.backward = keysDown.has('KeyS');
-  inputState.left = keysDown.has('KeyA');
-  inputState.right = keysDown.has('KeyD');
-  inputState.jump = keysDown.has('Space');
-  inputState.crouch = keysDown.has('ShiftLeft') || keysDown.has('ShiftRight');
+  inputState.forward = keysDown.has(getKeyForAction('forward'));
+  inputState.backward = keysDown.has(getKeyForAction('backward'));
+  inputState.left = keysDown.has(getKeyForAction('left'));
+  inputState.right = keysDown.has(getKeyForAction('right'));
+  inputState.jump = keysDown.has(getKeyForAction('jump'));
+  const crouchKey = getKeyForAction('crouch');
+  inputState.crouch = keysDown.has(crouchKey) || keysDown.has('ShiftRight');
   inputState.sprint = sprintActive;
 
-  // Sync attack and hotbar to block interaction module
   setAttackHeld(inputState.attack);
 
   for (let i = 0; i < 9; i++) {
-    if (keysDown.has(`Digit${i + 1}`)) {
-      inputState.hotbarSlot = i;
-    }
+    if (keysDown.has(`Digit${i + 1}`)) inputState.hotbarSlot = i;
   }
   setActiveHotbarSlot(inputState.hotbarSlot);
 }

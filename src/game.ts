@@ -24,6 +24,7 @@ import {
   type ChunkLoaderState,
 } from './world/chunkLoader';
 import { saveGame, tryRestorePlayer } from './gameSave';
+import { getPlayerSpawnPoint } from './gameplay/systems/spawnPointStore';
 import type { WorldMeta } from './world/storage/worldStorage';
 import { HotbarUI } from './ui/hotbar';
 import { setCreativeMode } from './ui/hud';
@@ -162,10 +163,11 @@ export class Game {
   private teleportToSpawn(): void {
     const tf = transforms.get(this.playerEntity);
     if (!tf) return;
-    const sp = findSpawnPos(this.chunkManager, 0, 0);
+    const bed = getPlayerSpawnPoint();
+    const sp = bed ?? findSpawnPos(this.chunkManager, 0, 0);
     tf.x = sp.x;
     tf.z = sp.z;
-    tf.y = sp.y + 1.0;
+    tf.y = bed ? sp.y : sp.y + 1.0;
     const v = velocities.get(this.playerEntity);
     if (v) {
       v.dx = 0;

@@ -48,7 +48,6 @@ function addPickaxe(m: number, id: number): void {
     3,
   );
 }
-
 function addAxe(m: number, id: number): void {
   add(
     [
@@ -60,7 +59,6 @@ function addAxe(m: number, id: number): void {
     3,
   );
 }
-
 function addShovel(m: number, id: number): void {
   add(
     [
@@ -72,7 +70,6 @@ function addShovel(m: number, id: number): void {
     3,
   );
 }
-
 function addSword(m: number, id: number): void {
   add(
     [
@@ -101,25 +98,24 @@ addBoth(
   ],
   { type: BlockType.CRAFTING_TABLE, count: 1 },
 );
-
 // ── Sand → Sandstone (2x2) ──
+const SA = BlockType.SAND;
 addBoth(
   [
-    [BlockType.SAND, BlockType.SAND],
-    [BlockType.SAND, BlockType.SAND],
+    [SA, SA],
+    [SA, SA],
   ],
   { type: BlockType.SANDSTONE, count: 1 },
 );
-
 // ── Stone → Stone Bricks (2x2) ──
+const ST0 = BlockType.STONE;
 addBoth(
   [
-    [BlockType.STONE, BlockType.STONE],
-    [BlockType.STONE, BlockType.STONE],
+    [ST0, ST0],
+    [ST0, ST0],
   ],
   { type: BlockType.STONE_BRICKS, count: 4 },
 );
-
 // ── Coal Block (9 coal → obsidian placeholder) ──
 const C = BlockType.COAL;
 add(
@@ -152,7 +148,6 @@ add(
   { type: BlockType.CHEST, count: 1 },
   3,
 );
-
 // ── Furnace recipe (8 cobblestone ring) ──
 add(
   [
@@ -163,7 +158,6 @@ add(
   { type: BlockType.FURNACE, count: 1 },
   3,
 );
-
 // ── Door recipes (2 columns of 3 planks) ──
 add(
   [
@@ -192,5 +186,50 @@ add(
     [PS, PS],
   ],
   { type: BlockType.DOOR_SPRUCE, count: 3 },
+  3,
+);
+
+// ── Slab recipes (3 across bottom row) ──
+add([[P, P, P]], { type: BlockType.SLAB_OAK, count: 6 }, 3);
+const ST = BlockType.STONE;
+add([[ST, ST, ST]], { type: BlockType.SLAB_STONE, count: 6 }, 3);
+add([[CB, CB, CB]], { type: BlockType.SLAB_COBBLE, count: 6 }, 3);
+
+// ── Stair recipes (L-shape) ──
+add(
+  [
+    [P, _, _],
+    [P, P, _],
+    [P, P, P],
+  ],
+  { type: BlockType.STAIRS_OAK, count: 4 },
+  3,
+);
+add(
+  [
+    [ST, _, _],
+    [ST, ST, _],
+    [ST, ST, ST],
+  ],
+  { type: BlockType.STAIRS_STONE, count: 4 },
+  3,
+);
+add(
+  [
+    [CB, _, _],
+    [CB, CB, _],
+    [CB, CB, CB],
+  ],
+  { type: BlockType.STAIRS_COBBLE, count: 4 },
+  3,
+);
+// ── Bed recipe (3 wool + 3 planks) ──
+const W = BlockType.WOOL;
+add(
+  [
+    [W, W, W],
+    [P, P, P],
+  ],
+  { type: BlockType.BED_HEAD, count: 1 },
   3,
 );

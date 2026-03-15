@@ -17,6 +17,12 @@ export interface GameSettings {
   invertMouseY: boolean; // default false
   autoJump: boolean; // default false
 
+  // Audio
+  masterVolume: number; // 0-100, default 85
+  musicVolume: number; // 0-100, default 50
+  environmentVolume: number; // 0-100, default 80
+  uiVolume: number; // 0-100, default 100
+
   // Gameplay
   showHud: boolean; // default true
   showCrosshair: boolean; // default true
@@ -38,6 +44,10 @@ const DEFAULTS: GameSettings = {
   mouseSensitivity: 100,
   invertMouseY: false,
   autoJump: false,
+  masterVolume: 85,
+  musicVolume: 50,
+  environmentVolume: 80,
+  uiVolume: 100,
   showHud: true,
   showCrosshair: true,
   uiScale: 100,

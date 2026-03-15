@@ -2,8 +2,9 @@ import type { System } from '../../core/ecs/system';
 import type { EventBus } from '../../core/events/eventBus';
 import type { ChunkManager } from '../../world/chunk/chunkManager';
 import { queryEntities } from '../../core/ecs/query';
-import { isSolid, getBlockDef, isFluid } from '../../world/block/blockRegistry';
+import { isSolid, getBlockDef, isFluid, isBed } from '../../world/block/blockRegistry';
 import { isDoor, isClosedDoor, breakDoorPartner, toggleDoor, tryPlaceDoor } from './doorHelpers';
+import { tryPlaceBed, breakBedPartner, interactBed } from './bedHelpers';
 import {
   overlapsAABB,
   blockHardness,
@@ -17,20 +18,20 @@ import { colliders } from '../components/collider';
 import { playerTags } from '../components/playerTag';
 import { inventories } from '../components/inventory';
 import { isToolItem } from './toolDefs';
-import { ddaRaycast, readBlock, writeBlock, type RayHit } from './blockRaycast';
+import { ddaRaycast, readBlock, writeBlock, writeMeta, type RayHit } from './blockRaycast';
 import { inputState } from '../components/inputState';
+import { isStair } from '../../world/meshing/customBlockMesher';
+import { yawToRotation } from './doorHelpers';
 
 export type { RayHit } from './blockRaycast';
-
-const HOTBAR_OFFSET = 27;
-const BASE_BREAK_MULT = 1.2;
-
-let breakTarget: RayHit | null = null;
-let breakProgress = 0;
-let currentLookTarget: RayHit | null = null;
+const HOTBAR_OFFSET = 27,
+  BASE_BREAK_MULT = 1.2;
+let breakTarget: RayHit | null = null,
+  breakProgress = 0,
+  currentLookTarget: RayHit | null = null;
 const placeQueue: boolean[] = [];
-let attackHeld = false;
-let activeHotbarSlot = 0;
+let attackHeld = false,
+  activeHotbarSlot = 0;
 
 export function requestPlace(): void {
   placeQueue.push(true);
@@ -97,6 +98,8 @@ function processPlaceQueue(
       bus.emit('OpenChest', { x: hit.x, y: hit.y, z: hit.z });
     } else if (clicked === BlockType.FURNACE || clicked === BlockType.FURNACE_LIT) {
       bus.emit('OpenFurnace', { x: hit.x, y: hit.y, z: hit.z });
+    } else if (isBed(clicked)) {
+      interactBed(hit.x, hit.y, hit.z, bus);
     } else if (isDoor(clicked)) {
       toggleDoor(hit.x, hit.y, hit.z, clicked, chunks, bus);
     } else {
@@ -115,20 +118,15 @@ function tickBreaking(dt: number, hit: RayHit | null, chunks: ChunkManager, bus:
     breakTarget = hit;
     breakProgress = 0;
   }
-
   const block = readBlock(hit.x, hit.y, hit.z, chunks);
   const hardness = blockHardness(block);
   if (hardness < 0) return;
-
-  const creative = isCreative();
-  if (hardness === 0 || creative) {
+  if (hardness === 0 || isCreative()) {
     doBreak(hit, block, chunks, bus);
     return;
   }
-
   const speed = miningSpeedFor(block, HOTBAR_OFFSET + activeHotbarSlot);
-  breakProgress += dt / ((hardness * BASE_BREAK_MULT) / speed);
-  breakProgress = Math.min(1, breakProgress);
+  breakProgress = Math.min(1, breakProgress + dt / ((hardness * BASE_BREAK_MULT) / speed));
   if (breakProgress >= 1) {
     consumeDurability(HOTBAR_OFFSET + activeHotbarSlot);
     doBreak(hit, block, chunks, bus);
@@ -138,6 +136,7 @@ function tickBreaking(dt: number, hit: RayHit | null, chunks: ChunkManager, bus:
 function doBreak(hit: RayHit, block: BlockType, chunks: ChunkManager, bus: EventBus): void {
   writeBlock(hit.x, hit.y, hit.z, BlockType.AIR, chunks);
   if (isDoor(block)) breakDoorPartner(hit.x, hit.y, hit.z, chunks);
+  if (isBed(block)) breakBedPartner(hit.x, hit.y, hit.z, block, chunks);
   bus.emit('BlockBroken', { x: hit.x, y: hit.y, z: hit.z, blockType: block });
   breakTarget = null;
   breakProgress = 0;
@@ -158,14 +157,8 @@ function tryPlace(
   if (!inv) return;
   const slotIdx = HOTBAR_OFFSET + activeHotbarSlot;
   const slot = inv.slots[slotIdx];
-  if (!slot || slot.count <= 0) return;
-  if (!isPlaceableBlock(slot.type)) return;
-  if (slot.type === BlockType.LADDER && !hasAdjacentSolid(px, py, pz, chunks)) return;
-  if (isClosedDoor(slot.type as BlockType)) {
-    if (!tryPlaceDoor(px, py, pz, slot.type as BlockType, player, chunks, overlapsAABB)) return;
-  } else {
-    writeBlock(px, py, pz, slot.type as BlockType, chunks);
-  }
+  if (!slot || slot.count <= 0 || !isPlaceableBlock(slot.type)) return;
+  if (!placeBlock(px, py, pz, slot.type as BlockType, player, chunks)) return;
   if (!playerTags.get(player.entity)?.creative) {
     slot.count -= 1;
     if (slot.count <= 0) inv.slots[slotIdx] = null;
@@ -173,16 +166,31 @@ function tryPlace(
   bus.emit('BlockPlaced', { x: px, y: py, z: pz, blockType: slot.type });
 }
 
+function placeBlock(
+  px: number,
+  py: number,
+  pz: number,
+  type: BlockType,
+  player: { entity: number; tf: PlayerTf },
+  chunks: ChunkManager,
+): boolean {
+  if (type === BlockType.LADDER && !hasAdjacentSolid(px, py, pz, chunks)) return false;
+  if (type === BlockType.BED_HEAD) return tryPlaceBed(px, py, pz, player, chunks, overlapsAABB);
+  if (isClosedDoor(type)) return tryPlaceDoor(px, py, pz, type, player, chunks, overlapsAABB);
+  writeBlock(px, py, pz, type, chunks);
+  if (isStair(type)) writeMeta(px, py, pz, yawToRotation(player.tf.ry), chunks);
+  return true;
+}
+
+const NON_PLACEABLE = new Set([
+  BlockType.STICK,
+  BlockType.COAL,
+  BlockType.IRON_INGOT,
+  BlockType.GOLD_INGOT,
+  BlockType.DIAMOND,
+]);
 function isPlaceableBlock(type: number): boolean {
-  if (type === BlockType.AIR) return false;
-  if (isToolItem(type)) return false;
-  if (
-    type === BlockType.STICK ||
-    type === BlockType.COAL ||
-    type === BlockType.IRON_INGOT ||
-    type === BlockType.GOLD_INGOT ||
-    type === BlockType.DIAMOND
-  )
+  if (type === BlockType.AIR || isToolItem(type) || NON_PLACEABLE.has(type as BlockType))
     return false;
   return (
     isSolid(type as BlockType) ||
@@ -190,21 +198,16 @@ function isPlaceableBlock(type: number): boolean {
     getBlockDef(type as BlockType) !== undefined
   );
 }
-
 type PlayerTf = { x: number; y: number; z: number; rx: number; ry: number; rz: number };
-
 function getPlayer(): { entity: number; tf: PlayerTf } | null {
   const ps = queryEntities([transforms, playerTags]);
   if (ps.length === 0) return null;
   const tf = transforms.get(ps[0]);
-  if (!tf) return null;
-  return { entity: ps[0], tf };
+  return tf ? { entity: ps[0], tf } : null;
 }
-
 function sameBlock(a: RayHit | null, b: RayHit): boolean {
   return a !== null && a.x === b.x && a.y === b.y && a.z === b.z;
 }
-
 function hasAdjacentSolid(px: number, py: number, pz: number, chunks: ChunkManager): boolean {
   return (
     isSolid(readBlock(px - 1, py, pz, chunks)) ||

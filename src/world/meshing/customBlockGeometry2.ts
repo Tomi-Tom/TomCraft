@@ -39,6 +39,17 @@ export const TORCH_FACES: FaceDef[] = [
   [BlockFace.RIGHT,[[TE,0,TE],[TE,0,TS],[TE,TH,TS],[TE,TH,TE]]],
 ];
 
+const BH = 0.5;
+/* prettier-ignore */
+export const BED_FACES: FaceDef[] = [
+  [BlockFace.TOP,[[0,BH,1],[1,BH,1],[1,BH,0],[0,BH,0]]],
+  [BlockFace.BOTTOM,[[0,0,0],[1,0,0],[1,0,1],[0,0,1]]],
+  [BlockFace.FRONT,[[0,0,1],[1,0,1],[1,BH,1],[0,BH,1]]],
+  [BlockFace.BACK,[[1,0,0],[0,0,0],[0,BH,0],[1,BH,0]]],
+  [BlockFace.LEFT,[[0,0,0],[0,0,1],[0,BH,1],[0,BH,0]]],
+  [BlockFace.RIGHT,[[1,0,1],[1,0,0],[1,BH,0],[1,BH,1]]],
+];
+
 const FS = 0.375,
   FE = 0.625;
 /* prettier-ignore */
