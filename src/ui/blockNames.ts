@@ -84,4 +84,12 @@ export const BLOCK_NAMES: Partial<Record<number, string>> = {
   [BlockType.CHEST]: 'Chest',
   [BlockType.FURNACE]: 'Furnace',
   [BlockType.FURNACE_LIT]: 'Furnace',
+  [BlockType.SLAB_OAK]: 'Oak Slab',
+  [BlockType.SLAB_STONE]: 'Stone Slab',
+  [BlockType.SLAB_COBBLE]: 'Cobblestone Slab',
+  [BlockType.STAIRS_OAK]: 'Oak Stairs',
+  [BlockType.STAIRS_STONE]: 'Stone Stairs',
+  [BlockType.STAIRS_COBBLE]: 'Cobblestone Stairs',
+  [BlockType.BED_HEAD]: 'Bed',
+  [BlockType.BED_FOOT]: 'Bed',
 };

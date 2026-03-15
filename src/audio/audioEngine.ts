@@ -1,4 +1,4 @@
-/** Low-level Web Audio playback engine. */
+/** Low-level Web Audio playback engine with procedural sound generation. */
 
 let ctx: AudioContext | null = null;
 const bufferCache = new Map<string, AudioBuffer>();
@@ -78,6 +78,108 @@ export async function playSound(
   const path = paths[Math.floor(Math.random() * paths.length)];
   const buf = await loadBuffer(path);
   if (buf) playBuffer(buf, volume, pitchVariation, channel);
+}
+
+/** Play a procedurally generated AudioBuffer directly. */
+export function playProceduralBuffer(
+  buf: AudioBuffer,
+  volume = 1.0,
+  pitchVariation = 0.05,
+  channel?: string,
+): void {
+  playBuffer(buf, volume, pitchVariation, channel);
+}
+
+// ── Procedural sound generation ──
+
+const proceduralCache = new Map<string, AudioBuffer>();
+
+/** Generate a noise-based AudioBuffer (white noise filtered). */
+export function generateNoise(duration: number, lowFreq = 200, highFreq = 8000): AudioBuffer {
+  const key = `noise:${duration}:${lowFreq}:${highFreq}`;
+  const cached = proceduralCache.get(key);
+  if (cached) return cached;
+  const c = getCtx();
+  const rate = c.sampleRate;
+  const len = Math.floor(rate * duration);
+  const buf = c.createBuffer(1, len, rate);
+  const data = buf.getChannelData(0);
+  fillFilteredNoise(data, len, rate, highFreq);
+  applyHighPass(data, len, rate, lowFreq);
+  normalizeBuffer(data);
+  proceduralCache.set(key, buf);
+  return buf;
+}
+
+function fillFilteredNoise(data: Float32Array, len: number, rate: number, highFreq: number): void {
+  const avgLen = Math.max(1, Math.floor(rate / highFreq));
+  let sum = 0;
+  for (let i = 0; i < len; i++) {
+    sum += Math.random() * 2 - 1;
+    if (i >= avgLen) sum -= Math.random() * 2 - 1;
+    data[i] = (sum / avgLen) * envelopeAt(i, len);
+  }
+}
+
+function applyHighPass(data: Float32Array, len: number, rate: number, lowFreq: number): void {
+  const hpLen = Math.max(1, Math.floor(rate / lowFreq));
+  let hpSum = 0;
+  for (let i = 0; i < len; i++) {
+    hpSum += data[i];
+    if (i >= hpLen) hpSum -= data[i - hpLen];
+    data[i] -= hpSum / hpLen;
+  }
+}
+
+/** Generate a tonal AudioBuffer. */
+export function generateTone(
+  duration: number,
+  frequency: number,
+  type: 'sine' | 'square' | 'triangle' = 'sine',
+): AudioBuffer {
+  const key = `tone:${duration}:${frequency}:${type}`;
+  const cached = proceduralCache.get(key);
+  if (cached) return cached;
+  const c = getCtx();
+  const rate = c.sampleRate;
+  const len = Math.floor(rate * duration);
+  const buf = c.createBuffer(1, len, rate);
+  const data = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) {
+    const t = i / rate;
+    const phase = t * frequency * Math.PI * 2;
+    const sample =
+      type === 'sine'
+        ? Math.sin(phase)
+        : type === 'square'
+          ? Math.sin(phase) > 0
+            ? 1
+            : -1
+          : 2 * Math.abs(((2 * (t * frequency)) % 2) - 1) - 1;
+    data[i] = sample * envelopeAt(i, len);
+  }
+  proceduralCache.set(key, buf);
+  return buf;
+}
+
+function envelopeAt(i: number, len: number): number {
+  const attackLen = Math.min(len * 0.05, 200);
+  const releaseLen = len * 0.3;
+  if (i < attackLen) return i / attackLen;
+  if (i > len - releaseLen) return (len - i) / releaseLen;
+  return 1;
+}
+
+function normalizeBuffer(data: Float32Array): void {
+  let max = 0;
+  for (let i = 0; i < data.length; i++) {
+    const a = Math.abs(data[i]);
+    if (a > max) max = a;
+  }
+  if (max > 0.001) {
+    const scale = 0.8 / max;
+    for (let i = 0; i < data.length; i++) data[i] *= scale;
+  }
 }
 
 export function range(from: number, to: number): number[] {

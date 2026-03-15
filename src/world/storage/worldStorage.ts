@@ -32,6 +32,7 @@ export interface PlayerState {
   food: number;
   saturation: number;
   gameTime: number;
+  spawnPoint?: { x: number; y: number; z: number };
 }
 
 function openDB(): Promise<IDBDatabase> {

@@ -116,7 +116,7 @@ function initMenuBlockPreview(): void {
 
 async function boot(): Promise<void> {
   loadSettings();
-  initSettingsUI();
+  await initSettingsUI();
   const canvas = document.getElementById('canvas') as HTMLCanvasElement;
   const cssPanorama = document.getElementById('panorama');
   if (cssPanorama) cssPanorama.style.display = 'none';

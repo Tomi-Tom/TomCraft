@@ -4,6 +4,7 @@ import { inventories } from './gameplay/components/inventory';
 import { healths } from './gameplay/components/health';
 import { hungers } from './gameplay/components/hunger';
 import { getGameTime, setGameTime } from './gameplay/systems/dayNightSystem';
+import { getPlayerSpawnPoint, setPlayerSpawnPoint } from './gameplay/systems/spawnPointStore';
 import {
   saveAllChunks,
   savePlayerState,
@@ -60,6 +61,7 @@ async function savePlayerData(worldId: string, entity: number): Promise<void> {
     food: hng?.food ?? 20,
     saturation: hng?.saturation ?? 5,
     gameTime: getGameTime(),
+    spawnPoint: getPlayerSpawnPoint() ?? undefined,
   };
   await savePlayerState(state);
 }
@@ -70,6 +72,7 @@ export async function tryRestorePlayer(worldId: string, entity: number): Promise
   applyPosition(s, entity);
   applyComponents(s, entity);
   setGameTime(s.gameTime);
+  if (s.spawnPoint) setPlayerSpawnPoint(s.spawnPoint.x, s.spawnPoint.y, s.spawnPoint.z);
   return true;
 }
 

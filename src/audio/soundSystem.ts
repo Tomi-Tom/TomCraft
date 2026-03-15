@@ -10,7 +10,7 @@ import { mobTags, type MobType } from '../gameplay/components/mobTag';
 import { groundedMap } from '../gameplay/systems/collisionSystem';
 import { queryEntities } from '../core/ecs/query';
 import { worldToChunk, worldToLocal } from '../world/chunk/chunkCoord';
-import { getCtx, loadBuffer, playSound, BASE } from './audioEngine';
+import { getCtx, loadBuffer, playSound, playProceduralBuffer, BASE } from './audioEngine';
 import {
   blockToMaterial,
   digPaths,
@@ -21,6 +21,12 @@ import {
   EXPLODE_PATHS,
   MOB_SOUND_MAP,
 } from './soundMappings';
+import {
+  playProceduralDig,
+  playProceduralStep,
+  playProceduralPlace,
+  playProceduralHit,
+} from './proceduralSounds';
 
 export { setMasterVolume, setSfxVolume } from './audioEngine';
 
@@ -65,14 +71,33 @@ export function initSoundSystem(bus: EventBus, chunks: ChunkManager): void {
   wireUIEvents(bus);
 }
 
+/** Try file-based sound, fall back to procedural. */
+async function playSoundOrProcedural(
+  paths: string[],
+  vol: number,
+  pitch: number,
+  channel: string,
+  fallback: () => void,
+): Promise<void> {
+  const path = paths[Math.floor(Math.random() * paths.length)];
+  const buf = await loadBuffer(path);
+  if (buf) {
+    playProceduralBuffer(buf, vol, pitch, channel);
+  } else {
+    fallback();
+  }
+}
+
 function wireBlockEvents(bus: EventBus): void {
   bus.on<{ blockType: BlockType }>('BlockBroken', (d) => {
     const m = blockToMaterial(d.blockType);
-    playSound(m === 'glass' ? GLASS_PATHS : digPaths(m), 0.8, 0.05, 'dig');
+    const paths = m === 'glass' ? GLASS_PATHS : digPaths(m);
+    playSoundOrProcedural(paths, 0.8, 0.05, 'dig', () => playProceduralDig(m));
   });
   bus.on<{ blockType: number }>('BlockPlaced', (d) => {
     const m = blockToMaterial(d.blockType as BlockType);
-    playSound(m === 'glass' ? GLASS_PATHS : digPaths(m), 0.6, 0.08, 'dig');
+    const paths = m === 'glass' ? GLASS_PATHS : digPaths(m);
+    playSoundOrProcedural(paths, 0.6, 0.08, 'dig', () => playProceduralPlace());
   });
 }
 
@@ -84,7 +109,9 @@ function wireEntityEvents(bus: EventBus): void {
       if (s) playSound(s, 0.7);
     }
   });
-  bus.on('PlayerHurt', () => playSound(HIT_PATHS, 0.8, 0.05, 'hurt'));
+  bus.on('PlayerHurt', () => {
+    playSoundOrProcedural(HIT_PATHS, 0.8, 0.05, 'hurt', () => playProceduralHit());
+  });
   bus.on<{ mobType: MobType }>('MobHurt', (d) => {
     const s = MOB_SOUND_MAP[d.mobType]?.hurt;
     if (s) playSound(s, 0.6, 0.05, 'mobHurt');
@@ -140,7 +167,9 @@ function updateFootsteps(dt: number): void {
   const block = blockUnderPlayer();
   if (block === null || block === BlockType.AIR) return;
   const mat = blockToMaterial(block);
-  playSound(stepPaths(mat === 'glass' ? 'stone' : mat), sprint ? 0.5 : 0.35, 0.08, 'step');
+  const sMat = mat === 'glass' ? 'stone' : mat;
+  const vol = sprint ? 0.5 : 0.35;
+  playSoundOrProcedural(stepPaths(sMat), vol, 0.08, 'step', () => playProceduralStep(mat));
 }
 
 function blockUnderPlayer(): BlockType | null {

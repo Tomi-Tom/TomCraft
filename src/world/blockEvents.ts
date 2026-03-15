@@ -154,7 +154,8 @@ export function registerBlockEvents(ecs: EcsWorld, cm: ChunkManager, bus: EventB
     if (bt === BlockType.FURNACE || bt === BlockType.FURNACE_LIT)
       dropFurnaceContents(ecs, ev.x, ev.y, ev.z);
     if (bt > 0 && !isFluid(bt as BlockType)) {
-      spawnItemDrop(ecs, ev.x + 0.5, ev.y + 0.5, ev.z + 0.5, bt);
+      const dropType = bt === BlockType.BED_FOOT ? BlockType.BED_HEAD : bt;
+      spawnItemDrop(ecs, ev.x + 0.5, ev.y + 0.5, ev.z + 0.5, dropType);
     }
     applyGravityBlocks(ecs, cm, bus, ev.x, ev.y, ev.z);
     onBlockChangedForFluids(cm, ev.x, ev.y, ev.z);

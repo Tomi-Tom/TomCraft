@@ -107,6 +107,11 @@ export function toggleDoorType(id: BlockType): BlockType {
   }
 }
 
+/** True when the block is a bed part. */
+export function isBed(id: BlockType): boolean {
+  return id === BlockType.BED_HEAD || id === BlockType.BED_FOOT;
+}
+
 /** True when the block is a leaf type. */
 export function isLeaves(id: BlockType): boolean {
   return (

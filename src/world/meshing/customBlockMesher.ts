@@ -5,7 +5,15 @@ import { type MeshBuffers, FACE_UVS, emitFaceIndices } from './meshBuffers';
 import { getBlockRotation } from '../block/blockMeta';
 import type { Chunk } from '../chunk/chunk';
 import { type FaceDef, DOOR_CLOSED, DOOR_OPEN, CACTUS_FACES } from './customBlockGeometry';
-import { LADDER_FACES, LANTERN_FACES, TORCH_FACES, FENCE_FACES } from './customBlockGeometry2';
+import {
+  LADDER_FACES,
+  LANTERN_FACES,
+  TORCH_FACES,
+  FENCE_FACES,
+  BED_FACES,
+} from './customBlockGeometry2';
+import { SLAB_FACES, STAIR_FACES } from './customBlockGeometry3';
+import { isBed } from '../block/blockRegistry';
 
 // ─── Public API ──────────────────────────────────────────────────────────────
 
@@ -13,11 +21,30 @@ import { LADDER_FACES, LANTERN_FACES, TORCH_FACES, FENCE_FACES } from './customB
 export function hasCustomGeometry(block: BlockType): boolean {
   return (
     isDoor(block) ||
+    isBed(block) ||
+    isSlab(block) ||
+    isStair(block) ||
     block === BlockType.CACTUS ||
     block === BlockType.LADDER ||
     block === BlockType.LANTERN ||
     block === BlockType.FENCE ||
     block === BlockType.TORCH
+  );
+}
+
+export function isSlab(block: BlockType): boolean {
+  return (
+    block === BlockType.SLAB_OAK ||
+    block === BlockType.SLAB_STONE ||
+    block === BlockType.SLAB_COBBLE
+  );
+}
+
+export function isStair(block: BlockType): boolean {
+  return (
+    block === BlockType.STAIRS_OAK ||
+    block === BlockType.STAIRS_STONE ||
+    block === BlockType.STAIRS_COBBLE
   );
 }
 
@@ -31,7 +58,8 @@ export function emitCustomBlock(
   chunk: Chunk,
 ): void {
   const faces = getCustomFaces(block);
-  const rot = isDoor(block) ? getBlockRotation(chunk, x, y, z) : 0;
+  const needsRot = isDoor(block) || isBed(block) || isStair(block);
+  const rot = needsRot ? getBlockRotation(chunk, x, y, z) : 0;
   for (const [face, baseVerts] of faces) {
     const verts = rot > 0 ? baseVerts.map((v) => rotateVert(v, rot)) : baseVerts;
     emitVerts(buf, x, y, z, face, verts);
@@ -41,6 +69,9 @@ export function emitCustomBlock(
 
 function getCustomFaces(block: BlockType): FaceDef[] {
   if (isDoor(block)) return isClosedDoor(block) ? DOOR_CLOSED : DOOR_OPEN;
+  if (isBed(block)) return BED_FACES;
+  if (isSlab(block)) return SLAB_FACES;
+  if (isStair(block)) return STAIR_FACES;
   if (block === BlockType.CACTUS) return CACTUS_FACES;
   if (block === BlockType.LADDER) return LADDER_FACES;
   if (block === BlockType.LANTERN) return LANTERN_FACES;
