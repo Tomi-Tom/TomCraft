@@ -12,7 +12,19 @@ export type MobType =
   | 'rabbit'
   | 'fox'
   | 'wolf'
-  | 'bear';
+  | 'bear'
+  | 'enderman'
+  | 'slime'
+  | 'ghost'
+  | 'bat'
+  | 'frog'
+  | 'turtle'
+  | 'fish'
+  | 'bird'
+  | 'mushroom'
+  | 'bee'
+  | 'golem'
+  | 'snake';
 
 export type Personality = 'curious' | 'timid' | 'aggressive' | 'lazy' | 'social';
 
@@ -24,6 +36,14 @@ export interface MobTag {
   moveSpeed: number;
   personality: Personality;
   retaliating: boolean;
+  isFlying: boolean;
+  variant: number;
+  hunger: number;
+  fatigue: number;
+  homeX: number;
+  homeZ: number;
+  territoryRadius: number;
+  packId: number;
 }
 
 export const mobTags = new ComponentStore<MobTag>();

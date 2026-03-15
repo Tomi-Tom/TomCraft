@@ -100,6 +100,18 @@ function applyDamage(
   }
 
   if (hp.current <= 0) {
+    // Check if a predator killed this mob — feed the predator
+    for (const [hunterId, hunterAi] of aiStates.entries()) {
+      if (hunterAi.state === 'hunt' && hunterAi.nearestPrey === entity) {
+        const hunterMob = mobTags.get(hunterId);
+        if (hunterMob) {
+          hunterMob.hunger = Math.max(0, hunterMob.hunger - 40);
+          hunterAi.state = 'eat';
+          hunterAi.timer = 3;
+          hunterAi.nearestPrey = null;
+        }
+      }
+    }
     bus.emit('EntityDied', { entity });
     world.despawn(entity);
     cleanupComponents(entity);

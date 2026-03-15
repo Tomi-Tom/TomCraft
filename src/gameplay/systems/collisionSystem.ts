@@ -8,9 +8,10 @@ import { itemDrops } from '../components/itemDrop';
 import { playerTags } from '../components/playerTag';
 import { fallingBlocks } from '../components/fallingBlock';
 import { inputState } from '../components/inputState';
+import { mobTags } from '../components/mobTag';
 import type { ChunkManager } from '../../world/chunk/chunkManager';
 import { worldToChunk, worldToLocal } from '../../world/chunk/chunkCoord';
-import { isSolid } from '../../world/block/blockRegistry';
+import { isSolid, isFluid } from '../../world/block/blockRegistry';
 import type { BlockType } from '../../world/block/blockType';
 
 /** Per-entity grounded state, readable by other systems. */
@@ -46,13 +47,44 @@ function resolveCollision(entity: number, dt: number, chunks: ChunkManager): voi
   if (!tf || !vel || !col) return;
   const hw = col.width / 2;
 
+  const mob = mobTags.get(entity);
+
+  // Flying mobs: skip gravity, apply hover
+  if (mob && mob.isFlying) {
+    groundedMap.set(entity, false);
+    sweepAxis(entity, tf, vel, col, hw, 0, vel.dx * dt, chunks);
+    sweepAxis(entity, tf, vel, col, hw, 2, vel.dz * dt, chunks);
+    tf.y += vel.dy * dt;
+    vel.dy *= 0.9;
+    return;
+  }
+
+  // Fish: negate gravity when in water
+  if (mob && mob.mobType === 'fish') {
+    const bx = Math.floor(tf.x),
+      by = Math.floor(tf.y),
+      bz = Math.floor(tf.z);
+    const chunk = chunks.get(worldToChunk(bx), worldToChunk(bz));
+    if (chunk) {
+      const block = chunk.getBlock(worldToLocal(bx), by, worldToLocal(bz));
+      if (isFluid(block)) {
+        vel.dy *= 0.5;
+        groundedMap.set(entity, false);
+        sweepAxis(entity, tf, vel, col, hw, 0, vel.dx * dt, chunks);
+        tf.y += vel.dy * dt;
+        sweepAxis(entity, tf, vel, col, hw, 2, vel.dz * dt, chunks);
+        return;
+      }
+    }
+  }
+
   groundedMap.set(entity, false);
 
   sweepAxis(entity, tf, vel, col, hw, 0, vel.dx * dt, chunks);
   sweepAxis(entity, tf, vel, col, hw, 1, vel.dy * dt, chunks);
   sweepAxis(entity, tf, vel, col, hw, 2, vel.dz * dt, chunks);
 
-  // Sneak edge prevention: if crouching + grounded + player, clamp to edge
+  // Sneak edge prevention
   const grounded = groundedMap.get(entity) ?? false;
   if (grounded && inputState.crouch && playerTags.has(entity)) {
     sneakClamp(tf, hw, chunks);
@@ -66,7 +98,6 @@ function resolveCollision(entity: number, dt: number, chunks: ChunkManager): voi
   }
 }
 
-/** Prevent crouching player from walking off block edges. */
 function sneakClamp(
   tf: { x: number; y: number; z: number },
   hw: number,
@@ -74,8 +105,6 @@ function sneakClamp(
 ): void {
   const by = Math.floor(tf.y) - 1;
   if (by < 0) return;
-  // Check each corner of the player's AABB footprint
-  // If no solid block below any corner, pull back to edge
   const margin = 0.01;
   if (!hasSolidBelow(tf.x - hw, by, tf.z, chunks)) tf.x = Math.floor(tf.x - hw) + 1 + hw + margin;
   if (!hasSolidBelow(tf.x + hw, by, tf.z, chunks)) tf.x = Math.floor(tf.x + hw) - hw - margin;

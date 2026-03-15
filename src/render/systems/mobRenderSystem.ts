@@ -6,21 +6,27 @@ import { velocities } from '../../gameplay/components/velocity';
 import { mobTags, type MobType } from '../../gameplay/components/mobTag';
 import { healths } from '../../gameplay/components/health';
 import { playerTags } from '../../gameplay/components/playerTag';
-import { buildMobMesh, isQuadruped, isHumanoid } from './mobMeshBuilder';
+import { accessoryTags } from '../../gameplay/components/accessoryTag';
+import { aiStates } from '../../gameplay/components/aiState';
+import { buildMobMesh, isQuadruped, isHumanoid, isFlyer, MOB_HEIGHT } from './mobMeshBuilder';
+import { buildHat, buildHeldItem } from './accessoryBuilder';
 
 const FLASH_DURATION = 0.15;
 const HEAD_LOOK_RANGE = 8;
+const SEGMENT_HISTORY_SIZE = 12;
 
 export interface MobRenderState {
   groups: Map<Entity, THREE.Group>;
   scene: THREE.Scene;
+  time: number;
 }
 
 export function createMobRenderSystem(scene: THREE.Scene): MobRenderState {
-  return { groups: new Map(), scene };
+  return { groups: new Map(), scene, time: 0 };
 }
 
 export function updateMobRenderSystem(state: MobRenderState, ecs: EcsWorld, dt: number): void {
+  state.time += dt;
   removeDeadEntities(state, ecs);
   const playerPos = findPlayerPosition();
   for (const entity of ecs.allEntities()) {
@@ -30,16 +36,94 @@ export function updateMobRenderSystem(state: MobRenderState, ecs: EcsWorld, dt: 
     if (!t) continue;
     let group = state.groups.get(entity);
     if (!group) {
-      group = buildMobMesh(tag.mobType);
+      group = buildMobMesh(tag.mobType, tag.variant);
       group.userData.mobType = tag.mobType;
+      group.userData.personality = tag.personality;
+      attachAccessories(group, entity, tag.mobType);
       state.scene.add(group);
       state.groups.set(entity, group);
     }
     group.position.set(t.x, t.y, t.z);
     group.rotation.y = t.ry;
+
     animateLegs(group, entity, tag.mobType, dt);
     animateHead(group, entity, tag.mobType, playerPos, dt);
     updateHurtFlash(group, entity, dt);
+
+    // --- AI state animations ---
+    const ai = aiStates.get(entity);
+
+    // Sleep: squash Y, mob lies down
+    if (ai && ai.state === 'sleep') {
+      group.scale.y = 0.6;
+    } else {
+      group.scale.y = 1.0;
+    }
+
+    // Eat: head pitch down with nibble animation
+    if (ai && ai.state === 'eat') {
+      const head = group.getObjectByName('head');
+      if (head) head.rotation.x = -0.5 + Math.sin(state.time * 8) * 0.1;
+    }
+
+    // Perch: hide legs
+    if (ai && ai.state === 'perch') {
+      for (const name of ['legL', 'legR', 'legFL', 'legFR', 'legBL', 'legBR']) {
+        const leg = group.getObjectByName(name);
+        if (leg) leg.visible = false;
+      }
+    } else {
+      for (const name of ['legL', 'legR', 'legFL', 'legFR', 'legBL', 'legBR']) {
+        const leg = group.getObjectByName(name);
+        if (leg) leg.visible = true;
+      }
+    }
+
+    // Guard territory: rapid head scanning
+    if (ai && ai.state === 'guard_territory') {
+      const head = group.getObjectByName('head');
+      if (head) head.rotation.y = Math.sin(state.time * 3) * 0.8;
+    }
+
+    // Special animations
+    if (isFlyer(tag.mobType)) animateWings(group, state.time, tag.mobType);
+    if (tag.mobType === 'slime') animateBounce(group, state.time);
+    if (tag.mobType === 'ghost') animateGhostFloat(group, state.time);
+    if (tag.mobType === 'snake') animateSnakeSegments(group, t);
+    if (tag.mobType === 'bee') animateBeeBuzz(group, state.time);
+  }
+}
+
+function attachAccessories(group: THREE.Group, entity: Entity, mobType: MobType): void {
+  const acc = accessoryTags.get(entity);
+  if (!acc) return;
+  const head = group.getObjectByName('head');
+  if (acc.hat && head) {
+    const hatMesh = buildHat(acc.hat);
+    const h = MOB_HEIGHT[mobType] ?? 1;
+    const headSize = h * 0.25;
+    hatMesh.position.set(0, head.position.y + headSize / 2 + 0.02, head.position.z);
+    hatMesh.name = 'hat';
+    group.add(hatMesh);
+  }
+  if (acc.heldItem) {
+    const itemMesh = buildHeldItem(acc.heldItem);
+    // Attach to right arm/front-right leg
+    const arm = group.getObjectByName('armR') || group.getObjectByName('legFR');
+    if (arm) {
+      itemMesh.position.set(0, -0.2, -0.1);
+      itemMesh.name = 'heldItem';
+      arm.add(itemMesh);
+    } else {
+      // For mobs without arms/named legs, attach near head
+      itemMesh.position.set(
+        0.2,
+        head ? head.position.y - 0.1 : 0.5,
+        head ? head.position.z - 0.15 : -0.3,
+      );
+      itemMesh.name = 'heldItem';
+      group.add(itemMesh);
+    }
   }
 }
 
@@ -68,12 +152,12 @@ function animateLegs(group: THREE.Group, entity: Entity, mobType: MobType, dt: n
   const phase = (group.userData.walkPhase ?? 0) + (moving ? 5.5 : 0) * dt;
   group.userData.walkPhase = phase;
   const swing = Math.sin(phase) * (moving ? 0.55 : 0);
-  if (isQuadruped(mobType) || mobType === 'creeper' || mobType === 'spider') {
+  if (isQuadruped(mobType)) {
     setLegRotation(group, 'legFL', swing);
     setLegRotation(group, 'legFR', -swing);
     setLegRotation(group, 'legBL', -swing);
     setLegRotation(group, 'legBR', swing);
-  } else {
+  } else if (mobType !== 'slime' && mobType !== 'fish' && mobType !== 'snake') {
     setLegRotation(group, 'legL', swing);
     setLegRotation(group, 'legR', -swing);
   }
@@ -93,26 +177,113 @@ function animateHead(
   entity: Entity,
   _mobType: MobType,
   playerPos: THREE.Vector3 | null,
-  _dt: number,
+  dt: number,
 ): void {
   const head = group.getObjectByName('head');
   if (!head) return;
+  const ai = aiStates.get(entity);
   const vel = velocities.get(entity);
   const speed = vel ? Math.sqrt(vel.dx * vel.dx + vel.dz * vel.dz) : 0;
+
+  // Walk bob on pitch
   const bobPhase = (group.userData.walkPhase ?? 0) * 1.2;
   const bob = speed > 0.1 ? Math.sin(bobPhase) * 0.06 : 0;
-  let lookX = bob;
-  if (playerPos) {
+
+  let targetYaw = ai ? ai.headYaw : 0;
+  let targetPitch = bob;
+
+  if (ai && ai.lookTarget) {
+    // Compute yaw relative to body rotation
+    const dx = ai.lookTarget.x - group.position.x;
+    const dz = ai.lookTarget.z - group.position.z;
+    const worldAngle = Math.atan2(-dx, -dz);
+    let relYaw = worldAngle - group.rotation.y;
+    relYaw = ((relYaw + Math.PI) % (Math.PI * 2)) - Math.PI;
+    targetYaw = THREE.MathUtils.clamp(relYaw, -Math.PI / 2, Math.PI / 2);
+  } else if (playerPos) {
     const dx = playerPos.x - group.position.x;
     const dz = playerPos.z - group.position.z;
     const dist = Math.sqrt(dx * dx + dz * dz);
     if (dist < HEAD_LOOK_RANGE && dist > 0.5) {
+      const worldAngle = Math.atan2(-dx, -dz);
+      let relYaw = worldAngle - group.rotation.y;
+      relYaw = ((relYaw + Math.PI) % (Math.PI * 2)) - Math.PI;
+      targetYaw = THREE.MathUtils.clamp(relYaw, -Math.PI / 2, Math.PI / 2);
       const dy = playerPos.y - (group.position.y + head.position.y);
       const pitch = Math.atan2(-dy, dist);
-      lookX += THREE.MathUtils.clamp(pitch, -0.4, 0.4) * 0.3;
+      targetPitch += THREE.MathUtils.clamp(pitch, -0.4, 0.4) * 0.3;
     }
   }
-  head.rotation.x = lookX;
+
+  if (ai) targetPitch += ai.headPitch;
+
+  // Smooth lerp
+  const lerpSpeed = 8 * dt;
+  const curYaw = head.rotation.y ?? 0;
+  const curPitch = head.rotation.x ?? 0;
+  const yawDelta = ((targetYaw - curYaw + Math.PI) % (Math.PI * 2)) - Math.PI;
+  head.rotation.y = curYaw + yawDelta * Math.min(lerpSpeed, 1);
+  head.rotation.x = curPitch + (targetPitch - curPitch) * Math.min(lerpSpeed, 1);
+}
+
+function animateWings(group: THREE.Group, time: number, mobType: MobType): void {
+  const wingL = group.getObjectByName('wingL');
+  const wingR = group.getObjectByName('wingR');
+  const freq = mobType === 'bee' ? 20 : 15;
+  const amp = mobType === 'bee' ? 0.4 : 0.6;
+  const flap = Math.sin(time * freq) * amp;
+  if (wingL) wingL.rotation.z = flap;
+  if (wingR) wingR.rotation.z = -flap;
+}
+
+function animateBounce(group: THREE.Group, time: number): void {
+  const bounce = Math.sin(time * 4) * 0.15;
+  group.userData.bounceOffset = bounce;
+  group.position.y += bounce;
+  // Squash and stretch
+  const squash = 1 + Math.sin(time * 4) * 0.08;
+  group.scale.set(1 / squash, squash, 1 / squash);
+}
+
+function animateGhostFloat(group: THREE.Group, time: number): void {
+  group.position.y += Math.sin(time * 2) * 0.3 + 1.0;
+}
+
+function animateBeeBuzz(group: THREE.Group, time: number): void {
+  group.position.y += Math.sin(time * 10) * 0.05;
+}
+
+function animateSnakeSegments(group: THREE.Group, tf: { x: number; y: number; z: number }): void {
+  // Maintain position history ring buffer
+  if (!group.userData.segmentHistory) {
+    group.userData.segmentHistory = [];
+    group.userData.segmentMeshes = [];
+    // Create segment meshes from template
+    const template = group.userData.segmentTemplate;
+    if (template) {
+      for (let i = 0; i < 4; i++) {
+        const seg = template.clone();
+        seg.name = `segment${i}`;
+        group.parent?.add(seg);
+        group.userData.segmentMeshes.push(seg);
+      }
+    }
+  }
+  const history: { x: number; y: number; z: number }[] = group.userData.segmentHistory;
+  history.unshift({ x: tf.x, y: tf.y, z: tf.z });
+  if (history.length > SEGMENT_HISTORY_SIZE) history.pop();
+
+  // Position segments at delayed positions
+  const segments: THREE.Object3D[] = group.userData.segmentMeshes ?? [];
+  for (let i = 0; i < segments.length; i++) {
+    const idx = Math.min((i + 1) * 3, history.length - 1);
+    const pos = history[idx];
+    if (pos) {
+      segments[i].position.set(pos.x, pos.y, pos.z);
+      segments[i].rotation.y = group.rotation.y;
+      segments[i].visible = true;
+    }
+  }
 }
 
 function updateHurtFlash(group: THREE.Group, entity: Entity, dt: number): void {
@@ -131,22 +302,40 @@ function updateHurtFlash(group: THREE.Group, entity: Entity, dt: number): void {
 }
 
 function setGroupFlash(group: THREE.Group, flash: boolean): void {
-  // Flash all meshes white then restore
   group.traverse((obj) => {
     if (!(obj instanceof THREE.Mesh) || !(obj.material instanceof THREE.MeshLambertMaterial))
       return;
     if (flash) {
-      if (obj.userData.origColor === undefined)
+      if (obj.userData.origColor === undefined) {
         obj.userData.origColor = obj.material.color.getHex();
+        obj.userData.origOpacity = obj.material.opacity;
+      }
       obj.material.color.setHex(0xffffff);
+      // Keep original opacity for transparent mobs (ghost, slime)
     } else if (obj.userData.origColor !== undefined) {
       obj.material.color.setHex(obj.userData.origColor);
+      obj.material.opacity = obj.userData.origOpacity ?? 1.0;
       delete obj.userData.origColor;
+      delete obj.userData.origOpacity;
     }
   });
 }
 
 function disposeGroup(group: THREE.Group): void {
+  // Clean up snake segments
+  if (group.userData.segmentMeshes) {
+    for (const seg of group.userData.segmentMeshes) {
+      if (seg.parent) seg.parent.remove(seg);
+      seg.traverse((obj: THREE.Object3D) => {
+        if (obj instanceof THREE.Mesh) {
+          obj.geometry.dispose();
+          const m = obj.material;
+          if (Array.isArray(m)) m.forEach((x) => x.dispose());
+          else m.dispose();
+        }
+      });
+    }
+  }
   group.traverse((obj) => {
     if (!(obj instanceof THREE.Mesh)) return;
     obj.geometry.dispose();
