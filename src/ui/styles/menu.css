@@ -38,45 +38,47 @@
   box-shadow:
     0 8px 32px rgba(0, 0, 0, 0.6),
     inset 0 1px 0 rgba(255, 255, 255, 0.04);
-  padding: 32px;
+  padding: 36px;
   position: relative;
   overflow: hidden;
   animation: sp-panel-in 0.3s cubic-bezier(0.22, 0.61, 0.36, 1) both;
 }
 
 .sp-panel--narrow {
-  max-width: 400px;
+  max-width: 440px;
+  width: 90vw;
 }
 
 /* ---------- Title System ---------- */
 .sp-title {
   font-family: var(--sp-font);
-  font-size: 42px;
+  font-size: 64px;
   color: var(--sp-brass-light);
-  letter-spacing: 4px;
+  letter-spacing: 8px;
   text-shadow:
-    0 0 20px rgba(184, 142, 74, 0.4),
-    0 2px 4px rgba(0, 0, 0, 0.8);
+    0 0 30px rgba(184, 142, 74, 0.5),
+    0 0 60px rgba(184, 142, 74, 0.2),
+    0 3px 6px rgba(0, 0, 0, 0.9);
   text-align: center;
   margin: 0;
 }
 
 .sp-subtitle {
   font-family: var(--sp-font);
-  font-size: 14px;
+  font-size: 16px;
   color: rgba(184, 142, 74, 0.5);
-  letter-spacing: 6px;
+  letter-spacing: 8px;
   text-align: center;
-  margin: 0;
+  margin-top: 4px;
 }
 
 .sp-heading {
   font-family: var(--sp-font);
-  font-size: 20px;
+  font-size: 24px;
   color: var(--sp-brass-light);
   letter-spacing: 3px;
   text-shadow: 0 0 12px rgba(184, 142, 74, 0.3);
-  margin: 0;
+  margin: 0 0 10px 0;
 }
 
 /* ---------- Button System ---------- */
@@ -86,9 +88,9 @@
   border-radius: 4px;
   color: #e8d5a3;
   font-family: var(--sp-font);
-  font-size: 18px;
+  font-size: 20px;
   letter-spacing: 2px;
-  padding: 12px 24px;
+  padding: 14px 28px;
   cursor: pointer;
   transition: all 0.25s ease;
   position: relative;
@@ -177,14 +179,14 @@
 /* Wide & Row */
 .sp-btn-wide {
   width: 100%;
-  max-width: 320px;
+  max-width: 380px;
 }
 
 .sp-btn-row {
   display: flex;
   gap: 10px;
   width: 100%;
-  max-width: 320px;
+  max-width: 380px;
 }
 
 /* ---------- Form Controls ---------- */
@@ -386,10 +388,10 @@
 }
 
 .sp-sidebar {
-  width: 140px;
+  width: 160px;
   background: rgba(0, 0, 0, 0.25);
   border-right: 1px solid rgba(184, 142, 74, 0.12);
-  padding: 14px 0;
+  padding: 16px 0;
   display: flex;
   flex-direction: column;
 }
@@ -446,8 +448,9 @@
 /* ---------- Settings Content ---------- */
 .sp-settings-content {
   flex: 1;
-  padding: 20px;
+  padding: 24px;
   overflow-y: auto;
+  min-width: 340px;
   scrollbar-width: thin;
   scrollbar-color: var(--sp-brass) rgba(0, 0, 0, 0.2);
 }
@@ -517,8 +520,16 @@
 .sp-create-layout {
   display: flex;
   width: 100%;
-  max-width: 700px;
+  max-width: 750px;
   gap: 0;
+  background: var(--sp-panel-bg);
+  border: 1px solid var(--sp-panel-border);
+  border-radius: 8px;
+  box-shadow:
+    0 8px 32px rgba(0, 0, 0, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  animation: sp-panel-in 0.3s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  overflow: hidden;
 }
 
 .sp-create-preview {
@@ -528,15 +539,17 @@
   align-items: center;
   justify-content: center;
   border-right: 1px solid rgba(184, 142, 74, 0.1);
-  padding: 20px;
+  padding: 28px;
+  background: rgba(0, 0, 0, 0.15);
 }
 
 .sp-create-form {
   flex: 1;
-  padding: 24px 28px;
+  padding: 32px 36px;
   display: flex;
   flex-direction: column;
   justify-content: center;
+  gap: 6px;
 }
 
 .sp-preview-label {
@@ -730,8 +743,8 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
-  margin-top: 40px;
+  gap: 12px;
+  margin-top: 50px;
 }
 
 /* ---------- Animations ---------- */
