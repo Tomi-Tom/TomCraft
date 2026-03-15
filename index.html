@@ -217,22 +217,22 @@ html, body { width: 100%; height: 100%; overflow: hidden; }
    ══════════════════════════════════════════════════════════════════════════════ */
 
 #screen-inventory {
-  background: rgba(0, 0, 0, 0.62);
-  backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+  background: rgba(0, 0, 0, 0.7);
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
   z-index: 20;
   cursor: default;
 }
 
-/* ── Panel container ─────────────────────────────────────────────────────── */
+/* ── Panel container — Steampunk style ───────────────────────────────────── */
 .inv-panel {
-  background: linear-gradient(160deg, #313131 0%, #272727 100%);
-  padding: 10px 10px 8px 10px;
+  background: rgba(255,255,255,0.03);
+  border: 1px solid rgba(184,142,74,0.2);
+  border-radius: 8px;
+  padding: 14px 14px 12px 14px;
   box-shadow:
-    inset  2px  2px 0 rgba(255,255,255,0.09),
-    inset -2px -2px 0 rgba(0,0,0,0.60),
-    0 0 0 2px #0e0e0e,
-    0 24px 64px rgba(0,0,0,0.92);
-  font-family: var(--font);
+    0 8px 32px rgba(0,0,0,0.6),
+    inset 0 1px 0 rgba(255,255,255,0.04);
+  font-family: 'VT323', 'Courier New', monospace;
   user-select: none;
   position: relative;
   transform: scale(var(--scale));
@@ -243,13 +243,15 @@ html, body { width: 100%; height: 100%; overflow: hidden; }
   to   { opacity: 1; transform: scale(var(--scale)) translateY(0); }
 }
 
-/* ── Section labels (like "Inventaire", "Craft") ─────────────────────────── */
+/* ── Section labels ──────────────────────────────────────────────────────── */
 .inv-label {
-  font-family: var(--font);
-  font-size: 15px;
-  color: #a8a8a8;
-  text-shadow: 1px 1px 0 rgba(0,0,0,0.8);
-  margin-bottom: 4px;
+  font-family: 'VT323', 'Courier New', monospace;
+  font-size: 14px;
+  color: rgba(184,142,74,0.6);
+  text-shadow: 0 0 8px rgba(184,142,74,0.2);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  margin-bottom: 6px;
   display: block;
 }
 
@@ -276,11 +278,10 @@ html, body { width: 100%; height: 100%; overflow: hidden; }
   justify-content: center;
   min-width: 70px;
   height: 158px;
-  background: linear-gradient(to bottom, #0c1018 0%, #182030 100%);
-  box-shadow:
-    inset 2px 2px 0 rgba(0,0,0,0.75),
-    inset -2px -2px 0 rgba(80,100,180,0.12),
-    0 0 0 1px rgba(255,255,255,0.03);
+  background: rgba(0,0,0,0.3);
+  border: 1px solid rgba(184,142,74,0.12);
+  border-radius: 4px;
+  box-shadow: inset 0 0 12px rgba(0,0,0,0.4);
   overflow: hidden;
   padding: 0;
 }
@@ -301,11 +302,12 @@ html, body { width: 100%; height: 100%; overflow: hidden; }
 }
 
 .inv-craft-label {
-  font-family: var(--font);
-  font-size: 14px;
-  color: #999;
-  text-shadow: 1px 1px 0 rgba(0,0,0,0.8);
-  margin-bottom: 2px;
+  font-family: 'VT323', 'Courier New', monospace;
+  font-size: 13px;
+  color: rgba(184,142,74,0.5);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  margin-bottom: 4px;
 }
 
 .inv-craft-row {
@@ -316,16 +318,16 @@ html, body { width: 100%; height: 100%; overflow: hidden; }
 
 .inv-craft-grid {
   display: grid;
-  grid-template-columns: repeat(2, 36px);
-  grid-template-rows:    repeat(2, 36px);
-  gap: 2px;
+  grid-template-columns: repeat(2, 40px);
+  grid-template-rows:    repeat(2, 40px);
+  gap: 3px;
 }
 
 .inv-craft-arrow {
-  font-size: 20px;
-  color: #888;
-  text-shadow: 1px 1px 0 rgba(0,0,0,0.8), 0 0 8px rgba(255,200,80,0.18);
-  padding: 0 4px;
+  font-size: 22px;
+  color: rgba(184,142,74,0.5);
+  text-shadow: 0 0 8px rgba(184,142,74,0.2);
+  padding: 0 6px;
 }
 
 /* Armor slot icons — empty state shows a dim icon hint */
@@ -342,67 +344,60 @@ html, body { width: 100%; height: 100%; overflow: hidden; }
 .inv-slot-armor-icon.leggings { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='1' y='1' width='14' height='4' fill='%23555'/%3E%3Crect x='1' y='5' width='6' height='10' fill='%23555'/%3E%3Crect x='9' y='5' width='6' height='10' fill='%23555'/%3E%3C/svg%3E"); }
 .inv-slot-armor-icon.boots    { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='2' y='1' width='5' height='9' fill='%23555'/%3E%3Crect x='9' y='1' width='5' height='9' fill='%23555'/%3E%3Crect x='1' y='10' width='7' height='4' fill='%23555'/%3E%3Crect x='8' y='10' width='7' height='4' fill='%23555'/%3E%3C/svg%3E"); }
 
-/* ── Generic slot ────────────────────────────────────────────────────────── */
+/* ── Generic slot — Steampunk ────────────────────────────────────────────── */
 .inv-slot {
-  width: 36px;
-  height: 36px;
-  background: linear-gradient(135deg, #1d1d1d 0%, #252525 100%);
-  box-shadow:
-    inset  2px  2px 0 rgba(0,0,0,0.65),
-    inset -1px -1px 0 rgba(255,255,255,0.06);
+  width: 40px;
+  height: 40px;
+  background: rgba(0,0,0,0.3);
+  border: 1px solid rgba(184,142,74,0.1);
+  border-radius: 3px;
   position: relative;
   cursor: pointer;
   flex-shrink: 0;
-  transition: background 0.10s ease, box-shadow 0.12s ease;
+  transition: all 0.12s ease;
 }
 
 .inv-slot:hover {
-  background: linear-gradient(135deg, #272738 0%, #2e2e48 100%);
-  box-shadow:
-    inset  2px  2px 0 rgba(0,0,0,0.55),
-    inset -1px -1px 0 rgba(255,255,255,0.10),
-    0 0 0 1px rgba(120,140,225,0.55),
-    0 0 8px rgba(100,120,210,0.18);
+  background: rgba(255,255,255,0.12);
+  border-color: rgba(184,142,74,0.45);
+  box-shadow: 0 0 10px rgba(184,142,74,0.25), inset 0 0 6px rgba(255,255,255,0.06);
 }
 
 /* Active hotbar slot in the inventory panel */
 .inv-slot--active {
-  background: linear-gradient(135deg, #26260a 0%, #333310 100%);
-  box-shadow:
-    inset  2px  2px 0 rgba(0,0,0,0.55),
-    inset -1px -1px 0 rgba(255,255,255,0.10),
-    0 0 0 2px rgba(255,215,0,0.88),
-    0 0 10px rgba(255,215,0,0.22);
+  background: rgba(184,142,74,0.06);
+  border: 1px solid rgba(184,142,74,0.5);
+  box-shadow: 0 0 10px rgba(184,142,74,0.2);
 }
 .inv-slot--active:hover {
-  background: linear-gradient(135deg, #32320e 0%, #3e3e14 100%);
+  background: rgba(184,142,74,0.12);
 }
 
 /* ── Result slot ─────────────────────────────────────────────────────────── */
 .inv-slot--result {
-  width: 44px;
-  height: 44px;
-  background: linear-gradient(135deg, #131313 0%, #1b1b1b 100%);
-  box-shadow:
-    inset  3px  3px 0 rgba(0,0,0,0.75),
-    inset -2px -2px 0 rgba(255,255,255,0.04);
+  width: 48px;
+  height: 48px;
+  background: rgba(0,0,0,0.25);
+  border: 1px solid rgba(184,142,74,0.12);
+  border-radius: 4px;
   cursor: default;
-  transition: background 0.15s ease, box-shadow 0.20s ease;
+  transition: all 0.15s ease;
 }
 .inv-slot--result:hover {
-  background: linear-gradient(135deg, #131313 0%, #1b1b1b 100%);
+  background: rgba(0,0,0,0.25);
 }
 .inv-slot--result.inv-slot--has-result {
-  background: linear-gradient(135deg, #1b2408 0%, #242e08 100%);
+  background: rgba(184,142,74,0.06);
+  border-color: rgba(184,142,74,0.4);
   cursor: pointer;
   animation: result-glow 2s ease-in-out infinite alternate;
 }
 .inv-slot--result.inv-slot--has-result:hover {
-  background: linear-gradient(135deg, #24300e 0%, #2e3c0e 100%);
+  background: rgba(184,142,74,0.12);
 }
 @keyframes result-glow {
-  from { box-shadow: inset 3px 3px 0 rgba(0,0,0,0.65), 0 0 4px rgba(110,195,50,0.22); }
-  to   { box-shadow: inset 3px 3px 0 rgba(0,0,0,0.65), 0 0 14px rgba(110,195,50,0.58), 0 0 0 1px rgba(90,175,40,0.45); }
+  from { box-shadow: 0 0 4px rgba(184,142,74,0.2); }
+  to   { box-shadow: 0 0 14px rgba(184,142,74,0.5), 0 0 0 1px rgba(184,142,74,0.3); }
 }
 
 /* ── Item icon inside a slot ─────────────────────────────────────────────── */
@@ -447,20 +442,20 @@ html, body { width: 100%; height: 100%; overflow: hidden; }
 /* ── Storage grid (3×9) ──────────────────────────────────────────────────── */
 .inv-grid-storage {
   display: grid;
-  grid-template-columns: repeat(9, 36px);
-  grid-template-rows:    repeat(3, 36px);
-  gap: 2px;
-  margin-bottom: 2px;
+  grid-template-columns: repeat(9, 40px);
+  grid-template-rows:    repeat(3, 40px);
+  gap: 3px;
+  margin-bottom: 3px;
 }
 
 /* ── Hotbar row in panel (1×9), separated by a subtle line ──────────────── */
 .inv-grid-hotbar {
   display: grid;
-  grid-template-columns: repeat(9, 36px);
-  gap: 2px;
-  margin-top: 5px;
-  padding-top: 5px;
-  border-top: 1px solid rgba(255,255,255,0.08);
+  grid-template-columns: repeat(9, 40px);
+  gap: 3px;
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(184,142,74,0.12);
 }
 
 /* ── Cursor item — floats over everything ────────────────────────────────── */
@@ -475,16 +470,17 @@ html, body { width: 100%; height: 100%; overflow: hidden; }
   filter: drop-shadow(0 3px 8px rgba(0,0,0,0.7));
 }
 
-/* ── Tooltip ─────────────────────────────────────────────────────────────── */
+/* ── Tooltip — Steampunk ──────────────────────────────────────────────────── */
 #inv-tooltip, #ct-tooltip {
   position: fixed;
-  background: linear-gradient(to bottom, #1c0a28, #100018);
-  border: 1px solid rgba(140,0,220,0.65);
-  box-shadow: 2px 2px 0 rgba(0,0,0,0.9), inset 0 0 0 1px rgba(100,0,180,0.22), 0 6px 20px rgba(0,0,0,0.70);
-  color: #fff;
-  font-family: var(--font);
+  background: rgba(13,11,15,0.92);
+  border: 1px solid rgba(184,142,74,0.35);
+  border-radius: 4px;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.7), 0 0 8px rgba(184,142,74,0.1);
+  color: #e8d5a3;
+  font-family: 'VT323', 'Courier New', monospace;
   font-size: 16px;
-  padding: 5px 10px;
+  padding: 5px 12px;
   pointer-events: none;
   z-index: 31;
   display: none;
@@ -495,31 +491,32 @@ html, body { width: 100%; height: 100%; overflow: hidden; }
    CRAFTING TABLE UI
    ══════════════════════════════════════════════════════════════════════════ */
 
-#screen-crafting-table { background: rgba(0,0,0,0.62); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); z-index: 20; cursor: default; }
+#screen-crafting-table { background: rgba(0,0,0,0.7); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); z-index: 20; cursor: default; }
 
 .ct-panel {
-  background: linear-gradient(160deg, #313131 0%, #272727 100%);
-  padding: 12px 14px;
+  background: rgba(255,255,255,0.03);
+  border: 1px solid rgba(184,142,74,0.2);
+  border-radius: 8px;
+  padding: 16px 18px;
   box-shadow:
-    inset  2px  2px 0 rgba(255,255,255,0.09),
-    inset -2px -2px 0 rgba(0,0,0,0.60),
-    0 0 0 2px #0e0e0e,
-    0 24px 64px rgba(0,0,0,0.92);
-  font-family: var(--font);
+    0 8px 32px rgba(0,0,0,0.6),
+    inset 0 1px 0 rgba(255,255,255,0.04);
+  font-family: 'VT323', 'Courier New', monospace;
   user-select: none;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   transform: scale(var(--scale));
   animation: inv-enter 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .ct-title {
-  font-family: var(--font);
-  font-size: 20px;
-  color: #aaa;
-  text-shadow: 1px 1px 0 rgba(0,0,0,0.8);
+  font-family: 'VT323', 'Courier New', monospace;
+  font-size: 18px;
+  color: rgba(184,142,74,0.6);
+  letter-spacing: 2px;
+  text-transform: uppercase;
   align-self: flex-start;
 }
 
@@ -533,23 +530,23 @@ html, body { width: 100%; height: 100%; overflow: hidden; }
 
 .ct-grid {
   display: grid;
-  grid-template-columns: repeat(3, 36px);
-  grid-template-rows:    repeat(3, 36px);
-  gap: 2px;
+  grid-template-columns: repeat(3, 40px);
+  grid-template-rows:    repeat(3, 40px);
+  gap: 3px;
 }
 
 .ct-arrow {
   font-size: 24px;
-  color: #888;
-  text-shadow: 1px 1px 0 rgba(0,0,0,0.8), 0 0 8px rgba(255,200,80,0.18);
-  padding: 0 6px;
+  color: rgba(184,142,74,0.5);
+  text-shadow: 0 0 8px rgba(184,142,74,0.2);
+  padding: 0 8px;
 }
 
 .ct-hint {
-  font-family: var(--font);
-  font-size: 14px;
-  color: #666;
-  text-shadow: 1px 1px 0 rgba(0,0,0,0.7);
+  font-family: 'VT323', 'Courier New', monospace;
+  font-size: 13px;
+  color: rgba(184,142,74,0.35);
+  letter-spacing: 1px;
 }
 
 .ct-cursor-el {
