@@ -27,14 +27,6 @@ const TIPS = [
   'Conseil : craftez des outils en pierre d\u00e8s que possible.',
 ];
 
-const SPLASHES = [
-  'Maintenant avec 100% de voxels !',
-  'Seed al\u00e9atoire, aventure garantie !',
-  'Made with \u2665 and Three.js',
-  'Greedy meshing inside!',
-  '100% voxels, 0% polygones ronds.',
-];
-
 export class Menu {
   private state: MenuState = 'main';
   private settingsOrigin: 'main' | 'paused' = 'main';
@@ -70,7 +62,6 @@ export class Menu {
       this.goto('main');
       this.cb.onQuit();
     });
-    this.randomSplash();
     this.render();
   }
 
@@ -147,20 +138,20 @@ export class Menu {
     if (!btn) return;
     if (btn.dataset['confirm'] !== '1') {
       btn.dataset['confirm'] = '1';
-      btn.textContent = 'Confirmer ?';
+      btn.textContent = 'CONFIRMER ?';
       setTimeout(() => {
         if (btn.dataset['confirm'] === '1') {
           btn.dataset['confirm'] = '0';
-          btn.textContent = 'Effacer ce monde';
+          btn.textContent = 'EFFACER CE MONDE';
         }
       }, 3000);
       return;
     }
     btn.dataset['confirm'] = '0';
-    btn.textContent = 'Effacer ce monde';
+    btn.textContent = 'EFFACER CE MONDE';
     this.worldMeta = null;
     this.cb.onDeleteWorld();
-    this.goto('create-world');
+    this.goto('main');
   }
 
   private startTips(): void {
@@ -214,11 +205,6 @@ export class Menu {
       const el = document.getElementById('pause-world-name');
       if (el) el.textContent = this.worldMeta?.name ?? '';
     }
-  }
-
-  private randomSplash(): void {
-    const el = document.getElementById('splash');
-    if (el) el.textContent = SPLASHES[Math.floor(Math.random() * SPLASHES.length)];
   }
 
   private bind(id: string, fn: () => void): void {
