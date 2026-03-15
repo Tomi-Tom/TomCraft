@@ -7,6 +7,8 @@ import { placeOakTree, placeBirchTree, placeSpruceTree, placeCactus } from './tr
 type TreeArgs = [Uint8Array, number, number, number, number, number, number];
 type TreeFn = (...args: TreeArgs) => void;
 
+const MIN_TREE_DIST = 3;
+
 const treeDefs: [Biome, number, TreeFn, number, number][] = [
   [Biome.FOREST, 0.035, placeOakTree, 6, 5],
   [Biome.BIRCH_FOREST, 0.04, placeBirchTree, 7, 5],
@@ -25,6 +27,35 @@ function skipColumn(idx: number, sz?: Uint8Array, rv?: Uint8Array, bk?: Uint8Arr
   );
 }
 
+function getTreeThreshold(biome: Biome): number {
+  for (const [b, thresh] of treeDefs) {
+    if (biome === b) return thresh;
+  }
+  return 0;
+}
+
+/**
+ * Check if this column is the "winner" among all nearby columns that also
+ * want to place a tree. Uses deterministic hashing so the result is the same
+ * regardless of chunk processing order.
+ */
+function isSpacedFromNeighbors(wx: number, wz: number, seed: number, biome: Biome): boolean {
+  const thresh = getTreeThreshold(biome);
+  if (thresh <= 0) return true;
+  const myHash = columnHash(wx, wz, seed);
+  const myR1 = (myHash & 0xffff) / 0xffff;
+  for (let dz = -MIN_TREE_DIST; dz <= MIN_TREE_DIST; dz++) {
+    for (let dx = -MIN_TREE_DIST; dx <= MIN_TREE_DIST; dx++) {
+      if (dx === 0 && dz === 0) continue;
+      const nHash = columnHash(wx + dx, wz + dz, seed);
+      const nR1 = (nHash & 0xffff) / 0xffff;
+      // Neighbor also wants a tree and has a lower (better) hash → we yield
+      if (nR1 < thresh && nR1 < myR1) return false;
+    }
+  }
+  return true;
+}
+
 function placeTreeForBiome(
   v: Uint8Array,
   cx: number,
@@ -35,10 +66,15 @@ function placeTreeForBiome(
   biome: Biome,
   r1: number,
   r2: number,
+  seed: number,
 ): void {
   for (const [b, thresh, fn, hBase, hRange] of treeDefs) {
     if (biome !== b) continue;
-    if (r1 < thresh) fn(v, cx, cz, x, surf, z, hBase + Math.floor(r2 * hRange));
+    if (r1 >= thresh) return;
+    const wx = cx * CHUNK_WIDTH + x,
+      wz = cz * CHUNK_DEPTH + z;
+    if (!isSpacedFromNeighbors(wx, wz, seed, biome)) return;
+    fn(v, cx, cz, x, surf, z, hBase + Math.floor(r2 * hRange));
     return;
   }
 }
@@ -59,7 +95,7 @@ function tryPlaceTree(
   const hash = columnHash(wx, wz, seed);
   const r1 = (hash & 0xffff) / 0xffff,
     r2 = ((hash >>> 16) & 0xffff) / 0xffff;
-  placeTreeForBiome(voxels, cx, cz, x, surface[idx], z, biomes[idx] as Biome, r1, r2);
+  placeTreeForBiome(voxels, cx, cz, x, surface[idx], z, biomes[idx] as Biome, r1, r2, seed);
 }
 
 export function placeTrees(
