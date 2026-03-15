@@ -2,7 +2,7 @@ import { getAtlasIndex } from '../world/block/blockRegistry';
 import { BLOCKS_PER_ROW, NET_COLS, NET_ROWS } from '../render/textureAtlas';
 import { BlockType } from '../world/block/blockType';
 
-const ICON_SIZE = 32,
+const ICON_SIZE = 64,
   TILE = 32;
 const iconCache = new Map<number, string>();
 
@@ -139,9 +139,9 @@ function renderIsometricIcon(blockType: number, atlas: HTMLCanvasElement): strin
   const ctx = cvs.getContext('2d');
   if (!ctx) return '';
   ctx.imageSmoothingEnabled = false;
-  drawFace(ctx, atlas, topX, topY, 1, -0.5, 1, 0.5, 0, 8, 0);
-  drawFace(ctx, atlas, frontX, frontY, 1, 0.5, 0, 1, 0, 8, 0.25);
-  drawFace(ctx, atlas, rightX, rightY, 1, -0.5, 0, 1, 16, 16, 0.4);
+  drawFace(ctx, atlas, topX, topY, 1, -0.5, 1, 0.5, 0, 16, 0);
+  drawFace(ctx, atlas, frontX, frontY, 1, 0.5, 0, 1, 0, 16, 0.25);
+  drawFace(ctx, atlas, rightX, rightY, 1, -0.5, 0, 1, 32, 32, 0.4);
   return cvs.toDataURL();
 }
 
