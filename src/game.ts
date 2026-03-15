@@ -155,6 +155,9 @@ export class Game {
   get chunks(): ChunkManager {
     return this.chunkManager;
   }
+  get events(): EventBus {
+    return this.eventBus;
+  }
   get isRunning(): boolean {
     return this.running;
   }
@@ -183,11 +186,11 @@ export class Game {
     const tf = transforms.get(this.playerEntity);
     if (!tf) return;
     tf.y = findSpawnY(this.chunkManager, 0, 0) + 0.1;
-    const vel = velocities.get(this.playerEntity);
-    if (vel) {
-      vel.dx = 0;
-      vel.dy = 0;
-      vel.dz = 0;
+    const v = velocities.get(this.playerEntity);
+    if (v) {
+      v.dx = 0;
+      v.dy = 0;
+      v.dz = 0;
     }
     this.loader.onSpawnChunkReady = undefined;
   }

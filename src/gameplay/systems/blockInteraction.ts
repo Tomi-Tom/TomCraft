@@ -17,8 +17,12 @@ const HOTBAR_OFFSET = 27;
 const BASE_BREAK_MULT = 2.5;
 
 export interface RayHit {
-  x: number; y: number; z: number;
-  nx: number; ny: number; nz: number;
+  x: number;
+  y: number;
+  z: number;
+  nx: number;
+  ny: number;
+  nz: number;
 }
 
 // ── Module state ────────────────────────────────────────────────────────────
@@ -33,22 +37,29 @@ export function requestPlace(): void {
   placeQueue.push(true);
 }
 
-export function getBreakProgress(): number { return breakProgress; }
-export function getBreakTarget(): RayHit | null { return breakTarget; }
-export function getLookTarget(): RayHit | null { return currentLookTarget; }
+export function getBreakProgress(): number {
+  return breakProgress;
+}
+export function getBreakTarget(): RayHit | null {
+  return breakTarget;
+}
+export function getLookTarget(): RayHit | null {
+  return currentLookTarget;
+}
 
 // ── Getters for input (avoid circular dep on inputState) ────────────────
 let attackHeld = false;
 let activeHotbarSlot = 0;
 
-export function setAttackHeld(v: boolean): void { attackHeld = v; }
-export function setActiveHotbarSlot(v: number): void { activeHotbarSlot = v; }
+export function setAttackHeld(v: boolean): void {
+  attackHeld = v;
+}
+export function setActiveHotbarSlot(v: number): void {
+  activeHotbarSlot = v;
+}
 
 // ── System factory ──────────────────────────────────────────────────────
-export function createBlockInteractionSystem(
-  chunks: ChunkManager,
-  bus: EventBus,
-): System {
+export function createBlockInteractionSystem(chunks: ChunkManager, bus: EventBus): System {
   return {
     name: 'blockInteraction',
     update(dt: number): void {
@@ -81,21 +92,35 @@ function tick(
   // Placing — drain all queued place events
   while (placeQueue.length > 0) {
     placeQueue.pop();
-    if (hit) tryPlace(hit, player, chunks, bus);
+    if (!hit) continue;
+    // Right-click on crafting table opens UI instead of placing
+    if (readBlock(hit.x, hit.y, hit.z, chunks) === BlockType.CRAFTING_TABLE) {
+      bus.emit('OpenCraftingTable', {});
+    } else {
+      tryPlace(hit, player, chunks, bus);
+    }
   }
 }
 
 // ── Breaking ────────────────────────────────────────────────────────────
-function tickBreaking(
-  dt: number, hit: RayHit | null, chunks: ChunkManager, bus: EventBus,
-): void {
-  if (!hit) { breakTarget = null; breakProgress = 0; return; }
-  if (!sameBlock(breakTarget, hit)) { breakTarget = hit; breakProgress = 0; }
+function tickBreaking(dt: number, hit: RayHit | null, chunks: ChunkManager, bus: EventBus): void {
+  if (!hit) {
+    breakTarget = null;
+    breakProgress = 0;
+    return;
+  }
+  if (!sameBlock(breakTarget, hit)) {
+    breakTarget = hit;
+    breakProgress = 0;
+  }
 
   const block = readBlock(hit.x, hit.y, hit.z, chunks);
   const hardness = blockHardness(block);
   if (hardness < 0) return;
-  if (hardness === 0) { doBreak(hit, block, chunks, bus); return; }
+  if (hardness === 0) {
+    doBreak(hit, block, chunks, bus);
+    return;
+  }
 
   const speed = miningSpeedFor(block);
   breakProgress += dt / ((hardness * BASE_BREAK_MULT) / speed);
@@ -106,9 +131,7 @@ function tickBreaking(
   }
 }
 
-function doBreak(
-  hit: RayHit, block: BlockType, chunks: ChunkManager, bus: EventBus,
-): void {
+function doBreak(hit: RayHit, block: BlockType, chunks: ChunkManager, bus: EventBus): void {
   writeBlock(hit.x, hit.y, hit.z, BlockType.AIR, chunks);
   bus.emit('BlockBroken', { x: hit.x, y: hit.y, z: hit.z, blockType: block });
   breakTarget = null;
@@ -168,14 +191,21 @@ function sameBlock(a: RayHit | null, b: RayHit): boolean {
 }
 
 function overlapsAABB(
-  bx: number, by: number, bz: number,
+  bx: number,
+  by: number,
+  bz: number,
   tf: { x: number; y: number; z: number },
   col: { width: number; height: number },
 ): boolean {
   const hw = col.width / 2;
-  return tf.x - hw < bx + 1 && tf.x + hw > bx
-      && tf.y < by + 1 && tf.y + col.height > by
-      && tf.z - hw < bz + 1 && tf.z + hw > bz;
+  return (
+    tf.x - hw < bx + 1 &&
+    tf.x + hw > bx &&
+    tf.y < by + 1 &&
+    tf.y + col.height > by &&
+    tf.z - hw < bz + 1 &&
+    tf.z + hw > bz
+  );
 }
 
 function blockHardness(block: BlockType): number {
@@ -189,60 +219,66 @@ function blockHardness(block: BlockType): number {
 function miningSpeedFor(block: BlockType): number {
   const ps = queryEntities([transforms, playerTags]);
   if (ps.length === 0) return 1;
-  const inv = inventories.get(ps[0]);
-  if (!inv) return 1;
-  const slot = inv.slots[HOTBAR_OFFSET + activeHotbarSlot];
-  if (!slot) return 1;
-  const tool = getToolDef(slot.type);
-  if (!tool) return 1;
-  return tool.category === getEffectiveCategory(block) ? tool.miningSpeed : 1;
+  const slot = inventories.get(ps[0])?.slots[HOTBAR_OFFSET + activeHotbarSlot];
+  const tool = slot ? getToolDef(slot.type) : null;
+  return tool && tool.category === getEffectiveCategory(block) ? tool.miningSpeed : 1;
 }
 
 function consumeDurability(): void {
   const ps = queryEntities([transforms, playerTags]);
-  if (ps.length === 0) return;
-  queueDurabilityCost(ps[0], HOTBAR_OFFSET + activeHotbarSlot, 1);
+  if (ps.length > 0) queueDurabilityCost(ps[0], HOTBAR_OFFSET + activeHotbarSlot, 1);
 }
 
-// ── DDA Raycast (matches old working implementation) ────────────────────
+function rayDir(pitch: number, yaw: number): [number, number, number] {
+  return [Math.cos(pitch) * -Math.sin(yaw), Math.sin(pitch), Math.cos(pitch) * -Math.cos(yaw)];
+}
+
 function ddaRaycast(
   eye: { x: number; y: number; z: number },
-  pitch: number, yaw: number,
+  pitch: number,
+  yaw: number,
   chunks: ChunkManager,
 ): RayHit | null {
-  const dx = Math.cos(pitch) * -Math.sin(yaw);
-  const dy = Math.sin(pitch);
-  const dz = Math.cos(pitch) * -Math.cos(yaw);
-
-  let x = Math.floor(eye.x);
-  let y = Math.floor(eye.y);
-  let z = Math.floor(eye.z);
-
-  const sx = dx > 0 ? 1 : -1;
-  const sy = dy > 0 ? 1 : -1;
-  const sz = dz > 0 ? 1 : -1;
-
-  const tdx = Math.abs(1 / (dx || 1e-10));
-  const tdy = Math.abs(1 / (dy || 1e-10));
-  const tdz = Math.abs(1 / (dz || 1e-10));
-
+  const [dx, dy, dz] = rayDir(pitch, yaw);
+  let x = Math.floor(eye.x),
+    y = Math.floor(eye.y),
+    z = Math.floor(eye.z);
+  const sx = dx > 0 ? 1 : -1,
+    sy = dy > 0 ? 1 : -1,
+    sz = dz > 0 ? 1 : -1;
+  const tdx = Math.abs(1 / (dx || 1e-10)),
+    tdy = Math.abs(1 / (dy || 1e-10)),
+    tdz = Math.abs(1 / (dz || 1e-10));
   let tx = (sx > 0 ? x + 1 - eye.x : eye.x - x) * tdx;
   let ty = (sy > 0 ? y + 1 - eye.y : eye.y - y) * tdy;
   let tz = (sz > 0 ? z + 1 - eye.z : eye.z - z) * tdz;
-
-  let nx = 0, ny = 0, nz = 0;
-  let dist = 0;
-
+  let nx = 0,
+    ny = 0,
+    nz = 0,
+    dist = 0;
   while (dist < REACH_DISTANCE) {
-    if (isSolid(readBlock(x, y, z, chunks))) {
-      return { x, y, z, nx, ny, nz };
-    }
+    if (isSolid(readBlock(x, y, z, chunks))) return { x, y, z, nx, ny, nz };
     if (tx < ty && tx < tz) {
-      x += sx; dist = tx; tx += tdx; nx = -sx; ny = 0; nz = 0;
+      x += sx;
+      dist = tx;
+      tx += tdx;
+      nx = -sx;
+      ny = 0;
+      nz = 0;
     } else if (ty < tz) {
-      y += sy; dist = ty; ty += tdy; nx = 0; ny = -sy; nz = 0;
+      y += sy;
+      dist = ty;
+      ty += tdy;
+      nx = 0;
+      ny = -sy;
+      nz = 0;
     } else {
-      z += sz; dist = tz; tz += tdz; nx = 0; ny = 0; nz = -sz;
+      z += sz;
+      dist = tz;
+      tz += tdz;
+      nx = 0;
+      ny = 0;
+      nz = -sz;
     }
   }
   return null;
