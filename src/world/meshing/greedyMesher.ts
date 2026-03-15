@@ -204,15 +204,7 @@ function meshBlock(
   }
 }
 
-export function greedyMesh(chunk: Chunk, neighbors?: NeighborChunks): RawGeometry {
-  const buf = createMeshBuffers();
-  for (let y = 0; y < CHUNK_HEIGHT; y++)
-    for (let z = 0; z < CHUNK_DEPTH; z++)
-      for (let x = 0; x < CHUNK_WIDTH; x++) {
-        const block = chunk.getBlock(x, y, z);
-        if (block !== BlockType.AIR && !isCrossSprite(block))
-          meshBlock(buf, chunk, x, y, z, block, neighbors);
-      }
+function extractRaw(buf: MeshBuffers): RawGeometry {
   return {
     positions: buf.positions.subarray(0, buf.vc * 3),
     normals: buf.normals.subarray(0, buf.vc * 3),
@@ -224,4 +216,37 @@ export function greedyMesh(chunk: Chunk, neighbors?: NeighborChunks): RawGeometr
     vertCount: buf.vc,
     indexCount: buf.ic,
   };
+}
+
+export function greedyMesh(chunk: Chunk, neighbors?: NeighborChunks): RawGeometry {
+  const buf = createMeshBuffers();
+  for (let y = 0; y < CHUNK_HEIGHT; y++)
+    for (let z = 0; z < CHUNK_DEPTH; z++)
+      for (let x = 0; x < CHUNK_WIDTH; x++) {
+        const block = chunk.getBlock(x, y, z);
+        if (block !== BlockType.AIR && !isCrossSprite(block))
+          meshBlock(buf, chunk, x, y, z, block, neighbors);
+      }
+  return extractRaw(buf);
+}
+
+/** Separate opaque and transparent (water) geometry for proper depth rendering */
+export function greedyMeshSplit(
+  chunk: Chunk,
+  neighbors?: NeighborChunks,
+): { opaque: RawGeometry; water: RawGeometry } {
+  const opaqueBuf = createMeshBuffers();
+  const waterBuf = createMeshBuffers();
+  for (let y = 0; y < CHUNK_HEIGHT; y++)
+    for (let z = 0; z < CHUNK_DEPTH; z++)
+      for (let x = 0; x < CHUNK_WIDTH; x++) {
+        const block = chunk.getBlock(x, y, z);
+        if (block === BlockType.AIR || isCrossSprite(block)) continue;
+        if (isFluid(block)) {
+          meshBlock(waterBuf, chunk, x, y, z, block, neighbors);
+        } else {
+          meshBlock(opaqueBuf, chunk, x, y, z, block, neighbors);
+        }
+      }
+  return { opaque: extractRaw(opaqueBuf), water: extractRaw(waterBuf) };
 }

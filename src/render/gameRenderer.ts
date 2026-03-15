@@ -26,7 +26,8 @@ import {
   disposeWeather,
 } from './effects/weatherSystem';
 import { updateSky as updateSkyObj, getSunDirection, getSkyColor } from './sky/skyRenderer';
-import { updateRenderSystem } from './systems/renderSystem';
+import { updateRenderSystem, initPlayerModel } from './systems/renderSystem';
+import { ensurePlayerPreview, updatePlayerPreview } from './systems/playerPreview';
 import { updateMobRenderSystem, disposeMobRenderSystem } from './systems/mobRenderSystem';
 import { updateItemDropRenderer, disposeItemDropRenderer } from './systems/itemDropRenderer';
 import {
@@ -48,6 +49,7 @@ export interface RenderSystems {
   scenes: SceneManagerState;
   rdr: RendererState;
   material: THREE.ShaderMaterial;
+  waterMaterial: THREE.ShaderMaterial;
   cmm: ChunkMeshManagerState;
   hl: BlockHighlightState;
   particles: ParticleSystemState;
@@ -69,9 +71,10 @@ export function drawFrame(
   dt: number,
   playerPos: { x: number; y: number; z: number } | undefined,
 ): void {
-  processPendingMeshes(rs.cmm, rs.scenes.worldScene, rs.material);
+  processPendingMeshes(rs.cmm, rs.scenes.worldScene, rs.material, rs.waterMaterial);
   updateSkyFrame(rs, dt, playerPos);
-  updateRenderSystem(rs.rSys, ecs);
+  if (!rs.rSys.playerModel) initPlayerModel(rs.rSys, rs.scenes.worldScene);
+  updateRenderSystem(rs.rSys, ecs, dt);
   updateMobRenderSystem(rs.mrSys, ecs, dt);
   updateItemDropRenderer(rs.idSys, ecs, dt);
   updateFallingBlockRenderer(rs.fbSys, ecs);
@@ -80,9 +83,14 @@ export function drawFrame(
   if (playerPos) updateAmbientEffects(rs.ambient, dt, playerPos, getDaylightFactor());
   updateWeather(rs.weather, dt, playerPos, getDaylightFactor());
   tryThunder(rs.weather, dt);
-  updateFirstPersonHand(rs.hand, ecs, dt);
+  if (!inputState.thirdPerson) updateFirstPersonHand(rs.hand, ecs, dt);
+  rs.hand.scene.visible = !inputState.thirdPerson;
   updateFrustum(rs.rdr, rs.rSys.camera);
-  renderFrame(rs.rdr, rs.rSys.camera, rs.hand.scene, rs.hand.camera);
+  const handScene = inputState.thirdPerson ? undefined : rs.hand.scene;
+  const handCam = inputState.thirdPerson ? undefined : rs.hand.camera;
+  renderFrame(rs.rdr, rs.rSys.camera, handScene, handCam);
+  ensurePlayerPreview();
+  updatePlayerPreview(dt);
   rs.hotbar.update(dt, ecs);
   updateHud(ecs, cm, dt, inputState.sprint, inputState.crouch);
 }
@@ -101,6 +109,8 @@ function updateSkyFrame(
   if (pp) updateSunPosition(rs.scenes, new THREE.Vector3(pp.x, pp.y + 1.6, pp.z), sdx, sdy, sdz);
   rs.material.uniforms['uFogColor'].value.copy(fog);
   rs.material.uniforms['uDaylight'].value = dl;
+  rs.waterMaterial.uniforms['uFogColor'].value.copy(fog);
+  rs.waterMaterial.uniforms['uDaylight'].value = dl;
   updateClearColor(rs.rdr, fog);
   rs.scenes.sunLight.castShadow = dl > 0.05;
   const flash = getFlashIntensity();
