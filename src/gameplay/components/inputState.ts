@@ -10,6 +10,7 @@ export interface InputState {
   mouseX: number;
   mouseY: number;
   hotbarSlot: number;
+  thirdPerson: boolean;
 }
 
 export const inputState: InputState = {
@@ -24,4 +25,5 @@ export const inputState: InputState = {
   mouseX: 0,
   mouseY: 0,
   hotbarSlot: 0,
+  thirdPerson: false,
 };

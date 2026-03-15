@@ -11,6 +11,7 @@ import {
   returnCursor,
   renderCursor,
 } from './slotRenderer';
+import { ensurePlayerPreview, updatePlayerPreview } from '../render/systems/playerPreview';
 import {
   createDragState,
   resetDrag,
@@ -61,6 +62,8 @@ export class InventoryUI {
     this.overlay.classList.remove('hidden');
     this.cursor = returnCursor(this.cursor, this.getInv());
     this.refresh();
+    ensurePlayerPreview();
+    this.startPreviewLoop();
   }
   close(): void {
     this._close();
@@ -70,8 +73,21 @@ export class InventoryUI {
     this._close();
   }
 
+  private previewRaf = 0;
+  private startPreviewLoop(): void {
+    let last = performance.now();
+    const tick = (): void => {
+      if (!this._isOpen) return;
+      const now = performance.now();
+      updatePlayerPreview((now - last) / 1000);
+      last = now;
+      this.previewRaf = requestAnimationFrame(tick);
+    };
+    this.previewRaf = requestAnimationFrame(tick);
+  }
   private _close(): void {
     this._isOpen = false;
+    if (this.previewRaf) cancelAnimationFrame(this.previewRaf);
     this.overlay.classList.add('hidden');
     this.cursor = returnCursor(this.cursor, this.getInv());
     returnGrid(this.craftGrid, this.getInv());
@@ -83,8 +99,9 @@ export class InventoryUI {
       this.cursorEl.style.left = `${e.clientX - 18}px`;
       this.cursorEl.style.top = `${e.clientY - 18}px`;
       if (!this.drag.active && !this.pending) return;
-      const t = document.elementFromPoint(e.clientX, e.clientY) as HTMLElement | null;
-      const slot = t?.closest('.inv-slot') as HTMLElement | null;
+      const slot = (document.elementFromPoint(e.clientX, e.clientY) as HTMLElement | null)?.closest(
+        '.inv-slot',
+      ) as HTMLElement | null;
       if (slot) this.tryDrag(slot);
     });
     this.overlay.addEventListener('click', (e) => {
@@ -101,7 +118,6 @@ export class InventoryUI {
       }
     });
   }
-
   private tryDrag(slot: HTMLElement): void {
     const ri = this.slotRI(slot);
     const inv = this.getInv();
@@ -111,7 +127,6 @@ export class InventoryUI {
     this.pending = r.pending;
     this.refresh();
   }
-
   private slotRI(el: HTMLElement): number | null {
     for (const k of ['storage', 'hotbar'] as const) {
       const i = this.els[k].indexOf(el);
@@ -167,10 +182,10 @@ export class InventoryUI {
     }
     return el;
   }
-
   private slotData(kind: SlotKind, i: number): InventorySlot | null {
-    if (kind === 'craft') return this.craftGrid[i] ?? null;
-    return this.getInv()?.slots[kind === 'hotbar' ? H0 + i : S0 + i] ?? null;
+    return kind === 'craft'
+      ? (this.craftGrid[i] ?? null)
+      : (this.getInv()?.slots[kind === 'hotbar' ? H0 + i : S0 + i] ?? null);
   }
 
   private onClick(e: MouseEvent, kind: SlotKind, idx: number): void {
@@ -227,7 +242,6 @@ export class InventoryUI {
     const r1 = [this.craftGrid[2]?.type ?? null, this.craftGrid[3]?.type ?? null];
     this.craftOutput = matchRecipe([r0, r1], 2);
   }
-
   private refresh(): void {
     const inv = this.getInv();
     for (let i = 0; i < SC; i++) renderSlot(this.els.storage[i], inv?.slots[S0 + i] ?? null);
