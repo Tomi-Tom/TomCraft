@@ -3,6 +3,8 @@ import { Chunk } from './chunk/chunk';
 import { buildChunkMesh } from './meshing/meshBuilder';
 import type { NeighborChunks } from './meshing/greedyMesher';
 import { loadChunk, saveChunk } from './storage/worldStorage';
+import { serializeTiles, deserializeTiles } from './block/tileEntity';
+import { CHUNK_WIDTH, CHUNK_DEPTH } from '../core/utils/constants';
 import type { EventBus } from '../core/events/eventBus';
 import type { ChunkWorkerResponse } from './workers/chunkWorker';
 
@@ -36,6 +38,26 @@ export function terminateChunkWorker(state: ChunkLoaderState): void {
   }
 }
 
+function applyPatches(
+  patches: ChunkWorkerResponse['patches'],
+  cm: ChunkManager,
+  bus: EventBus,
+): void {
+  if (!patches) return;
+  for (const patch of patches) {
+    const target = cm.get(patch.cx, patch.cz);
+    if (!target) continue;
+    for (const b of patch.blocks) {
+      if (target.getBlock(b.lx, b.ly, b.lz) === 0) target.setBlock(b.lx, b.ly, b.lz, b.type);
+    }
+    bus.emit('ChunkMeshed', {
+      cx: patch.cx,
+      cz: patch.cz,
+      data: buildChunkMesh(target, getNeighbors(cm, patch.cx, patch.cz)),
+    });
+  }
+}
+
 export function handleChunkGenerated(
   state: ChunkLoaderState,
   r: ChunkWorkerResponse,
@@ -46,28 +68,11 @@ export function handleChunkGenerated(
   cm.set(r.cx, r.cz, chunk);
   state.pending.delete(`${r.cx},${r.cz}`);
   bus.emit('ChunkMeshed', { cx: r.cx, cz: r.cz, data: r.mesh });
-  // Persist newly generated chunk to IndexedDB
-  saveChunk(state.worldId, chunk).catch(() => {});
-
-  // Apply patches to already-generated neighbor chunks
-  if (r.patches) {
-    for (const patch of r.patches) {
-      const target = cm.get(patch.cx, patch.cz);
-      if (!target) continue;
-      for (const block of patch.blocks) {
-        if (target.getBlock(block.lx, block.ly, block.lz) === 0) {
-          target.setBlock(block.lx, block.ly, block.lz, block.type);
-        }
-      }
-      const neighbors = getNeighbors(cm, patch.cx, patch.cz);
-      bus.emit('ChunkMeshed', {
-        cx: patch.cx,
-        cz: patch.cz,
-        data: buildChunkMesh(target, neighbors),
-      });
-    }
-  }
-
+  const wx = r.cx * CHUNK_WIDTH,
+    wz = r.cz * CHUNK_DEPTH;
+  const tj = serializeTiles(wx, wz, CHUNK_WIDTH, CHUNK_DEPTH);
+  saveChunk(state.worldId, chunk, tj || undefined).catch(() => {});
+  applyPatches(r.patches, cm, bus);
   if (r.cx === 0 && r.cz === 0) state.onSpawnChunkReady?.();
 }
 
@@ -88,11 +93,12 @@ export async function requestChunk(
   bus: EventBus,
 ): Promise<void> {
   try {
-    const saved = await loadChunk(state.worldId, cx, cz);
-    if (saved) {
-      cm.set(cx, cz, saved);
+    const loaded = await loadChunk(state.worldId, cx, cz);
+    if (loaded) {
+      cm.set(cx, cz, loaded.chunk);
+      if (loaded.tileJson) deserializeTiles(loaded.tileJson);
       const neighbors = getNeighbors(cm, cx, cz);
-      bus.emit('ChunkMeshed', { cx, cz, data: buildChunkMesh(saved, neighbors) });
+      bus.emit('ChunkMeshed', { cx, cz, data: buildChunkMesh(loaded.chunk, neighbors) });
       state.pending.delete(`${cx},${cz}`);
       if (cx === 0 && cz === 0) state.onSpawnChunkReady?.();
       return;
@@ -111,7 +117,11 @@ export function saveAndUnloadChunk(
   cz: number,
 ): void {
   const chunk = cm.get(cx, cz);
-  if (chunk) saveChunk(state.worldId, chunk).catch(() => {});
+  if (!chunk) return;
+  const wx = cx * CHUNK_WIDTH,
+    wz = cz * CHUNK_DEPTH;
+  const tj = serializeTiles(wx, wz, CHUNK_WIDTH, CHUNK_DEPTH);
+  saveChunk(state.worldId, chunk, tj || undefined).catch(() => {});
 }
 
 const LOAD_PER_FRAME = 2;
