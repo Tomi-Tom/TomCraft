@@ -38,6 +38,7 @@ export function refreshSettingsWidgets(): void {
   refreshToggles(s);
   refreshToggleRows(s);
   refreshKeybindGrid();
+  applyUiScale(s.uiScale);
 }
 
 export function getKeybinds(): Readonly<Record<string, string>> {
@@ -118,6 +119,12 @@ function toggleFullscreen(): void {
   updateSetting('fullscreen', !document.fullscreenElement);
 }
 
+function applyUiScale(scale: number): void {
+  const v = (scale || 100) / 100;
+  document.documentElement.style.setProperty('--scale', String(v));
+  document.documentElement.style.setProperty('--sp-scale', String(v));
+}
+
 function bindToggleRows(): void {
   for (const row of qsa<HTMLElement>('.sp-btn-group[data-key]')) {
     for (const btn of row.querySelectorAll<HTMLElement>('.sp-btn-group-item')) {
@@ -126,6 +133,7 @@ function bindToggleRows(): void {
         const raw = btn.dataset['value'] ?? '';
         const val = isNaN(Number(raw)) ? raw : Number(raw);
         updateSetting(key, val as GameSettings[typeof key]);
+        if (key === 'uiScale') applyUiScale(val as number);
         for (const b of row.querySelectorAll<HTMLElement>('.sp-btn-group-item'))
           b.classList.toggle('active', b === btn);
       });
@@ -189,14 +197,14 @@ function assignKey(code: string): void {
   saveKeybinds();
 }
 
-function fmtKey(code: string): string {
-  return code
-    .replace('Key', '')
-    .replace('Digit', '')
-    .replace('ShiftLeft', 'L-Shift')
-    .replace('Mouse0', 'Clic G')
-    .replace('Mouse2', 'Clic D')
-    .replace('Space', 'Espace');
+const KEY_MAP: Record<string, string> = {
+  ShiftLeft: 'L-Shift',
+  Mouse0: 'Clic G',
+  Mouse2: 'Clic D',
+  Space: 'Espace',
+};
+function fmtKey(c: string): string {
+  return KEY_MAP[c] ?? c.replace('Key', '').replace('Digit', '');
 }
 
 function loadKeybinds(): Record<string, string> {

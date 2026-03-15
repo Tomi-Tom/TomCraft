@@ -4,40 +4,29 @@ import { Biome } from './biome';
 import { columnHash } from './helpers';
 import { placeOakTree, placeBirchTree, placeSpruceTree, placeCactus } from './treeGenerator';
 
-/**
- * Place trees on the chunk surface based on biome.
- * surface/biomes arrays are indexed as [x + z * CHUNK_WIDTH].
- */
-export function placeTrees(
-  voxels: Uint8Array,
-  cx: number,
-  cz: number,
-  seed: number,
-  surface: Int32Array,
-  biomes: Uint8Array,
-  structureZone?: Uint8Array,
-): void {
-  for (let z = 0; z < CHUNK_DEPTH; z++) {
-    for (let x = 0; x < CHUNK_WIDTH; x++) {
-      const idx = x + z * CHUNK_WIDTH;
-      if (structureZone && structureZone[idx]) continue;
-      const surf = surface[idx];
-      if (surf <= SEA_LEVEL) continue;
+type TreeArgs = [Uint8Array, number, number, number, number, number, number];
+type TreeFn = (...args: TreeArgs) => void;
 
-      const biome = biomes[idx] as Biome;
-      const wx = cx * CHUNK_WIDTH + x;
-      const wz = cz * CHUNK_DEPTH + z;
-      const hash = columnHash(wx, wz, seed);
-      const r1 = (hash & 0xffff) / 0xffff;
-      const r2 = ((hash >>> 16) & 0xffff) / 0xffff;
+const treeDefs: [Biome, number, TreeFn, number, number][] = [
+  [Biome.FOREST, 0.055, placeOakTree, 4, 3],
+  [Biome.BIRCH_FOREST, 0.065, placeBirchTree, 5, 3],
+  [Biome.TAIGA, 0.07, placeSpruceTree, 6, 4],
+  [Biome.SNOW, 0.035, placeSpruceTree, 5, 4],
+  [Biome.PLAINS, 0.012, placeOakTree, 4, 2],
+  [Biome.DESERT, 0.018, placeCactus, 1, 3],
+  [Biome.MOUNTAIN, 0.01, placeSpruceTree, 5, 3],
+];
 
-      placeTreeForBiome(voxels, cx, cz, x, surf, z, biome, r1, r2);
-    }
-  }
+function skipColumn(idx: number, sz?: Uint8Array, rv?: Uint8Array, bk?: Uint8Array): boolean {
+  return (
+    (sz !== undefined && sz[idx] > 0) ||
+    (rv !== undefined && rv[idx] > 0) ||
+    (bk !== undefined && bk[idx] > 0)
+  );
 }
 
 function placeTreeForBiome(
-  voxels: Uint8Array,
+  v: Uint8Array,
   cx: number,
   cz: number,
   x: number,
@@ -47,32 +36,68 @@ function placeTreeForBiome(
   r1: number,
   r2: number,
 ): void {
-  switch (biome) {
-    case Biome.FOREST:
-      if (r1 < 0.055) placeOakTree(voxels, cx, cz, x, surf, z, 4 + Math.floor(r2 * 3));
-      break;
-    case Biome.BIRCH_FOREST:
-      if (r1 < 0.065) placeBirchTree(voxels, cx, cz, x, surf, z, 5 + Math.floor(r2 * 3));
-      break;
-    case Biome.TAIGA:
-      if (r1 < 0.07) placeSpruceTree(voxels, cx, cz, x, surf, z, 6 + Math.floor(r2 * 4));
-      break;
-    case Biome.SNOW:
-      if (r1 < 0.035) placeSpruceTree(voxels, cx, cz, x, surf, z, 5 + Math.floor(r2 * 4));
-      break;
-    case Biome.PLAINS:
-      if (r1 < 0.012) placeOakTree(voxels, cx, cz, x, surf, z, 4 + Math.floor(r2 * 2));
-      break;
-    case Biome.DESERT:
-      if (r1 < 0.018) placeCactus(voxels, cx, cz, x, surf, z, 1 + Math.floor(r2 * 3));
-      break;
-    case Biome.MOUNTAIN:
-      if (r1 < 0.01) placeSpruceTree(voxels, cx, cz, x, surf, z, 5 + Math.floor(r2 * 3));
-      break;
+  for (const [b, thresh, fn, hBase, hRange] of treeDefs) {
+    if (biome !== b) continue;
+    if (r1 < thresh) fn(v, cx, cz, x, surf, z, hBase + Math.floor(r2 * hRange));
+    return;
   }
 }
 
-/** Place flora (tall grass, flowers, ferns) on valid biome surfaces. */
+function tryPlaceTree(
+  voxels: Uint8Array,
+  cx: number,
+  cz: number,
+  x: number,
+  z: number,
+  seed: number,
+  surface: Int32Array,
+  biomes: Uint8Array,
+): void {
+  const idx = x + z * CHUNK_WIDTH;
+  const wx = cx * CHUNK_WIDTH + x,
+    wz = cz * CHUNK_DEPTH + z;
+  const hash = columnHash(wx, wz, seed);
+  const r1 = (hash & 0xffff) / 0xffff,
+    r2 = ((hash >>> 16) & 0xffff) / 0xffff;
+  placeTreeForBiome(voxels, cx, cz, x, surface[idx], z, biomes[idx] as Biome, r1, r2);
+}
+
+export function placeTrees(
+  voxels: Uint8Array,
+  cx: number,
+  cz: number,
+  seed: number,
+  surface: Int32Array,
+  biomes: Uint8Array,
+  sz?: Uint8Array,
+  rv?: Uint8Array,
+  bk?: Uint8Array,
+): void {
+  for (let z = 0; z < CHUNK_DEPTH; z++)
+    for (let x = 0; x < CHUNK_WIDTH; x++) {
+      const idx = x + z * CHUNK_WIDTH;
+      if (skipColumn(idx, sz, rv, bk) || surface[idx] <= SEA_LEVEL) continue;
+      tryPlaceTree(voxels, cx, cz, x, z, seed, surface, biomes);
+    }
+}
+
+function tryPlaceFlora(
+  voxels: Uint8Array,
+  x: number,
+  z: number,
+  surf: number,
+  cx: number,
+  cz: number,
+  seed: number,
+): void {
+  const aboveSurf = surf + 1;
+  if (aboveSurf >= CHUNK_HEIGHT) return;
+  const aboveIdx = x + z * CHUNK_WIDTH + aboveSurf * CHUNK_WIDTH * CHUNK_DEPTH;
+  if (voxels[aboveIdx] !== BlockType.AIR) return;
+  const rng = columnHash(cx * CHUNK_WIDTH + x + 7919, cz * CHUNK_DEPTH + z + 6271, seed);
+  if ((rng & 0xff) / 255 < 0.1) voxels[aboveIdx] = pickFlora((rng >>> 8) & 0x7);
+}
+
 export function placeFlora(
   voxels: Uint8Array,
   cx: number,
@@ -80,32 +105,21 @@ export function placeFlora(
   seed: number,
   surface: Int32Array,
   biomes: Uint8Array,
-  structureZone?: Uint8Array,
+  sz?: Uint8Array,
+  rv?: Uint8Array,
+  bk?: Uint8Array,
 ): void {
-  for (let z = 0; z < CHUNK_DEPTH; z++) {
+  for (let z = 0; z < CHUNK_DEPTH; z++)
     for (let x = 0; x < CHUNK_WIDTH; x++) {
       const idx = x + z * CHUNK_WIDTH;
-      if (structureZone && structureZone[idx]) continue;
-      const surf = surface[idx];
-      if (surf <= SEA_LEVEL) continue;
-
-      const biome = biomes[idx] as Biome;
-      if (!hasFlora(biome)) continue;
-
-      const aboveSurf = surf + 1;
-      if (aboveSurf >= CHUNK_HEIGHT) continue;
-
-      const aboveIdx = x + z * CHUNK_WIDTH + aboveSurf * CHUNK_WIDTH * CHUNK_DEPTH;
-      if (voxels[aboveIdx] !== BlockType.AIR) continue;
-
-      const wx = cx * CHUNK_WIDTH + x;
-      const wz = cz * CHUNK_DEPTH + z;
-      const rng = columnHash(wx + 7919, wz + 6271, seed);
-      if ((rng & 0xff) / 255 < 0.1) {
-        voxels[aboveIdx] = pickFlora((rng >>> 8) & 0x7);
-      }
+      if (
+        skipColumn(idx, sz, rv, bk) ||
+        surface[idx] <= SEA_LEVEL ||
+        !hasFlora(biomes[idx] as Biome)
+      )
+        continue;
+      tryPlaceFlora(voxels, x, z, surface[idx], cx, cz, seed);
     }
-  }
 }
 
 function hasFlora(biome: Biome): boolean {
