@@ -33,10 +33,12 @@ function scanColumn(cm: ChunkManager, wx: number, wz: number): number {
 /** Ensure 2 blocks of air above spawn and no overlap with adjacent solid blocks. */
 function hasHeadroom(cm: ChunkManager, wx: number, y: number, wz: number): boolean {
   if (y + 2 >= CHUNK_HEIGHT) return false;
-  // Check the 2-block space at player center and nearby columns (player width ~0.6)
-  for (let dy = 0; dy < 2; dy++) {
-    if (blockIsSolid(cm, wx, y + dy, wz)) return false;
-  }
+  // Check a 3x2x3 volume to account for player width (~0.6 blocks)
+  for (let dy = 0; dy < 2; dy++)
+    for (let dz = -1; dz <= 1; dz++)
+      for (let dx = -1; dx <= 1; dx++) {
+        if (blockIsSolid(cm, wx + dx, y + dy, wz + dz)) return false;
+      }
   return true;
 }
 
