@@ -44,8 +44,22 @@ export async function loadBuffer(path: string): Promise<AudioBuffer | null> {
   return promise;
 }
 
-function playBuffer(buf: AudioBuffer, volume: number, pitchVariation: number): void {
+/** Tracks when each channel will be free (audioContext time). */
+const channelBusy = new Map<string, number>();
+
+function playBuffer(
+  buf: AudioBuffer,
+  volume: number,
+  pitchVariation: number,
+  channel?: string,
+): void {
   const c = getCtx();
+  if (channel) {
+    const busyUntil = channelBusy.get(channel) ?? 0;
+    if (c.currentTime < busyUntil) return;
+    const rate = 1 + (Math.random() * 2 - 1) * pitchVariation;
+    channelBusy.set(channel, c.currentTime + buf.duration / rate);
+  }
   const src = c.createBufferSource();
   src.buffer = buf;
   src.playbackRate.value = 1 + (Math.random() * 2 - 1) * pitchVariation;
@@ -59,10 +73,11 @@ export async function playSound(
   paths: string[],
   volume = 1.0,
   pitchVariation = 0.05,
+  channel?: string,
 ): Promise<void> {
   const path = paths[Math.floor(Math.random() * paths.length)];
   const buf = await loadBuffer(path);
-  if (buf) playBuffer(buf, volume, pitchVariation);
+  if (buf) playBuffer(buf, volume, pitchVariation, channel);
 }
 
 export function range(from: number, to: number): number[] {

@@ -100,24 +100,6 @@ export const SWEEP_PATHS = range(1, 4).map((i) => `${BASE}/entity/player/attack/
 
 type MobSounds = { idle?: string[]; hurt?: string[]; death?: string[] };
 export const MOB_SOUND_MAP: Partial<Record<MobType, MobSounds>> = {
-  zombie: {
-    idle: range(1, 3).map((i) => `${BASE}/mob/zombie/say${i}.ogg`),
-    hurt: range(1, 2).map((i) => `${BASE}/mob/zombie/hurt${i}.ogg`),
-    death: [`${BASE}/mob/zombie/death.ogg`],
-  },
-  skeleton: {
-    idle: range(1, 3).map((i) => `${BASE}/mob/skeleton/say${i}.ogg`),
-    hurt: range(1, 4).map((i) => `${BASE}/mob/skeleton/hurt${i}.ogg`),
-    death: [`${BASE}/mob/skeleton/death.ogg`],
-  },
-  creeper: {
-    idle: range(1, 4).map((i) => `${BASE}/mob/creeper/say${i}.ogg`),
-    death: [`${BASE}/mob/creeper/death.ogg`],
-  },
-  spider: {
-    idle: range(1, 4).map((i) => `${BASE}/mob/spider/say${i}.ogg`),
-    death: [`${BASE}/mob/spider/death.ogg`],
-  },
   cow: {
     idle: range(1, 4).map((i) => `${BASE}/mob/cow/say${i}.ogg`),
     hurt: range(1, 3).map((i) => `${BASE}/mob/cow/hurt${i}.ogg`),
@@ -136,14 +118,6 @@ export const MOB_SOUND_MAP: Partial<Record<MobType, MobSounds>> = {
     idle: range(1, 3).map((i) => `${BASE}/mob/wolf/bark${i}.ogg`),
     hurt: range(1, 3).map((i) => `${BASE}/mob/wolf/hurt${i}.ogg`),
     death: [`${BASE}/mob/wolf/death.ogg`],
-  },
-  enderman: {
-    idle: range(1, 5).map((i) => `${BASE}/mob/endermen/idle${i}.ogg`),
-    death: [`${BASE}/mob/endermen/death.ogg`],
-  },
-  slime: {
-    idle: range(1, 5).map((i) => `${BASE}/mob/slime/small${i}.ogg`),
-    hurt: range(1, 2).map((i) => `${BASE}/mob/slime/attack${i}.ogg`),
   },
   bat: {
     idle: range(1, 4).map((i) => `${BASE}/mob/bat/idle${i}.ogg`),

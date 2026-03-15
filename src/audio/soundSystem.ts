@@ -68,11 +68,11 @@ export function initSoundSystem(bus: EventBus, chunks: ChunkManager): void {
 function wireBlockEvents(bus: EventBus): void {
   bus.on<{ blockType: BlockType }>('BlockBroken', (d) => {
     const m = blockToMaterial(d.blockType);
-    playSound(m === 'glass' ? GLASS_PATHS : digPaths(m), 0.8);
+    playSound(m === 'glass' ? GLASS_PATHS : digPaths(m), 0.8, 0.05, 'dig');
   });
   bus.on<{ blockType: number }>('BlockPlaced', (d) => {
     const m = blockToMaterial(d.blockType as BlockType);
-    playSound(m === 'glass' ? GLASS_PATHS : digPaths(m), 0.6, 0.08);
+    playSound(m === 'glass' ? GLASS_PATHS : digPaths(m), 0.6, 0.08, 'dig');
   });
 }
 
@@ -84,22 +84,22 @@ function wireEntityEvents(bus: EventBus): void {
       if (s) playSound(s, 0.7);
     }
   });
-  bus.on('PlayerHurt', () => playSound(HIT_PATHS, 0.8));
+  bus.on('PlayerHurt', () => playSound(HIT_PATHS, 0.8, 0.05, 'hurt'));
   bus.on<{ mobType: MobType }>('MobHurt', (d) => {
     const s = MOB_SOUND_MAP[d.mobType]?.hurt;
-    if (s) playSound(s, 0.6);
+    if (s) playSound(s, 0.6, 0.05, 'mobHurt');
   });
-  bus.on('PlayerJump', () => playSound(stepPaths('cloth'), 0.3, 0.1));
+  bus.on('PlayerJump', () => playSound(stepPaths('cloth'), 0.3, 0.1, 'jump'));
   bus.on<{ fallDist: number }>('PlayerLand', (d) => {
-    if (d.fallDist > 3) playSound([`${BASE}/damage/fallbig.ogg`], 0.9);
-    else if (d.fallDist > 0.5) playSound([`${BASE}/damage/fallsmall.ogg`], 0.5);
+    if (d.fallDist > 3) playSound([`${BASE}/damage/fallbig.ogg`], 0.9, 0.05, 'land');
+    else if (d.fallDist > 0.5) playSound([`${BASE}/damage/fallsmall.ogg`], 0.5, 0.05, 'land');
   });
-  bus.on('PlayerSwing', () => playSound(SWEEP_PATHS, 0.4, 0.1));
+  bus.on('PlayerSwing', () => playSound(SWEEP_PATHS, 0.4, 0.1, 'swing'));
   bus.on('Explosion', () => playSound(EXPLODE_PATHS, 1.0));
 }
 
 function wireUIEvents(bus: EventBus): void {
-  bus.on('ItemPickedUp', () => playSound([`${BASE}/random/pop.ogg`], 0.4, 0.15));
+  bus.on('ItemPickedUp', () => playSound([`${BASE}/random/pop.ogg`], 0.4, 0.15, 'pickup'));
   bus.on<{ open: boolean }>('DoorToggled', (d) => {
     playSound([`${BASE}/random/door_${d.open ? 'open' : 'close'}.ogg`], 0.7);
   });
@@ -140,7 +140,7 @@ function updateFootsteps(dt: number): void {
   const block = blockUnderPlayer();
   if (block === null || block === BlockType.AIR) return;
   const mat = blockToMaterial(block);
-  playSound(stepPaths(mat === 'glass' ? 'stone' : mat), sprint ? 0.5 : 0.35, 0.08);
+  playSound(stepPaths(mat === 'glass' ? 'stone' : mat), sprint ? 0.5 : 0.35, 0.08, 'step');
 }
 
 function blockUnderPlayer(): BlockType | null {
@@ -182,7 +182,7 @@ function updateMobIdles(dt: number): void {
     t -= dt;
     if (t <= 0) {
       const s = MOB_SOUND_MAP[mt.mobType]?.idle;
-      if (s) playSound(s, Math.max(0.1, 1 - Math.sqrt(d2) / 24) * 0.5, 0.1);
+      if (s) playSound(s, Math.max(0.1, 1 - Math.sqrt(d2) / 24) * 0.5, 0.1, 'mobIdle');
       t = randomDelay();
     }
     idleTimers.set(e, t);
