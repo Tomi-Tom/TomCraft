@@ -80,4 +80,5 @@ export const BLOCK_NAMES: Partial<Record<number, string>> = {
   [BlockType.DOOR_OAK_OPEN]: 'Porte en Chêne',
   [BlockType.DOOR_BIRCH_OPEN]: 'Porte en Bouleau',
   [BlockType.DOOR_SPRUCE_OPEN]: 'Porte en Sapin',
+  [BlockType.TORCH]: 'Torch',
 };

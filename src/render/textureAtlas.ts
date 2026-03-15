@@ -80,6 +80,7 @@ const BLOCK_ORDER: [BlockType, string][] = [
   [BlockType.DOOR_OAK_OPEN, 'door_oak_open'],
   [BlockType.DOOR_BIRCH_OPEN, 'door_birch_open'],
   [BlockType.DOOR_SPRUCE_OPEN, 'door_spruce_open'],
+  [BlockType.TORCH, 'torch'],
 ];
 
 export const N_BLOCKS = BLOCK_ORDER.length;

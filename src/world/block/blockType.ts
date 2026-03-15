@@ -86,4 +86,6 @@ export enum BlockType {
   DOOR_OAK_OPEN = 81,
   DOOR_BIRCH_OPEN = 82,
   DOOR_SPRUCE_OPEN = 83,
+  // ── Light-emitting blocks ──
+  TORCH = 84,
 }

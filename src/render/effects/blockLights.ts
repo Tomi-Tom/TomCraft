@@ -1,0 +1,132 @@
+// ─── Block light emission: places THREE.PointLights near light-emitting blocks ─
+import * as THREE from 'three';
+import type { ChunkManager } from '../../world/chunk/chunkManager';
+import { BlockType } from '../../world/block/blockType';
+import { getLightLevel, isLava } from '../../world/block/blockRegistry';
+import { CHUNK_WIDTH, CHUNK_DEPTH, CHUNK_HEIGHT } from '../../core/utils/constants';
+
+const MAX_LIGHTS = 32;
+const SCAN_RADIUS = 3; // chunks around the player to scan
+const UPDATE_INTERVAL = 0.5; // seconds between full rescans
+
+export interface BlockLightState {
+  scene: THREE.Scene;
+  lights: THREE.PointLight[];
+  timer: number;
+  lastPcx: number;
+  lastPcz: number;
+}
+
+export function createBlockLights(scene: THREE.Scene): BlockLightState {
+  const lights: THREE.PointLight[] = [];
+  for (let i = 0; i < MAX_LIGHTS; i++) {
+    const pl = new THREE.PointLight(0xffaa44, 0, 8);
+    pl.visible = false;
+    scene.add(pl);
+    lights.push(pl);
+  }
+  return { scene, lights, timer: 0, lastPcx: -9999, lastPcz: -9999 };
+}
+
+interface LightSource {
+  x: number;
+  y: number;
+  z: number;
+  block: BlockType;
+  dist: number;
+}
+
+/** Scan a single chunk for light-emitting blocks. */
+function scanChunk(
+  cm: ChunkManager,
+  cx: number,
+  cz: number,
+  px: number,
+  py: number,
+  pz: number,
+  out: LightSource[],
+): void {
+  const chunk = cm.get(cx, cz);
+  if (!chunk) return;
+  const ox = cx * CHUNK_WIDTH,
+    oz = cz * CHUNK_DEPTH;
+  for (let y = 0; y < CHUNK_HEIGHT; y++)
+    for (let z = 0; z < CHUNK_DEPTH; z++)
+      for (let x = 0; x < CHUNK_WIDTH; x++) {
+        const b = chunk.getBlock(x, y, z);
+        if (getLightLevel(b) <= 0) continue;
+        const wx = ox + x + 0.5,
+          wy = y + 0.5,
+          wz = oz + z + 0.5;
+        const dx = wx - px,
+          dy = wy - py,
+          dz = wz - pz;
+        out.push({ x: wx, y: wy, z: wz, block: b, dist: dx * dx + dy * dy + dz * dz });
+      }
+}
+
+/** Collect nearby light sources from chunks around the player. */
+function collectSources(
+  cm: ChunkManager,
+  pcx: number,
+  pcz: number,
+  px: number,
+  py: number,
+  pz: number,
+): LightSource[] {
+  const sources: LightSource[] = [];
+  for (let dz = -SCAN_RADIUS; dz <= SCAN_RADIUS; dz++)
+    for (let dx = -SCAN_RADIUS; dx <= SCAN_RADIUS; dx++)
+      scanChunk(cm, pcx + dx, pcz + dz, px, py, pz, sources);
+  sources.sort((a, b) => a.dist - b.dist);
+  return sources;
+}
+
+function applyLight(pl: THREE.PointLight, src: LightSource): void {
+  pl.position.set(src.x, src.y, src.z);
+  if (isLava(src.block)) {
+    pl.color.setHex(0xff6622);
+    pl.intensity = 1.0;
+    pl.distance = 10;
+  } else {
+    pl.color.setHex(0xffaa44);
+    pl.intensity = 0.8;
+    pl.distance = 8;
+  }
+  pl.visible = true;
+}
+
+/** Update block lights each frame (only rescans periodically). */
+export function updateBlockLights(
+  state: BlockLightState,
+  cm: ChunkManager,
+  dt: number,
+  playerPos: { x: number; y: number; z: number } | undefined,
+): void {
+  if (!playerPos) return;
+  state.timer += dt;
+  if (state.timer < UPDATE_INTERVAL) return;
+  state.timer = 0;
+
+  const pcx = Math.floor(playerPos.x / CHUNK_WIDTH);
+  const pcz = Math.floor(playerPos.z / CHUNK_DEPTH);
+  const sources = collectSources(cm, pcx, pcz, playerPos.x, playerPos.y, playerPos.z);
+  const count = Math.min(sources.length, MAX_LIGHTS);
+
+  for (let i = 0; i < MAX_LIGHTS; i++) {
+    if (i < count) {
+      applyLight(state.lights[i], sources[i]);
+    } else {
+      state.lights[i].visible = false;
+    }
+  }
+  state.lastPcx = pcx;
+  state.lastPcz = pcz;
+}
+
+export function disposeBlockLights(state: BlockLightState): void {
+  for (const pl of state.lights) {
+    state.scene.remove(pl);
+    pl.dispose();
+  }
+}

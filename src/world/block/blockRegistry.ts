@@ -7,6 +7,7 @@ export interface BlockDef {
   crossSprite: boolean;
   hardness: number;
   atlasIndex: number; // cell index in the texture atlas (matches BLOCK_ORDER)
+  lightLevel: number; // 0 = no light, 1-15 scale (like Minecraft)
 }
 
 const registry = new Map<BlockType, BlockDef>();
@@ -18,8 +19,14 @@ function register(
   crossSprite: boolean,
   hardness: number,
   atlasIndex: number,
+  lightLevel = 0,
 ): void {
-  registry.set(id, { id, solid, transparent, crossSprite, hardness, atlasIndex });
+  registry.set(id, { id, solid, transparent, crossSprite, hardness, atlasIndex, lightLevel });
+}
+
+/** Get the light emission level for a block type (0-15). */
+export function getLightLevel(id: BlockType): number {
+  return registry.get(id)?.lightLevel ?? 0;
 }
 
 export function getBlockDef(id: BlockType): BlockDef | undefined {
@@ -164,13 +171,14 @@ register(BlockType.PLANKS_SPRUCE, true, false, false, 1.2, 34);
 register(BlockType.PLANKS_BIRCH, true, false, false, 1.2, 35);
 register(BlockType.FENCE, true, true, false, 2.0, 36);
 register(BlockType.LADDER, false, true, false, 0.4, 37);
-register(BlockType.LANTERN, true, true, false, 0.3, 38);
+register(BlockType.LANTERN, true, true, false, 0.3, 38, 14);
 register(BlockType.WOOL, true, false, false, 0.8, 39);
 register(BlockType.RED_SANDSTONE, true, false, false, 0.8, 40);
 register(BlockType.FARMLAND, true, false, false, 0.6, 41);
-register(BlockType.LAVA, false, true, false, -1, 42);
+register(BlockType.LAVA, false, true, false, -1, 42, 15);
 register(BlockType.FLOWING_WATER, false, true, false, -1, 4); // reuse water atlas
-register(BlockType.FLOWING_LAVA, false, true, false, -1, 42); // reuse lava atlas
+register(BlockType.FLOWING_LAVA, false, true, false, -1, 42, 15); // reuse lava atlas
+register(BlockType.TORCH, false, true, false, 0.0, 49, 14);
 register(BlockType.DOOR_OAK, true, true, false, 1.5, 43);
 register(BlockType.DOOR_BIRCH, true, true, false, 1.5, 44);
 register(BlockType.DOOR_SPRUCE, true, true, false, 1.5, 45);

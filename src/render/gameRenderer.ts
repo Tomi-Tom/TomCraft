@@ -6,6 +6,7 @@ import type { RendererState } from './renderer';
 import type { ChunkMeshManagerState } from './chunkMeshManager';
 import type { BlockHighlightState } from './effects/blockHighlight';
 import type { ParticleSystemState } from './effects/particles';
+import type { BlockLightState } from './effects/blockLights';
 import type { AmbientEffectsState } from './effects/ambientEffects';
 import type { WeatherState } from './effects/weatherSystem';
 import type { SkyState } from './sky/skyRenderer';
@@ -18,6 +19,7 @@ import { renderFrame, updateFrustum, updateClearColor, syncSkyCamera } from './r
 import { processPendingMeshes, disposeAll } from './chunkMeshManager';
 import { updateHighlight } from './effects/blockHighlight';
 import { updateParticles } from './effects/particles';
+import { updateBlockLights, disposeBlockLights } from './effects/blockLights';
 import { updateAmbientEffects, disposeAmbientEffects } from './effects/ambientEffects';
 import {
   updateWeather,
@@ -69,6 +71,8 @@ export interface RenderSystems {
   hand: FirstPersonHandState;
   postFx: PostProcessingState;
   sunDir: THREE.Vector3;
+  renderDist: number;
+  blockLights: BlockLightState;
 }
 
 function updateSystems(
@@ -90,6 +94,7 @@ function updateSystems(
   if (playerPos) updateAmbientEffects(rs.ambient, dt, playerPos, getDaylightFactor());
   updateWeather(rs.weather, dt, playerPos, getDaylightFactor());
   tryThunder(rs.weather, dt);
+  if (cm) updateBlockLights(rs.blockLights, cm, dt, playerPos);
   if (!inputState.thirdPerson) updateFirstPersonHand(rs.hand, ecs, dt);
   rs.hand.scene.visible = !inputState.thirdPerson;
 }
@@ -147,12 +152,17 @@ function updateSkyFrame(
   const [sdx, sdy, sdz] = getSunDirection(time);
   const fog = getSkyColor(dl).clone();
   updateSkyObj(rs.sky, dl, time, dt);
-  updateSceneLighting(rs.scenes, dl, fog);
+  updateSceneLighting(rs.scenes, dl, fog, rs.renderDist ?? 4);
   if (pp) updateSunPosition(rs.scenes, new THREE.Vector3(pp.x, pp.y + 1.6, pp.z), sdx, sdy, sdz);
   rs.sunDir.set(sdx, sdy, sdz).normalize();
+  const sceneFog = rs.scenes.worldScene.fog as THREE.Fog;
   rs.material.uniforms['uFogColor'].value.copy(fog);
+  rs.material.uniforms['uFogNear'].value = sceneFog.near;
+  rs.material.uniforms['uFogFar'].value = sceneFog.far;
   rs.material.uniforms['uDaylight'].value = dl;
   rs.waterMaterial.uniforms['uFogColor'].value.copy(fog);
+  rs.waterMaterial.uniforms['uFogNear'].value = sceneFog.near;
+  rs.waterMaterial.uniforms['uFogFar'].value = sceneFog.far;
   rs.waterMaterial.uniforms['uDaylight'].value = dl;
   updateClearColor(rs.rdr, fog);
   rs.scenes.sunLight.castShadow = dl > 0.05;
@@ -168,4 +178,5 @@ export function disposeRenderSystems(rs: RenderSystems): void {
   disposeItemDropRenderer(rs.idSys);
   disposeFallingBlockRenderer(rs.fbSys);
   disposeFirstPersonHand(rs.hand);
+  disposeBlockLights(rs.blockLights);
 }

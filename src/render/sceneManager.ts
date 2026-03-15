@@ -58,12 +58,14 @@ export function updateSceneLighting(
   state: SceneManagerState,
   daylight: number,
   fogColor: THREE.Color,
+  renderDist = 4,
 ): void {
   const fog = state.worldScene.fog as THREE.Fog;
   fog.color.copy(fogColor);
-  // Smoother fog that adjusts with day/night
-  fog.near = 40 + (1 - daylight) * 20;
-  fog.far = 100 + daylight * 40;
+  // Fog adapts to render distance (16 blocks per chunk)
+  const maxDist = renderDist * 16;
+  fog.near = maxDist * 0.5 + (1 - daylight) * 15;
+  fog.far = maxDist * 0.9 + daylight * maxDist * 0.1;
   // Ambient stays moderate at night, brighter during day (synced with sky)
   state.ambientLight.intensity = 0.12 + daylight * 0.45;
   // Sun/moon intensity — smoother transition matching sky brightness

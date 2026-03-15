@@ -129,6 +129,7 @@ export class Game {
   }
   setRenderDist(dist: number): void {
     this.loader.renderDist = dist;
+    this.rs.renderDist = dist;
   }
   setPaused(p: boolean): void {
     this.paused = p;

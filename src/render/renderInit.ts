@@ -17,6 +17,7 @@ import { createItemDropRenderer } from './systems/itemDropRenderer';
 import { createFallingBlockRenderer } from './systems/fallingBlockRenderer';
 import { createFirstPersonHand } from './systems/firstPersonHand';
 import { createPostProcessing } from './postProcessing';
+import { createBlockLights } from './effects/blockLights';
 import type { RenderSystems } from './gameRenderer';
 
 export function initRenderSystems(
@@ -33,6 +34,25 @@ export function initRenderSystems(
   return buildSystems(scenes, camera, material, waterMaterial, rdr, bus, atlas, hotbar);
 }
 
+function buildWorldSystems(
+  ws: THREE.Scene,
+  bus: EventBus,
+  material: THREE.ShaderMaterial,
+  atlas: THREE.CanvasTexture,
+): Record<string, unknown> {
+  return {
+    cmm: createChunkMeshManager(bus, ws, material),
+    hl: createBlockHighlight(ws),
+    particles: createParticleSystem(ws),
+    ambient: createAmbientEffects(ws),
+    weather: createWeatherSystem(ws),
+    mrSys: createMobRenderSystem(ws),
+    idSys: createItemDropRenderer(ws, atlas),
+    fbSys: createFallingBlockRenderer(ws, atlas),
+    blockLights: createBlockLights(ws),
+  };
+}
+
 function buildSystems(
   scenes: ReturnType<typeof createScenes>,
   camera: THREE.PerspectiveCamera,
@@ -43,25 +63,31 @@ function buildSystems(
   atlas: THREE.CanvasTexture,
   hotbar: HotbarUI,
 ): RenderSystems {
-  const ws = scenes.worldScene;
   return {
     scenes,
     rdr,
     material,
     waterMaterial,
-    cmm: createChunkMeshManager(bus, ws, material),
-    hl: createBlockHighlight(ws),
-    particles: createParticleSystem(ws),
-    ambient: createAmbientEffects(ws),
-    weather: createWeatherSystem(ws),
+    ...(buildWorldSystems(scenes.worldScene, bus, material, atlas) as Omit<
+      RenderSystems,
+      | 'scenes'
+      | 'rdr'
+      | 'material'
+      | 'waterMaterial'
+      | 'sky'
+      | 'rSys'
+      | 'hotbar'
+      | 'hand'
+      | 'postFx'
+      | 'sunDir'
+      | 'renderDist'
+    >),
     sky: createSkyObjects(scenes.skyScene),
     rSys: createRenderSystem(camera),
-    mrSys: createMobRenderSystem(ws),
-    idSys: createItemDropRenderer(ws, atlas),
-    fbSys: createFallingBlockRenderer(ws, atlas),
     hotbar,
     hand: createFirstPersonHand(),
     postFx: createPostProcessing(rdr.gl),
     sunDir: new THREE.Vector3(0, 1, 0),
+    renderDist: 4,
   };
 }
