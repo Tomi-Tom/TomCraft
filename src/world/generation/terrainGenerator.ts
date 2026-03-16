@@ -3,13 +3,18 @@ import { NoiseGenerator } from '../../core/math/noise';
 import { BlockType } from '../block/blockType';
 import { Chunk } from '../chunk/chunk';
 import { Biome, sampleBiome, getBiomeSettings } from './biome';
-import { ravineRange } from './caveGenerator';
+import { ravineRange, decorateCaves } from './caveGenerator';
 import { fillColumn } from './columnFiller';
 import { placeTrees, placeFlora } from './decorationGenerator';
 import { placeLavaLakes } from './lavaLakeGenerator';
 import { applyPendingDecorations } from './pendingDecorations';
 import { sampleRiver, getRiverBedY } from './riverGenerator';
-import { placeStructures, isInStructureZone } from './structureGenerator';
+import {
+  placeStructures,
+  isInStructureZone,
+  collectPendingChests,
+  type ChestPlacement,
+} from './structureGenerator';
 
 /** Column-level precomputed data. */
 interface ColumnData {
@@ -49,7 +54,7 @@ function createNoiseSet(seed: number): NoiseSet {
 }
 
 /** Main entry: generate all terrain for a chunk. */
-export function generateTerrain(chunk: Chunk, seed: number): void {
+export function generateTerrain(chunk: Chunk, seed: number): ChestPlacement[] {
   const ns = createNoiseSet(seed);
   const biomeAtFn: BiomeFn = (wx, wz) => sampleBiome(wx, wz, ns.temp, ns.humid, ns.continental);
   const surfaceAtFn = (wx: number, wz: number): number => {
@@ -60,6 +65,7 @@ export function generateTerrain(chunk: Chunk, seed: number): void {
   fillVoxels(chunk, ns.main, ns.cave, cols);
   applyPendingDecorations(chunk.cx, chunk.cz, chunk.blocks);
   dressCaveFloors(chunk, ns.main);
+  decorateCaves(chunk, ns.cave);
   const { blocks } = chunk,
     { cx, cz } = chunk;
   placeStructures(blocks, cx, cz, seed, cols.surface, cols.biomes, biomeAtFn, surfaceAtFn);
@@ -67,6 +73,7 @@ export function generateTerrain(chunk: Chunk, seed: number): void {
   const { structureZone: sz, isRiver: rv, isBank: bk } = cols;
   placeTrees(blocks, cx, cz, seed, cols.surface, cols.biomes, sz, rv, bk);
   placeFlora(blocks, cx, cz, seed, cols.surface, cols.biomes, sz, rv, bk);
+  return collectPendingChests();
 }
 
 const BLEND_R = 4;
@@ -102,7 +109,7 @@ function fillColumnData(
     cols.ravTop[idx] = rv[1];
   }
   const biome = cols.biomes[idx] as Biome;
-  const noRivers = biome === Biome.DESERT || biome === Biome.MESA;
+  const noRivers = biome === Biome.DESERT || biome === Biome.MESA || biome === Biome.SWAMP;
   const river = sampleRiver(wx, wz, cols.surface[idx], ns.river, ns.riverWidth);
   cols.isRiver[idx] = !noRivers && river.isRiver ? 1 : 0;
   cols.isBank[idx] = !noRivers && river.isBank ? 1 : 0;

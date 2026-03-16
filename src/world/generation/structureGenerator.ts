@@ -6,6 +6,23 @@ import { setVGlobal } from './pendingDecorations';
 import { buildDungeon } from './structureTemplates';
 import { getBlueprint, getStructureSize } from './structureLookup';
 
+export interface ChestPlacement {
+  wx: number;
+  wy: number;
+  wz: number;
+  tier: 'A' | 'B' | 'C';
+  seed: number;
+}
+
+/** Accumulated chest placements from the last placeStructures call. */
+let pendingChests: ChestPlacement[] = [];
+
+export function collectPendingChests(): ChestPlacement[] {
+  const result = pendingChests;
+  pendingChests = [];
+  return result;
+}
+
 interface StructureInfo {
   originWx: number;
   originWz: number;
@@ -15,13 +32,15 @@ interface StructureInfo {
   biome: Biome;
 }
 
+type BiomeFn = (wx: number, wz: number) => Biome;
+type SurfaceFn = (wx: number, wz: number) => number;
 const REGION_SIZE = 4;
 
 function getRegionStructure(
   rx: number,
   rz: number,
   seed: number,
-  biomeAt: (wx: number, wz: number) => Biome,
+  biomeAt: BiomeFn,
 ): StructureInfo | null {
   const hash = columnHash(rx * 7877, rz * 7919, seed + 999);
   const roll = (hash & 0xffff) / 0xffff;
@@ -32,34 +51,27 @@ function getRegionStructure(
   else return null;
   const centerWx = rx * REGION_SIZE * CHUNK_WIDTH + (REGION_SIZE * CHUNK_WIDTH) / 2;
   const centerWz = rz * REGION_SIZE * CHUNK_DEPTH + (REGION_SIZE * CHUNK_DEPTH) / 2;
-  const offsetX = ((hash >>> 8) & 0xf) - 8;
-  const offsetZ = ((hash >>> 12) & 0xf) - 8;
-  const originWx = centerWx + offsetX;
-  const originWz = centerWz + offsetZ;
+  const originWx = centerWx + (((hash >>> 8) & 0xf) - 8);
+  const originWz = centerWz + (((hash >>> 12) & 0xf) - 8);
   const biome = biomeAt(originWx, originWz);
   const [sizeX, sizeZ] = getStructureSize(biome, level);
   return { originWx, originWz, sizeX, sizeZ, level, biome };
 }
 
-export function isInStructureZone(
-  wx: number,
-  wz: number,
-  seed: number,
-  biomeAt: (wx: number, wz: number) => Biome,
-): boolean {
+export function isInStructureZone(wx: number, wz: number, seed: number, biomeAt: BiomeFn): boolean {
   const rx = Math.floor(wx / (REGION_SIZE * CHUNK_WIDTH));
   const rz = Math.floor(wz / (REGION_SIZE * CHUNK_DEPTH));
   for (let drx = -1; drx <= 1; drx++)
     for (let drz = -1; drz <= 1; drz++) {
       const info = getRegionStructure(rx + drx, rz + drz, seed, biomeAt);
       if (!info) continue;
-      const halfX = Math.floor(info.sizeX / 2);
-      const halfZ = Math.floor(info.sizeZ / 2);
+      const hx = Math.floor(info.sizeX / 2),
+        hz = Math.floor(info.sizeZ / 2);
       if (
-        wx >= info.originWx - halfX &&
-        wx < info.originWx + halfX &&
-        wz >= info.originWz - halfZ &&
-        wz < info.originWz + halfZ
+        wx >= info.originWx - hx &&
+        wx < info.originWx + hx &&
+        wz >= info.originWz - hz &&
+        wz < info.originWz + hz
       )
         return true;
     }
@@ -73,11 +85,11 @@ export function placeStructures(
   seed: number,
   _surface: Int32Array,
   _biomes: Uint8Array,
-  biomeAt: (wx: number, wz: number) => Biome,
-  surfaceAt: (wx: number, wz: number) => number,
+  biomeAt: BiomeFn,
+  surfaceAt: SurfaceFn,
 ): void {
-  const rx = Math.floor(cx / REGION_SIZE);
-  const rz = Math.floor(cz / REGION_SIZE);
+  const rx = Math.floor(cx / REGION_SIZE),
+    rz = Math.floor(cz / REGION_SIZE);
   for (let drx = -1; drx <= 1; drx++)
     for (let drz = -1; drz <= 1; drz++) {
       const info = getRegionStructure(rx + drx, rz + drz, seed, biomeAt);
@@ -89,13 +101,13 @@ export function placeStructures(
 function isTerrainEven(
   info: StructureInfo,
   originY: number,
-  halfX: number,
-  halfZ: number,
-  surfaceAt: (wx: number, wz: number) => number,
+  hx: number,
+  hz: number,
+  surfaceAt: SurfaceFn,
 ): boolean {
   const step = Math.max(1, Math.floor(info.sizeX / 4));
-  for (let dz = -halfZ; dz < halfZ; dz += step)
-    for (let dx = -halfX; dx < halfX; dx += step)
+  for (let dz = -hz; dz < hz; dz += step)
+    for (let dx = -hx; dx < hx; dx += step)
       if (Math.abs(surfaceAt(info.originWx + dx, info.originWz + dz) - originY) > 8) return false;
   return true;
 }
@@ -106,19 +118,19 @@ function flattenGround(
   cz: number,
   info: StructureInfo,
   originY: number,
-  halfX: number,
-  halfZ: number,
-  subsurface: BlockType,
-  surfaceAt: (wx: number, wz: number) => number,
+  hx: number,
+  hz: number,
+  sub: BlockType,
+  surfaceAt: SurfaceFn,
 ): void {
-  for (let dz = -halfZ; dz < halfZ; dz++)
-    for (let dx = -halfX; dx < halfX; dx++) {
+  for (let dz = -hz; dz < hz; dz++)
+    for (let dx = -hx; dx < hx; dx++) {
       const wx = info.originWx + dx,
         wz = info.originWz + dz;
       const lx = wx - cx * CHUNK_WIDTH,
         lz = wz - cz * CHUNK_DEPTH;
       const sy = surfaceAt(wx, wz);
-      for (let y = sy + 1; y <= originY; y++) setVGlobal(voxels, cx, cz, lx, y, lz, subsurface);
+      for (let y = sy + 1; y <= originY; y++) setVGlobal(voxels, cx, cz, lx, y, lz, sub);
       for (let y = originY + 1; y <= originY + 15; y++)
         setVGlobal(voxels, cx, cz, lx, y, lz, BlockType.AIR);
     }
@@ -130,34 +142,73 @@ function placeStructureBlocks(
   cz: number,
   seed: number,
   info: StructureInfo,
-  surfaceAt: (wx: number, wz: number) => number,
+  surfaceAt: SurfaceFn,
 ): void {
   const originY = surfaceAt(info.originWx, info.originWz);
   if (originY <= SEA_LEVEL) return;
-  const halfX = Math.floor(info.sizeX / 2);
-  const halfZ = Math.floor(info.sizeZ / 2);
-  if (!isTerrainEven(info, originY, halfX, halfZ, surfaceAt)) return;
+  const hx = Math.floor(info.sizeX / 2),
+    hz = Math.floor(info.sizeZ / 2);
+  if (!isTerrainEven(info, originY, hx, hz, surfaceAt)) return;
   const hash = columnHash(info.originWx, info.originWz, seed + 777);
   const blocks = getBlueprint(info.biome, info.level, hash);
-  const subsurface = getBiomeSettings(info.biome).subsurfaceBlock;
-  flattenGround(voxels, cx, cz, info, originY, halfX, halfZ, subsurface, surfaceAt);
+  flattenGround(
+    voxels,
+    cx,
+    cz,
+    info,
+    originY,
+    hx,
+    hz,
+    getBiomeSettings(info.biome).subsurfaceBlock,
+    surfaceAt,
+  );
   for (const block of blocks) {
     const lx = info.originWx + block.rx - cx * CHUNK_WIDTH;
     const lz = info.originWz + block.rz - cz * CHUNK_DEPTH;
     setVGlobal(voxels, cx, cz, lx, originY + block.ry, lz, block.type);
   }
+  placeStructureChests(voxels, cx, cz, info, originY, hash);
+}
+
+function placeStructureChests(
+  voxels: Uint8Array,
+  cx: number,
+  cz: number,
+  info: StructureInfo,
+  originY: number,
+  hash: number,
+): void {
+  const count = info.level === 'A' ? 1 : info.level === 'B' ? 2 : 3;
+  const qx = Math.floor(info.sizeX / 4),
+    qz = Math.floor(info.sizeZ / 4);
+  for (let i = 0; i < count; i++) {
+    const h = columnHash(hash, i * 3137, 0xdead);
+    const dx = ((h & 0xff) % (qx * 2 + 1)) - qx;
+    const dz = (((h >>> 8) & 0xff) % (qz * 2 + 1)) - qz;
+    const wx = info.originWx + dx,
+      wz = info.originWz + dz,
+      wy = originY + 1;
+    const lx = wx - cx * CHUNK_WIDTH,
+      lz = wz - cz * CHUNK_DEPTH;
+    setVGlobal(voxels, cx, cz, lx, wy, lz, BlockType.CHEST);
+    pendingChests.push({ wx, wy, wz, tier: info.level, seed: columnHash(wx, wz, hash + i * 1009) });
+  }
 }
 
 function placeDungeons(voxels: Uint8Array, cx: number, cz: number, seed: number): void {
-  const rx = Math.floor(cx / REGION_SIZE);
-  const rz = Math.floor(cz / REGION_SIZE);
+  const rx = Math.floor(cx / REGION_SIZE),
+    rz = Math.floor(cz / REGION_SIZE);
   const hash = columnHash(rx * 3571, rz * 4219, seed + 1337);
   if ((hash & 0xffff) / 0xffff >= 0.15) return;
   const centerWx = rx * REGION_SIZE * CHUNK_WIDTH + ((hash >>> 4) & 0x3f);
   const centerWz = rz * REGION_SIZE * CHUNK_DEPTH + ((hash >>> 10) & 0x3f);
   const dungeonY = 8 + ((hash >>> 16) & 0x7);
-  const lx = centerWx - cx * CHUNK_WIDTH;
-  const lz = centerWz - cz * CHUNK_DEPTH;
+  const lx = centerWx - cx * CHUNK_WIDTH,
+    lz = centerWz - cz * CHUNK_DEPTH;
   for (const block of buildDungeon(hash, dungeonY))
     setVGlobal(voxels, cx, cz, lx + block.rx, block.ry, lz + block.rz, block.type);
+  const wy = dungeonY + 1;
+  setVGlobal(voxels, cx, cz, lx + 1, wy, lz + 1, BlockType.CHEST);
+  const chestSeed = columnHash(centerWx, centerWz, hash + 5555);
+  pendingChests.push({ wx: centerWx + 1, wy, wz: centerWz + 1, tier: 'B', seed: chestSeed });
 }

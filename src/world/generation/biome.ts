@@ -10,6 +10,10 @@ export enum Biome {
   DESERT = 5,
   MESA = 6,
   MOUNTAIN = 7,
+  JUNGLE = 8,
+  SWAMP = 9,
+  MUSHROOM = 10,
+  SAVANNA = 11,
 }
 
 export interface BiomeSettings {
@@ -86,6 +90,38 @@ const BIOME_SETTINGS: Record<Biome, BiomeSettings> = {
     heightBase: 28,
     heightRange: 22,
   },
+  [Biome.JUNGLE]: {
+    surfaceBlock: BlockType.GRASS,
+    subsurfaceBlock: BlockType.DIRT,
+    treeChance: 0.06,
+    floraChance: 0.2,
+    heightBase: 20,
+    heightRange: 30,
+  },
+  [Biome.SWAMP]: {
+    surfaceBlock: BlockType.GRASS,
+    subsurfaceBlock: BlockType.DIRT,
+    treeChance: 0.025,
+    floraChance: 0.08,
+    heightBase: 14,
+    heightRange: 8,
+  },
+  [Biome.MUSHROOM]: {
+    surfaceBlock: BlockType.PODZOL,
+    subsurfaceBlock: BlockType.DIRT,
+    treeChance: 0.03,
+    floraChance: 0,
+    heightBase: 18,
+    heightRange: 18,
+  },
+  [Biome.SAVANNA]: {
+    surfaceBlock: BlockType.GRASS,
+    subsurfaceBlock: BlockType.DIRT,
+    treeChance: 0.008,
+    floraChance: 0.06,
+    heightBase: 16,
+    heightRange: 10,
+  },
 };
 
 export function getBiomeSettings(biome: Biome): BiomeSettings {
@@ -95,13 +131,17 @@ export function getBiomeSettings(biome: Biome): BiomeSettings {
 /** Classify biome from temperature and humidity noise values in [-1, 1]. */
 export function classifyBiome(temp: number, humid: number): Biome {
   if (temp < -0.35) {
+    if (humid > 0.15) return Biome.MUSHROOM;
     return humid < 0 ? Biome.SNOW : Biome.TAIGA;
   }
   if (temp > 0.35) {
     if (humid < -0.25) return Biome.DESERT;
+    if (humid > 0.3) return Biome.JUNGLE;
     if (humid > 0.1) return Biome.FOREST;
+    if (humid < -0.05) return Biome.SAVANNA;
     return Biome.MESA;
   }
+  if (humid > 0.4) return Biome.SWAMP;
   if (humid < -0.3) return Biome.PLAINS;
   if (humid > 0.25) return Biome.BIRCH_FOREST;
   return Biome.FOREST;
@@ -126,6 +166,7 @@ export function sampleBiome(
 
 export function getSurfaceBlock(biome: Biome, surfaceY: number, underwater: boolean): BlockType {
   if (underwater) {
+    if (biome === Biome.SWAMP) return BlockType.DIRT;
     return biome === Biome.MESA ? BlockType.RED_SAND : BlockType.SAND;
   }
   if (biome === Biome.MOUNTAIN) {

@@ -51,6 +51,7 @@ function getBiomeBlueprints(
       return [buildWell(hash), pickPlainsB(hash), buildVillage(hash)];
     case Biome.FOREST:
     case Biome.BIRCH_FOREST:
+    case Biome.JUNGLE:
       return [pickForestA(hash, biome), buildCabin(hash, biome), buildHamlet(hash, biome)];
     case Biome.TAIGA:
       return [buildTotem(hash), buildWatchtower(hash), buildOutpost(hash)];
@@ -62,6 +63,11 @@ function getBiomeBlueprints(
       return [buildRuin(hash), buildAbandonedMine(hash), buildPueblo(hash)];
     case Biome.MOUNTAIN:
       return [buildCairn(hash), pickMountainB(hash), buildMonastery(hash)];
+    case Biome.SWAMP:
+      return [buildWitchHut(hash), buildCabin(hash, biome), buildHamlet(hash, biome)];
+    case Biome.SAVANNA:
+      return [buildWell(hash), buildFarm(hash), buildVillage(hash)];
+    case Biome.MUSHROOM:
     default:
       return null;
   }

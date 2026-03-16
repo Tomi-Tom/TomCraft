@@ -2,7 +2,16 @@ import { CHUNK_WIDTH, CHUNK_DEPTH, CHUNK_HEIGHT, SEA_LEVEL } from '../../core/ut
 import { BlockType } from '../block/blockType';
 import { Biome } from './biome';
 import { columnHash } from './helpers';
-import { placeOakTree, placeBirchTree, placeSpruceTree, placeCactus } from './treeGenerator';
+import {
+  placeOakTree,
+  placeBirchTree,
+  placeSpruceTree,
+  placeCactus,
+  placeJungleTree,
+  placeSavannaTree,
+  placeSwampTree,
+  placeMushroomTree,
+} from './treeGenerator';
 
 type TreeArgs = [Uint8Array, number, number, number, number, number, number];
 type TreeFn = (...args: TreeArgs) => void;
@@ -17,6 +26,10 @@ const treeDefs: [Biome, number, TreeFn, number, number][] = [
   [Biome.PLAINS, 0.006, placeOakTree, 5, 4],
   [Biome.DESERT, 0.012, placeCactus, 2, 3],
   [Biome.MOUNTAIN, 0.006, placeSpruceTree, 7, 4],
+  [Biome.JUNGLE, 0.06, placeJungleTree, 12, 8],
+  [Biome.SWAMP, 0.025, placeSwampTree, 6, 4],
+  [Biome.MUSHROOM, 0.03, placeMushroomTree, 5, 4],
+  [Biome.SAVANNA, 0.008, placeSavannaTree, 5, 3],
 ];
 
 function skipColumn(idx: number, sz?: Uint8Array, rv?: Uint8Array, bk?: Uint8Array): boolean {
@@ -112,7 +125,9 @@ export function placeTrees(
   for (let z = 0; z < CHUNK_DEPTH; z++)
     for (let x = 0; x < CHUNK_WIDTH; x++) {
       const idx = x + z * CHUNK_WIDTH;
-      if (skipColumn(idx, sz, rv, bk) || surface[idx] <= SEA_LEVEL) continue;
+      const biome = biomes[idx] as Biome;
+      const minY = biome === Biome.SWAMP ? SEA_LEVEL - 2 : SEA_LEVEL;
+      if (skipColumn(idx, sz, rv, bk) || surface[idx] <= minY) continue;
       tryPlaceTree(voxels, cx, cz, x, z, seed, surface, biomes);
     }
 }
@@ -132,9 +147,8 @@ function tryPlaceFlora(
   const aboveIdx = x + z * CHUNK_WIDTH + aboveSurf * CHUNK_WIDTH * CHUNK_DEPTH;
   if (voxels[aboveIdx] !== BlockType.AIR) return;
   const rng = columnHash(cx * CHUNK_WIDTH + x + 7919, cz * CHUNK_DEPTH + z + 6271, seed);
-  const chance = biome === Biome.TAIGA ? 0.15 : 0.25;
-  if ((rng & 0xff) / 255 < chance)
-    voxels[aboveIdx] = biome === Biome.TAIGA ? BlockType.FERN : pickFlora((rng >>> 8) & 0x7);
+  const chance = floraChance(biome);
+  if ((rng & 0xff) / 255 < chance) voxels[aboveIdx] = pickBiomeFlora(biome, (rng >>> 8) & 0x7);
 }
 
 export function placeFlora(
@@ -166,8 +180,26 @@ function hasFlora(biome: Biome): boolean {
     biome === Biome.PLAINS ||
     biome === Biome.FOREST ||
     biome === Biome.BIRCH_FOREST ||
-    biome === Biome.TAIGA
+    biome === Biome.TAIGA ||
+    biome === Biome.JUNGLE ||
+    biome === Biome.SWAMP ||
+    biome === Biome.SAVANNA
   );
+}
+
+function floraChance(biome: Biome): number {
+  if (biome === Biome.TAIGA) return 0.15;
+  if (biome === Biome.JUNGLE) return 0.35;
+  if (biome === Biome.SWAMP) return 0.2;
+  if (biome === Biome.SAVANNA) return 0.12;
+  return 0.25;
+}
+
+function pickBiomeFlora(biome: Biome, kind: number): BlockType {
+  if (biome === Biome.TAIGA) return BlockType.FERN;
+  if (biome === Biome.JUNGLE) return kind < 5 ? BlockType.FERN : BlockType.TALL_GRASS;
+  if (biome === Biome.SWAMP || biome === Biome.SAVANNA) return BlockType.TALL_GRASS;
+  return pickFlora(kind);
 }
 
 function pickFlora(kind: number): BlockType {
