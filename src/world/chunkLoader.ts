@@ -3,10 +3,12 @@ import { Chunk } from './chunk/chunk';
 import { buildChunkMesh } from './meshing/meshBuilder';
 import type { NeighborChunks } from './meshing/greedyMesher';
 import { loadChunk, saveChunk } from './storage/worldStorage';
-import { serializeTiles, deserializeTiles } from './block/tileEntity';
+import { serializeTiles, deserializeTiles, getTile, setTile } from './block/tileEntity';
 import { CHUNK_WIDTH, CHUNK_DEPTH } from '../core/utils/constants';
 import type { EventBus } from '../core/events/eventBus';
 import type { ChunkWorkerResponse } from './workers/chunkWorker';
+import { generateChestLoot } from './generation/lootChests';
+import type { ChestPlacement } from './generation/structureGenerator';
 
 export interface ChunkLoaderState {
   pending: Set<string>;
@@ -68,12 +70,22 @@ export function handleChunkGenerated(
   cm.set(r.cx, r.cz, chunk);
   state.pending.delete(`${r.cx},${r.cz}`);
   bus.emit('ChunkMeshed', { cx: r.cx, cz: r.cz, data: r.mesh });
+  if (r.chests) createChestTileEntities(r.chests);
   const wx = r.cx * CHUNK_WIDTH,
     wz = r.cz * CHUNK_DEPTH;
   const tj = serializeTiles(wx, wz, CHUNK_WIDTH, CHUNK_DEPTH);
   saveChunk(state.worldId, chunk, tj || undefined).catch(() => {});
   applyPatches(r.patches, cm, bus);
   if (r.cx === 0 && r.cz === 0) state.onSpawnChunkReady?.();
+}
+
+/** Create tile entities with loot for chests placed during generation. */
+function createChestTileEntities(chests: ChestPlacement[]): void {
+  for (const c of chests) {
+    if (getTile(c.wx, c.wy, c.wz)) continue;
+    const items = generateChestLoot(c.tier, c.seed);
+    setTile(c.wx, c.wy, c.wz, { kind: 'chest', items });
+  }
 }
 
 function getNeighbors(cm: ChunkManager, cx: number, cz: number): NeighborChunks {

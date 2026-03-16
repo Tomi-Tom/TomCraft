@@ -259,6 +259,14 @@ export function placeSpruceTree(...args: [...P, number]): void {
   }
 }
 
+// Re-export biome-specific trees from dedicated module
+export {
+  placeJungleTree,
+  placeSavannaTree,
+  placeSwampTree,
+  placeMushroomTree,
+} from './biomeTreeGenerator';
+
 // ─── Cactus ──────────────────────────────────────────────────────────────────
 export function placeCactus(
   v: V,
@@ -272,8 +280,8 @@ export function placeCactus(
   for (let dy = 1; dy <= h; dy++) setVGlobal(v, cx, cz, lx, s + dy, lz, BlockType.CACTUS);
   if (h >= 3 && rng01(lx, lz, s, 6) < 0.4) {
     const dir = treeRng(lx, lz, s, 7) % 4;
-    const dx = dir === 0 ? 1 : dir === 1 ? -1 : 0,
-      dz = dir === 2 ? 1 : dir === 3 ? -1 : 0;
+    const dx = dir === 0 ? 1 : dir === 1 ? -1 : 0;
+    const dz = dir === 2 ? 1 : dir === 3 ? -1 : 0;
     setVGlobal(v, cx, cz, lx + dx, s + 2, lz + dz, BlockType.CACTUS);
     setVGlobal(v, cx, cz, lx + dx, s + 3, lz + dz, BlockType.CACTUS);
   }
