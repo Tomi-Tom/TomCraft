@@ -92,6 +92,7 @@ const BLOCK_ORDER: [BlockType, string][] = [
   [BlockType.STAIRS_OAK, 'oak_planks'],
   [BlockType.STAIRS_STONE, 'stone'],
   [BlockType.STAIRS_COBBLE, 'cobblestone'],
+  [BlockType.SPAWNER, 'stone_bricks'],
 ];
 
 export const N_BLOCKS = BLOCK_ORDER.length;

@@ -196,13 +196,13 @@ function findSpawnPos(center: {
   return null;
 }
 
-function spawnMob(
+export function spawnMob(
   world: EcsWorld,
   mobType: MobType,
   x: number,
   y: number,
   z: number,
-  packId: number,
+  packId: number = 0,
 ): void {
   const entity = world.spawn();
   const p = PRESETS[mobType];

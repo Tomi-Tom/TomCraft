@@ -13,6 +13,9 @@ import { inputState } from '../components/inputState';
 import { accessoryTags } from '../components/accessoryTag';
 import { armorSlots, getArmorPoints, damageArmorPieces } from '../components/armor';
 import { alertPack } from './aiSystem';
+import { inventories } from '../components/inventory';
+import { getToolDef } from './toolDefs';
+import { getEnchantLevel } from '../data/enchantments';
 
 const ATTACK_RANGE = 3.0;
 const KNOCKBACK_STRENGTH = 6.0;
@@ -42,6 +45,21 @@ function tickIframes(dt: number): void {
   }
 }
 
+function getHeldWeaponStats(playerEntity: number): { damage: number; kbMult: number } {
+  const inv = inventories.get(playerEntity);
+  if (!inv) return { damage: PLAYER_ATTACK_DAMAGE, kbMult: 1 };
+  for (let i = 27; i < 36; i++) {
+    const s = inv.slots[i];
+    if (!s) continue;
+    const def = getToolDef(s.type);
+    if (!def) continue;
+    const sharp = getEnchantLevel(s.enchantments, 'sharpness');
+    const kb = getEnchantLevel(s.enchantments, 'knockback');
+    return { damage: def.damage + sharp * 1.25, kbMult: 1 + kb * 0.5 };
+  }
+  return { damage: PLAYER_ATTACK_DAMAGE, kbMult: 1 };
+}
+
 function processPlayerAttacks(world: EcsWorld, bus: EventBus): void {
   if (!inputState.attack || playerAttackTimer > 0) return;
   const players = queryEntities([transforms, playerTags]);
@@ -57,7 +75,8 @@ function processPlayerAttacks(world: EcsWorld, bus: EventBus): void {
   const target = findClosestMob(ptf, mobs);
   if (!target) return;
 
-  applyDamage(target.entity, PLAYER_ATTACK_DAMAGE, ptf, world, bus);
+  const stats = getHeldWeaponStats(players[0]);
+  applyDamage(target.entity, stats.damage, ptf, world, bus, stats.kbMult);
 }
 
 function findClosestMob(
@@ -81,6 +100,7 @@ function applyDamage(
   attackerPos: { x: number; y: number; z: number },
   world: EcsWorld,
   bus: EventBus,
+  kbMult = 1,
 ): void {
   const hp = healths.get(entity);
   if (!hp) return;
@@ -88,7 +108,7 @@ function applyDamage(
   hp.current = Math.max(0, hp.current - damage);
   hp.iframeCooldown = IFRAME_DURATION;
 
-  applyKnockback(entity, attackerPos);
+  applyKnockback(entity, attackerPos, kbMult);
 
   // Neutral mobs retaliate and alert pack
   alertPack(entity);
@@ -123,7 +143,11 @@ function applyDamage(
   }
 }
 
-function applyKnockback(entity: number, attackerPos: { x: number; y: number; z: number }): void {
+function applyKnockback(
+  entity: number,
+  attackerPos: { x: number; y: number; z: number },
+  mult = 1,
+): void {
   const tf = transforms.get(entity);
   const vel = velocities.get(entity);
   if (!tf || !vel) return;
@@ -133,9 +157,9 @@ function applyKnockback(entity: number, attackerPos: { x: number; y: number; z: 
   const dist = Math.sqrt(dx * dx + dz * dz);
   if (dist < 0.001) return;
 
-  vel.dx += (dx / dist) * KNOCKBACK_STRENGTH;
+  vel.dx += (dx / dist) * KNOCKBACK_STRENGTH * mult;
   vel.dy += 4;
-  vel.dz += (dz / dist) * KNOCKBACK_STRENGTH;
+  vel.dz += (dz / dist) * KNOCKBACK_STRENGTH * mult;
 }
 
 function cleanupComponents(entity: number): void {
@@ -182,7 +206,8 @@ function processSingleMobAttack(
   const armor = armorSlots.get(playerEntity);
   if (armor) {
     const pts = getArmorPoints(armor);
-    const reduction = Math.min(pts * 0.04, 0.8);
+    const protLevel = getProtectionLevel(armor);
+    const reduction = Math.min(pts * 0.04 + protLevel * 0.04, 0.8);
     damage = damage * (1 - reduction);
     damageArmorPieces(armor);
   }
@@ -235,6 +260,14 @@ function processGolemAttacks(world: EcsWorld, bus: EventBus): void {
       ai.targetEntity = null;
     }
   }
+}
+
+function getProtectionLevel(armor: import('../components/armor').ArmorSlots): number {
+  let total = 0;
+  for (const piece of [armor.helmet, armor.chestplate, armor.leggings, armor.boots]) {
+    if (piece) total += getEnchantLevel(piece.enchantments, 'protection');
+  }
+  return total;
 }
 
 function distance3D(

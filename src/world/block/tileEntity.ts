@@ -17,7 +17,13 @@ export interface FurnaceData {
   maxFuelTime: number;
 }
 
-export type TileData = ChestData | FurnaceData;
+export interface SpawnerData {
+  kind: 'spawner';
+  mobType: string;
+  cooldown: number;
+}
+
+export type TileData = ChestData | FurnaceData | SpawnerData;
 
 // ─── Global tile entity store (keyed by "wx,wy,wz") ─────────────────────────
 
@@ -56,6 +62,10 @@ export function createFurnace(): FurnaceData {
     cookTime: 0,
     maxFuelTime: 0,
   };
+}
+
+export function createSpawner(mobType: string): SpawnerData {
+  return { kind: 'spawner', mobType, cooldown: 20 + Math.random() * 20 };
 }
 
 // ─── Serialization for IndexedDB persistence ────────────────────────────────

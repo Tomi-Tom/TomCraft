@@ -149,4 +149,7 @@ export enum BlockType {
   DIAMOND_CHESTPLATE = 137,
   DIAMOND_LEGGINGS = 138,
   DIAMOND_BOOTS = 139,
+  // ── Functional blocks ──
+  SPAWNER = 140,
+  ENCHANTING_TABLE = 141,
 }

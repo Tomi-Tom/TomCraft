@@ -24,6 +24,7 @@ import { createEatingSystem } from './systems/eatingSystem';
 import { createProjectileSystem } from './systems/projectileSystem';
 import { createBowSystem } from './systems/bowSystem';
 import { createCropSystem } from './systems/cropSystem';
+import { createSpawnerSystem } from './systems/spawnerSystem';
 import { setEcsRef } from './systems/inputSystem';
 
 export function registerAllSystems(w: EcsWorld, cm: ChunkManager, bus: EventBus): void {
@@ -54,4 +55,5 @@ export function registerAllSystems(w: EcsWorld, cm: ChunkManager, bus: EventBus)
   r(createProjectileSystem(w, cm, bus));
   r(createBowSystem(w));
   r(createCropSystem(cm, bus));
+  r(createSpawnerSystem(w, cm));
 }

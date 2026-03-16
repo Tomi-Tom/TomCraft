@@ -6,6 +6,7 @@ import { InventoryUI } from './ui/inventoryUI';
 import { CraftingTableUI } from './ui/craftingTableUI';
 import { ChestUI } from './ui/chestUI';
 import { FurnaceUI } from './ui/furnaceUI';
+import { EnchantUI } from './ui/enchantUI';
 import {
   listWorlds,
   saveWorldMeta,
@@ -134,11 +135,12 @@ async function boot(): Promise<void> {
   const craft = new CraftingTableUI(rpl);
   const chest = new ChestUI(rpl);
   const furnace = new FurnaceUI(rpl);
+  const enchant = new EnchantUI(rpl);
   menuRef = new Menu(createMenuCallbacks(menuPano));
   menuRef.onLoadingComplete = () => gameRef.requestPointerLock();
   monitorLoading(gameRef, menuRef);
   await refreshWorldList();
-  setupListeners(menuRef, inv, craft, chest, furnace, gameRef, canvas);
+  setupListeners(menuRef, inv, craft, chest, furnace, enchant, gameRef, canvas);
 }
 
 function monitorLoading(game: Game, menu: Menu): void {

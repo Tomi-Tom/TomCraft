@@ -1,0 +1,104 @@
+import type { EcsWorld } from '../core/ecs/world';
+import { BlockType } from './block/blockType';
+import { transforms } from '../gameplay/components/transform';
+import { playerTags } from '../gameplay/components/playerTag';
+import { inventories } from '../gameplay/components/inventory';
+import { mobTags } from '../gameplay/components/mobTag';
+import { addXp } from '../gameplay/components/experience';
+import { getEnchantLevel } from '../gameplay/data/enchantments';
+import { getMobLoot, type LootEntry, rollLoot } from '../gameplay/data/lootTables';
+import { queryEntities } from '../core/ecs/query';
+import { velocities } from '../gameplay/components/velocity';
+import { colliders } from '../gameplay/components/collider';
+import { itemDrops } from '../gameplay/components/itemDrop';
+
+const ORE_XP: Partial<Record<BlockType, number>> = {
+  [BlockType.COAL_ORE]: 1,
+  [BlockType.IRON_ORE]: 2,
+  [BlockType.GOLD_ORE]: 3,
+  [BlockType.DIAMOND_ORE]: 5,
+};
+
+const HOSTILE_MOBS = new Set([
+  'zombie',
+  'skeleton',
+  'creeper',
+  'spider',
+  'enderman',
+  'slime',
+  'ghost',
+]);
+
+function getPlayerEntity(): number | null {
+  const players = queryEntities([transforms, playerTags]);
+  return players.length > 0 ? players[0] : null;
+}
+
+export function getPlayerFortuneLevel(): number {
+  const ps = queryEntities([transforms, playerTags]);
+  if (ps.length === 0) return 0;
+  const inv = inventories.get(ps[0]);
+  if (!inv) return 0;
+  for (let i = 27; i < 36; i++) {
+    const s = inv.slots[i];
+    if (s) return getEnchantLevel(s.enchantments, 'fortune');
+  }
+  return 0;
+}
+
+export function grantOreXp(blockType: BlockType): void {
+  const xpAmount = ORE_XP[blockType];
+  if (!xpAmount) return;
+  const player = getPlayerEntity();
+  if (player !== null) addXp(player, xpAmount);
+}
+
+export function grantMobXp(entity: number): void {
+  const mob = mobTags.get(entity);
+  if (!mob) return;
+  const player = getPlayerEntity();
+  if (player === null) return;
+  const xp = HOSTILE_MOBS.has(mob.mobType)
+    ? 3 + Math.floor(Math.random() * 3)
+    : 1 + Math.floor(Math.random() * 3);
+  addXp(player, xp);
+}
+
+export function spawnItemDrop(
+  ecs: EcsWorld,
+  x: number,
+  y: number,
+  z: number,
+  blockType: number,
+): void {
+  const e = ecs.spawn();
+  const angle = Math.random() * Math.PI * 2;
+  const hSpeed = 1.0 + Math.random() * 1.5;
+  transforms.set(e, { x, y: y + 0.25, z, rx: 0, ry: 0, rz: 0 });
+  velocities.set(e, { dx: Math.cos(angle) * hSpeed, dy: 3.0, dz: Math.sin(angle) * hSpeed });
+  colliders.set(e, { width: 0.25, height: 0.25, depth: 0.25 });
+  itemDrops.set(e, { blockType, count: 1, age: 0, bobOffset: Math.random() * Math.PI * 2 });
+}
+
+export function spawnLootDrops(
+  ecs: EcsWorld,
+  x: number,
+  y: number,
+  z: number,
+  entries: LootEntry[],
+  fortuneLevel = 0,
+): void {
+  for (const entry of entries) {
+    let count = rollLoot(entry);
+    if (fortuneLevel > 0 && count > 0) count *= 1 + fortuneLevel;
+    for (let i = 0; i < count; i++) spawnItemDrop(ecs, x, y, z, entry.type);
+  }
+}
+
+export function spawnMobDeathDrops(ecs: EcsWorld, entity: number): void {
+  const tf = transforms.get(entity);
+  const mob = mobTags.get(entity);
+  if (!tf || !mob) return;
+  const loot = getMobLoot(mob.mobType);
+  spawnLootDrops(ecs, tf.x, tf.y + 0.5, tf.z, loot);
+}

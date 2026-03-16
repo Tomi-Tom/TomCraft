@@ -200,6 +200,8 @@ register(BlockType.SLAB_COBBLE, true, true, false, 1.2, 57);
 register(BlockType.STAIRS_OAK, true, true, false, 1.2, 58);
 register(BlockType.STAIRS_STONE, true, true, false, 1.0, 59);
 register(BlockType.STAIRS_COBBLE, true, true, false, 1.2, 60);
+register(BlockType.SPAWNER, true, true, false, 5.0, 61);
+register(BlockType.ENCHANTING_TABLE, true, false, false, 5.0, 26);
 // ── Wheat crop stages (cross-sprites reusing tall_grass texture) ──
 register(BlockType.WHEAT_0, false, true, true, 0.0, 27);
 register(BlockType.WHEAT_1, false, true, true, 0.0, 27);

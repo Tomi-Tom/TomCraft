@@ -100,34 +100,45 @@ function processPlaceQueue(
       eatItem(player.entity, activeHotbarSlot);
       continue;
     }
-    const clicked = readBlock(hit.x, hit.y, hit.z, chunks);
-    if (clicked === BlockType.CRAFTING_TABLE) {
-      bus.emit('OpenCraftingTable', {});
-    } else if (clicked === BlockType.CHEST) {
-      bus.emit('OpenChest', { x: hit.x, y: hit.y, z: hit.z });
-    } else if (clicked === BlockType.FURNACE || clicked === BlockType.FURNACE_LIT) {
-      bus.emit('OpenFurnace', { x: hit.x, y: hit.y, z: hit.z });
-    } else if (isBed(clicked)) {
-      interactBed(hit.x, hit.y, hit.z, bus);
-    } else if (isDoor(clicked)) {
-      toggleDoor(hit.x, hit.y, hit.z, clicked, chunks, bus);
-    } else if (
-      plantSeed(
-        hit,
-        player.entity,
-        activeHotbarSlot,
-        chunks,
-        bus,
-        !!playerTags.get(player.entity)?.creative,
-      )
-    ) {
-      // seed planted
-    } else if (useBow(player.entity, activeHotbarSlot)) {
-      // bow charge started
-    } else if (!eatItem(player.entity, activeHotbarSlot)) {
-      tryPlace(hit, player, chunks, bus);
-    }
+    handleInteract(hit, player, chunks, bus);
   }
+}
+
+function handleInteract(
+  hit: RayHit,
+  player: { entity: number; tf: PlayerTf },
+  chunks: ChunkManager,
+  bus: EventBus,
+): void {
+  const clicked = readBlock(hit.x, hit.y, hit.z, chunks);
+  if (clicked === BlockType.CRAFTING_TABLE) {
+    bus.emit('OpenCraftingTable', {});
+    return;
+  }
+  if (clicked === BlockType.CHEST) {
+    bus.emit('OpenChest', { x: hit.x, y: hit.y, z: hit.z });
+    return;
+  }
+  if (clicked === BlockType.ENCHANTING_TABLE) {
+    bus.emit('OpenEnchant', {});
+    return;
+  }
+  if (clicked === BlockType.FURNACE || clicked === BlockType.FURNACE_LIT) {
+    bus.emit('OpenFurnace', { x: hit.x, y: hit.y, z: hit.z });
+    return;
+  }
+  if (isBed(clicked)) {
+    interactBed(hit.x, hit.y, hit.z, bus);
+    return;
+  }
+  if (isDoor(clicked)) {
+    toggleDoor(hit.x, hit.y, hit.z, clicked, chunks, bus);
+    return;
+  }
+  const creative = !!playerTags.get(player.entity)?.creative;
+  if (plantSeed(hit, player.entity, activeHotbarSlot, chunks, bus, creative)) return;
+  if (useBow(player.entity, activeHotbarSlot)) return;
+  if (!eatItem(player.entity, activeHotbarSlot)) tryPlace(hit, player, chunks, bus);
 }
 
 function tickBreaking(dt: number, hit: RayHit | null, chunks: ChunkManager, bus: EventBus): void {

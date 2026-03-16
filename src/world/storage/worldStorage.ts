@@ -39,6 +39,8 @@ export interface PlayerState {
     leggings: InventorySlot | null;
     boots: InventorySlot | null;
   };
+  xp?: number;
+  level?: number;
 }
 
 function openDB(): Promise<IDBDatabase> {

@@ -9,6 +9,7 @@ import { playerTags } from '../gameplay/components/playerTag';
 import { worldToChunk, worldToLocal } from '../world/chunk/chunkCoord';
 import { getBreakProgress } from '../gameplay/systems/blockInteraction';
 import { getDaylightFactor, getIsNight } from '../gameplay/systems/dayNightSystem';
+import { getXpProgress, getLevel } from '../gameplay/components/experience';
 import { BlockType } from '../world/block/blockType';
 
 const FPS_SAMPLES = 30;
@@ -24,11 +25,15 @@ const breakFill = document.getElementById('break-bar-fill');
 const heartEls = Array.from(document.querySelectorAll('#health-bar .heart')) as HTMLElement[];
 const healthBar = document.getElementById('health-bar');
 const foodBar = document.getElementById('food-bar');
+const xpFill = document.getElementById('xp-fill');
+const xpBar = document.getElementById('xp-bar');
+const xpLevelEl = document.getElementById('xp-level');
 const underwaterOverlay = createUnderwaterOverlay();
 
 export function setCreativeMode(creative: boolean): void {
   if (foodBar) foodBar.style.display = creative ? 'none' : '';
   if (healthBar) healthBar.style.display = creative ? 'none' : '';
+  if (xpBar) xpBar.style.display = creative ? 'none' : '';
 }
 
 export function updateHud(
@@ -72,6 +77,7 @@ function updatePlayerInfo(_ecs: EcsWorld, chunks: ChunkManager): void {
     hudChunks.textContent = `loaded ${chunks.size}`;
   }
   if (hp) updateHealthHearts(hp.current);
+  updateXpBar(players[0]);
   updateUnderwaterOverlay(tf, chunks);
 }
 
@@ -82,6 +88,14 @@ function updateHealthHearts(hp: number): void {
     else if (filled >= 1) el.className = 'heart half';
     else el.className = 'heart empty';
   });
+}
+
+function updateXpBar(playerEntity: number): void {
+  if (!xpFill) return;
+  const progress = getXpProgress(playerEntity);
+  const level = getLevel(playerEntity);
+  xpFill.style.width = `${Math.round(progress * 100)}%`;
+  if (xpLevelEl) xpLevelEl.textContent = level > 0 ? String(level) : '';
 }
 
 function updateState(sprinting: boolean, crouching: boolean): void {

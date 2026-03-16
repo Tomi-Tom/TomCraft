@@ -2,6 +2,7 @@ import type { System } from '../../core/ecs/system';
 import type { Entity } from '../../core/ecs/entity';
 import { inventories } from '../components/inventory';
 import { getToolDef, isToolItem } from './toolDefs';
+import { getEnchantLevel } from '../data/enchantments';
 
 /**
  * Pending durability costs queued by other systems (e.g. block
@@ -53,6 +54,9 @@ function applyCost(cost: DurabilityCost): void {
     slot.durability = initSlotDurability(slot.type);
   }
   if (slot.durability === undefined) return;
+
+  const ubLevel = getEnchantLevel(slot.enchantments, 'unbreaking');
+  if (ubLevel > 0 && Math.random() > 1 / (ubLevel + 1)) return;
 
   slot.durability -= cost.amount;
   if (slot.durability <= 0) {

@@ -202,3 +202,16 @@ add(
 const FL = BlockType.FLINT;
 const FE = BlockType.FEATHER;
 add([[FL], [S], [FE]], { type: BlockType.ARROW, count: 4 }, 3);
+
+// ── Enchanting Table recipe (diamond + obsidian + planks) ──
+const OB = BlockType.OBSIDIAN;
+const DI = BlockType.DIAMOND;
+add(
+  [
+    [_, DI, _],
+    [OB, P, OB],
+    [OB, P, OB],
+  ],
+  { type: BlockType.ENCHANTING_TABLE, count: 1 },
+  3,
+);
