@@ -2,7 +2,7 @@ import { Chunk } from '../chunk/chunk';
 import { generateTerrain } from '../generation/terrainGenerator';
 import { buildChunkMesh, type SplitMeshData, type MeshData } from '../meshing/meshBuilder';
 import { markGenerated, collectPatches, type PendingBlock } from '../generation/pendingDecorations';
-import type { ChestPlacement } from '../generation/structureGenerator';
+import type { ChestPlacement, SpawnerPlacement } from '../generation/structureGenerator';
 
 export interface ChunkWorkerRequest {
   cx: number;
@@ -25,19 +25,30 @@ export interface ChunkWorkerResponse {
   mesh: SplitMeshData;
   patches: ChunkPatch[];
   chests: ChestPlacement[];
+  spawners: SpawnerPlacement[];
 }
 
 /** Process a chunk generation request and return the result. */
 export function processChunk(req: ChunkWorkerRequest): ChunkWorkerResponse {
   const chunk = new Chunk(req.cx, req.cz);
-  const chests = generateTerrain(chunk, req.seed);
+  const result = generateTerrain(chunk, req.seed);
   markGenerated(req.cx, req.cz);
   const patches = collectPatches();
   const mesh = buildChunkMesh(chunk);
   const blocks = chunk.serialize();
   const light = chunk.serializeLight();
   const meta = chunk.serializeMeta();
-  return { cx: req.cx, cz: req.cz, blocks, light, meta, mesh, patches, chests };
+  return {
+    cx: req.cx,
+    cz: req.cz,
+    blocks,
+    light,
+    meta,
+    mesh,
+    patches,
+    chests: result.chests,
+    spawners: result.spawners,
+  };
 }
 
 function meshDataTransferables(md: MeshData): ArrayBuffer[] {

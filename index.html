@@ -141,13 +141,19 @@ html, body { width: 100%; height: 100%; overflow: hidden; }
 .food-icon.empty { color: #3a2208; }
 
 /* XP bar */
-#xp-bar  { width: 364px; height: 5px; background: #111; border: 1px solid #000; }
+#xp-bar  { width: 364px; height: 5px; background: #111; border: 1px solid #000; position: relative; }
 #xp-fill {
-  height: 100%; width: 30%;
+  height: 100%; width: 0%;
   background: #80ff20;
   box-shadow: 0 0 6px #80ff20;
   transition: width .35s ease;
   animation: xp-glow 2.5s ease-in-out infinite;
+}
+#xp-level {
+  position: absolute; top: -10px; left: 50%; transform: translateX(-50%);
+  font-family: var(--font); font-size: 12px; color: #80ff20;
+  text-shadow: 1px 1px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000;
+  pointer-events: none; line-height: 1;
 }
 @keyframes xp-glow {
   0%,100% { box-shadow: 0 0 4px #80ff20; }
@@ -622,6 +628,48 @@ html, body { width: 100%; height: 100%; overflow: hidden; }
   transform: scale(var(--scale));
   filter: drop-shadow(0 3px 8px rgba(0,0,0,0.7));
 }
+
+/* ══════════════════════════════════════════════════════════════════════════════
+   ENCHANTING TABLE UI
+   ══════════════════════════════════════════════════════════════════════════ */
+
+#screen-enchant { background: rgba(0,0,0,0.7); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); z-index: 20; cursor: default; }
+
+.enchant-body {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: 8px;
+}
+.enchant-left { display: flex; flex-direction: column; gap: 4px; align-items: center; }
+.enchant-right { display: flex; flex-direction: column; gap: 4px; flex: 1; }
+.enchant-options-list { display: flex; flex-direction: column; gap: 4px; }
+.enchant-option {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 6px 12px;
+  background: rgba(0,0,0,0.35);
+  border: 1px solid rgba(184,142,74,0.12);
+  border-radius: 3px;
+  cursor: pointer;
+  min-width: 220px;
+  font-family: 'VT323', 'Courier New', monospace;
+  transition: all 0.12s ease;
+}
+.enchant-option:hover {
+  background: rgba(255,255,255,0.08);
+  border-color: rgba(184,142,74,0.35);
+}
+.enchant-option.enchant-available {
+  border-color: rgba(128,255,32,0.35);
+  box-shadow: 0 0 6px rgba(128,255,32,0.15);
+}
+.enchant-option.enchant-available:hover {
+  background: rgba(128,255,32,0.08);
+  border-color: rgba(128,255,32,0.6);
+}
+.enchant-name { color: #c8a0ff; font-size: 16px; text-shadow: 0 0 6px rgba(200,160,255,0.3); }
+.enchant-cost { color: #80ff20; font-size: 14px; }
+.enchant-empty { color: rgba(184,142,74,0.3); font-size: 14px; }
   </style>
   <link rel="stylesheet" href="/src/ui/styles/menu.css">
 </head>
@@ -955,7 +1003,7 @@ html, body { width: 100%; height: 100%; overflow: hidden; }
       </div>
     </div>
 
-    <div id="xp-bar"><div id="xp-fill"></div></div>
+    <div id="xp-bar"><div id="xp-fill"></div><span id="xp-level">0</span></div>
     <div id="block-name" class="hidden"></div>
 
     <div id="hotbar">
@@ -1101,6 +1149,31 @@ html, body { width: 100%; height: 100%; overflow: hidden; }
   </div>
   <div id="furnace-cursor"  class="ct-cursor-el"></div>
   <div id="furnace-tooltip" class="inv-tooltip-el"></div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════════════════════
+     ENCHANTING TABLE
+     ════════════════════════════════════════════════════════════════════════ -->
+<div id="screen-enchant" class="overlay hidden">
+  <div class="ct-panel">
+    <span class="ct-title">Enchanting Table</span>
+    <div class="enchant-body">
+      <div class="enchant-left">
+        <span class="inv-label">Item</span>
+        <div id="enchant-input"></div>
+      </div>
+      <div class="enchant-right">
+        <span class="inv-label">Enchantments</span>
+        <div id="enchant-options" class="enchant-options-list"></div>
+      </div>
+    </div>
+    <span class="inv-label">Inventaire</span>
+    <div id="enchant-inv-storage" class="inv-grid-storage"></div>
+    <div id="enchant-inv-hotbar"  class="inv-grid-hotbar"></div>
+    <span class="ct-hint">E ou Échap pour fermer</span>
+  </div>
+  <div id="enchant-cursor" class="ct-cursor-el"></div>
+  <div id="enchant-tooltip" class="inv-tooltip-el"></div>
 </div>
 
 <script type="module" src="/src/main.ts"></script>

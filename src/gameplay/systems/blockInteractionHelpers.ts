@@ -7,6 +7,7 @@ import { playerTags } from '../components/playerTag';
 import { inventories } from '../components/inventory';
 import { getToolDef, getEffectiveCategory, isToolItem } from './toolDefs';
 import { queueDurabilityCost } from './durabilitySystem';
+import { getEnchantLevel } from '../data/enchantments';
 import type { ChunkManager } from '../../world/chunk/chunkManager';
 import { readBlock } from './blockRaycast';
 
@@ -42,7 +43,10 @@ export function miningSpeedFor(block: BlockType, hotbarSlot: number): number {
   if (ps.length === 0) return 1;
   const slot = inventories.get(ps[0])?.slots[hotbarSlot];
   const tool = slot ? getToolDef(slot.type) : null;
-  return tool && tool.category === getEffectiveCategory(block) ? tool.miningSpeed : 1;
+  let speed = tool && tool.category === getEffectiveCategory(block) ? tool.miningSpeed : 1;
+  const effLevel = getEnchantLevel(slot?.enchantments, 'efficiency');
+  if (effLevel > 0) speed *= 1 + effLevel * 0.3;
+  return speed;
 }
 
 export function consumeDurability(hotbarSlot: number): void {

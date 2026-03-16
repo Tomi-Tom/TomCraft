@@ -8,6 +8,7 @@ import { inventories } from './components/inventory';
 import { hungers } from './components/hunger';
 import { playerTags } from './components/playerTag';
 import { armorSlots } from './components/armor';
+import { experiences } from './components/experience';
 
 export function spawnPlayerEntity(ecs: EcsWorld, creative = false): number {
   const e = ecs.spawn();
@@ -18,6 +19,7 @@ export function spawnPlayerEntity(ecs: EcsWorld, creative = false): number {
   inventories.set(e, { slots: new Array(36).fill(null) as null[], size: 36 });
   hungers.set(e, { food: 20, saturation: 5, exhaustion: 0, tickTimer: 0 });
   armorSlots.set(e, { helmet: null, chestplate: null, leggings: null, boots: null });
+  experiences.set(e, { xp: 0, level: 0 });
   playerTags.set(e, { creative });
   return e;
 }
@@ -32,5 +34,6 @@ export function cleanupPlayerEntity(ecs: EcsWorld, entity: number): void {
   playerTags.remove(entity);
   hungers.remove(entity);
   armorSlots.remove(entity);
+  experiences.remove(entity);
   ecs.despawn(entity);
 }

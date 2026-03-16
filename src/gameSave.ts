@@ -4,6 +4,7 @@ import { inventories } from './gameplay/components/inventory';
 import { healths } from './gameplay/components/health';
 import { hungers } from './gameplay/components/hunger';
 import { armorSlots } from './gameplay/components/armor';
+import { experiences } from './gameplay/components/experience';
 import { getGameTime, setGameTime } from './gameplay/systems/dayNightSystem';
 import { getPlayerSpawnPoint, setPlayerSpawnPoint } from './gameplay/systems/spawnPointStore';
 import {
@@ -51,6 +52,7 @@ async function savePlayerData(worldId: string, entity: number): Promise<void> {
   const hp = healths.get(entity);
   const hng = hungers.get(entity);
   const arm = armorSlots.get(entity);
+  const exp = experiences.get(entity);
   const state: PlayerState = {
     worldId,
     x: tf.x,
@@ -65,6 +67,8 @@ async function savePlayerData(worldId: string, entity: number): Promise<void> {
     gameTime: getGameTime(),
     spawnPoint: getPlayerSpawnPoint() ?? undefined,
     armor: arm ?? undefined,
+    xp: exp?.xp ?? 0,
+    level: exp?.level ?? 0,
   };
   await savePlayerState(state);
 }
@@ -107,5 +111,10 @@ function applyComponents(s: PlayerState, entity: number): void {
   }
   if (s.armor) {
     armorSlots.set(entity, { ...s.armor });
+  }
+  const exp = experiences.get(entity);
+  if (exp) {
+    exp.xp = s.xp ?? 0;
+    exp.level = s.level ?? 0;
   }
 }

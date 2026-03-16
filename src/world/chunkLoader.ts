@@ -8,7 +8,8 @@ import { CHUNK_WIDTH, CHUNK_DEPTH } from '../core/utils/constants';
 import type { EventBus } from '../core/events/eventBus';
 import type { ChunkWorkerResponse } from './workers/chunkWorker';
 import { generateChestLoot } from './generation/lootChests';
-import type { ChestPlacement } from './generation/structureGenerator';
+import type { ChestPlacement, SpawnerPlacement } from './generation/structureGenerator';
+import { registerSpawner } from '../gameplay/systems/spawnerSystem';
 
 export interface ChunkLoaderState {
   pending: Set<string>;
@@ -71,6 +72,7 @@ export function handleChunkGenerated(
   state.pending.delete(`${r.cx},${r.cz}`);
   bus.emit('ChunkMeshed', { cx: r.cx, cz: r.cz, data: r.mesh });
   if (r.chests) createChestTileEntities(r.chests);
+  if (r.spawners) createSpawnerTileEntities(r.spawners);
   const wx = r.cx * CHUNK_WIDTH,
     wz = r.cz * CHUNK_DEPTH;
   const tj = serializeTiles(wx, wz, CHUNK_WIDTH, CHUNK_DEPTH);
@@ -85,6 +87,19 @@ function createChestTileEntities(chests: ChestPlacement[]): void {
     if (getTile(c.wx, c.wy, c.wz)) continue;
     const items = generateChestLoot(c.tier, c.seed);
     setTile(c.wx, c.wy, c.wz, { kind: 'chest', items });
+  }
+}
+
+/** Create tile entities for spawners placed during generation. */
+function createSpawnerTileEntities(spawners: SpawnerPlacement[]): void {
+  for (const s of spawners) {
+    if (getTile(s.wx, s.wy, s.wz)) continue;
+    setTile(s.wx, s.wy, s.wz, {
+      kind: 'spawner',
+      mobType: s.mobType,
+      cooldown: 20 + Math.random() * 20,
+    });
+    registerSpawner(s.wx, s.wy, s.wz);
   }
 }
 

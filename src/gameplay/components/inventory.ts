@@ -4,6 +4,7 @@ export interface InventorySlot {
   type: number;
   count: number;
   durability?: number;
+  enchantments?: Record<string, number>;
 }
 
 export interface Inventory {

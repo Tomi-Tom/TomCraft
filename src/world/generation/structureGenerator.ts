@@ -13,14 +13,25 @@ export interface ChestPlacement {
   tier: 'A' | 'B' | 'C';
   seed: number;
 }
+export interface SpawnerPlacement {
+  wx: number;
+  wy: number;
+  wz: number;
+  mobType: string;
+}
 
-/** Accumulated chest placements from the last placeStructures call. */
 let pendingChests: ChestPlacement[] = [];
+let pendingSpawners: SpawnerPlacement[] = [];
 
 export function collectPendingChests(): ChestPlacement[] {
-  const result = pendingChests;
+  const r = pendingChests;
   pendingChests = [];
-  return result;
+  return r;
+}
+export function collectPendingSpawners(): SpawnerPlacement[] {
+  const r = pendingSpawners;
+  pendingSpawners = [];
+  return r;
 }
 
 interface StructureInfo {
@@ -31,7 +42,6 @@ interface StructureInfo {
   level: 'A' | 'B' | 'C';
   biome: Biome;
 }
-
 type BiomeFn = (wx: number, wz: number) => Biome;
 type SurfaceFn = (wx: number, wz: number) => number;
 const REGION_SIZE = 4;
@@ -150,7 +160,6 @@ function placeStructureBlocks(
     hz = Math.floor(info.sizeZ / 2);
   if (!isTerrainEven(info, originY, hx, hz, surfaceAt)) return;
   const hash = columnHash(info.originWx, info.originWz, seed + 777);
-  const blocks = getBlueprint(info.biome, info.level, hash);
   flattenGround(
     voxels,
     cx,
@@ -162,7 +171,7 @@ function placeStructureBlocks(
     getBiomeSettings(info.biome).subsurfaceBlock,
     surfaceAt,
   );
-  for (const block of blocks) {
+  for (const block of getBlueprint(info.biome, info.level, hash)) {
     const lx = info.originWx + block.rx - cx * CHUNK_WIDTH;
     const lz = info.originWz + block.rz - cz * CHUNK_DEPTH;
     setVGlobal(voxels, cx, cz, lx, originY + block.ry, lz, block.type);
@@ -211,4 +220,7 @@ function placeDungeons(voxels: Uint8Array, cx: number, cz: number, seed: number)
   setVGlobal(voxels, cx, cz, lx + 1, wy, lz + 1, BlockType.CHEST);
   const chestSeed = columnHash(centerWx, centerWz, hash + 5555);
   pendingChests.push({ wx: centerWx + 1, wy, wz: centerWz + 1, tier: 'B', seed: chestSeed });
+  // Place a mob spawner in the center of the dungeon
+  setVGlobal(voxels, cx, cz, lx, wy, lz, BlockType.SPAWNER);
+  pendingSpawners.push({ wx: centerWx, wy, wz: centerWz, mobType: 'zombie' });
 }

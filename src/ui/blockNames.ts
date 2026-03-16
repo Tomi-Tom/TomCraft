@@ -128,4 +128,6 @@ export const BLOCK_NAMES: Partial<Record<number, string>> = {
   [BlockType.ARROW]: 'Arrow',
   [BlockType.BOW]: 'Bow',
   [BlockType.SHIELD]: 'Shield',
+  [BlockType.SPAWNER]: 'Spawner',
+  [BlockType.ENCHANTING_TABLE]: 'Enchanting Table',
 };

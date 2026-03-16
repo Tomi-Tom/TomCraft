@@ -6,6 +6,8 @@ import { colliders } from '../components/collider';
 import { healths } from '../components/health';
 import { playerTags } from '../components/playerTag';
 import { groundedMap } from './collisionSystem';
+import { armorSlots } from '../components/armor';
+import { getEnchantLevel } from '../data/enchantments';
 import type { EventBus } from '../../core/events/eventBus';
 
 let fallBus: EventBus | null = null;
@@ -66,7 +68,12 @@ function applyFallDamage(entity: number, landY: number): void {
   const dist = origin - landY;
   if (dist <= THRESHOLD) return;
 
-  const damage = Math.min(Math.floor((dist - THRESHOLD) * 2), MAX_DAMAGE);
+  let damage = Math.min(Math.floor((dist - THRESHOLD) * 2), MAX_DAMAGE);
+  const armor = armorSlots.get(entity);
+  if (armor && armor.boots) {
+    const ffLevel = getEnchantLevel(armor.boots.enchantments, 'feather_falling');
+    if (ffLevel > 0) damage = Math.max(0, Math.floor(damage * (1 - ffLevel * 0.12)));
+  }
   const hp = healths.get(entity);
   if (!hp) return;
 

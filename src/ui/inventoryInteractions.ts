@@ -1,11 +1,12 @@
 // ─── Shared inventory interactions: drag, shift-click, tooltips ──────────────
 import type { Inventory, InventorySlot } from '../gameplay/components/inventory';
 import { BLOCK_NAMES } from './blockNames';
+import { ENCHANTS, romanNumeral } from '../gameplay/data/enchantments';
 
-const STORAGE_START = 0;
-const STORAGE_COUNT = 27;
-const HOTBAR_START = 27;
-const HOTBAR_COUNT = 9;
+const STORAGE_START = 0,
+  STORAGE_COUNT = 27,
+  HOTBAR_START = 27,
+  HOTBAR_COUNT = 9;
 
 export interface DragState {
   active: boolean;
@@ -21,11 +22,13 @@ export function createDragState(): DragState {
 
 export function startDrag(state: DragState, button: 0 | 2, cursor: InventorySlot | null): void {
   if (!cursor) return;
-  state.active = true;
-  state.button = button;
-  state.indices = [];
-  state.startCursor = { ...cursor };
-  state.originalSlots = new Map();
+  Object.assign(state, {
+    active: true,
+    button,
+    indices: [],
+    startCursor: { ...cursor },
+    originalSlots: new Map(),
+  });
 }
 
 export function canAddDragSlot(
@@ -35,9 +38,7 @@ export function canAddDragSlot(
 ): boolean {
   if (!state.active || !state.startCursor) return false;
   if (state.indices.includes(slotIdx)) return false;
-  if (current && current.type !== state.startCursor.type) return false;
-  if (current && current.count >= 64) return false;
-  return true;
+  return !(current && (current.type !== state.startCursor.type || current.count >= 64));
 }
 
 export function addDragSlot(
@@ -46,9 +47,8 @@ export function addDragSlot(
   current: InventorySlot | null,
 ): void {
   state.indices.push(slotIdx);
-  if (!state.originalSlots.has(slotIdx)) {
+  if (!state.originalSlots.has(slotIdx))
     state.originalSlots.set(slotIdx, current ? { ...current } : null);
-  }
 }
 
 /** Compute the preview distribution for left-drag. */
@@ -97,10 +97,7 @@ export function cancelDrag(state: DragState, inv: Inventory): void {
 }
 
 export function resetDrag(state: DragState): void {
-  state.active = false;
-  state.indices = [];
-  state.startCursor = null;
-  state.originalSlots = new Map();
+  Object.assign(state, { active: false, indices: [], startCursor: null, originalSlots: new Map() });
 }
 
 /** Cancel drag and restore cursor to start state. Returns restored cursor. */
@@ -146,12 +143,9 @@ export function tryDragAddSlot(
 /** Shift-click: move items between storage and hotbar. */
 export function shiftClickMove(inv: Inventory, fromIdx: number): void {
   const isHotbar = fromIdx >= HOTBAR_START && fromIdx < HOTBAR_START + HOTBAR_COUNT;
-  const toStart = isHotbar ? STORAGE_START : HOTBAR_START;
-  const toEnd = isHotbar ? STORAGE_START + STORAGE_COUNT : HOTBAR_START + HOTBAR_COUNT;
-  moveSlotToRange(inv, fromIdx, toStart, toEnd);
-}
-
-function moveSlotToRange(inv: Inventory, fromIdx: number, toStart: number, toEnd: number): void {
+  const [toStart, toEnd] = isHotbar
+    ? [STORAGE_START, STORAGE_START + STORAGE_COUNT]
+    : [HOTBAR_START, HOTBAR_START + HOTBAR_COUNT];
   const slot = inv.slots[fromIdx];
   if (!slot) return;
   const rem = distributeToRange(inv, slot.type, slot.count, toStart, toEnd);
@@ -213,11 +207,25 @@ export function showTooltip(
     tooltipEl.style.display = 'none';
     return;
   }
-  tooltipEl.textContent = name;
+  tooltipEl.innerHTML = '';
+  tooltipEl.appendChild(document.createTextNode(name));
+  if (slot?.enchantments) appendEnchantLines(slot.enchantments, tooltipEl);
   tooltipEl.style.display = 'block';
   const r = el.getBoundingClientRect();
   tooltipEl.style.left = `${r.left + r.width / 2 - tooltipEl.offsetWidth / 2}px`;
   tooltipEl.style.top = `${r.top - 30}px`;
+}
+
+function appendEnchantLines(enchantments: Record<string, number>, tooltipEl: HTMLElement): void {
+  for (const [key, level] of Object.entries(enchantments)) {
+    const def = ENCHANTS[key];
+    if (!def || level <= 0) continue;
+    const line = document.createElement('div');
+    line.style.color = '#c8a0ff';
+    line.style.fontSize = '13px';
+    line.textContent = `${def.name} ${romanNumeral(level)}`;
+    tooltipEl.appendChild(line);
+  }
 }
 
 export function hideTooltip(tooltipEl: HTMLElement): void {

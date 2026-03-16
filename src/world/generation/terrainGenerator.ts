@@ -13,10 +13,16 @@ import {
   placeStructures,
   isInStructureZone,
   collectPendingChests,
+  collectPendingSpawners,
   type ChestPlacement,
+  type SpawnerPlacement,
 } from './structureGenerator';
 
-/** Column-level precomputed data. */
+export interface TerrainResult {
+  chests: ChestPlacement[];
+  spawners: SpawnerPlacement[];
+}
+
 interface ColumnData {
   surface: Int32Array;
   biomes: Uint8Array;
@@ -30,7 +36,6 @@ interface ColumnData {
 }
 
 type BiomeFn = (wx: number, wz: number) => Biome;
-
 interface NoiseSet {
   main: NoiseGenerator;
   cave: NoiseGenerator;
@@ -54,7 +59,7 @@ function createNoiseSet(seed: number): NoiseSet {
 }
 
 /** Main entry: generate all terrain for a chunk. */
-export function generateTerrain(chunk: Chunk, seed: number): ChestPlacement[] {
+export function generateTerrain(chunk: Chunk, seed: number): TerrainResult {
   const ns = createNoiseSet(seed);
   const biomeAtFn: BiomeFn = (wx, wz) => sampleBiome(wx, wz, ns.temp, ns.humid, ns.continental);
   const surfaceAtFn = (wx: number, wz: number): number => {
@@ -73,7 +78,7 @@ export function generateTerrain(chunk: Chunk, seed: number): ChestPlacement[] {
   const { structureZone: sz, isRiver: rv, isBank: bk } = cols;
   placeTrees(blocks, cx, cz, seed, cols.surface, cols.biomes, sz, rv, bk);
   placeFlora(blocks, cx, cz, seed, cols.surface, cols.biomes, sz, rv, bk);
-  return collectPendingChests();
+  return { chests: collectPendingChests(), spawners: collectPendingSpawners() };
 }
 
 const BLEND_R = 4;
