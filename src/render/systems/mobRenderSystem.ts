@@ -13,6 +13,45 @@ import { buildHat, buildHeldItem } from './accessoryBuilder';
 
 const _tempVec = new THREE.Vector3();
 
+// Cache mesh part references per entity to avoid per-frame getObjectByName traversal
+interface MobMeshParts {
+  head: THREE.Object3D | null;
+  body: THREE.Object3D | null;
+  legL: THREE.Object3D | null;
+  legR: THREE.Object3D | null;
+  legFL: THREE.Object3D | null;
+  legFR: THREE.Object3D | null;
+  legBL: THREE.Object3D | null;
+  legBR: THREE.Object3D | null;
+  armL: THREE.Object3D | null;
+  armR: THREE.Object3D | null;
+  wingL: THREE.Object3D | null;
+  wingR: THREE.Object3D | null;
+}
+
+const meshPartsCache = new Map<number, MobMeshParts>();
+
+function getMeshParts(entity: number, group: THREE.Group): MobMeshParts {
+  let parts = meshPartsCache.get(entity);
+  if (parts) return parts;
+  parts = {
+    head: group.getObjectByName('head') ?? null,
+    body: group.getObjectByName('body') ?? null,
+    legL: group.getObjectByName('legL') ?? null,
+    legR: group.getObjectByName('legR') ?? null,
+    legFL: group.getObjectByName('legFL') ?? null,
+    legFR: group.getObjectByName('legFR') ?? null,
+    legBL: group.getObjectByName('legBL') ?? null,
+    legBR: group.getObjectByName('legBR') ?? null,
+    armL: group.getObjectByName('armL') ?? null,
+    armR: group.getObjectByName('armR') ?? null,
+    wingL: group.getObjectByName('wingL') ?? null,
+    wingR: group.getObjectByName('wingR') ?? null,
+  };
+  meshPartsCache.set(entity, parts);
+  return parts;
+}
+
 let cachedPlayer: number | null = null;
 
 function getPlayer(): number | null {
@@ -98,31 +137,35 @@ export function updateMobRenderSystem(
 
     // Eat: head pitch down with nibble animation
     if (ai && ai.state === 'eat') {
-      const head = group.getObjectByName('head');
+      const { head } = getMeshParts(entity, group);
       if (head) head.rotation.x = -0.5 + Math.sin(state.time * 8) * 0.1;
     }
 
     // Perch: hide legs
-    if (ai && ai.state === 'perch') {
-      for (const name of ['legL', 'legR', 'legFL', 'legFR', 'legBL', 'legBR']) {
-        const leg = group.getObjectByName(name);
-        if (leg) leg.visible = false;
-      }
-    } else {
-      for (const name of ['legL', 'legR', 'legFL', 'legFR', 'legBL', 'legBR']) {
-        const leg = group.getObjectByName(name);
-        if (leg) leg.visible = true;
+    {
+      const parts = getMeshParts(entity, group);
+      const perchLegs = [
+        parts.legL,
+        parts.legR,
+        parts.legFL,
+        parts.legFR,
+        parts.legBL,
+        parts.legBR,
+      ];
+      const perching = ai && ai.state === 'perch';
+      for (const leg of perchLegs) {
+        if (leg) leg.visible = !perching;
       }
     }
 
     // Guard territory: rapid head scanning
     if (ai && ai.state === 'guard_territory') {
-      const head = group.getObjectByName('head');
+      const { head } = getMeshParts(entity, group);
       if (head) head.rotation.y = Math.sin(state.time * 3) * 0.8;
     }
 
     // Special animations
-    if (isFlyer(tag.mobType)) animateWings(group, state.time, tag.mobType);
+    if (isFlyer(tag.mobType)) animateWings(group, entity, state.time, tag.mobType);
     if (tag.mobType === 'slime') animateBounce(group, state.time);
     if (tag.mobType === 'ghost') animateGhostFloat(group, state.time);
     if (tag.mobType === 'snake') animateSnakeSegments(group, t);
@@ -169,6 +212,7 @@ function removeDeadEntities(state: MobRenderState, ecs: EcsWorld): void {
       state.scene.remove(group);
       disposeGroup(group);
       state.groups.delete(entity);
+      meshPartsCache.delete(entity);
     }
   }
 }
@@ -180,23 +224,23 @@ function animateLegs(group: THREE.Group, entity: Entity, mobType: MobType, dt: n
   const phase = (group.userData.walkPhase ?? 0) + (moving ? 5.5 : 0) * dt;
   group.userData.walkPhase = phase;
   const swing = Math.sin(phase) * (moving ? 0.55 : 0);
+  const parts = getMeshParts(entity, group);
   if (isQuadruped(mobType)) {
-    setLegRotation(group, 'legFL', swing);
-    setLegRotation(group, 'legFR', -swing);
-    setLegRotation(group, 'legBL', -swing);
-    setLegRotation(group, 'legBR', swing);
+    setLegRotation(parts.legFL, swing);
+    setLegRotation(parts.legFR, -swing);
+    setLegRotation(parts.legBL, -swing);
+    setLegRotation(parts.legBR, swing);
   } else if (mobType !== 'slime' && mobType !== 'fish' && mobType !== 'snake') {
-    setLegRotation(group, 'legL', swing);
-    setLegRotation(group, 'legR', -swing);
+    setLegRotation(parts.legL, swing);
+    setLegRotation(parts.legR, -swing);
   }
   if (isHumanoid(mobType)) {
-    setLegRotation(group, 'armL', -swing * 0.7);
-    setLegRotation(group, 'armR', swing * 0.7);
+    setLegRotation(parts.armL, -swing * 0.7);
+    setLegRotation(parts.armR, swing * 0.7);
   }
 }
 
-function setLegRotation(group: THREE.Group, name: string, rot: number): void {
-  const limb = group.getObjectByName(name);
+function setLegRotation(limb: THREE.Object3D | null, rot: number): void {
   if (limb) limb.rotation.x = rot;
 }
 
@@ -207,7 +251,7 @@ function animateHead(
   playerPos: THREE.Vector3 | null,
   dt: number,
 ): void {
-  const head = group.getObjectByName('head');
+  const { head } = getMeshParts(entity, group);
   if (!head) return;
   const ai = aiStates.get(entity);
   const vel = velocities.get(entity);
@@ -254,9 +298,8 @@ function animateHead(
   head.rotation.x = curPitch + (targetPitch - curPitch) * Math.min(lerpSpeed, 1);
 }
 
-function animateWings(group: THREE.Group, time: number, mobType: MobType): void {
-  const wingL = group.getObjectByName('wingL');
-  const wingR = group.getObjectByName('wingR');
+function animateWings(group: THREE.Group, entity: number, time: number, mobType: MobType): void {
+  const { wingL, wingR } = getMeshParts(entity, group);
   const freq = mobType === 'bee' ? 20 : 15;
   const amp = mobType === 'bee' ? 0.4 : 0.6;
   const flap = Math.sin(time * freq) * amp;
@@ -377,9 +420,10 @@ function disposeGroup(group: THREE.Group): void {
 }
 
 export function disposeMobRenderSystem(state: MobRenderState): void {
-  for (const [, group] of state.groups) {
+  for (const [entity, group] of state.groups) {
     state.scene.remove(group);
     disposeGroup(group);
+    meshPartsCache.delete(entity);
   }
   state.groups.clear();
 }
