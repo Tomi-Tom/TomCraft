@@ -24,6 +24,7 @@ import {
   buildMushroom,
 } from './passiveMeshes';
 import { buildWolf, buildBear, buildBee, buildGolem, buildSnake } from './neutralMeshes';
+import { buildVillager, buildIronGolem } from './villagerMeshes';
 
 export const MOB_COLORS: Record<MobType, number> = {
   zombie: 0x6fbf5e,
@@ -50,6 +51,8 @@ export const MOB_COLORS: Record<MobType, number> = {
   bee: 0xf5c542,
   golem: 0x888888,
   snake: 0x4a8844,
+  villager: 0x7a5230,
+  iron_golem: 0xaaaaaa,
 };
 
 export const MOB_HEIGHT: Record<MobType, number> = {
@@ -77,6 +80,8 @@ export const MOB_HEIGHT: Record<MobType, number> = {
   bee: 0.3,
   golem: 2.2,
   snake: 0.25,
+  villager: 1.8,
+  iron_golem: 2.5,
 };
 
 const QUADRUPEDS = new Set<MobType>([
@@ -91,7 +96,14 @@ const QUADRUPEDS = new Set<MobType>([
   'turtle',
   'frog',
 ]);
-const HUMANOIDS = new Set<MobType>(['zombie', 'skeleton', 'enderman', 'golem']);
+const HUMANOIDS = new Set<MobType>([
+  'zombie',
+  'skeleton',
+  'enderman',
+  'golem',
+  'villager',
+  'iron_golem',
+]);
 const FLYERS = new Set<MobType>(['bat', 'bird', 'bee', 'ghost']);
 
 export function isQuadruped(t: MobType): boolean {
@@ -131,6 +143,8 @@ const BUILDERS: Record<MobType, (variant?: number) => THREE.Group> = {
   bee: buildBee,
   golem: buildGolem,
   snake: buildSnake,
+  villager: buildVillager,
+  iron_golem: buildIronGolem,
 };
 
 export function buildMobMesh(mt: MobType, variant?: number): THREE.Group {
