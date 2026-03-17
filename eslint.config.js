@@ -53,7 +53,7 @@ export default tseslint.config(
   },
   {
     files: [
-      'src/gameplay/systems/aiBehaviors.ts',
+      'src/gameplay/systems/behaviors/*.ts',
       'src/gameplay/systems/aiSystem.ts',
       'src/gameplay/systems/ecosystemSystem.ts',
       'src/gameplay/systems/spawnSystem.ts',
