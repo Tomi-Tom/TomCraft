@@ -187,4 +187,6 @@ export enum BlockType {
   TRAPDOOR_OAK_OPEN = 170,
   FENCE_GATE_OAK = 171,
   FENCE_GATE_OAK_OPEN = 172,
+  // ── Villager trading ──
+  EMERALD = 173,
 }
