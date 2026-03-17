@@ -24,7 +24,9 @@ export type MobType =
   | 'mushroom'
   | 'bee'
   | 'golem'
-  | 'snake';
+  | 'snake'
+  | 'villager'
+  | 'iron_golem';
 
 export type Personality = 'curious' | 'timid' | 'aggressive' | 'lazy' | 'social';
 
