@@ -9,6 +9,7 @@ import { groundedMap } from './collisionSystem';
 import { getIsNight } from './spawnSystem';
 import type { ChunkManager } from '../../world/chunk/chunkManager';
 import { isPredator } from '../data/foodChain';
+import { AI_SLEEP_DISTANCE } from '../data/gameplayConstants';
 import {
   hDist,
   enterIdle,
@@ -76,6 +77,9 @@ const PRIORITY: Record<AiStateName, number> = {
 // Counter for evaluateNeeds throttle (0.5s interval)
 let needsAccum = 0;
 
+// Tick counter for AI sleep throttling of distant mobs
+let aiTickCount = 0;
+
 export function createAiSystem(cm?: ChunkManager): System {
   if (cm) setAiChunkManager(cm);
   return {
@@ -85,9 +89,10 @@ export function createAiSystem(cm?: ChunkManager): System {
       const runNeeds = needsAccum >= 0.5;
       if (runNeeds) needsAccum -= 0.5;
 
+      aiTickCount++;
       const pp = getPlayerPos();
       const mobs = queryEntities([transforms, velocities, aiStates, mobTags]);
-      for (const e of mobs) updateMobAI(e, dt, pp, mobs, runNeeds);
+      for (const e of mobs) updateMobAI(e, dt, pp, mobs, runNeeds, aiTickCount);
     },
   };
 }
@@ -307,6 +312,7 @@ function updateMobAI(
   pp: Pos | null,
   allMobs: number[],
   runNeeds: boolean,
+  tickCount: number,
 ): void {
   const ai = aiStates.get(entity),
     mob = mobTags.get(entity);
@@ -315,6 +321,10 @@ function updateMobAI(
   if (!ai || !mob || !tf || !vel) return;
   ai.timer = Math.max(0, ai.timer - dt);
   const dist = pp ? hDist(tf, pp) : Infinity;
+
+  // Throttle AI for mobs beyond AI_SLEEP_DISTANCE: only update every 10th tick
+  // Only throttle when player position is known; skip throttle if no player exists
+  if (pp !== null && dist > AI_SLEEP_DISTANCE && entity % 10 !== tickCount % 10) return;
 
   // Evaluate needs every 0.5s
   if (runNeeds) {

@@ -43,3 +43,4 @@ export const ITEM_PICKUP_DIST = 0.8;
 // AI / pack alerting
 // ============================================================
 export const PACK_ALERT_RANGE = 16;
+export const AI_SLEEP_DISTANCE = 48;
