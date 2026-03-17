@@ -30,6 +30,7 @@ import { setTNTParticles } from './gameplay/systems/tntSystem';
 import { initMinimap } from './ui/minimap';
 import { BlockUpdateScheduler } from './world/blockUpdateScheduler';
 import { teleportToSpawn, resetPlayerStats } from './gameHelpers';
+import { getSettings } from './ui/settingsManager';
 
 export class Game {
   private ecsWorld: EcsWorld;
@@ -38,10 +39,12 @@ export class Game {
   private rs: RenderSystems;
   private playerEntity = -1;
   private frameId = 0;
+  private chunkFrameCounter = 0;
   private lastTime = 0;
   private accumulator = 0;
   private running = false;
   private paused = false;
+  private lastRenderTime = 0;
   private cleanupResize: (() => void) | null = null;
   private loader: ChunkLoaderState;
   private worldMeta: WorldMeta | null = null;
@@ -151,22 +154,34 @@ export class Game {
     teleportToSpawn(this.playerEntity, this.chunkManager);
     this.loader.onSpawnChunkReady = undefined;
   }
+  private runTicks(dt: number): void {
+    this.accumulator += dt;
+    while (this.accumulator >= TICK_RATE) {
+      this.ecsWorld.update(TICK_RATE);
+      flushBlockUpdates();
+      this.accumulator -= TICK_RATE;
+    }
+    updateSoundSystem(dt);
+    this.rs.material.uniforms['uTime'].value += dt;
+    this.rs.waterMaterial.uniforms['uTime'].value += dt;
+    this.chunkFrameCounter++;
+    if (this.chunkFrameCounter % 3 === 0) this.updateWorld();
+  }
+
   private loop(timestamp: number): void {
     if (!this.running) return;
+    const settings = getSettings();
+    if (settings.fpsLimit > 0) {
+      const minFrameTime = 1000 / settings.fpsLimit;
+      if (timestamp - this.lastRenderTime < minFrameTime) {
+        this.frameId = requestAnimationFrame((t) => this.loop(t));
+        return;
+      }
+      this.lastRenderTime = timestamp;
+    }
     const dt = Math.min((timestamp - this.lastTime) / 1000, 0.1);
     this.lastTime = timestamp;
-    if (!this.paused) {
-      this.accumulator += dt;
-      while (this.accumulator >= TICK_RATE) {
-        this.ecsWorld.update(TICK_RATE);
-        flushBlockUpdates();
-        this.accumulator -= TICK_RATE;
-      }
-      updateSoundSystem(dt);
-      this.rs.material.uniforms['uTime'].value += dt;
-      this.rs.waterMaterial.uniforms['uTime'].value += dt;
-      this.updateWorld();
-    }
+    if (!this.paused) this.runTicks(dt);
     drawFrame(
       this.rs,
       this.ecsWorld,
