@@ -2,6 +2,7 @@ import type { EcsWorld } from '../core/ecs/world';
 import type { ChunkManager } from '../world/chunk/chunkManager';
 import type { EventBus } from '../core/events/eventBus';
 import type { System } from '../core/ecs/system';
+import type { BlockUpdateScheduler } from '../world/blockUpdateScheduler';
 import { createInputSystem } from './systems/inputSystem';
 import { createBlockInteractionSystem } from './systems/blockInteraction';
 import { createAiSystem } from './systems/aiSystem';
@@ -25,9 +26,18 @@ import { createProjectileSystem } from './systems/projectileSystem';
 import { createBowSystem } from './systems/bowSystem';
 import { createCropSystem } from './systems/cropSystem';
 import { createSpawnerSystem } from './systems/spawnerSystem';
+import { createTNTSystem } from './systems/tntSystem';
+import { createBoatSystem } from './systems/boatSystem';
 import { setEcsRef } from './systems/inputSystem';
+import { createRedstoneSystem } from './systems/redstoneSystem';
+import { setRedstoneScheduler } from './systems/blockInteractionHandlers';
 
-export function registerAllSystems(w: EcsWorld, cm: ChunkManager, bus: EventBus): void {
+export function registerAllSystems(
+  w: EcsWorld,
+  cm: ChunkManager,
+  bus: EventBus,
+  scheduler: BlockUpdateScheduler,
+): void {
   const r = (s: System): void => {
     w.registerSystem(s);
   };
@@ -56,4 +66,8 @@ export function registerAllSystems(w: EcsWorld, cm: ChunkManager, bus: EventBus)
   r(createBowSystem(w));
   r(createCropSystem(cm, bus));
   r(createSpawnerSystem(w, cm));
+  r(createTNTSystem(w, cm, bus));
+  r(createBoatSystem(cm));
+  r(createRedstoneSystem(cm, scheduler, bus));
+  setRedstoneScheduler(scheduler);
 }
