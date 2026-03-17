@@ -65,6 +65,17 @@ html, body { width: 100%; height: 100%; overflow: hidden; }
 #screen-hud { position: fixed; inset: 0; z-index: 5; pointer-events: none; }
 #screen-hud.hidden { display: none; }
 
+/* Minimap */
+#minimap {
+  position: fixed; top: 10px; right: 10px;
+  width: 128px; height: 128px;
+  border: 2px solid rgba(255,255,255,0.4);
+  background: rgba(0,0,0,0.45);
+  z-index: 6;
+  image-rendering: pixelated;
+  display: none;
+}
+
 /* Crosshair */
 #crosshair {
   position: fixed; top: 50%; left: 50%;
@@ -670,6 +681,27 @@ html, body { width: 100%; height: 100%; overflow: hidden; }
 .enchant-name { color: #c8a0ff; font-size: 16px; text-shadow: 0 0 6px rgba(200,160,255,0.3); }
 .enchant-cost { color: #80ff20; font-size: 14px; }
 .enchant-empty { color: rgba(184,142,74,0.3); font-size: 14px; }
+
+/* ══════════════════════════════════════════════════════════════════════════════
+   TRADE UI
+   ══════════════════════════════════════════════════════════════════════════ */
+#screen-trade { background: rgba(0,0,0,0.7); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); z-index: 20; cursor: default; }
+.trade-title { font-size: 18px; color: rgba(184,142,74,0.6); letter-spacing: 2px; text-transform: uppercase; align-self: flex-start; font-family: 'VT323', 'Courier New', monospace; }
+.trade-body { display: flex; gap: 16px; align-items: flex-start; margin-bottom: 8px; }
+.trade-offers { display: flex; flex-direction: column; gap: 4px; max-height: 220px; overflow-y: auto; min-width: 220px; }
+.trade-offer {
+  display: flex; align-items: center; gap: 6px;
+  padding: 6px 10px; background: rgba(0,0,0,0.35);
+  border: 1px solid rgba(184,142,74,0.12); border-radius: 3px;
+  cursor: pointer; font-family: 'VT323', 'Courier New', monospace;
+  font-size: 15px; color: #ddd; transition: all 0.12s ease;
+}
+.trade-offer:hover { background: rgba(255,255,255,0.08); border-color: rgba(184,142,74,0.35); }
+.trade-offer.trade-selected { border-color: rgba(128,255,32,0.5); box-shadow: 0 0 6px rgba(128,255,32,0.15); background: rgba(128,255,32,0.06); }
+.trade-offer-icon { width: 24px; height: 24px; image-rendering: pixelated; }
+.trade-offer-arrow { color: rgba(184,142,74,0.5); margin: 0 2px; }
+.trade-slots { display: flex; align-items: center; gap: 12px; justify-content: center; padding: 8px; }
+.trade-arrow { font-size: 24px; color: rgba(184,142,74,0.5); text-shadow: 0 0 8px rgba(184,142,74,0.2); padding: 0 8px; }
   </style>
   <link rel="stylesheet" href="/src/ui/styles/menu.css">
 </head>
@@ -975,6 +1007,7 @@ html, body { width: 100%; height: 100%; overflow: hidden; }
 
   <div id="crosshair"></div>
   <div id="break-bar-wrap"><div id="break-bar-fill"></div></div>
+  <canvas id="minimap" width="128" height="128"></canvas>
 
   <div id="hud-debug">
     <div id="hud-fps">fps –</div>
@@ -1174,6 +1207,29 @@ html, body { width: 100%; height: 100%; overflow: hidden; }
   </div>
   <div id="enchant-cursor" class="ct-cursor-el"></div>
   <div id="enchant-tooltip" class="inv-tooltip-el"></div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════════════════════
+     TRADE UI
+     ════════════════════════════════════════════════════════════════════════ -->
+<div id="screen-trade" class="overlay hidden">
+  <div class="ct-panel">
+    <span class="trade-title" id="trade-title">Villager</span>
+    <div class="trade-body">
+      <div class="trade-offers" id="trade-offers"></div>
+      <div class="trade-slots">
+        <div id="trade-input" class="inv-slot"></div>
+        <div class="trade-arrow">→</div>
+        <div id="trade-output" class="inv-slot inv-slot--result"></div>
+      </div>
+    </div>
+    <span class="inv-label">Inventaire</span>
+    <div id="trade-inv-storage" class="inv-grid-storage"></div>
+    <div id="trade-inv-hotbar"  class="inv-grid-hotbar"></div>
+    <span class="ct-hint">E ou Échap pour fermer</span>
+  </div>
+  <div id="trade-cursor"  class="ct-cursor-el"></div>
+  <div id="trade-tooltip" class="inv-tooltip-el"></div>
 </div>
 
 <script type="module" src="/src/main.ts"></script>
