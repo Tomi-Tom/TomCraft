@@ -1,6 +1,7 @@
 import { Chunk } from '../chunk/chunk';
 import { chunkKey } from '../chunk/chunkCoord';
 import type { InventorySlot } from '../../gameplay/components/inventory';
+import { migrateWorldMeta, CURRENT_SAVE_VERSION } from './migrations';
 
 const DB_NAME = 'TomCraftV2';
 const DB_VERSION = 4;
@@ -18,6 +19,7 @@ export interface WorldMeta {
   createdAt: number;
   lastPlayed: number;
   gameMode?: 'survival' | 'creative';
+  version?: number;
 }
 
 export interface PlayerState {
@@ -146,7 +148,9 @@ export async function loadChunk(
 
 export async function saveWorldMeta(meta: WorldMeta): Promise<void> {
   const db = await openDB();
-  await reqToPromise(tx(db, WORLDS_STORE, 'readwrite').put(meta));
+  await reqToPromise(
+    tx(db, WORLDS_STORE, 'readwrite').put({ ...meta, version: CURRENT_SAVE_VERSION }),
+  );
   db.close();
 }
 
@@ -154,7 +158,8 @@ export async function loadWorldMeta(id: string): Promise<WorldMeta | null> {
   const db = await openDB();
   const result = await reqToPromise(tx(db, WORLDS_STORE, 'readonly').get(id));
   db.close();
-  return (result as WorldMeta) ?? null;
+  if (!result) return null;
+  return migrateWorldMeta(result as Record<string, unknown>);
 }
 
 export async function listWorlds(): Promise<WorldMeta[]> {
