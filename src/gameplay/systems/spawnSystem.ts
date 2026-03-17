@@ -13,11 +13,10 @@ import { accessoryTags } from '../components/accessoryTag';
 import { findSpawnY } from '../../world/spawnFinder';
 import { rollAccessories } from '../../render/systems/accessoryBuilder';
 import { getTerritoryRadius } from '../data/foodChain';
+import { MIN_SPAWN_DIST, MAX_SPAWN_DIST } from '../data/gameplayConstants';
 
 const MAX_MOBS = 50;
 const SPAWN_INTERVAL = 3.0;
-const MIN_SPAWN_DIST = 16;
-const MAX_SPAWN_DIST = 48;
 
 const HOSTILE_TYPES: MobType[] = [
   'zombie',

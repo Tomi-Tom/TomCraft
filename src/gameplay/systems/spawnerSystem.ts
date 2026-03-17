@@ -8,8 +8,8 @@ import { mobTags, type MobType } from '../components/mobTag';
 import { getTile, type SpawnerData } from '../../world/block/tileEntity';
 import { findSpawnY } from '../../world/spawnFinder';
 import { spawnMob } from './spawnSystem';
+import { SPAWNER_RANGE } from '../data/gameplayConstants';
 
-const SPAWNER_RANGE = 16;
 const MAX_NEARBY_MOBS = 6;
 const NEARBY_CHECK_RANGE = 8;
 const MIN_COOLDOWN = 20;

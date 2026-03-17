@@ -3,6 +3,7 @@ import type { ChunkManager } from '../../../world/chunk/chunkManager';
 import { worldToChunk, worldToLocal } from '../../../world/chunk/chunkCoord';
 import { isSolid, isFluid } from '../../../world/block/blockRegistry';
 import { BlockType } from '../../../world/block/blockType';
+import { PACK_ALERT_RANGE } from '../../data/gameplayConstants';
 
 export type Pos = { x: number; y: number; z: number };
 export type Pos2 = { x: number; z: number };
@@ -24,7 +25,7 @@ export const HOSTILE_MOBS = new Set([
   'slime',
   'ghost',
 ]);
-export const PACK_ALERT_RANGE = 16;
+export { PACK_ALERT_RANGE };
 
 let chunkMgr: ChunkManager | null = null;
 
