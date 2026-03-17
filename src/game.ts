@@ -1,4 +1,4 @@
-import * as THREE from 'three';
+import { type CanvasTexture } from 'three';
 import { EcsWorld } from './core/ecs/world';
 import { EventBus } from './core/events/eventBus';
 import { ChunkManager } from './world/chunk/chunkManager';
@@ -52,7 +52,7 @@ export class Game {
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
-    atlas: THREE.CanvasTexture,
+    atlas: CanvasTexture,
   ) {
     this.ecsWorld = new EcsWorld();
     this.eventBus = new EventBus();
@@ -198,10 +198,6 @@ export class Game {
     const pcx = worldToChunk(Math.floor(tf.x)),
       pcz = worldToChunk(Math.floor(tf.z));
     updateChunkLoading(this.loader, this.chunkManager, this.eventBus, pcx, pcz);
-    this.unloadFar(pcx, pcz);
-  }
-
-  private unloadFar(pcx: number, pcz: number): void {
     const max = this.loader.renderDist + 2,
       rem: [number, number][] = [];
     for (const c of this.chunkManager.allChunks())

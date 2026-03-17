@@ -43,16 +43,6 @@ function remeshChunkAt(cm: ChunkManager, bus: EventBus, wx: number, wz: number):
   bus.emit('ChunkMeshed', { cx, cz, data: buildChunkMesh(chunk, getNeighbors(cm, cx, cz)) });
 }
 
-function remeshWithNeighbors(cm: ChunkManager, bus: EventBus, x: number, z: number): void {
-  remeshChunkAt(cm, bus, x, z);
-  const lx = worldToLocal(x),
-    lz = worldToLocal(z);
-  if (lx === 0) remeshChunkAt(cm, bus, x - 1, z);
-  if (lx === CHUNK_WIDTH - 1) remeshChunkAt(cm, bus, x + 1, z);
-  if (lz === 0) remeshChunkAt(cm, bus, x, z - 1);
-  if (lz === CHUNK_DEPTH - 1) remeshChunkAt(cm, bus, x, z + 1);
-}
-
 function getWorldBlock(cm: ChunkManager, wx: number, wy: number, wz: number): BlockType {
   if (wy < 0 || wy >= CHUNK_HEIGHT) return BlockType.AIR;
   const chunk = cm.get(worldToChunk(wx), worldToChunk(wz));
@@ -150,19 +140,42 @@ function handleBlockPlaced(
 
 let _flush: (() => void) | null = null;
 
+function makeFlush(
+  ecs: EcsWorld,
+  cm: ChunkManager,
+  bus: EventBus,
+  scheduler: BlockUpdateScheduler,
+): () => void {
+  return () => {
+    const chunksToRemesh = new Set<string>();
+    scheduler.flush((x, y, z) => {
+      const cx = worldToChunk(x),
+        cz = worldToChunk(z);
+      chunksToRemesh.add(`${cx},${cz}`);
+      const lx = worldToLocal(x),
+        lz = worldToLocal(z);
+      if (lx === 0) chunksToRemesh.add(`${cx - 1},${cz}`);
+      if (lx === CHUNK_WIDTH - 1) chunksToRemesh.add(`${cx + 1},${cz}`);
+      if (lz === 0) chunksToRemesh.add(`${cx},${cz - 1}`);
+      if (lz === CHUNK_DEPTH - 1) chunksToRemesh.add(`${cx},${cz + 1}`);
+      applyGravityBlocks(ecs, cm, bus, x, y, z);
+      checkGravityOnPlace(ecs, cm, bus, x, y, z);
+      onBlockChangedForFluids(cm, x, y, z);
+    });
+    for (const key of chunksToRemesh) {
+      const [cx, cz] = key.split(',').map(Number);
+      remeshChunkAt(cm, bus, cx * CHUNK_WIDTH, cz * CHUNK_DEPTH);
+    }
+  };
+}
+
 export function registerBlockEvents(
   ecs: EcsWorld,
   cm: ChunkManager,
   bus: EventBus,
   scheduler: BlockUpdateScheduler,
 ): void {
-  _flush = () =>
-    scheduler.flush((x, y, z) => {
-      remeshWithNeighbors(cm, bus, x, z);
-      applyGravityBlocks(ecs, cm, bus, x, y, z);
-      checkGravityOnPlace(ecs, cm, bus, x, y, z);
-      onBlockChangedForFluids(cm, x, y, z);
-    });
+  _flush = makeFlush(ecs, cm, bus, scheduler);
   bus.on('BlockBroken', (ev: { x: number; y: number; z: number; blockType?: number }) =>
     handleBlockBroken(ecs, scheduler, ev),
   );

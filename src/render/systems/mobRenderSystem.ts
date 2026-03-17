@@ -10,6 +10,7 @@ import { accessoryTags } from '../../gameplay/components/accessoryTag';
 import { aiStates } from '../../gameplay/components/aiState';
 import { buildMobMesh, isQuadruped, isHumanoid, isFlyer, MOB_HEIGHT } from './mobMeshBuilder';
 import { buildHat, buildHeldItem } from './accessoryBuilder';
+import { getPooledVec3, resetVec3Pool } from '../vec3Pool';
 
 const _tempVec = new THREE.Vector3();
 
@@ -84,6 +85,7 @@ export function updateMobRenderSystem(
   dt: number,
   frustum?: THREE.Frustum,
 ): void {
+  resetVec3Pool();
   state.time += dt;
   removeDeadEntities(state, ecs);
   const playerEntity = getPlayer();
@@ -91,7 +93,7 @@ export function updateMobRenderSystem(
     playerEntity !== null
       ? (() => {
           const t = transforms.get(playerEntity);
-          return t ? new THREE.Vector3(t.x, t.y, t.z) : null;
+          return t ? getPooledVec3(t.x, t.y, t.z) : null;
         })()
       : null;
   for (const entity of ecs.allEntities()) {
