@@ -16,11 +16,12 @@ import { alertPack } from './aiSystem';
 import { inventories } from '../components/inventory';
 import { getToolDef } from './toolDefs';
 import { getEnchantLevel } from '../data/enchantments';
-
-const ATTACK_RANGE = 3.0;
-const KNOCKBACK_STRENGTH = 6.0;
-const PLAYER_ATTACK_DAMAGE = 1;
-const PLAYER_ATTACK_COOLDOWN = 0.4;
+import {
+  ATTACK_RANGE,
+  KNOCKBACK_STRENGTH,
+  PLAYER_ATTACK_DAMAGE,
+  PLAYER_ATTACK_COOLDOWN,
+} from '../data/gameplayConstants';
 
 let playerAttackTimer = 0;
 

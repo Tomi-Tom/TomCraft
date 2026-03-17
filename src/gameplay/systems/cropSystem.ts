@@ -4,8 +4,8 @@ import type { EventBus } from '../../core/events/eventBus';
 import { BlockType } from '../../world/block/blockType';
 import { worldToChunk, worldToLocal } from '../../world/chunk/chunkCoord';
 import { CHUNK_HEIGHT } from '../../core/utils/constants';
+import { CROP_GROWTH_CHANCE } from '../data/gameplayConstants';
 
-const GROWTH_CHANCE = 0.05;
 const WATER_MULTIPLIER = 2;
 const TICK_INTERVAL = 1.0; // seconds between growth ticks
 const WATER_RANGE = 4;
@@ -111,7 +111,7 @@ function tryGrow(
   z: number,
   block: BlockType,
 ): void {
-  let chance = GROWTH_CHANCE;
+  let chance = CROP_GROWTH_CHANCE;
   if (hasWaterNearby(cm, x, y - 1, z)) chance *= WATER_MULTIPLIER;
   if (Math.random() > chance) return;
   const next = getNextStage(block);

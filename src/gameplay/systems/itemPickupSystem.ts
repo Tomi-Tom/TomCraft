@@ -8,12 +8,10 @@ import { playerTags } from '../components/playerTag';
 import { inventories } from '../components/inventory';
 import { itemDrops } from '../components/itemDrop';
 import type { EventBus } from '../../core/events/eventBus';
+import { ITEM_PICKUP_DELAY, ITEM_ATTRACT_DIST, ITEM_PICKUP_DIST } from '../data/gameplayConstants';
 
 let pickupBus: EventBus | null = null;
 
-const PICKUP_DELAY = 0.5;
-const ATTRACT_DIST = 2.5;
-const PICKUP_DIST = 0.8;
 const ATTRACT_SPEED = 6.0;
 const DESPAWN_TIME = 300.0;
 const BOB_SPEED = 2.0;
@@ -81,19 +79,19 @@ function updateDrop(
     despawn(entity, world);
     return;
   }
-  if (!player || drop.age < PICKUP_DELAY) return;
+  if (!player || drop.age < ITEM_PICKUP_DELAY) return;
   const dx = player.x - tf.x,
     dy = player.y + 0.9 - tf.y,
     dz = player.z - tf.z;
   const distSq = dx * dx + dy * dy + dz * dz;
-  if (distSq < PICKUP_DIST * PICKUP_DIST) {
+  if (distSq < ITEM_PICKUP_DIST * ITEM_PICKUP_DIST) {
     if (tryPickup(player.entity, drop)) {
       pickupBus?.emit('ItemPickedUp', { blockType: drop.blockType });
       despawn(entity, world);
     }
     return;
   }
-  if (distSq < ATTRACT_DIST * ATTRACT_DIST)
+  if (distSq < ITEM_ATTRACT_DIST * ITEM_ATTRACT_DIST)
     attractToward(entity, tf, dx, dy, dz, Math.sqrt(distSq), dt);
 }
 

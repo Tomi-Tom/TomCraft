@@ -7,13 +7,14 @@ import { playerTags } from '../components/playerTag';
 import { hungers } from '../components/hunger';
 import { healths } from '../components/health';
 import { inputState } from '../components/inputState';
-
-const EXHAUSTION_SPRINT = 0.1;
-const EXHAUSTION_JUMP = 0.05;
-const EXHAUSTION_MINE = 0.005;
-const EXHAUSTION_THRESHOLD = 4;
-const REGEN_FOOD_MIN = 18;
-const REGEN_INTERVAL = 80;
+import {
+  EXHAUSTION_SPRINT,
+  EXHAUSTION_JUMP,
+  EXHAUSTION_MINE,
+  EXHAUSTION_THRESHOLD,
+  REGEN_FOOD_MIN,
+  REGEN_INTERVAL,
+} from '../data/gameplayConstants';
 
 let pendingMineActions = 0;
 
