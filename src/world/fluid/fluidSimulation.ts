@@ -22,7 +22,8 @@ interface FluidUpdate {
   ticksRemaining: number;
 }
 
-const MAX_UPDATES_PER_TICK = 32;
+/** Maximum fluid block updates processed per tick to prevent lag spikes. */
+const MAX_UPDATES_PER_TICK = 256;
 const pending: FluidUpdate[] = [];
 const scheduled = new Set<string>();
 const DIRS_H: ReadonlyArray<[number, number]> = [
@@ -31,18 +32,6 @@ const DIRS_H: ReadonlyArray<[number, number]> = [
   [0, 1],
   [0, -1],
 ];
-
-function posKey(x: number, y: number, z: number): string {
-  return `${x},${y},${z}`;
-}
-
-export function scheduleFluidUpdate(x: number, y: number, z: number, delay: number): void {
-  const key = posKey(x, y, z);
-  if (scheduled.has(key)) return;
-  scheduled.add(key);
-  pending.push({ x, y, z, ticksRemaining: delay });
-}
-
 const NEIGH_OFFS = [
   [0, 0, 0],
   [1, 0, 0],
@@ -52,6 +41,22 @@ const NEIGH_OFFS = [
   [0, 0, 1],
   [0, 0, -1],
 ];
+
+function posKey(x: number, y: number, z: number): string {
+  return `${x},${y},${z}`;
+}
+/** Source blocks spread at maxDistance+1 so flowing reaches maxDistance blocks. */
+function sourceLevel(f: FluidDef): number {
+  return Math.min(FLUID_LEVEL_MAX, f.maxDistance + 1);
+}
+
+export function scheduleFluidUpdate(x: number, y: number, z: number, delay: number): void {
+  const key = posKey(x, y, z);
+  if (scheduled.has(key)) return;
+  scheduled.add(key);
+  pending.push({ x, y, z, ticksRemaining: delay });
+}
+
 export function scheduleNeighborFluidUpdates(
   cm: ChunkManager,
   x: number,
@@ -123,9 +128,8 @@ function computeExpectedLevel(
   const above = getWorldBlock(cm, x, y + 1, z);
   if (getFluidForBlock(above) === f) return sourceLevel(f) - 1;
   let maxNeighbor = 0;
-  for (const [dx, dz] of DIRS_H) {
+  for (const [dx, dz] of DIRS_H)
     maxNeighbor = Math.max(maxNeighbor, effectiveLevel(cm, x + dx, y, z + dz, f));
-  }
   return maxNeighbor > 0 ? maxNeighbor - 1 : 0;
 }
 
@@ -157,18 +161,10 @@ function retractIfNeeded(
   const expected = computeExpectedLevel(cm, x, y, z, f);
   const current = getFluidLevel(cm, x, y, z);
   if (current <= expected) return;
-  if (expected <= 0) {
-    removeFluid(cm, x, y, z);
-  } else {
-    placeFlowing(cm, x, y, z, f, expected);
-  }
+  if (expected <= 0) removeFluid(cm, x, y, z);
+  else placeFlowing(cm, x, y, z, f, expected);
   remeshWithNeighbors(cm, bus, x, z);
   scheduleRetractionNeighbors(cm, x, y, z, f);
-}
-
-/** Source blocks spread at maxDistance+1 so flowing reaches maxDistance blocks. */
-function sourceLevel(f: FluidDef): number {
-  return Math.min(FLUID_LEVEL_MAX, f.maxDistance + 1);
 }
 
 function updateFluidBlock(cm: ChunkManager, bus: EventBus, x: number, y: number, z: number): void {
