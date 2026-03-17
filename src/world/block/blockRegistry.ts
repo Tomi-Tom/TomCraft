@@ -1,4 +1,5 @@
 import { BlockType } from './blockType';
+import { REDSTONE_BLOCK_DEFS } from './redstoneBlockDefs';
 
 export interface BlockDef {
   id: BlockType;
@@ -24,33 +25,24 @@ function register(
   registry.set(id, { id, solid, transparent, crossSprite, hardness, atlasIndex, lightLevel });
 }
 
-/** Get the light emission level for a block type (0-15). */
 export function getLightLevel(id: BlockType): number {
   return registry.get(id)?.lightLevel ?? 0;
 }
-
 export function getBlockDef(id: BlockType): BlockDef | undefined {
   return registry.get(id);
 }
-
 export function isSolid(id: BlockType): boolean {
   return registry.get(id)?.solid ?? false;
 }
-
 export function isTransparent(id: BlockType): boolean {
   return registry.get(id)?.transparent ?? true;
 }
-
 export function isCrossSprite(id: BlockType): boolean {
   return registry.get(id)?.crossSprite ?? false;
 }
-
-/** Get the atlas cell index for a block type. Returns -1 for AIR/unknown. */
 export function getAtlasIndex(id: BlockType): number {
   return registry.get(id)?.atlasIndex ?? -1;
 }
-
-/** True when the block is any fluid (water, lava, flowing variants). */
 export function isFluid(id: BlockType): boolean {
   return (
     id === BlockType.WATER ||
@@ -78,7 +70,9 @@ export function isDoor(id: BlockType): boolean {
     id === BlockType.DOOR_SPRUCE ||
     id === BlockType.DOOR_OAK_OPEN ||
     id === BlockType.DOOR_BIRCH_OPEN ||
-    id === BlockType.DOOR_SPRUCE_OPEN
+    id === BlockType.DOOR_SPRUCE_OPEN ||
+    id === BlockType.IRON_DOOR ||
+    id === BlockType.IRON_DOOR_OPEN
   );
 }
 
@@ -124,17 +118,7 @@ export function isLeaves(id: BlockType): boolean {
   );
 }
 
-// ─── Atlas cell order must match BLOCK_ORDER in textureAtlas.ts ───────────
-// cell 0: GRASS, 1: DIRT, 2: STONE, 3: SAND, 4: WATER, 5: WOOD_OAK,
-// 6: LEAVES_OAK, 7: BEDROCK, 8: COBBLESTONE, 9: GRAVEL, 10: COAL_ORE,
-// 11: IRON_ORE, 12: SNOW_GRASS, 13: WOOD_BIRCH, 14: LEAVES_BIRCH,
-// 15: WOOD_SPRUCE, 16: LEAVES_SPRUCE, 17: PODZOL, 18: CACTUS,
-// 19: RED_SAND, 20: PLANKS_OAK, 21: GLASS, 22: SANDSTONE,
-// 23: STONE_BRICKS, 24: CRAFTING_TABLE, 25: GOLD_ORE, 26: DIAMOND_ORE,
-// 27: TALL_GRASS, 28: FLOWER_RED, 29: DANDELION, 30: FERN, 31: POPPY,
-// 32: SNOW_BLOCK, 33: MOSSY_STONE_BRICKS, 34: PLANKS_SPRUCE, 35: PLANKS_BIRCH,
-// 36: FENCE, 37: LADDER, 38: LANTERN, 39: WOOL, 40: RED_SANDSTONE, 41: FARMLAND
-
+// Atlas cell indices must match BLOCK_ORDER in textureAtlas.ts
 register(BlockType.GRASS, true, false, false, 0.6, 0);
 register(BlockType.DIRT, true, false, false, 0.5, 1);
 register(BlockType.STONE, true, false, false, 1.0, 2);
@@ -167,8 +151,6 @@ register(BlockType.FLOWER_RED, false, true, true, 0.0, 28);
 register(BlockType.DANDELION, false, true, true, 0.0, 29);
 register(BlockType.FERN, false, true, true, 0.0, 30);
 register(BlockType.POPPY, false, true, true, 0.0, 31);
-
-// Blocks without atlas textures (not in BLOCK_ORDER) — use fallback
 register(BlockType.SNOW, true, false, false, 0.2, 12);
 register(BlockType.ICE, true, true, false, 0.5, 21);
 register(BlockType.CLAY, true, false, false, 0.6, 1);
@@ -202,18 +184,14 @@ register(BlockType.STAIRS_STONE, true, true, false, 1.0, 59);
 register(BlockType.STAIRS_COBBLE, true, true, false, 1.2, 60);
 register(BlockType.SPAWNER, true, true, false, 5.0, 61);
 register(BlockType.ENCHANTING_TABLE, true, false, false, 5.0, 26);
-// ── Wheat crop stages (cross-sprites reusing tall_grass texture) ──
-register(BlockType.WHEAT_0, false, true, true, 0.0, 27);
-register(BlockType.WHEAT_1, false, true, true, 0.0, 27);
-register(BlockType.WHEAT_2, false, true, true, 0.0, 27);
-register(BlockType.WHEAT_3, false, true, true, 0.0, 27);
-register(BlockType.WHEAT_4, false, true, true, 0.0, 27);
-register(BlockType.WHEAT_5, false, true, true, 0.0, 27);
-register(BlockType.WHEAT_6, false, true, true, 0.0, 27);
-register(BlockType.WHEAT_7, false, true, true, 0.0, 27);
+register(BlockType.TNT, true, false, false, 0, 62);
+for (let i = 0; i < 8; i++) register(BlockType.WHEAT_0 + i, false, true, true, 0.0, 27);
 register(BlockType.DOOR_OAK, true, true, false, 1.5, 43);
 register(BlockType.DOOR_BIRCH, true, true, false, 1.5, 44);
 register(BlockType.DOOR_SPRUCE, true, true, false, 1.5, 45);
 register(BlockType.DOOR_OAK_OPEN, false, true, false, 1.5, 46);
 register(BlockType.DOOR_BIRCH_OPEN, false, true, false, 1.5, 47);
 register(BlockType.DOOR_SPRUCE_OPEN, false, true, false, 1.5, 48);
+register(BlockType.SIGN, false, true, false, 1.0, 63);
+for (const def of REDSTONE_BLOCK_DEFS)
+  register(def[0], def[1], def[2], def[3], def[4], def[5], def[6]);
