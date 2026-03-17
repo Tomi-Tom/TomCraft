@@ -2,6 +2,8 @@ import type { Recipe } from './recipe';
 import { BlockType } from '../../world/block/blockType';
 import { registerToolRecipes } from './toolRecipes';
 import { registerArmorRecipes } from './armorRecipes';
+import { registerMiscRecipes } from './miscRecipes';
+import { registerRedstoneRecipes } from './redstoneRecipes';
 
 const P = BlockType.PLANKS_OAK;
 const CB = BlockType.COBBLESTONE;
@@ -186,32 +188,8 @@ add(
 // ── Armor recipes ──
 registerArmorRecipes();
 
-// ── Bow recipe (sticks diagonal + strings vertical right) ──
-const STR = BlockType.STRING;
-add(
-  [
-    [_, S, STR],
-    [S, _, STR],
-    [_, S, STR],
-  ],
-  { type: BlockType.BOW, count: 1 },
-  3,
-);
+// ── Misc recipes (bow, arrow, TNT, enchanting table, sign, boat) ──
+registerMiscRecipes();
 
-// ── Arrow recipe (flint + stick + feather) ──
-const FL = BlockType.FLINT;
-const FE = BlockType.FEATHER;
-add([[FL], [S], [FE]], { type: BlockType.ARROW, count: 4 }, 3);
-
-// ── Enchanting Table recipe (diamond + obsidian + planks) ──
-const OB = BlockType.OBSIDIAN;
-const DI = BlockType.DIAMOND;
-add(
-  [
-    [_, DI, _],
-    [OB, P, OB],
-    [OB, P, OB],
-  ],
-  { type: BlockType.ENCHANTING_TABLE, count: 1 },
-  3,
-);
+// ── Redstone recipes ──
+registerRedstoneRecipes();
