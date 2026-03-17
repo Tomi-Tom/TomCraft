@@ -161,4 +161,5 @@ export const BLOCK_NAMES: Partial<Record<number, string>> = {
   [BlockType.TRAPDOOR_OAK_OPEN]: 'Oak Trapdoor',
   [BlockType.FENCE_GATE_OAK]: 'Oak Fence Gate',
   [BlockType.FENCE_GATE_OAK_OPEN]: 'Oak Fence Gate',
+  [BlockType.EMERALD]: 'Emerald',
 };
