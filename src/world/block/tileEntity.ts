@@ -23,7 +23,35 @@ export interface SpawnerData {
   cooldown: number;
 }
 
-export type TileData = ChestData | FurnaceData | SpawnerData;
+export interface SignData {
+  kind: 'sign';
+  lines: string[];
+}
+
+export interface RepeaterData {
+  kind: 'repeater';
+  delay: 1 | 2 | 3 | 4;
+  locked: boolean;
+}
+
+export interface ComparatorData {
+  kind: 'comparator';
+  mode: 'compare' | 'subtract';
+}
+
+export interface DispenserData {
+  kind: 'dispenser';
+  items: Array<InventorySlot | null>;
+}
+
+export type TileData =
+  | ChestData
+  | FurnaceData
+  | SpawnerData
+  | SignData
+  | RepeaterData
+  | ComparatorData
+  | DispenserData;
 
 // ─── Global tile entity store (keyed by "wx,wy,wz") ─────────────────────────
 
@@ -66,6 +94,22 @@ export function createFurnace(): FurnaceData {
 
 export function createSpawner(mobType: string): SpawnerData {
   return { kind: 'spawner', mobType, cooldown: 20 + Math.random() * 20 };
+}
+
+export function createSign(): SignData {
+  return { kind: 'sign', lines: ['', '', '', ''] };
+}
+
+export function createRepeater(): RepeaterData {
+  return { kind: 'repeater', delay: 1, locked: false };
+}
+
+export function createComparator(): ComparatorData {
+  return { kind: 'comparator', mode: 'compare' };
+}
+
+export function createDispenser(): DispenserData {
+  return { kind: 'dispenser', items: new Array(9).fill(null) as null[] };
 }
 
 // ─── Serialization for IndexedDB persistence ────────────────────────────────
