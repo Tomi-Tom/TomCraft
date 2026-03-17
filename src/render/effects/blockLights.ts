@@ -9,6 +9,14 @@ const MAX_LIGHTS = 32;
 const SCAN_RADIUS = 3; // chunks around the player to scan
 const UPDATE_INTERVAL = 0.5; // seconds between full rescans
 
+// Dirty flag: starts true so the initial scan always runs.
+let lightsDirty = true;
+
+/** Mark the light map as needing a rescan (call when blocks are placed/broken). */
+export function markLightsDirty(): void {
+  lightsDirty = true;
+}
+
 export interface BlockLightState {
   scene: THREE.Scene;
   lights: THREE.PointLight[];
@@ -96,7 +104,7 @@ function applyLight(pl: THREE.PointLight, src: LightSource): void {
   pl.visible = true;
 }
 
-/** Update block lights each frame (only rescans periodically). */
+/** Update block lights each frame (only rescans when dirty AND enough time has elapsed). */
 export function updateBlockLights(
   state: BlockLightState,
   cm: ChunkManager,
@@ -105,8 +113,12 @@ export function updateBlockLights(
 ): void {
   if (!playerPos) return;
   state.timer += dt;
+
+  if (!lightsDirty) return;
   if (state.timer < UPDATE_INTERVAL) return;
+
   state.timer = 0;
+  lightsDirty = false;
 
   const pcx = Math.floor(playerPos.x / CHUNK_WIDTH);
   const pcz = Math.floor(playerPos.z / CHUNK_DEPTH);
