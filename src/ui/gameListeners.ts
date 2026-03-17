@@ -7,6 +7,7 @@ import type { CraftingTableUI } from './craftingTableUI';
 import type { ChestUI } from './chestUI';
 import type { FurnaceUI } from './furnaceUI';
 import type { EnchantUI } from './enchantUI';
+import type { TradeUI } from './tradeUI';
 import { setupPauseMenu, setupInventoryKey } from './pauseMenu';
 import {
   showDeathScreen,
@@ -15,79 +16,80 @@ import {
   isDeathScreenOpen,
 } from './deathScreen';
 import { playerTags } from '../gameplay/components/playerTag';
+import { villagerTags } from '../gameplay/components/villagerTag';
 
-function isPlayerEntity(entity: number): boolean {
-  return playerTags.has(entity);
+export interface UISet {
+  inv: InventoryUI;
+  craft: CraftingTableUI;
+  chest: ChestUI;
+  furnace: FurnaceUI;
+  enchant: EnchantUI;
+  trade: TradeUI;
 }
 
-function anyUIOpen(
-  inv: InventoryUI,
-  craft: CraftingTableUI,
-  chest: ChestUI,
-  furnace: FurnaceUI,
-  enchant: EnchantUI,
-): boolean {
-  return inv.isOpen || craft.isOpen || chest.isOpen || furnace.isOpen || enchant.isOpen;
+function anyUIOpen(u: UISet): boolean {
+  return (
+    u.inv.isOpen ||
+    u.craft.isOpen ||
+    u.chest.isOpen ||
+    u.furnace.isOpen ||
+    u.enchant.isOpen ||
+    u.trade.isOpen
+  );
 }
 
-function setupPointerLock(
-  menu: Menu,
-  inv: InventoryUI,
-  craft: CraftingTableUI,
-  chest: ChestUI,
-  furnace: FurnaceUI,
-  enchant: EnchantUI,
-  game: Game,
-): void {
+function setupPointerLock(menu: Menu, u: UISet, game: Game): void {
   document.addEventListener('pointerlockchange', () => {
-    if (
-      !document.pointerLockElement &&
-      menu.isPlaying() &&
-      !anyUIOpen(inv, craft, chest, furnace, enchant) &&
-      !isDeathScreenOpen()
-    ) {
+    if (!document.pointerLockElement && menu.isPlaying() && !anyUIOpen(u) && !isDeathScreenOpen()) {
       game.setPaused(true);
       menu.showPause();
     }
   });
 }
 
-function setupGameEvents(
-  menu: Menu,
-  inv: InventoryUI,
-  craft: CraftingTableUI,
-  chest: ChestUI,
-  furnace: FurnaceUI,
-  enchant: EnchantUI,
-  game: Game,
-): void {
-  const guard = (): boolean => !menu.isPlaying() || anyUIOpen(inv, craft, chest, furnace, enchant);
+function setupBlockUIEvents(game: Game, guard: () => boolean, u: UISet): void {
   game.events.on('OpenCraftingTable', () => {
     if (!guard()) {
       document.exitPointerLock();
-      craft.open();
+      u.craft.open();
     }
   });
   game.events.on('OpenChest', (d: { x: number; y: number; z: number }) => {
     if (!guard()) {
       document.exitPointerLock();
-      chest.open(d.x, d.y, d.z);
+      u.chest.open(d.x, d.y, d.z);
     }
   });
   game.events.on('OpenFurnace', (d: { x: number; y: number; z: number }) => {
     if (!guard()) {
       document.exitPointerLock();
-      furnace.open(d.x, d.y, d.z);
+      u.furnace.open(d.x, d.y, d.z);
     }
   });
   game.events.on('OpenEnchant', () => {
     if (!guard()) {
       document.exitPointerLock();
-      enchant.open();
+      u.enchant.open();
     }
   });
+}
+
+function setupTradeEvent(game: Game, guard: () => boolean, u: UISet): void {
+  game.events.on('OpenVillagerTrade', (d: { entity: number }) => {
+    if (guard()) return;
+    const tag = villagerTags.get(d.entity);
+    if (!tag || tag.profession === 'none') return;
+    document.exitPointerLock();
+    u.trade.open(d.entity, tag.profession, tag.level);
+  });
+}
+
+function setupGameEvents(menu: Menu, u: UISet, game: Game): void {
+  const guard = (): boolean => !menu.isPlaying() || anyUIOpen(u);
+  setupBlockUIEvents(game, guard, u);
+  setupTradeEvent(game, guard, u);
   game.events.on('EntityDied', (data: { entity: number }) => {
-    if (!isPlayerEntity(data.entity)) return;
+    if (!playerTags.has(data.entity)) return;
     game.setPaused(true);
     showDeathScreen('Un monstre vous a tué...');
   });
@@ -110,6 +112,19 @@ function setupDeathHandlers(menu: Menu, game: Game): void {
   );
 }
 
+function buildDeps(menu: Menu, u: UISet, game: Game): import('./pauseMenu').PauseMenuDeps {
+  return {
+    menu,
+    inventory: u.inv,
+    craftingTable: u.craft,
+    chest: u.chest,
+    furnace: u.furnace,
+    enchant: u.enchant,
+    trade: u.trade,
+    onPointerLock: (): void => game.requestPointerLock(),
+  };
+}
+
 export function setupListeners(
   menu: Menu,
   inv: InventoryUI,
@@ -117,22 +132,16 @@ export function setupListeners(
   chest: ChestUI,
   furnace: FurnaceUI,
   enchant: EnchantUI,
+  trade: TradeUI,
   game: Game,
   canvas: HTMLCanvasElement,
 ): void {
-  setupPointerLock(menu, inv, craft, chest, furnace, enchant, game);
-  const deps = {
-    menu,
-    inventory: inv,
-    craftingTable: craft,
-    chest,
-    furnace,
-    enchant,
-    onPointerLock: (): void => game.requestPointerLock(),
-  };
+  const u: UISet = { inv, craft, chest, furnace, enchant, trade };
+  setupPointerLock(menu, u, game);
+  const deps = buildDeps(menu, u, game);
   setupPauseMenu({ ...deps, onPause: (): void => game.setPaused(true) });
   setupInventoryKey(deps);
-  setupGameEvents(menu, inv, craft, chest, furnace, enchant, game);
+  setupGameEvents(menu, u, game);
   document.addEventListener('contextmenu', (e) => e.preventDefault());
   window.addEventListener('resize', () => {
     canvas.width = window.innerWidth;
