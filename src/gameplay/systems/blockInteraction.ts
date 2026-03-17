@@ -29,6 +29,7 @@ import {
   tryEat as eatItem,
 } from './blockInteractionHelpers2';
 import { handleClickedBlock, handleHeldItem, showSignText } from './blockInteractionHandlers';
+import { tryInteractVillager } from './villagerInteraction';
 
 export type { RayHit } from './blockRaycast';
 const HOTBAR_OFFSET = 27,
@@ -115,6 +116,7 @@ function handleInteract(
   chunks: ChunkManager,
   bus: EventBus,
 ): void {
+  if (tryInteractVillager(player.tf, bus)) return;
   const clicked = readBlock(hit.x, hit.y, hit.z, chunks);
   if (handleClickedBlock(clicked, hit, chunks, bus)) return;
   if (isBed(clicked)) {
