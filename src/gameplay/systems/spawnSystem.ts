@@ -80,6 +80,8 @@ const PRESETS: Record<MobType, MobPreset> = {
   bee: { hp: 8, width: 0.3, height: 0.3, damage: 2, detection: 10, speed: 2.7 },
   golem: { hp: 50, width: 1.2, height: 2.2, damage: 8, detection: 12, speed: 1.08 },
   snake: { hp: 10, width: 0.3, height: 0.25, damage: 3, detection: 12, speed: 2.4 },
+  villager: { hp: 20, width: 0.6, height: 1.9, damage: 0, detection: 8, speed: 1.2 },
+  iron_golem: { hp: 100, width: 1.4, height: 2.7, damage: 7, detection: 16, speed: 1.0 },
 };
 
 const PERSONALITY_WEIGHTS: [Personality, number][] = [
