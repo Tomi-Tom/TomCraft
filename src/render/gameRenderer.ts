@@ -45,6 +45,7 @@ import { getBreakProgress, getLookTarget } from '../gameplay/systems/blockIntera
 import { getDaylightFactor, getGameTime } from '../gameplay/systems/dayNightSystem';
 import { inputState } from '../gameplay/components/inputState';
 import { updateHud } from '../ui/hud';
+import { updateMinimap } from '../ui/minimap';
 import { HotbarUI } from '../ui/hotbar';
 import {
   type PostProcessingState,
@@ -52,6 +53,11 @@ import {
   updatePostProcessingSize,
 } from './postProcessing';
 
+// Dirty-flag cache — uniforms only uploaded when values change
+let _lastFogNear = -1,
+  _lastFogFar = -1,
+  _lastDaylight = -1;
+const _lastFogColor = new THREE.Color(-1, -1, -1);
 export interface RenderSystems {
   scenes: SceneManagerState;
   rdr: RendererState;
@@ -140,6 +146,35 @@ export function drawFrame(
   updatePlayerPreview(dt);
   rs.hotbar.update(dt, ecs);
   updateHud(ecs, cm, dt, inputState.sprint, inputState.crouch);
+  if (playerPos) updateMinimap(cm, playerPos.x, playerPos.z, dt);
+}
+
+function flushShaderUniforms(
+  rs: RenderSystems,
+  fog: THREE.Color,
+  sceneFog: THREE.Fog,
+  dl: number,
+): void {
+  if (!_lastFogColor.equals(fog)) {
+    rs.material.uniforms['uFogColor'].value.copy(fog);
+    rs.waterMaterial.uniforms['uFogColor'].value.copy(fog);
+    _lastFogColor.copy(fog);
+  }
+  if (Math.abs(sceneFog.near - _lastFogNear) > 0.001) {
+    rs.material.uniforms['uFogNear'].value = sceneFog.near;
+    rs.waterMaterial.uniforms['uFogNear'].value = sceneFog.near;
+    _lastFogNear = sceneFog.near;
+  }
+  if (Math.abs(sceneFog.far - _lastFogFar) > 0.001) {
+    rs.material.uniforms['uFogFar'].value = sceneFog.far;
+    rs.waterMaterial.uniforms['uFogFar'].value = sceneFog.far;
+    _lastFogFar = sceneFog.far;
+  }
+  if (Math.abs(dl - _lastDaylight) > 0.001) {
+    rs.material.uniforms['uDaylight'].value = dl;
+    rs.waterMaterial.uniforms['uDaylight'].value = dl;
+    _lastDaylight = dl;
+  }
 }
 
 function updateSkyFrame(
@@ -155,15 +190,7 @@ function updateSkyFrame(
   updateSceneLighting(rs.scenes, dl, fog, rs.renderDist ?? 4);
   if (pp) updateSunPosition(rs.scenes, new THREE.Vector3(pp.x, pp.y + 1.6, pp.z), sdx, sdy, sdz);
   rs.sunDir.set(sdx, sdy, sdz).normalize();
-  const sceneFog = rs.scenes.worldScene.fog as THREE.Fog;
-  rs.material.uniforms['uFogColor'].value.copy(fog);
-  rs.material.uniforms['uFogNear'].value = sceneFog.near;
-  rs.material.uniforms['uFogFar'].value = sceneFog.far;
-  rs.material.uniforms['uDaylight'].value = dl;
-  rs.waterMaterial.uniforms['uFogColor'].value.copy(fog);
-  rs.waterMaterial.uniforms['uFogNear'].value = sceneFog.near;
-  rs.waterMaterial.uniforms['uFogFar'].value = sceneFog.far;
-  rs.waterMaterial.uniforms['uDaylight'].value = dl;
+  flushShaderUniforms(rs, fog, rs.scenes.worldScene.fog as THREE.Fog, dl);
   updateClearColor(rs.rdr, fog);
   rs.scenes.sunLight.castShadow = dl > 0.05;
   const flash = getFlashIntensity();
