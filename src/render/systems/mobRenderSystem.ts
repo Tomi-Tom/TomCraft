@@ -11,6 +11,18 @@ import { aiStates } from '../../gameplay/components/aiState';
 import { buildMobMesh, isQuadruped, isHumanoid, isFlyer, MOB_HEIGHT } from './mobMeshBuilder';
 import { buildHat, buildHeldItem } from './accessoryBuilder';
 
+let cachedPlayer: number | null = null;
+
+function getPlayer(): number | null {
+  if (cachedPlayer !== null && playerTags.has(cachedPlayer)) return cachedPlayer;
+  for (const [entity] of playerTags.entries()) {
+    cachedPlayer = entity;
+    return entity;
+  }
+  cachedPlayer = null;
+  return null;
+}
+
 const FLASH_DURATION = 0.3;
 const HEAD_LOOK_RANGE = 8;
 const SEGMENT_HISTORY_SIZE = 12;
@@ -28,7 +40,14 @@ export function createMobRenderSystem(scene: THREE.Scene): MobRenderState {
 export function updateMobRenderSystem(state: MobRenderState, ecs: EcsWorld, dt: number): void {
   state.time += dt;
   removeDeadEntities(state, ecs);
-  const playerPos = findPlayerPosition();
+  const playerEntity = getPlayer();
+  const playerPos =
+    playerEntity !== null
+      ? (() => {
+          const t = transforms.get(playerEntity);
+          return t ? new THREE.Vector3(t.x, t.y, t.z) : null;
+        })()
+      : null;
   for (const entity of ecs.allEntities()) {
     const tag = mobTags.get(entity);
     if (!tag) continue;
@@ -135,14 +154,6 @@ function removeDeadEntities(state: MobRenderState, ecs: EcsWorld): void {
       state.groups.delete(entity);
     }
   }
-}
-
-function findPlayerPosition(): THREE.Vector3 | null {
-  for (const [entity] of playerTags.entries()) {
-    const t = transforms.get(entity);
-    if (t) return new THREE.Vector3(t.x, t.y, t.z);
-  }
-  return null;
 }
 
 function animateLegs(group: THREE.Group, entity: Entity, mobType: MobType, dt: number): void {

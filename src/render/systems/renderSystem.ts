@@ -11,6 +11,19 @@ import { buildPlayerModel, animatePlayerModel } from './playerModelBuilder';
 import { readBlock } from '../../gameplay/systems/blockRaycast';
 import { isSolid } from '../../world/block/blockRegistry';
 
+let cachedPlayer: number | null = null;
+
+function getPlayer(ecs: EcsWorld): number | null {
+  if (cachedPlayer !== null && playerTags.has(cachedPlayer)) return cachedPlayer;
+  for (const entity of ecs.allEntities()) {
+    if (!playerTags.has(entity)) continue;
+    cachedPlayer = entity;
+    return entity;
+  }
+  cachedPlayer = null;
+  return null;
+}
+
 const EYE_HEIGHT = 1.6;
 const CROUCH_EYE_HEIGHT = 1.3;
 const TP_DIST = 4.5;
@@ -53,18 +66,16 @@ function syncPlayerCamera(
   dt: number,
   cm?: ChunkManager,
 ): void {
-  for (const entity of ecs.allEntities()) {
-    if (!playerTags.has(entity)) continue;
-    const t = transforms.get(entity);
-    if (!t) continue;
-    const eye = inputState.crouch ? CROUCH_EYE_HEIGHT : EYE_HEIGHT;
-    if (inputState.thirdPerson) {
-      updateThirdPerson(state, t, eye, entity, dt, cm);
-    } else {
-      syncCameraTransform(state.camera, t.x, t.y + eye, t.z, t.ry, t.rx);
-      if (state.playerModel) state.playerModel.visible = false;
-    }
-    break;
+  const entity = getPlayer(ecs);
+  if (entity === null) return;
+  const t = transforms.get(entity);
+  if (!t) return;
+  const eye = inputState.crouch ? CROUCH_EYE_HEIGHT : EYE_HEIGHT;
+  if (inputState.thirdPerson) {
+    updateThirdPerson(state, t, eye, entity, dt, cm);
+  } else {
+    syncCameraTransform(state.camera, t.x, t.y + eye, t.z, t.ry, t.rx);
+    if (state.playerModel) state.playerModel.visible = false;
   }
 }
 
@@ -166,9 +177,7 @@ export function unregisterObject(
 }
 
 export function getPlayerTransform(ecs: EcsWorld): Transform | undefined {
-  for (const entity of ecs.allEntities()) {
-    if (!playerTags.has(entity)) continue;
-    return transforms.get(entity);
-  }
-  return undefined;
+  const entity = getPlayer(ecs);
+  if (entity === null) return undefined;
+  return transforms.get(entity);
 }
