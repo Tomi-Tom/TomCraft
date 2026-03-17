@@ -1,16 +1,19 @@
 import type { EcsWorld } from '../core/ecs/world';
 import { BlockType } from './block/blockType';
+import { isFluid } from './block/blockRegistry';
 import { transforms } from '../gameplay/components/transform';
 import { playerTags } from '../gameplay/components/playerTag';
 import { inventories } from '../gameplay/components/inventory';
 import { mobTags } from '../gameplay/components/mobTag';
 import { addXp } from '../gameplay/components/experience';
 import { getEnchantLevel } from '../gameplay/data/enchantments';
-import { getMobLoot, type LootEntry, rollLoot } from '../gameplay/data/lootTables';
+import { getBlockDrops, getMobLoot, type LootEntry, rollLoot } from '../gameplay/data/lootTables';
 import { queryEntities } from '../core/ecs/query';
 import { velocities } from '../gameplay/components/velocity';
 import { colliders } from '../gameplay/components/collider';
 import { itemDrops } from '../gameplay/components/itemDrop';
+import { removeTile, type ChestData, type FurnaceData } from './block/tileEntity';
+import { unregisterSpawner } from '../gameplay/systems/spawnerSystem';
 
 const ORE_XP: Partial<Record<BlockType, number>> = {
   [BlockType.COAL_ORE]: 1,
@@ -101,4 +104,43 @@ export function spawnMobDeathDrops(ecs: EcsWorld, entity: number): void {
   if (!tf || !mob) return;
   const loot = getMobLoot(mob.mobType);
   spawnLootDrops(ecs, tf.x, tf.y + 0.5, tf.z, loot);
+}
+
+export function dropChestContents(ecs: EcsWorld, x: number, y: number, z: number): void {
+  const tile = removeTile(x, y, z) as ChestData | undefined;
+  if (!tile || tile.kind !== 'chest') return;
+  for (const slot of tile.items)
+    if (slot)
+      for (let n = 0; n < slot.count; n++) spawnItemDrop(ecs, x + 0.5, y + 0.5, z + 0.5, slot.type);
+}
+
+export function dropFurnaceContents(ecs: EcsWorld, x: number, y: number, z: number): void {
+  const tile = removeTile(x, y, z) as FurnaceData | undefined;
+  if (!tile || tile.kind !== 'furnace') return;
+  for (const slot of [tile.input, tile.fuel, tile.output])
+    if (slot)
+      for (let n = 0; n < slot.count; n++) spawnItemDrop(ecs, x + 0.5, y + 0.5, z + 0.5, slot.type);
+}
+
+export function dropBlockItems(ecs: EcsWorld, bt: number, x: number, y: number, z: number): void {
+  if (bt <= 0 || isFluid(bt as BlockType)) return;
+  const customDrops = getBlockDrops(bt as BlockType);
+  if (customDrops)
+    spawnLootDrops(ecs, x + 0.5, y + 0.5, z + 0.5, customDrops, getPlayerFortuneLevel());
+  else
+    spawnItemDrop(
+      ecs,
+      x + 0.5,
+      y + 0.5,
+      z + 0.5,
+      bt === BlockType.BED_FOOT ? BlockType.BED_HEAD : bt,
+    );
+}
+
+export function cleanupTileEntity(bt: number, x: number, y: number, z: number): void {
+  if (bt === BlockType.SPAWNER) {
+    removeTile(x, y, z);
+    unregisterSpawner(x, y, z);
+  }
+  if (bt === BlockType.SIGN) removeTile(x, y, z);
 }

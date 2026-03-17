@@ -10,26 +10,20 @@ import { isFluid, isWheatCrop } from './block/blockRegistry';
 import { unregisterCrop } from '../gameplay/systems/cropSystem';
 import { spawnFallingBlock, isGravityBlock } from '../gameplay/systems/fallingBlockSystem';
 import { onBlockChangedForFluids } from './fluid/fluidSimulation';
-import { getBlockDrops } from '../gameplay/data/lootTables';
 import { setFluidLevel, FLUID_LEVEL_MAX } from './fluid/fluidUtils';
+import { setTile, createChest, createFurnace, createSpawner, createSign } from './block/tileEntity';
+import { openSignUI } from '../ui/signUI';
+import { registerSpawner } from '../gameplay/systems/spawnerSystem';
 import {
-  removeTile,
-  setTile,
-  createChest,
-  createFurnace,
-  createSpawner,
-  type ChestData,
-  type FurnaceData,
-} from './block/tileEntity';
-import { registerSpawner, unregisterSpawner } from '../gameplay/systems/spawnerSystem';
-import {
-  getPlayerFortuneLevel,
   grantOreXp,
   grantMobXp,
-  spawnItemDrop,
-  spawnLootDrops,
   spawnMobDeathDrops,
+  dropChestContents,
+  dropFurnaceContents,
+  dropBlockItems,
+  cleanupTileEntity,
 } from './blockEventHelpers';
+import type { BlockUpdateScheduler } from './blockUpdateScheduler';
 
 function getNeighbors(cm: ChunkManager, cx: number, cz: number): NeighborChunks {
   return {
@@ -61,8 +55,7 @@ function remeshWithNeighbors(cm: ChunkManager, bus: EventBus, x: number, z: numb
 function getWorldBlock(cm: ChunkManager, wx: number, wy: number, wz: number): BlockType {
   if (wy < 0 || wy >= CHUNK_HEIGHT) return BlockType.AIR;
   const chunk = cm.get(worldToChunk(wx), worldToChunk(wz));
-  if (!chunk) return BlockType.AIR;
-  return chunk.getBlock(worldToLocal(wx), wy, worldToLocal(wz));
+  return chunk ? chunk.getBlock(worldToLocal(wx), wy, worldToLocal(wz)) : BlockType.AIR;
 }
 
 function setWorldBlock(
@@ -113,63 +106,27 @@ function checkGravityOnPlace(
   }
 }
 
-function dropChestContents(ecs: EcsWorld, x: number, y: number, z: number): void {
-  const tile = removeTile(x, y, z) as ChestData | undefined;
-  if (!tile || tile.kind !== 'chest') return;
-  for (const slot of tile.items)
-    if (slot)
-      for (let n = 0; n < slot.count; n++) spawnItemDrop(ecs, x + 0.5, y + 0.5, z + 0.5, slot.type);
-}
-
-function dropFurnaceContents(ecs: EcsWorld, x: number, y: number, z: number): void {
-  const tile = removeTile(x, y, z) as FurnaceData | undefined;
-  if (!tile || tile.kind !== 'furnace') return;
-  for (const slot of [tile.input, tile.fuel, tile.output])
-    if (slot)
-      for (let n = 0; n < slot.count; n++) spawnItemDrop(ecs, x + 0.5, y + 0.5, z + 0.5, slot.type);
-}
-
 function handleBlockBroken(
   ecs: EcsWorld,
-  cm: ChunkManager,
-  bus: EventBus,
+  scheduler: BlockUpdateScheduler,
   ev: { x: number; y: number; z: number; blockType?: number },
 ): void {
-  remeshWithNeighbors(cm, bus, ev.x, ev.z);
   const bt = ev.blockType ?? 0;
   if (bt === BlockType.CHEST) dropChestContents(ecs, ev.x, ev.y, ev.z);
   if (bt === BlockType.FURNACE || bt === BlockType.FURNACE_LIT)
     dropFurnaceContents(ecs, ev.x, ev.y, ev.z);
   if (isWheatCrop(bt as BlockType)) unregisterCrop(ev.x, ev.y, ev.z);
-  if (bt > 0 && !isFluid(bt as BlockType)) {
-    const customDrops = getBlockDrops(bt as BlockType);
-    if (customDrops)
-      spawnLootDrops(ecs, ev.x + 0.5, ev.y + 0.5, ev.z + 0.5, customDrops, getPlayerFortuneLevel());
-    else
-      spawnItemDrop(
-        ecs,
-        ev.x + 0.5,
-        ev.y + 0.5,
-        ev.z + 0.5,
-        bt === BlockType.BED_FOOT ? BlockType.BED_HEAD : bt,
-      );
-  }
-  if (bt === BlockType.SPAWNER) {
-    removeTile(ev.x, ev.y, ev.z);
-    unregisterSpawner(ev.x, ev.y, ev.z);
-  }
+  dropBlockItems(ecs, bt, ev.x, ev.y, ev.z);
+  cleanupTileEntity(bt, ev.x, ev.y, ev.z);
   grantOreXp(bt as BlockType);
-  applyGravityBlocks(ecs, cm, bus, ev.x, ev.y, ev.z);
-  onBlockChangedForFluids(cm, ev.x, ev.y, ev.z);
+  scheduler.schedule(ev.x, ev.y, ev.z, 0);
 }
 
 function handleBlockPlaced(
-  ecs: EcsWorld,
   cm: ChunkManager,
-  bus: EventBus,
+  scheduler: BlockUpdateScheduler,
   ev: { x: number; y: number; z: number; blockType?: number },
 ): void {
-  remeshWithNeighbors(cm, bus, ev.x, ev.z);
   if (ev.blockType && isFluid(ev.blockType as BlockType))
     setFluidLevel(cm, ev.x, ev.y, ev.z, FLUID_LEVEL_MAX);
   if (ev.blockType === BlockType.CHEST) setTile(ev.x, ev.y, ev.z, createChest());
@@ -178,19 +135,44 @@ function handleBlockPlaced(
     setTile(ev.x, ev.y, ev.z, createSpawner('zombie'));
     registerSpawner(ev.x, ev.y, ev.z);
   }
-  checkGravityOnPlace(ecs, cm, bus, ev.x, ev.y, ev.z);
-  onBlockChangedForFluids(cm, ev.x, ev.y, ev.z);
+  if (ev.blockType === BlockType.SIGN) {
+    const signData = createSign();
+    setTile(ev.x, ev.y, ev.z, signData);
+    openSignUI().then((lines) => {
+      signData.lines = lines;
+    });
+  }
+  scheduler.schedule(ev.x, ev.y, ev.z, 0);
 }
 
-export function registerBlockEvents(ecs: EcsWorld, cm: ChunkManager, bus: EventBus): void {
+let _flush: (() => void) | null = null;
+
+export function registerBlockEvents(
+  ecs: EcsWorld,
+  cm: ChunkManager,
+  bus: EventBus,
+  scheduler: BlockUpdateScheduler,
+): void {
+  _flush = () =>
+    scheduler.flush((x, y, z) => {
+      remeshWithNeighbors(cm, bus, x, z);
+      applyGravityBlocks(ecs, cm, bus, x, y, z);
+      checkGravityOnPlace(ecs, cm, bus, x, y, z);
+      onBlockChangedForFluids(cm, x, y, z);
+    });
   bus.on('BlockBroken', (ev: { x: number; y: number; z: number; blockType?: number }) =>
-    handleBlockBroken(ecs, cm, bus, ev),
+    handleBlockBroken(ecs, scheduler, ev),
   );
   bus.on('BlockPlaced', (ev: { x: number; y: number; z: number; blockType?: number }) =>
-    handleBlockPlaced(ecs, cm, bus, ev),
+    handleBlockPlaced(cm, scheduler, ev),
   );
   bus.on('EntityDied', (ev: { entity: number }) => {
     spawnMobDeathDrops(ecs, ev.entity);
     grantMobXp(ev.entity);
   });
+}
+
+/** Flush scheduled block updates (remesh, gravity, fluids). Call once per tick. */
+export function flushBlockUpdates(): void {
+  _flush?.();
 }

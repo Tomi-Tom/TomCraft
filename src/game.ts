@@ -8,12 +8,10 @@ import { removeChunkAt } from './render/chunkMeshManager';
 import { drawFrame, disposeRenderSystems, type RenderSystems } from './render/gameRenderer';
 import { initRenderSystems } from './render/renderInit';
 import { transforms } from './gameplay/components/transform';
-import { velocities } from './gameplay/components/velocity';
 import { spawnPlayerEntity, cleanupPlayerEntity } from './gameplay/playerEntity';
 import { registerAllSystems } from './gameplay/registerSystems';
 import { worldToChunk } from './world/chunk/chunkCoord';
-import { registerBlockEvents } from './world/blockEvents';
-import { findSpawnPos } from './world/spawnFinder';
+import { registerBlockEvents, flushBlockUpdates } from './world/blockEvents';
 import {
   createChunkLoader,
   startChunkWorker,
@@ -24,13 +22,14 @@ import {
   type ChunkLoaderState,
 } from './world/chunkLoader';
 import { saveGame, tryRestorePlayer } from './gameSave';
-import { getPlayerSpawnPoint } from './gameplay/systems/spawnPointStore';
 import type { WorldMeta } from './world/storage/worldStorage';
 import { HotbarUI } from './ui/hotbar';
 import { setCreativeMode } from './ui/hud';
-import { healths } from './gameplay/components/health';
-import { hungers } from './gameplay/components/hunger';
 import { updateSoundSystem } from './audio/soundSystem';
+import { setTNTParticles } from './gameplay/systems/tntSystem';
+import { initMinimap } from './ui/minimap';
+import { BlockUpdateScheduler } from './world/blockUpdateScheduler';
+import { teleportToSpawn, resetPlayerStats } from './gameHelpers';
 
 export class Game {
   private ecsWorld: EcsWorld;
@@ -61,7 +60,10 @@ export class Game {
     this.loader.onSpawnChunkReady = () => this.fixSpawnPosition();
     this.cleanupResize = handleCameraResize(this.rs.rSys.camera);
     registerAllSystems(this.ecsWorld, this.chunkManager, this.eventBus);
-    registerBlockEvents(this.ecsWorld, this.chunkManager, this.eventBus);
+    const blockScheduler = new BlockUpdateScheduler({ maxUpdatesPerTick: 512 });
+    registerBlockEvents(this.ecsWorld, this.chunkManager, this.eventBus, blockScheduler);
+    setTNTParticles(this.rs.particles);
+    initMinimap();
   }
 
   setWorldMeta(meta: WorldMeta | null): void {
@@ -141,39 +143,13 @@ export class Game {
 
   respawnPlayer(): void {
     if (this.playerEntity < 0) return;
-    const hp = healths.get(this.playerEntity);
-    if (hp) {
-      hp.current = hp.max;
-      hp.iframeCooldown = 1.0;
-    }
-    const h = hungers.get(this.playerEntity);
-    if (h) {
-      h.food = 20;
-      h.saturation = 5;
-      h.exhaustion = 0;
-    }
-    this.teleportToSpawn();
+    resetPlayerStats(this.playerEntity);
+    teleportToSpawn(this.playerEntity, this.chunkManager);
   }
 
   private fixSpawnPosition(): void {
-    this.teleportToSpawn();
+    teleportToSpawn(this.playerEntity, this.chunkManager);
     this.loader.onSpawnChunkReady = undefined;
-  }
-
-  private teleportToSpawn(): void {
-    const tf = transforms.get(this.playerEntity);
-    if (!tf) return;
-    const bed = getPlayerSpawnPoint();
-    const sp = bed ?? findSpawnPos(this.chunkManager, 0, 0);
-    tf.x = sp.x;
-    tf.z = sp.z;
-    tf.y = bed ? sp.y : sp.y + 1.0;
-    const v = velocities.get(this.playerEntity);
-    if (v) {
-      v.dx = 0;
-      v.dy = 0;
-      v.dz = 0;
-    }
   }
   private loop(timestamp: number): void {
     if (!this.running) return;
@@ -183,18 +159,13 @@ export class Game {
       this.accumulator += dt;
       while (this.accumulator >= TICK_RATE) {
         this.ecsWorld.update(TICK_RATE);
+        flushBlockUpdates();
         this.accumulator -= TICK_RATE;
       }
       updateSoundSystem(dt);
       this.rs.material.uniforms['uTime'].value += dt;
       this.rs.waterMaterial.uniforms['uTime'].value += dt;
-      const tf = transforms.get(this.playerEntity);
-      if (tf) {
-        const pcx = worldToChunk(Math.floor(tf.x)),
-          pcz = worldToChunk(Math.floor(tf.z));
-        updateChunkLoading(this.loader, this.chunkManager, this.eventBus, pcx, pcz);
-        this.unloadFar(pcx, pcz);
-      }
+      this.updateWorld();
     }
     drawFrame(
       this.rs,
@@ -204,6 +175,15 @@ export class Game {
       transforms.get(this.playerEntity) ?? undefined,
     );
     this.frameId = requestAnimationFrame((t) => this.loop(t));
+  }
+
+  private updateWorld(): void {
+    const tf = transforms.get(this.playerEntity);
+    if (!tf) return;
+    const pcx = worldToChunk(Math.floor(tf.x)),
+      pcz = worldToChunk(Math.floor(tf.z));
+    updateChunkLoading(this.loader, this.chunkManager, this.eventBus, pcx, pcz);
+    this.unloadFar(pcx, pcz);
   }
 
   private unloadFar(pcx: number, pcz: number): void {
