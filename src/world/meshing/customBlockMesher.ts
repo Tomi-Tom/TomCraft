@@ -12,7 +12,22 @@ import {
   FENCE_FACES,
   BED_FACES,
 } from './customBlockGeometry2';
-import { SLAB_FACES, STAIR_FACES } from './customBlockGeometry3';
+import { SLAB_FACES, STAIR_FACES, SIGN_FACES } from './customBlockGeometry3';
+import {
+  REDSTONE_DUST_FACES,
+  REDSTONE_TORCH_FACES,
+  LEVER_FACES,
+  BUTTON_FACES,
+  PRESSURE_PLATE_FACES,
+  REPEATER_FACES,
+} from './redstoneGeometry';
+import {
+  RAIL_FACES,
+  TRAPDOOR_FACES,
+  TRAPDOOR_OPEN_FACES,
+  FENCE_GATE_FACES,
+  FENCE_GATE_OPEN_FACES,
+} from './railDoorGeometry';
 import { isBed } from '../block/blockRegistry';
 
 // ─── Public API ──────────────────────────────────────────────────────────────
@@ -24,11 +39,22 @@ export function hasCustomGeometry(block: BlockType): boolean {
     isBed(block) ||
     isSlab(block) ||
     isStair(block) ||
+    isTrapdoor(block) ||
+    isFenceGate(block) ||
+    isButton(block) ||
+    isPressurePlate(block) ||
+    isRepeater(block) ||
+    isRail(block) ||
     block === BlockType.CACTUS ||
     block === BlockType.LADDER ||
     block === BlockType.LANTERN ||
     block === BlockType.FENCE ||
-    block === BlockType.TORCH
+    block === BlockType.TORCH ||
+    block === BlockType.SIGN ||
+    block === BlockType.REDSTONE_DUST ||
+    block === BlockType.REDSTONE_TORCH ||
+    block === BlockType.REDSTONE_TORCH_OFF ||
+    block === BlockType.LEVER
   );
 }
 
@@ -45,6 +71,39 @@ export function isStair(block: BlockType): boolean {
     block === BlockType.STAIRS_OAK ||
     block === BlockType.STAIRS_STONE ||
     block === BlockType.STAIRS_COBBLE
+  );
+}
+
+export function isTrapdoor(block: BlockType): boolean {
+  return block === BlockType.TRAPDOOR_OAK || block === BlockType.TRAPDOOR_OAK_OPEN;
+}
+
+export function isFenceGate(block: BlockType): boolean {
+  return block === BlockType.FENCE_GATE_OAK || block === BlockType.FENCE_GATE_OAK_OPEN;
+}
+
+export function isButton(block: BlockType): boolean {
+  return block === BlockType.BUTTON_STONE || block === BlockType.BUTTON_WOOD;
+}
+
+export function isPressurePlate(block: BlockType): boolean {
+  return block === BlockType.PRESSURE_PLATE_STONE || block === BlockType.PRESSURE_PLATE_WOOD;
+}
+
+export function isRepeater(block: BlockType): boolean {
+  return (
+    block === BlockType.REPEATER ||
+    block === BlockType.REPEATER_ON ||
+    block === BlockType.COMPARATOR ||
+    block === BlockType.COMPARATOR_ON
+  );
+}
+
+export function isRail(block: BlockType): boolean {
+  return (
+    block === BlockType.RAIL ||
+    block === BlockType.POWERED_RAIL ||
+    block === BlockType.POWERED_RAIL_ON
   );
 }
 
@@ -72,10 +131,23 @@ function getCustomFaces(block: BlockType): FaceDef[] {
   if (isBed(block)) return BED_FACES;
   if (isSlab(block)) return SLAB_FACES;
   if (isStair(block)) return STAIR_FACES;
+  if (isRail(block)) return RAIL_FACES;
+  if (isRepeater(block)) return REPEATER_FACES;
+  if (isButton(block)) return BUTTON_FACES;
+  if (isPressurePlate(block)) return PRESSURE_PLATE_FACES;
+  if (block === BlockType.TRAPDOOR_OAK_OPEN) return TRAPDOOR_OPEN_FACES;
+  if (block === BlockType.TRAPDOOR_OAK) return TRAPDOOR_FACES;
+  if (block === BlockType.FENCE_GATE_OAK_OPEN) return FENCE_GATE_OPEN_FACES;
+  if (block === BlockType.FENCE_GATE_OAK) return FENCE_GATE_FACES;
   if (block === BlockType.CACTUS) return CACTUS_FACES;
   if (block === BlockType.LADDER) return LADDER_FACES;
   if (block === BlockType.LANTERN) return LANTERN_FACES;
   if (block === BlockType.TORCH) return TORCH_FACES;
+  if (block === BlockType.SIGN) return SIGN_FACES;
+  if (block === BlockType.REDSTONE_DUST) return REDSTONE_DUST_FACES;
+  if (block === BlockType.REDSTONE_TORCH || block === BlockType.REDSTONE_TORCH_OFF)
+    return REDSTONE_TORCH_FACES;
+  if (block === BlockType.LEVER) return LEVER_FACES;
   return FENCE_FACES;
 }
 
