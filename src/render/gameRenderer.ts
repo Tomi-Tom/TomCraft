@@ -17,6 +17,7 @@ import type { FallingBlockRenderState } from './systems/fallingBlockRenderer';
 import { updateSceneLighting, updateSunPosition } from './sceneManager';
 import { renderFrame, updateFrustum, updateClearColor, syncSkyCamera } from './renderer';
 import { processPendingMeshes, disposeAll } from './chunkMeshManager';
+import { updateLodLevels } from './chunkLod';
 import { updateHighlight } from './effects/blockHighlight';
 import { updateParticles } from './effects/particles';
 import { updateBlockLights, disposeBlockLights } from './effects/blockLights';
@@ -52,12 +53,7 @@ import {
   renderWithPostProcessing,
   updatePostProcessingSize,
 } from './postProcessing';
-
-// Dirty-flag cache — uniforms only uploaded when values change
-let _lastFogNear = -1,
-  _lastFogFar = -1,
-  _lastDaylight = -1;
-const _lastFogColor = new THREE.Color(-1, -1, -1);
+import { flushShaderUniforms } from './shaderUniforms';
 export interface RenderSystems {
   scenes: SceneManagerState;
   rdr: RendererState;
@@ -147,6 +143,7 @@ export function drawFrame(
   dt: number,
   playerPos: { x: number; y: number; z: number } | undefined,
 ): void {
+  if (playerPos && cm) updateLodLevels(rs.cmm, cm, playerPos);
   updateSystems(rs, ecs, dt, playerPos, cm);
   renderScene(rs);
   ensurePlayerPreview();
@@ -154,35 +151,6 @@ export function drawFrame(
   rs.hotbar.update(dt, ecs);
   updateHud(ecs, cm, dt, inputState.sprint, inputState.crouch);
   if (playerPos) updateMinimap(cm, playerPos.x, playerPos.z, dt);
-}
-
-function setUniform(rs: RenderSystems, key: string, val: number): void {
-  rs.material.uniforms[key].value = val;
-  rs.waterMaterial.uniforms[key].value = val;
-}
-function flushShaderUniforms(
-  rs: RenderSystems,
-  fog: THREE.Color,
-  sceneFog: THREE.Fog,
-  dl: number,
-): void {
-  if (!_lastFogColor.equals(fog)) {
-    rs.material.uniforms['uFogColor'].value.copy(fog);
-    rs.waterMaterial.uniforms['uFogColor'].value.copy(fog);
-    _lastFogColor.copy(fog);
-  }
-  if (Math.abs(sceneFog.near - _lastFogNear) > 0.001) {
-    setUniform(rs, 'uFogNear', sceneFog.near);
-    _lastFogNear = sceneFog.near;
-  }
-  if (Math.abs(sceneFog.far - _lastFogFar) > 0.001) {
-    setUniform(rs, 'uFogFar', sceneFog.far);
-    _lastFogFar = sceneFog.far;
-  }
-  if (Math.abs(dl - _lastDaylight) > 0.001) {
-    setUniform(rs, 'uDaylight', dl);
-    _lastDaylight = dl;
-  }
 }
 
 function updateSkyFrame(

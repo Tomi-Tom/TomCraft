@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { EventBus } from '../core/events/eventBus';
 import type { SplitMeshData, MeshData } from '../world/meshing/meshBuilder';
 import { CHUNK_WIDTH, CHUNK_DEPTH } from '../core/utils/constants';
+import { getLodLevel } from './chunkLod';
 
 const MAX_DIRTY_PER_FRAME = 8;
 
@@ -22,6 +23,7 @@ interface ChunkMeshPair {
 export interface ChunkMeshManagerState {
   meshes: Map<string, ChunkMeshPair>;
   pendingMeshes: Map<string, SplitMeshData>;
+  lodLevels: Map<string, number>;
   unsubscribe: () => void;
 }
 
@@ -36,12 +38,13 @@ export function createChunkMeshManager(
 ): ChunkMeshManagerState {
   const meshes = new Map<string, ChunkMeshPair>();
   const pendingMeshes = new Map<string, SplitMeshData>();
+  const lodLevels = new Map<string, number>();
 
   const unsub = eventBus.on<ChunkMeshEvent>('ChunkMeshed', (ev) => {
     pendingMeshes.set(chunkKey(ev.cx, ev.cz), ev.data);
   });
 
-  return { meshes, pendingMeshes, unsubscribe: unsub };
+  return { meshes, pendingMeshes, lodLevels, unsubscribe: unsub };
 }
 
 function chunkSortKey(
@@ -61,6 +64,24 @@ function chunkSortKey(
   return [inFrustum, dx * dx + dz * dz];
 }
 
+function sortEntries(
+  entries: [string, SplitMeshData][],
+  playerPos?: { x: number; y: number; z: number },
+  frustum?: THREE.Frustum,
+): void {
+  if (entries.length <= 1 || (!playerPos && !frustum)) return;
+  const px = playerPos?.x ?? 0,
+    pz = playerPos?.z ?? 0;
+  entries.sort(([keyA], [keyB]) => {
+    const [cxA, czA] = keyA.split(',').map(Number);
+    const [cxB, czB] = keyB.split(',').map(Number);
+    const [ifA, distA] = chunkSortKey(cxA, czA, frustum, px, pz);
+    const [ifB, distB] = chunkSortKey(cxB, czB, frustum, px, pz);
+    if (ifA !== ifB) return ifA ? -1 : 1;
+    return distA - distB;
+  });
+}
+
 export function processPendingMeshes(
   state: ChunkMeshManagerState,
   scene: THREE.Scene,
@@ -70,22 +91,15 @@ export function processPendingMeshes(
   frustum?: THREE.Frustum,
 ): void {
   const entries = Array.from(state.pendingMeshes.entries());
-  if (entries.length > 1 && (playerPos || frustum)) {
-    const px = playerPos?.x ?? 0,
-      pz = playerPos?.z ?? 0;
-    entries.sort(([keyA], [keyB]) => {
-      const [cxA, czA] = keyA.split(',').map(Number);
-      const [cxB, czB] = keyB.split(',').map(Number);
-      const [ifA, distA] = chunkSortKey(cxA, czA, frustum, px, pz);
-      const [ifB, distB] = chunkSortKey(cxB, czB, frustum, px, pz);
-      if (ifA !== ifB) return ifA ? -1 : 1;
-      return distA - distB;
-    });
-  }
+  sortEntries(entries, playerPos, frustum);
   let built = 0;
   for (const [key, data] of entries) {
     if (built >= MAX_DIRTY_PER_FRAME) break;
     state.pendingMeshes.delete(key);
+    if (playerPos && !state.lodLevels.has(key)) {
+      const [cx, cz] = key.split(',').map(Number);
+      state.lodLevels.set(key, getLodLevel(cx, cz, playerPos));
+    }
     rebuildChunkMesh(state, scene, opaqueMaterial, waterMaterial, key, data);
     built++;
   }
@@ -169,7 +183,9 @@ export function removeChunkAt(
   cx: number,
   cz: number,
 ): void {
-  removeChunkMesh(state, scene, chunkKey(cx, cz));
+  const key = chunkKey(cx, cz);
+  removeChunkMesh(state, scene, key);
+  state.lodLevels.delete(key);
 }
 
 export function disposeAll(state: ChunkMeshManagerState, scene: THREE.Scene): void {
@@ -177,5 +193,6 @@ export function disposeAll(state: ChunkMeshManagerState, scene: THREE.Scene): vo
     removeChunkMesh(state, scene, key);
   }
   state.pendingMeshes.clear();
+  state.lodLevels.clear();
   state.unsubscribe();
 }
