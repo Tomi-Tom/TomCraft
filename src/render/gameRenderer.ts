@@ -88,7 +88,14 @@ function updateSystems(
   playerPos?: { x: number; y: number; z: number },
   cm?: ChunkManager,
 ): void {
-  processPendingMeshes(rs.cmm, rs.scenes.worldScene, rs.material, rs.waterMaterial);
+  processPendingMeshes(
+    rs.cmm,
+    rs.scenes.worldScene,
+    rs.material,
+    rs.waterMaterial,
+    playerPos,
+    rs.rdr.frustum,
+  );
   updateSkyFrame(rs, dt, playerPos);
   if (!rs.rSys.playerModel) initPlayerModel(rs.rSys, rs.scenes.worldScene);
   updateRenderSystem(rs.rSys, ecs, dt, cm);
