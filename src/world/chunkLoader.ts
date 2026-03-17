@@ -7,13 +7,14 @@ import { serializeTiles, deserializeTiles, getTile, setTile } from './block/tile
 import { CHUNK_WIDTH, CHUNK_DEPTH } from '../core/utils/constants';
 import type { EventBus } from '../core/events/eventBus';
 import type { ChunkWorkerResponse } from './workers/chunkWorker';
+import { WorkerPool } from './workers/workerPool';
 import { generateChestLoot } from './generation/lootChests';
 import type { ChestPlacement, SpawnerPlacement } from './generation/structureGenerator';
 import { registerSpawner } from '../gameplay/systems/spawnerSystem';
 
 export interface ChunkLoaderState {
   pending: Set<string>;
-  worker: Worker | null;
+  pool: WorkerPool | null;
   seed: number;
   worldId: string;
   renderDist: number;
@@ -21,23 +22,35 @@ export interface ChunkLoaderState {
 }
 
 export function createChunkLoader(): ChunkLoaderState {
-  return { pending: new Set(), worker: null, seed: 0, worldId: 'default', renderDist: 4 };
+  return { pending: new Set(), pool: null, seed: 0, worldId: 'default', renderDist: 4 };
 }
+
+const WORKER_COUNT = Math.min(
+  typeof navigator !== 'undefined' ? navigator.hardwareConcurrency || 2 : 2,
+  4,
+);
 
 export function startChunkWorker(
   state: ChunkLoaderState,
   onGenerated: (r: ChunkWorkerResponse) => void,
 ): void {
-  state.worker = new Worker(new URL('./workers/chunkWorker.ts', import.meta.url), {
-    type: 'module',
-  });
-  state.worker.onmessage = (ev: MessageEvent<ChunkWorkerResponse>) => onGenerated(ev.data);
+  state.pool = new WorkerPool(
+    () => new Worker(new URL('./workers/chunkWorker.ts', import.meta.url), { type: 'module' }),
+    WORKER_COUNT,
+  );
+  // Store the callback so requestChunk can use it via the pool's promise API
+  (state as ChunkLoaderStateInternal)._onGenerated = onGenerated;
+}
+
+/** Internal extension to carry the callback. */
+interface ChunkLoaderStateInternal extends ChunkLoaderState {
+  _onGenerated?: (r: ChunkWorkerResponse) => void;
 }
 
 export function terminateChunkWorker(state: ChunkLoaderState): void {
-  if (state.worker) {
-    state.worker.terminate();
-    state.worker = null;
+  if (state.pool) {
+    state.pool.terminate();
+    state.pool = null;
   }
 }
 
@@ -133,7 +146,12 @@ export async function requestChunk(
   } catch {
     /* generate via worker */
   }
-  state.worker?.postMessage({ cx, cz, seed: state.seed });
+  const onGenerated = (state as ChunkLoaderStateInternal)._onGenerated;
+  if (state.pool && onGenerated) {
+    state.pool
+      .post(cx, cz, state.seed)
+      .then((data) => onGenerated(data as unknown as ChunkWorkerResponse));
+  }
 }
 
 /** Save a chunk to IndexedDB before unloading it from memory. */
