@@ -14,6 +14,7 @@ import { setFluidLevel, FLUID_LEVEL_MAX } from './fluid/fluidUtils';
 import { setTile, createChest, createFurnace, createSpawner, createSign } from './block/tileEntity';
 import { openSignUI } from '../ui/signUI';
 import { registerSpawner } from '../gameplay/systems/spawnerSystem';
+import { markLightsDirty } from '../render/effects/blockLights';
 import {
   grantOreXp,
   grantMobXp,
@@ -120,6 +121,7 @@ function handleBlockBroken(
   cleanupTileEntity(bt, ev.x, ev.y, ev.z);
   grantOreXp(bt as BlockType);
   scheduler.schedule(ev.x, ev.y, ev.z, 0);
+  markLightsDirty();
 }
 
 function handleBlockPlaced(
@@ -143,6 +145,7 @@ function handleBlockPlaced(
     });
   }
   scheduler.schedule(ev.x, ev.y, ev.z, 0);
+  markLightsDirty();
 }
 
 let _flush: (() => void) | null = null;
