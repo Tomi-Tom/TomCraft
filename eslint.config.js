@@ -45,7 +45,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ['src/render/systems/mobMeshBuilders/**/*.ts', 'src/render/systems/accessoryBuilder.ts'],
+    files: ['src/render/systems/mobMeshBuilders/**/*.ts', 'src/render/systems/hatBuilder.ts'],
     rules: {
       'max-lines': 'off',
       'max-lines-per-function': 'off',
@@ -55,6 +55,7 @@ export default tseslint.config(
     files: [
       'src/gameplay/systems/behaviors/*.ts',
       'src/gameplay/systems/aiSystem.ts',
+      'src/gameplay/systems/blockInteraction.ts',
       'src/gameplay/systems/ecosystemSystem.ts',
       'src/gameplay/systems/spawnSystem.ts',
       'src/gameplay/systems/combatSystem.ts',

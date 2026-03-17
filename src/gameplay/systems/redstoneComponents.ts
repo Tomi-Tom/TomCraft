@@ -2,6 +2,7 @@ import type { ChunkManager } from '../../world/chunk/chunkManager';
 import type { EventBus } from '../../core/events/eventBus';
 import type { BlockUpdateScheduler } from '../../world/blockUpdateScheduler';
 import { BlockType } from '../../world/block/blockType';
+import { activateTNT } from './tntSystem';
 import { REDSTONE_MAX_SIGNAL, BUTTON_PULSE_TICKS } from '../data/redstoneConstants';
 import {
   getTile,
@@ -158,6 +159,18 @@ export function updateLamp(x: number, y: number, z: number, chunks: ChunkManager
     writeWorldBlock(x, y, z, BlockType.REDSTONE_LAMP_ON, chunks);
   } else if (!powered && bt === BlockType.REDSTONE_LAMP_ON) {
     writeWorldBlock(x, y, z, BlockType.REDSTONE_LAMP, chunks);
+  }
+}
+
+export { updateRedstoneDoor } from './redstoneDoor';
+
+/** Activate TNT when it receives redstone power. */
+export function updateRedstoneTNT(x: number, y: number, z: number, chunks: ChunkManager): void {
+  const bt = readWorldBlock(x, y, z, chunks);
+  if (bt !== BlockType.TNT) return;
+  if (hasAdjacentSignal(x, y, z, chunks, false)) {
+    writeWorldBlock(x, y, z, BlockType.AIR, chunks);
+    activateTNT(x, y, z, 4.0);
   }
 }
 

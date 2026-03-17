@@ -28,6 +28,7 @@ import {
   tryUseBow as useBow,
   tryEat as eatItem,
 } from './blockInteractionHelpers2';
+import { handleClickedBlock, handleHeldItem, showSignText } from './blockInteractionHandlers';
 
 export type { RayHit } from './blockRaycast';
 const HOTBAR_OFFSET = 27,
@@ -104,6 +105,10 @@ function processPlaceQueue(
   }
 }
 
+function isClickableDoor(clicked: BlockType): boolean {
+  return isDoor(clicked) && clicked !== BlockType.IRON_DOOR && clicked !== BlockType.IRON_DOOR_OPEN;
+}
+
 function handleInteract(
   hit: RayHit,
   player: { entity: number; tf: PlayerTf },
@@ -111,30 +116,20 @@ function handleInteract(
   bus: EventBus,
 ): void {
   const clicked = readBlock(hit.x, hit.y, hit.z, chunks);
-  if (clicked === BlockType.CRAFTING_TABLE) {
-    bus.emit('OpenCraftingTable', {});
-    return;
-  }
-  if (clicked === BlockType.CHEST) {
-    bus.emit('OpenChest', { x: hit.x, y: hit.y, z: hit.z });
-    return;
-  }
-  if (clicked === BlockType.ENCHANTING_TABLE) {
-    bus.emit('OpenEnchant', {});
-    return;
-  }
-  if (clicked === BlockType.FURNACE || clicked === BlockType.FURNACE_LIT) {
-    bus.emit('OpenFurnace', { x: hit.x, y: hit.y, z: hit.z });
-    return;
-  }
+  if (handleClickedBlock(clicked, hit, chunks, bus)) return;
   if (isBed(clicked)) {
     interactBed(hit.x, hit.y, hit.z, bus);
     return;
   }
-  if (isDoor(clicked)) {
+  if (isClickableDoor(clicked)) {
     toggleDoor(hit.x, hit.y, hit.z, clicked, chunks, bus);
     return;
   }
+  if (clicked === BlockType.SIGN) {
+    showSignText(hit.x, hit.y, hit.z);
+    return;
+  }
+  if (handleHeldItem(hit, player, chunks, activeHotbarSlot)) return;
   const creative = !!playerTags.get(player.entity)?.creative;
   if (plantSeed(hit, player.entity, activeHotbarSlot, chunks, bus, creative)) return;
   if (useBow(player.entity, activeHotbarSlot)) return;
