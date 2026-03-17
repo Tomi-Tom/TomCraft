@@ -5,6 +5,9 @@ import { CHUNK_WIDTH, CHUNK_DEPTH } from '../core/utils/constants';
 
 const MAX_DIRTY_PER_FRAME = 8;
 
+// Reusable object to avoid per-frame allocations during frustum testing
+const _chunkCenter = new THREE.Vector3();
+
 export interface ChunkMeshEvent {
   cx: number;
   cz: number;
@@ -41,14 +44,46 @@ export function createChunkMeshManager(
   return { meshes, pendingMeshes, unsubscribe: unsub };
 }
 
+function chunkSortKey(
+  cx: number,
+  cz: number,
+  frustum: THREE.Frustum | undefined,
+  px: number,
+  pz: number,
+): [boolean, number] {
+  let inFrustum = true;
+  if (frustum) {
+    _chunkCenter.set(cx * CHUNK_WIDTH + 8, 32, cz * CHUNK_DEPTH + 8);
+    inFrustum = frustum.containsPoint(_chunkCenter);
+  }
+  const dx = cx * CHUNK_WIDTH + 8 - px;
+  const dz = cz * CHUNK_DEPTH + 8 - pz;
+  return [inFrustum, dx * dx + dz * dz];
+}
+
 export function processPendingMeshes(
   state: ChunkMeshManagerState,
   scene: THREE.Scene,
   opaqueMaterial: THREE.ShaderMaterial,
   waterMaterial: THREE.ShaderMaterial,
+  playerPos?: { x: number; y: number; z: number },
+  frustum?: THREE.Frustum,
 ): void {
+  const entries = Array.from(state.pendingMeshes.entries());
+  if (entries.length > 1 && (playerPos || frustum)) {
+    const px = playerPos?.x ?? 0,
+      pz = playerPos?.z ?? 0;
+    entries.sort(([keyA], [keyB]) => {
+      const [cxA, czA] = keyA.split(',').map(Number);
+      const [cxB, czB] = keyB.split(',').map(Number);
+      const [ifA, distA] = chunkSortKey(cxA, czA, frustum, px, pz);
+      const [ifB, distB] = chunkSortKey(cxB, czB, frustum, px, pz);
+      if (ifA !== ifB) return ifA ? -1 : 1;
+      return distA - distB;
+    });
+  }
   let built = 0;
-  for (const [key, data] of state.pendingMeshes) {
+  for (const [key, data] of entries) {
     if (built >= MAX_DIRTY_PER_FRAME) break;
     state.pendingMeshes.delete(key);
     rebuildChunkMesh(state, scene, opaqueMaterial, waterMaterial, key, data);
