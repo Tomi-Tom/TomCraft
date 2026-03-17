@@ -11,7 +11,16 @@ import { unregisterCrop } from '../gameplay/systems/cropSystem';
 import { spawnFallingBlock, isGravityBlock } from '../gameplay/systems/fallingBlockSystem';
 import { onBlockChangedForFluids } from './fluid/fluidSimulation';
 import { setFluidLevel, FLUID_LEVEL_MAX } from './fluid/fluidUtils';
-import { setTile, createChest, createFurnace, createSpawner, createSign } from './block/tileEntity';
+import {
+  setTile,
+  createChest,
+  createFurnace,
+  createSpawner,
+  createSign,
+  createRepeater,
+  createComparator,
+  createDispenser,
+} from './block/tileEntity';
 import { openSignUI } from '../ui/signUI';
 import { registerSpawner } from '../gameplay/systems/spawnerSystem';
 import { markLightsDirty } from '../render/effects/blockLights';
@@ -25,6 +34,7 @@ import {
   cleanupTileEntity,
 } from './blockEventHelpers';
 import type { BlockUpdateScheduler } from './blockUpdateScheduler';
+import { triggerRedstoneIfNeeded } from '../gameplay/systems/redstoneSystem';
 
 function getNeighbors(cm: ChunkManager, cx: number, cz: number): NeighborChunks {
   return {
@@ -99,6 +109,7 @@ function checkGravityOnPlace(
 
 function handleBlockBroken(
   ecs: EcsWorld,
+  cm: ChunkManager,
   scheduler: BlockUpdateScheduler,
   ev: { x: number; y: number; z: number; blockType?: number },
 ): void {
@@ -111,6 +122,7 @@ function handleBlockBroken(
   cleanupTileEntity(bt, ev.x, ev.y, ev.z);
   grantOreXp(bt as BlockType);
   scheduler.schedule(ev.x, ev.y, ev.z, 0);
+  triggerRedstoneIfNeeded(ev.x, ev.y, ev.z, cm);
   markLightsDirty();
 }
 
@@ -134,7 +146,11 @@ function handleBlockPlaced(
       signData.lines = lines;
     });
   }
+  if (ev.blockType === BlockType.REPEATER) setTile(ev.x, ev.y, ev.z, createRepeater());
+  if (ev.blockType === BlockType.COMPARATOR) setTile(ev.x, ev.y, ev.z, createComparator());
+  if (ev.blockType === BlockType.DISPENSER) setTile(ev.x, ev.y, ev.z, createDispenser());
   scheduler.schedule(ev.x, ev.y, ev.z, 0);
+  triggerRedstoneIfNeeded(ev.x, ev.y, ev.z, cm);
   markLightsDirty();
 }
 
@@ -177,7 +193,7 @@ export function registerBlockEvents(
 ): void {
   _flush = makeFlush(ecs, cm, bus, scheduler);
   bus.on('BlockBroken', (ev: { x: number; y: number; z: number; blockType?: number }) =>
-    handleBlockBroken(ecs, scheduler, ev),
+    handleBlockBroken(ecs, cm, scheduler, ev),
   );
   bus.on('BlockPlaced', (ev: { x: number; y: number; z: number; blockType?: number }) =>
     handleBlockPlaced(cm, scheduler, ev),

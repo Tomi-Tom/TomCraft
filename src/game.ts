@@ -62,8 +62,8 @@ export class Game {
     this.loader = createChunkLoader();
     this.loader.onSpawnChunkReady = () => this.fixSpawnPosition();
     this.cleanupResize = handleCameraResize(this.rs.rSys.camera);
-    registerAllSystems(this.ecsWorld, this.chunkManager, this.eventBus);
     const blockScheduler = new BlockUpdateScheduler({ maxUpdatesPerTick: 512 });
+    registerAllSystems(this.ecsWorld, this.chunkManager, this.eventBus, blockScheduler);
     registerBlockEvents(this.ecsWorld, this.chunkManager, this.eventBus, blockScheduler);
     setTNTParticles(this.rs.particles);
     initMinimap();
