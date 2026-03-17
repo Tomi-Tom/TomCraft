@@ -11,6 +11,8 @@ import { aiStates } from '../../gameplay/components/aiState';
 import { buildMobMesh, isQuadruped, isHumanoid, isFlyer, MOB_HEIGHT } from './mobMeshBuilder';
 import { buildHat, buildHeldItem } from './accessoryBuilder';
 
+const _tempVec = new THREE.Vector3();
+
 let cachedPlayer: number | null = null;
 
 function getPlayer(): number | null {
@@ -37,7 +39,12 @@ export function createMobRenderSystem(scene: THREE.Scene): MobRenderState {
   return { groups: new Map(), scene, time: 0 };
 }
 
-export function updateMobRenderSystem(state: MobRenderState, ecs: EcsWorld, dt: number): void {
+export function updateMobRenderSystem(
+  state: MobRenderState,
+  ecs: EcsWorld,
+  dt: number,
+  frustum?: THREE.Frustum,
+): void {
   state.time += dt;
   removeDeadEntities(state, ecs);
   const playerEntity = getPlayer();
@@ -64,6 +71,16 @@ export function updateMobRenderSystem(state: MobRenderState, ecs: EcsWorld, dt: 
     }
     group.position.set(t.x, t.y, t.z);
     group.rotation.y = t.ry;
+
+    // Frustum culling — skip animation for off-screen mobs
+    if (frustum) {
+      _tempVec.set(t.x, t.y + 1, t.z);
+      if (!frustum.containsPoint(_tempVec)) {
+        group.visible = false;
+        continue;
+      }
+      group.visible = true;
+    }
 
     animateLegs(group, entity, tag.mobType, dt);
     animateHead(group, entity, tag.mobType, playerPos, dt);

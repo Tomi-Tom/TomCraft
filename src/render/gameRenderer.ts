@@ -92,7 +92,7 @@ function updateSystems(
   updateSkyFrame(rs, dt, playerPos);
   if (!rs.rSys.playerModel) initPlayerModel(rs.rSys, rs.scenes.worldScene);
   updateRenderSystem(rs.rSys, ecs, dt, cm);
-  updateMobRenderSystem(rs.mrSys, ecs, dt);
+  updateMobRenderSystem(rs.mrSys, ecs, dt, rs.rdr.frustum);
   updateItemDropRenderer(rs.idSys, ecs, dt);
   updateFallingBlockRenderer(rs.fbSys, ecs);
   updateHighlight(rs.hl, getLookTarget(), getBreakProgress());
@@ -149,6 +149,10 @@ export function drawFrame(
   if (playerPos) updateMinimap(cm, playerPos.x, playerPos.z, dt);
 }
 
+function setUniform(rs: RenderSystems, key: string, val: number): void {
+  rs.material.uniforms[key].value = val;
+  rs.waterMaterial.uniforms[key].value = val;
+}
 function flushShaderUniforms(
   rs: RenderSystems,
   fog: THREE.Color,
@@ -161,18 +165,15 @@ function flushShaderUniforms(
     _lastFogColor.copy(fog);
   }
   if (Math.abs(sceneFog.near - _lastFogNear) > 0.001) {
-    rs.material.uniforms['uFogNear'].value = sceneFog.near;
-    rs.waterMaterial.uniforms['uFogNear'].value = sceneFog.near;
+    setUniform(rs, 'uFogNear', sceneFog.near);
     _lastFogNear = sceneFog.near;
   }
   if (Math.abs(sceneFog.far - _lastFogFar) > 0.001) {
-    rs.material.uniforms['uFogFar'].value = sceneFog.far;
-    rs.waterMaterial.uniforms['uFogFar'].value = sceneFog.far;
+    setUniform(rs, 'uFogFar', sceneFog.far);
     _lastFogFar = sceneFog.far;
   }
   if (Math.abs(dl - _lastDaylight) > 0.001) {
-    rs.material.uniforms['uDaylight'].value = dl;
-    rs.waterMaterial.uniforms['uDaylight'].value = dl;
+    setUniform(rs, 'uDaylight', dl);
     _lastDaylight = dl;
   }
 }
