@@ -6,13 +6,13 @@ import { queryEntities } from '../core/ecs/query';
 import { transforms } from '../gameplay/components/transform';
 import { healths } from '../gameplay/components/health';
 import { playerTags } from '../gameplay/components/playerTag';
-import { worldToChunk, worldToLocal } from '../world/chunk/chunkCoord';
+import { worldToChunk } from '../world/chunk/chunkCoord';
 import { getBreakProgress, getLookTarget } from '../gameplay/systems/blockInteraction';
 import { getDaylightFactor, getIsNight } from '../gameplay/systems/dayNightSystem';
 import { getXpProgress, getLevel } from '../gameplay/components/experience';
 import { hungers } from '../gameplay/components/hunger';
-import { BlockType } from '../world/block/blockType';
 import { getAirSupply } from '../gameplay/systems/fluidEffectsSystem';
+import { flashDamageVignette, updateUnderwaterOverlay } from './damageVignette';
 
 const FPS_SAMPLES = 30;
 const fpsTimes: number[] = [];
@@ -34,8 +34,8 @@ const foodEls = Array.from(document.querySelectorAll('#food-bar .food-icon')) as
 const airBar = document.getElementById('air-bar');
 const airEls = Array.from(document.querySelectorAll('#air-bar .air-icon')) as HTMLElement[];
 const crosshairEl = document.getElementById('crosshair');
-const underwaterOverlay = createUnderwaterOverlay();
 let prevFood = 20;
+let prevHp = 20;
 
 export function setCreativeMode(creative: boolean): void {
   if (foodBar) foodBar.style.display = creative ? 'none' : '';
@@ -84,7 +84,11 @@ function updatePlayerInfo(_ecs: EcsWorld, chunks: ChunkManager): void {
   if (hudChunks) {
     hudChunks.textContent = `loaded ${chunks.size}`;
   }
-  if (hp) updateHealthHearts(hp.current);
+  if (hp) {
+    updateHealthHearts(hp.current);
+    if (hp.current < prevHp) flashDamageVignette();
+    prevHp = hp.current;
+  }
   updateFoodIcons(players[0]);
   updateXpBar(players[0]);
   updateAirBubbles(players[0]);
@@ -171,34 +175,6 @@ function updateCrosshair(): void {
   const breaking = getBreakProgress() > 0.01;
   crosshairEl.classList.toggle('targeting', targeting && !breaking);
   crosshairEl.classList.toggle('breaking', breaking);
-}
-
-function createUnderwaterOverlay(): HTMLElement {
-  const el = document.createElement('div');
-  el.id = 'underwater-overlay';
-  el.style.cssText =
-    'position:fixed;top:0;left:0;width:100%;height:100%;' +
-    'background:rgba(0,40,80,0.35);pointer-events:none;' +
-    'z-index:10;display:none;';
-  document.body.appendChild(el);
-  return el;
-}
-
-function isBlockWater(x: number, y: number, z: number, cm: ChunkManager): boolean {
-  if (y < 0 || y >= 64) return false;
-  const cx = worldToChunk(x);
-  const cz = worldToChunk(z);
-  const chunk = cm.get(cx, cz);
-  if (!chunk) return false;
-  const lx = worldToLocal(x);
-  const lz = worldToLocal(z);
-  return chunk.getBlock(lx, y, lz) === BlockType.WATER;
-}
-
-function updateUnderwaterOverlay(tf: { x: number; y: number; z: number }, cm: ChunkManager): void {
-  const eyeY = Math.floor(tf.y + 1.6);
-  const underwater = isBlockWater(Math.floor(tf.x), eyeY, Math.floor(tf.z), cm);
-  underwaterOverlay.style.display = underwater ? 'block' : 'none';
 }
 
 export function getDayIndicator(): { isNight: boolean; daylight: number } {

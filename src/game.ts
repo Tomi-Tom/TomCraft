@@ -7,6 +7,7 @@ import { handleCameraResize } from './render/camera';
 import { removeChunkAt } from './render/chunkMeshManager';
 import { drawFrame, disposeRenderSystems, type RenderSystems } from './render/gameRenderer';
 import { initRenderSystems } from './render/renderInit';
+import { setBaseFov } from './render/systems/renderSystem';
 import { transforms } from './gameplay/components/transform';
 import { spawnPlayerEntity, cleanupPlayerEntity } from './gameplay/playerEntity';
 import { registerAllSystems } from './gameplay/registerSystems';
@@ -136,27 +137,34 @@ export class Game {
   requestPointerLock(): void {
     this.canvas.requestPointerLock();
   }
+
   setFov(fov: number): void {
+    setBaseFov(fov);
     this.rs.rSys.camera.fov = fov;
     this.rs.rSys.camera.updateProjectionMatrix();
   }
+
   setRenderDist(dist: number): void {
     this.loader.renderDist = dist;
     this.rs.renderDist = dist;
   }
+
   setPaused(p: boolean): void {
     this.paused = p;
     if (!p) this.lastTime = performance.now();
   }
+
   respawnPlayer(): void {
     if (this.playerEntity < 0) return;
     resetPlayerStats(this.playerEntity);
     teleportToSpawn(this.playerEntity, this.chunkManager);
   }
+
   private fixSpawnPosition(): void {
     teleportToSpawn(this.playerEntity, this.chunkManager);
     this.loader.onSpawnChunkReady = undefined;
   }
+
   private runTicks(dt: number): void {
     this.accumulator += dt;
     while (this.accumulator >= TICK_RATE) {
