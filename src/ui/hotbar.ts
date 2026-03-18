@@ -9,6 +9,7 @@ import { inputState } from '../gameplay/components/inputState';
 import { getItemIconDataUrl } from './itemIcons';
 import { getAtlasCanvas } from '../render/textureAtlas';
 import { BLOCK_NAMES as ALL_NAMES } from './blockNames';
+import { appendDurabilityBar } from './durabilityBar';
 
 const BLOCK_NAMES: Partial<Record<number, string>> = {
   ...ALL_NAMES,
@@ -65,6 +66,7 @@ export class HotbarUI {
       } else {
         preview.style.visibility = 'visible';
         this.renderSlotContent(preview, slot.type, slot.count);
+        appendDurabilityBar(preview, slot);
       }
     }
   }

@@ -2,6 +2,7 @@
 import type { Inventory, InventorySlot } from '../gameplay/components/inventory';
 import { getItemIconDataUrl } from './itemIcons';
 import { getAtlasCanvas } from '../render/textureAtlas';
+import { appendDurabilityBar } from './durabilityBar';
 
 const STORAGE_START = 0;
 const STORAGE_COUNT = 27;
@@ -26,6 +27,7 @@ export function renderSlot(el: HTMLElement | null, slot: InventorySlot | null): 
     b.textContent = String(slot.count);
     el.appendChild(b);
   }
+  appendDurabilityBar(el, slot);
 }
 
 /** Swap or merge cursor with an inventory slot; returns updated cursor. */
