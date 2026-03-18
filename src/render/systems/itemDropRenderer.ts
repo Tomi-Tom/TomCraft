@@ -68,10 +68,10 @@ function updateDropTransform(
   bobPhase: number,
   dt: number,
 ): void {
-  const bob = Math.sin(bobPhase) * 0.1;
-  mesh.position.set(tf.x, tf.y + bob, tf.z);
-  const angle = (state.spinAngles.get(entity) ?? 0) + dt * 1.5;
+  const angle = (state.spinAngles.get(entity) ?? 0) + dt;
   state.spinAngles.set(entity, angle);
+  const bob = Math.sin(angle * Math.PI + bobPhase) * 0.1;
+  mesh.position.set(tf.x, tf.y + bob, tf.z);
   mesh.rotation.y = angle;
 }
 

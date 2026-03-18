@@ -78,16 +78,17 @@ html, body { width: 100%; height: 100%; overflow: hidden; }
 
 /* Crosshair */
 #crosshair {
+  --spread: 1;
   position: fixed; top: 50%; left: 50%;
-  transform: translate(-50%, -50%);
+  transform: translate(-50%, -50%) scale(var(--spread));
   width: 22px; height: 22px;
-  transition: transform 0.12s ease;
+  transition: none;
 }
-#crosshair.targeting { transform: translate(-50%, -50%) scale(1.2); }
+#crosshair.targeting { transform: translate(-50%, -50%) scale(calc(var(--spread) * 1.2)); }
 #crosshair.breaking { animation: crosshair-pulse 0.4s ease-in-out infinite; }
 @keyframes crosshair-pulse {
-  0%,100% { transform: translate(-50%,-50%) scale(1.2); }
-  50%     { transform: translate(-50%,-50%) scale(1.35); }
+  0%,100% { transform: translate(-50%,-50%) scale(calc(var(--spread) * 1.2)); }
+  50%     { transform: translate(-50%,-50%) scale(calc(var(--spread) * 1.35)); }
 }
 #crosshair::before, #crosshair::after {
   content: ''; position: absolute;
