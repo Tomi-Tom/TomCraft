@@ -1134,7 +1134,10 @@ html, body { width: 100%; height: 100%; overflow: hidden; }
     </div><!-- /inv-top -->
 
     <!-- ── Storage 3×9 ── -->
-    <span class="inv-label">Inventaire</span>
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
+      <span class="inv-label" style="margin-bottom:0">Inventaire</span>
+      <button id="inv-sort-btn" class="inv-label" style="margin-bottom:0;cursor:pointer;background:rgba(184,142,74,0.15);border:1px solid rgba(184,142,74,0.4);border-radius:3px;padding:1px 8px;font-size:12px">Sort</button>
+    </div>
     <div id="inv-storage-grid" class="inv-grid-storage"></div>
 
     <!-- ── Hotbar row (synced with HUD) ── -->

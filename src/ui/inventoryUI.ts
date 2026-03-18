@@ -19,6 +19,7 @@ import {
   type DragPending,
 } from './inventoryInteractions';
 import { buildSlotElement, type SlotKind, type ClickCtx } from './inventorySlotBuilder';
+import { sortStorageSlots } from './inventorySort';
 
 const S0 = 0,
   SC = 27,
@@ -88,7 +89,6 @@ export class InventoryUI {
     returnGrid(this.craftGrid, this.getInv());
     this.craftOutput = null;
   }
-
   private clickCtx(): ClickCtx {
     return {
       drag: this.drag,
@@ -102,7 +102,6 @@ export class InventoryUI {
       refresh: () => this.refresh(),
     };
   }
-
   private bindMouse(): void {
     this.overlay.addEventListener('mousemove', (e) => {
       this.cursorEl.style.left = `${e.clientX - 18}px`;
@@ -143,18 +142,17 @@ export class InventoryUI {
     }
     return null;
   }
-
   private buildAll(): void {
     const ctx = this.clickCtx();
     this.buildGrids(ctx);
     this.bindCraftResult();
+    this.bindSortButton();
     buildArmorSlots(this.armorEls, this.tipEl, (name) => {
       const r = handleArmorClick(name, this.cursor);
       this.cursor = r.cursor;
       if (r.changed) this.refresh();
     });
   }
-
   private buildGrids(ctx: ReturnType<InventoryUI['clickCtx']>): void {
     const grids: [string, SlotKind, number][] = [
       ['inv-storage-grid', 'storage', SC],
@@ -174,7 +172,6 @@ export class InventoryUI {
       }
     }
   }
-
   private bindCraftResult(): void {
     this.craftResultEl = document.getElementById('inv-craft-result');
     this.craftResultEl?.addEventListener('click', (e) => {
@@ -184,7 +181,16 @@ export class InventoryUI {
       this.refresh();
     });
   }
-
+  private bindSortButton(): void {
+    document.getElementById('inv-sort-btn')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const inv = this.getInv();
+      if (inv) {
+        sortStorageSlots(inv, S0, SC);
+        this.refresh();
+      }
+    });
+  }
   private recompute(): void {
     const r0 = [this.craftGrid[0]?.type ?? null, this.craftGrid[1]?.type ?? null];
     const r1 = [this.craftGrid[2]?.type ?? null, this.craftGrid[3]?.type ?? null];
@@ -199,7 +205,6 @@ export class InventoryUI {
     refreshArmorSlots(this.armorEls);
     renderCursor(this.cursorEl, this.cursor);
   }
-
   private getInv(): Inventory | undefined {
     const p = queryEntities([playerTags, inventories]);
     return p.length > 0 ? inventories.get(p[0]) : undefined;
