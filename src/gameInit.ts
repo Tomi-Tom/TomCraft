@@ -1,6 +1,7 @@
 import type { EventBus } from './core/events/eventBus';
 import type { RenderSystems } from './render/gameRenderer';
 import { setTNTParticles } from './gameplay/systems/tntSystem';
+import { setProjectileParticles } from './gameplay/systems/projectileSystem';
 import { initActionParticles } from './render/effects/actionParticles';
 import { initMinimap } from './ui/minimap';
 import { initRemotePlayerRenderer } from './render/systems/remotePlayerRenderer';
@@ -12,6 +13,7 @@ import { registerAchievementTriggers } from './gameplay/systems/achievementTrigg
 export function initGameSubsystems(rs: RenderSystems, bus: EventBus): void {
   registerAchievementTriggers(bus);
   setTNTParticles(rs.particles);
+  setProjectileParticles(rs.particles);
   initActionParticles(bus, rs.particles);
   initMinimap();
   initRemotePlayerRenderer(rs.scenes.worldScene);

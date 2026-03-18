@@ -21,6 +21,7 @@ export interface BlockLightState {
   scene: THREE.Scene;
   lights: THREE.PointLight[];
   timer: number;
+  elapsed: number;
   lastPcx: number;
   lastPcz: number;
 }
@@ -33,7 +34,7 @@ export function createBlockLights(scene: THREE.Scene): BlockLightState {
     scene.add(pl);
     lights.push(pl);
   }
-  return { scene, lights, timer: 0, lastPcx: -9999, lastPcz: -9999 };
+  return { scene, lights, timer: 0, elapsed: 0, lastPcx: -9999, lastPcz: -9999 };
 }
 
 interface LightSource {
@@ -101,7 +102,21 @@ function applyLight(pl: THREE.PointLight, src: LightSource): void {
     pl.intensity = 0.8;
     pl.distance = 8;
   }
+  (pl.userData as { baseIntensity: number }).baseIntensity = pl.intensity;
   pl.visible = true;
+}
+
+const FLICKER_AMP = 0.1; // ±10% of base intensity
+
+/** Apply subtle per-torch flicker using position-seeded sine waves. */
+function applyFlicker(state: BlockLightState): void {
+  const t = state.elapsed;
+  for (const pl of state.lights) {
+    const base = (pl.userData as { baseIntensity?: number }).baseIntensity;
+    if (base == null || base <= 0) continue;
+    const seed = pl.position.x * 7.31 + pl.position.z * 13.17;
+    pl.intensity = base * (1 + Math.sin(t * 3.7 + seed) * FLICKER_AMP);
+  }
 }
 
 /** Update block lights each frame (only rescans when dirty AND enough time has elapsed). */
@@ -113,6 +128,8 @@ export function updateBlockLights(
 ): void {
   if (!playerPos) return;
   state.timer += dt;
+  state.elapsed += dt;
+  applyFlicker(state);
 
   if (!lightsDirty) return;
   if (state.timer < UPDATE_INTERVAL) return;
@@ -130,6 +147,7 @@ export function updateBlockLights(
       applyLight(state.lights[i], sources[i]);
     } else {
       state.lights[i].intensity = 0;
+      (state.lights[i].userData as { baseIntensity: number }).baseIntensity = 0;
       state.lights[i].position.set(0, -1000, 0);
     }
   }

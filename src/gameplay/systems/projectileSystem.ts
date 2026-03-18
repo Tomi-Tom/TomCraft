@@ -13,6 +13,15 @@ import { isSolid } from '../../world/block/blockRegistry';
 import { worldToChunk, worldToLocal } from '../../world/chunk/chunkCoord';
 import { CHUNK_HEIGHT } from '../../core/utils/constants';
 import { alertPack } from './aiSystem';
+import { spawnSingleParticle, type ParticleSystemState } from '../../render/effects/particles';
+
+let particlesRef: ParticleSystemState | null = null;
+let trailFrame = 0;
+const TRAIL_INTERVAL = 3;
+
+export function setProjectileParticles(ps: ParticleSystemState): void {
+  particlesRef = ps;
+}
 
 const GRAVITY = 20;
 const MAX_LIFETIME = 5;
@@ -52,8 +61,11 @@ export function createProjectileSystem(ecs: EcsWorld, cm: ChunkManager, bus: Eve
 }
 
 function tickProjectiles(dt: number, ecs: EcsWorld, cm: ChunkManager, bus: EventBus): void {
+  trailFrame++;
+  const ps = trailFrame % TRAIL_INTERVAL === 0 ? particlesRef : null;
   const mobs = queryEntities([transforms, healths, mobTags]);
   for (const [entity, proj] of projectiles.entries()) {
+    if (ps) emitTrailParticle(entity, ps);
     if (!tickOneProjectile(entity, proj, dt, ecs, cm, bus, mobs)) {
       despawnArrow(entity, ecs);
     }
@@ -174,10 +186,14 @@ function cleanupEntity(entity: number): void {
   projectiles.remove(entity);
 }
 
-function despawnArrow(entity: number, ecs: EcsWorld): void {
-  ecs.despawn(entity);
-  transforms.remove(entity);
-  velocities.remove(entity);
-  colliders.remove(entity);
-  projectiles.remove(entity);
+function emitTrailParticle(e: number, ps: ParticleSystemState): void {
+  const tf = transforms.get(e);
+  if (!tf) return;
+  const g = 0.75 + Math.random() * 0.2;
+  spawnSingleParticle(ps, tf.x, tf.y, tf.z, g, g, g, 0.3);
+}
+
+function despawnArrow(e: number, ecs: EcsWorld): void {
+  ecs.despawn(e);
+  for (const s of [transforms, velocities, colliders, projectiles]) s.remove(e);
 }
