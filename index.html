@@ -81,6 +81,13 @@ html, body { width: 100%; height: 100%; overflow: hidden; }
   position: fixed; top: 50%; left: 50%;
   transform: translate(-50%, -50%);
   width: 22px; height: 22px;
+  transition: transform 0.12s ease;
+}
+#crosshair.targeting { transform: translate(-50%, -50%) scale(1.2); }
+#crosshair.breaking { animation: crosshair-pulse 0.4s ease-in-out infinite; }
+@keyframes crosshair-pulse {
+  0%,100% { transform: translate(-50%,-50%) scale(1.2); }
+  50%     { transform: translate(-50%,-50%) scale(1.35); }
 }
 #crosshair::before, #crosshair::after {
   content: ''; position: absolute;
@@ -224,12 +231,13 @@ html, body { width: 100%; height: 100%; overflow: hidden; }
 .hb-slot.active {
   border: 1px solid rgba(220,170,60,0.7);
   background: rgba(184,142,74,0.1);
-  box-shadow:
-    inset 0 0 8px rgba(220,170,60,0.15),
-    0 0 10px rgba(220,170,60,0.25),
-    0 0 20px rgba(184,142,74,0.1);
+  animation: slot-glow 2s ease-in-out infinite;
   transform: scale(1.08);
   z-index: 1;
+}
+@keyframes slot-glow {
+  0%,100% { box-shadow: inset 0 0 8px rgba(220,170,60,0.15), 0 0 10px rgba(220,170,60,0.25); }
+  50%     { box-shadow: inset 0 0 12px rgba(220,170,60,0.3), 0 0 18px rgba(220,170,60,0.4); }
 }
 .hb-slot::after {
   content: attr(data-n); position: absolute; bottom: 1px; right: 2px;

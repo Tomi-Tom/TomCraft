@@ -32,6 +32,7 @@ import {
   doSymbiosis,
   setAiChunkManager,
 } from './aiBehaviors';
+import { getNearbyEntities } from './entitySpatialIndex';
 import { villagerTags } from '../components/villagerTag';
 import {
   updateVillagerSchedule,
@@ -106,7 +107,7 @@ export function createAiSystem(cm?: ChunkManager): System {
       aiTickCount++;
       const pp = getPlayerPos();
       const mobs = queryEntities([transforms, velocities, aiStates, mobTags]);
-      for (const e of mobs) updateMobAI(e, dt, pp, mobs, runNeeds, aiTickCount);
+      for (const e of mobs) updateMobAI(e, dt, pp, runNeeds, aiTickCount);
     },
   };
 }
@@ -141,14 +142,7 @@ function tryTransition(ai: AiState, newState: AiStateName): boolean {
   return false;
 }
 
-function evaluateNeeds(
-  ai: AiState,
-  mob: MobTag,
-  dist: number,
-  cls: string,
-  entity: number,
-  allMobs: number[],
-): void {
+function evaluateNeeds(ai: AiState, mob: MobTag, dist: number, cls: string, entity: number): void {
   const r = effDetection(mob, ai);
 
   // 1. Predator nearby → flee
@@ -196,7 +190,7 @@ function evaluateNeeds(
   }
 
   // 8. Socialize with same-species mob nearby
-  trySocialize(ai, mob, entity, allMobs);
+  trySocialize(ai, mob, entity);
 
   // 9-10. Special mob behaviors
   evaluateSpecialMobs(ai, mob);
@@ -214,11 +208,12 @@ function evaluateHomeDistance(ai: AiState, mob: MobTag, entity: number): void {
   if (homeDist > mob.territoryRadius * 1.5) tryTransition(ai, 'return_home');
 }
 
-function trySocialize(ai: AiState, mob: MobTag, entity: number, allMobs: number[]): void {
+function trySocialize(ai: AiState, mob: MobTag, entity: number): void {
   if (Math.random() >= 0.15) return;
   const tf = transforms.get(entity);
   if (!tf) return;
-  for (const o of allMobs) {
+  const nearby = getNearbyEntities(tf.x, tf.z, 8);
+  for (const o of nearby) {
     if (o === entity) continue;
     const om = mobTags.get(o),
       ot = transforms.get(o);
@@ -324,7 +319,6 @@ function updateMobAI(
   entity: number,
   dt: number,
   pp: Pos | null,
-  allMobs: number[],
   runNeeds: boolean,
   tickCount: number,
 ): void {
@@ -349,7 +343,7 @@ function updateMobAI(
 
   // Evaluate needs every 0.5s
   if (runNeeds && !vt) {
-    evaluateNeeds(ai, mob, dist, classifyMob(mob), entity, allMobs);
+    evaluateNeeds(ai, mob, dist, classifyMob(mob), entity);
   }
 
   // Update look target each frame
@@ -360,7 +354,7 @@ function updateMobAI(
   // Fatigue speed effect
   const fatigueSpeedMult = mob.fatigue > 60 ? 0.8 : 1.0;
 
-  execBehavior(ai, mob, tf, vel, pp, dist, entity, allMobs, dt);
+  execBehavior(ai, mob, tf, vel, pp, dist, entity, dt);
 
   // Apply fatigue speed multiplier
   if (fatigueSpeedMult < 1.0) {
@@ -399,7 +393,6 @@ function execBehavior(
   pp: Pos | null,
   dist: number,
   entity: number,
-  allMobs: number[],
   dt: number,
 ): void {
   switch (ai.state) {
@@ -407,7 +400,7 @@ function execBehavior(
       doIdle(ai, vel, mob);
       break;
     case 'wander':
-      doWander(ai, tf, vel, mob, entity, allMobs, dt);
+      doWander(ai, tf, vel, mob, entity, dt);
       break;
     case 'chase':
     case 'retaliate':

@@ -36,7 +36,6 @@ export function doWander(
   vel: { dx: number; dz: number },
   mob: MobTag,
   entity: number,
-  allMobs: number[],
   dt: number,
 ): void {
   ai.wanderChangeTimer -= dt;
@@ -46,7 +45,7 @@ export function doWander(
     ai.wanderChangeTimer = 1.5 + Math.random() * 3;
   }
   let angle = ai.target;
-  if (mob.personality === 'social') angle = biasToAlly(angle, entity, mob, allMobs);
+  if (mob.personality === 'social') angle = biasToAlly(angle, entity, mob);
   angle = findSafeAngle(tf, angle, ai);
   ai.target = angle;
   const sm = mob.personality === 'lazy' ? 0.3 : 1.0;

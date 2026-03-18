@@ -34,6 +34,7 @@ import { createRedstoneSystem } from './systems/redstoneSystem';
 import { setRedstoneScheduler } from './systems/blockInteractionHandlers';
 import { createVillagerSystem } from './systems/villagerSystem';
 import { createIronGolemSystem } from './systems/ironGolemSystem';
+import { createEntitySpatialIndexSystem } from './systems/entitySpatialIndex';
 
 function registerCoreSystems(w: EcsWorld, cm: ChunkManager, bus: EventBus): void {
   const r = (s: System): void => {
@@ -41,6 +42,7 @@ function registerCoreSystems(w: EcsWorld, cm: ChunkManager, bus: EventBus): void
   };
   r(createInputSystem());
   r(createBlockInteractionSystem(cm, bus));
+  r(createEntitySpatialIndexSystem());
   r(createAiSystem(cm));
   r(createEcosystemSystem());
   r(createPlayerMovementSystem(bus));

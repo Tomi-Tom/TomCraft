@@ -13,6 +13,7 @@ import { inputState } from '../components/inputState';
 import { accessoryTags } from '../components/accessoryTag';
 import { armorSlots, getArmorPoints, damageArmorPieces } from '../components/armor';
 import { alertPack } from './aiSystem';
+import { getNearbyEntities } from './entitySpatialIndex';
 import { groundedMap } from './collisionSystem';
 import { inventories } from '../components/inventory';
 import { getToolDef } from './toolDefs';
@@ -73,8 +74,8 @@ function processPlayerAttacks(world: EcsWorld, bus: EventBus): void {
   bus.emit('PlayerSwing', {});
   playerAttackTimer = PLAYER_ATTACK_COOLDOWN;
 
-  const mobs = queryEntities([transforms, healths, mobTags]);
-  const target = findClosestMob(ptf, mobs);
+  const nearby = getNearbyEntities(ptf.x, ptf.z, ATTACK_RANGE);
+  const target = findClosestMob(ptf, nearby);
   if (!target) return;
 
   const stats = getHeldWeaponStats(players[0]);

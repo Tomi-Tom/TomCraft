@@ -7,7 +7,7 @@ import { transforms } from '../gameplay/components/transform';
 import { healths } from '../gameplay/components/health';
 import { playerTags } from '../gameplay/components/playerTag';
 import { worldToChunk, worldToLocal } from '../world/chunk/chunkCoord';
-import { getBreakProgress } from '../gameplay/systems/blockInteraction';
+import { getBreakProgress, getLookTarget } from '../gameplay/systems/blockInteraction';
 import { getDaylightFactor, getIsNight } from '../gameplay/systems/dayNightSystem';
 import { getXpProgress, getLevel } from '../gameplay/components/experience';
 import { hungers } from '../gameplay/components/hunger';
@@ -33,6 +33,7 @@ const xpLevelEl = document.getElementById('xp-level');
 const foodEls = Array.from(document.querySelectorAll('#food-bar .food-icon')) as HTMLElement[];
 const airBar = document.getElementById('air-bar');
 const airEls = Array.from(document.querySelectorAll('#air-bar .air-icon')) as HTMLElement[];
+const crosshairEl = document.getElementById('crosshair');
 const underwaterOverlay = createUnderwaterOverlay();
 let prevFood = 20;
 
@@ -53,6 +54,7 @@ export function updateHud(
   updatePlayerInfo(ecs, chunks);
   updateState(sprinting, crouching);
   updateBreakBar();
+  updateCrosshair();
 }
 
 function updateFps(dt: number): void {
@@ -161,6 +163,14 @@ function updateBreakBar(): void {
   } else {
     if (parent) parent.style.display = 'none';
   }
+}
+
+function updateCrosshair(): void {
+  if (!crosshairEl) return;
+  const targeting = getLookTarget() !== null;
+  const breaking = getBreakProgress() > 0.01;
+  crosshairEl.classList.toggle('targeting', targeting && !breaking);
+  crosshairEl.classList.toggle('breaking', breaking);
 }
 
 function createUnderwaterOverlay(): HTMLElement {
