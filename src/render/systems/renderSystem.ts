@@ -8,12 +8,15 @@ import { playerTags } from '../../gameplay/components/playerTag';
 import { syncCameraTransform } from '../camera';
 import { inputState } from '../../gameplay/components/inputState';
 import { buildPlayerModel, animatePlayerModel } from './playerModelBuilder';
-import { readBlock } from '../../gameplay/systems/blockRaycast';
-import { isSolid } from '../../world/block/blockRegistry';
 import { groundedMap } from '../../gameplay/systems/collisionSystem';
+import { computeThirdPersonCam } from './thirdPersonCamera';
 
 let cachedPlayer: number | null = null;
 let bobPhase = 0;
+let baseFov = 75;
+let sprintFovOffset = 0;
+const SPRINT_FOV_TARGET = 8;
+const SPRINT_FOV_SPEED = 8;
 
 function getPlayer(ecs: EcsWorld): number | null {
   if (cachedPlayer !== null && playerTags.has(cachedPlayer)) {
@@ -32,17 +35,15 @@ function getPlayer(ecs: EcsWorld): number | null {
 
 const EYE_HEIGHT = 1.6;
 const CROUCH_EYE_HEIGHT = 1.3;
-const TP_DIST = 4.5;
-const TP_HEIGHT = 1.5;
-const TP_RIGHT_OFFSET = 0.6;
-const TP_MIN_DIST = 1.0;
-const TP_STEP = 0.25;
-
 export interface RenderSystemState {
   camera: THREE.PerspectiveCamera;
   objects: Map<Entity, THREE.Object3D>;
   playerModel: THREE.Group | null;
   playerModelScene: THREE.Scene | null;
+}
+
+export function setBaseFov(fov: number): void {
+  baseFov = fov;
 }
 
 export function createRenderSystem(camera: THREE.PerspectiveCamera): RenderSystemState {
@@ -72,6 +73,7 @@ function syncPlayerCamera(
   dt: number,
   cm?: ChunkManager,
 ): void {
+  updateSprintFov(state.camera, dt);
   const entity = getPlayer(ecs);
   if (entity === null) return;
   const t = transforms.get(entity);
@@ -101,41 +103,13 @@ function computeCameraBob(entity: number, dt: number): [number, number] {
   return [Math.cos(bobPhase * 0.5) * 0.02 * amp, Math.sin(bobPhase) * 0.04 * amp];
 }
 
-function computeThirdPersonCam(
-  t: Transform,
-  eye: number,
-  cm?: ChunkManager,
-): [number, number, number] {
-  const headY = t.y + eye;
-  const sinY = Math.sin(t.ry),
-    cosY = Math.cos(t.ry);
-  const rightX = -cosY,
-    rightZ = sinY;
-  let dist = TP_DIST;
-  if (cm) dist = clampCameraDist(t.x, headY, t.z, sinY, cosY, rightX, rightZ, cm);
-  const camX = t.x + sinY * dist + rightX * TP_RIGHT_OFFSET;
-  const camZ = t.z + cosY * dist + rightZ * TP_RIGHT_OFFSET;
-  const camY = headY + TP_HEIGHT;
-  return [camX, camY, camZ];
-}
-
-function clampCameraDist(
-  px: number,
-  py: number,
-  pz: number,
-  sinY: number,
-  cosY: number,
-  rx: number,
-  rz: number,
-  cm: ChunkManager,
-): number {
-  for (let d = TP_DIST; d > TP_MIN_DIST; d -= TP_STEP) {
-    const cx = px + sinY * d + rx * TP_RIGHT_OFFSET;
-    const cz = pz + cosY * d + rz * TP_RIGHT_OFFSET;
-    const cy = py + TP_HEIGHT;
-    if (!isSolid(readBlock(Math.floor(cx), Math.floor(cy), Math.floor(cz), cm))) return d;
-  }
-  return TP_MIN_DIST;
+function updateSprintFov(camera: THREE.PerspectiveCamera, dt: number): void {
+  const target = inputState.sprint ? SPRINT_FOV_TARGET : 0;
+  const prev = sprintFovOffset;
+  sprintFovOffset += (target - sprintFovOffset) * Math.min(SPRINT_FOV_SPEED * dt, 1);
+  if (Math.abs(sprintFovOffset - prev) < 0.001) return;
+  camera.fov = baseFov + sprintFovOffset;
+  camera.updateProjectionMatrix();
 }
 
 function updateThirdPerson(
