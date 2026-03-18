@@ -1,16 +1,25 @@
 import * as THREE from 'three';
 
-const SKY_NIGHT = new THREE.Color(0x02020e);
-const SKY_DUSK = new THREE.Color(0xc05820);
+const SKY_NIGHT = new THREE.Color(0x010118);
+const SKY_DAWN = new THREE.Color(0x4a1535);
+const SKY_DUSK = new THREE.Color(0xd06830);
+const SKY_MORNING = new THREE.Color(0xe8a050);
 const SKY_DAY = new THREE.Color(0x87ceeb);
 
 const _scratch = new THREE.Color();
 
+/** Multi-stop sky gradient: night → dawn → dusk → morning → day */
 export function getSkyColor(daylight: number): THREE.Color {
-  if (daylight > 0.4) {
-    return _scratch.copy(SKY_DUSK).lerp(SKY_DAY, (daylight - 0.4) / 0.6);
+  if (daylight > 0.5) {
+    return _scratch.copy(SKY_MORNING).lerp(SKY_DAY, (daylight - 0.5) / 0.5);
   }
-  return _scratch.copy(SKY_NIGHT).lerp(SKY_DUSK, daylight / 0.4);
+  if (daylight > 0.3) {
+    return _scratch.copy(SKY_DUSK).lerp(SKY_MORNING, (daylight - 0.3) / 0.2);
+  }
+  if (daylight > 0.15) {
+    return _scratch.copy(SKY_DAWN).lerp(SKY_DUSK, (daylight - 0.15) / 0.15);
+  }
+  return _scratch.copy(SKY_NIGHT).lerp(SKY_DAWN, daylight / 0.15);
 }
 
 export function getFogColor(daylight: number): THREE.Color {
