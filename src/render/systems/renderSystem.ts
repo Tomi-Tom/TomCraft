@@ -10,8 +10,10 @@ import { inputState } from '../../gameplay/components/inputState';
 import { buildPlayerModel, animatePlayerModel } from './playerModelBuilder';
 import { readBlock } from '../../gameplay/systems/blockRaycast';
 import { isSolid } from '../../world/block/blockRegistry';
+import { groundedMap } from '../../gameplay/systems/collisionSystem';
 
 let cachedPlayer: number | null = null;
+let bobPhase = 0;
 
 function getPlayer(ecs: EcsWorld): number | null {
   if (cachedPlayer !== null && playerTags.has(cachedPlayer)) {
@@ -78,9 +80,25 @@ function syncPlayerCamera(
   if (inputState.thirdPerson) {
     updateThirdPerson(state, t, eye, entity, dt, cm);
   } else {
-    syncCameraTransform(state.camera, t.x, t.y + eye, t.z, t.ry, t.rx);
+    const [bx, by] = computeCameraBob(entity, dt);
+    const sinY = Math.sin(t.ry),
+      cosY = Math.cos(t.ry);
+    const ox = -cosY * bx,
+      oz = sinY * bx;
+    syncCameraTransform(state.camera, t.x + ox, t.y + eye + by, t.z + oz, t.ry, t.rx);
     if (state.playerModel) state.playerModel.visible = false;
   }
+}
+
+function computeCameraBob(entity: number, dt: number): [number, number] {
+  const vel = velocities.get(entity);
+  const grounded = groundedMap.get(entity) ?? false;
+  const spd = vel ? Math.sqrt(vel.dx * vel.dx + vel.dz * vel.dz) : 0;
+  if (!grounded || spd < 0.5) return [0, 0];
+  const rate = inputState.sprint ? 14 : 11;
+  const amp = inputState.sprint ? 1.25 : 1;
+  bobPhase += dt * rate;
+  return [Math.cos(bobPhase * 0.5) * 0.02 * amp, Math.sin(bobPhase) * 0.04 * amp];
 }
 
 function computeThirdPersonCam(

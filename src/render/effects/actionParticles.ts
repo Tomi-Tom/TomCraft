@@ -4,11 +4,13 @@ import { spawnBlockBreak } from './particles';
 
 type PosEvent = { x: number; y: number; z: number };
 type PlaceEvent = PosEvent & { blockType?: number };
+type FallDamageEvent = PosEvent & { damage: number };
 
 const FOOD_COUNT = 6;
 const CRIT_COUNT = 8;
 const XP_COUNT = 5;
 const PLACE_COUNT = 4;
+const FALL_DUST_COUNT = 8;
 
 function onFoodEaten(ps: ParticleSystemState, ev: PosEvent): void {
   for (let i = 0; i < FOOD_COUNT; i++) {
@@ -35,9 +37,37 @@ function onBlockPlaced(ps: ParticleSystemState, ev: PlaceEvent): void {
   }
 }
 
+function onFallDamage(ps: ParticleSystemState, ev: FallDamageEvent): void {
+  const count = Math.min(ev.damage, 3) * FALL_DUST_COUNT;
+  for (let i = 0; i < count; i++) {
+    const grey = 0.4 + Math.random() * 0.2;
+    spawnBlockBreak(ps, ev.x, ev.y, ev.z, grey, grey * 0.9, grey * 0.8);
+  }
+  flashDamageOverlay();
+}
+
+function flashDamageOverlay(): void {
+  const el = document.createElement('div');
+  el.style.cssText =
+    'position:fixed;inset:0;background:rgba(255,0,0,0.3);pointer-events:none;' +
+    'animation:fallDmgFlash .25s ease-out forwards;z-index:9999';
+  document.body.appendChild(el);
+  el.addEventListener('animationend', () => el.remove());
+}
+
+function ensureFlashStyle(): void {
+  if (document.getElementById('fall-dmg-style')) return;
+  const s = document.createElement('style');
+  s.id = 'fall-dmg-style';
+  s.textContent = '@keyframes fallDmgFlash{to{opacity:0}}';
+  document.head.appendChild(s);
+}
+
 export function initActionParticles(bus: EventBus, particles: ParticleSystemState): void {
+  ensureFlashStyle();
   bus.on<PosEvent>('FoodEaten', (ev) => onFoodEaten(particles, ev));
   bus.on<PosEvent>('CriticalHit', (ev) => onCriticalHit(particles, ev));
   bus.on<PosEvent>('XpGained', (ev) => onXpGained(particles, ev));
   bus.on<PlaceEvent>('BlockPlaced', (ev) => onBlockPlaced(particles, ev));
+  bus.on<FallDamageEvent>('FallDamage', (ev) => onFallDamage(particles, ev));
 }
