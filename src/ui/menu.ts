@@ -10,7 +10,8 @@ export type MenuState =
   | 'settings'
   | 'paused'
   | 'loading'
-  | 'playing';
+  | 'playing'
+  | 'multiplayer';
 export type GameMode = 'survival' | 'creative';
 export interface MenuCallbacks {
   onPlay: (seed: number, name: string, mode: GameMode) => void;
@@ -18,6 +19,7 @@ export interface MenuCallbacks {
   onDeleteWorld: (worldId: string) => void;
   onResume: () => void;
   onQuit: () => void;
+  onMultiplayer?: () => void;
 }
 
 const TIPS = [
@@ -41,7 +43,17 @@ export class Menu {
   onLoadingComplete: (() => void) | null = null;
 
   constructor(private readonly cb: MenuCallbacks) {
+    this.wireButtons();
+    this.bindModeButtons();
+    this.render();
+  }
+
+  private wireButtons(): void {
     this.bind('btn-play', () => this.goto(this.worlds.length ? 'world-select' : 'create-world'));
+    this.bind('btn-multiplayer', () => {
+      this.goto('multiplayer');
+      this.cb.onMultiplayer?.();
+    });
     this.bind('btn-main-settings', () => {
       this.settingsOrigin = 'main';
       this.goto('settings');
@@ -66,12 +78,13 @@ export class Menu {
       this.cb.onQuit();
     });
     this.bind('btn-delete-all-worlds', () => this.handleDeleteAll());
-    this.bindModeButtons();
-    this.render();
   }
 
   showPause(): void {
     this.goto('paused');
+  }
+  showMain(): void {
+    this.goto('main');
   }
   isPlaying(): boolean {
     return this.state === 'playing';
@@ -169,7 +182,6 @@ export class Menu {
       this.tipTimer = null;
     }
   }
-
   private showTip(): void {
     const e = el('loading-tip');
     if (!e) return;
@@ -188,7 +200,7 @@ export class Menu {
 
   private render(): void {
     const S = this.state;
-    const m: [string, MenuState][] = [
+    const screens: [string, MenuState][] = [
       ['screen-main', 'main'],
       ['screen-quit', 'quit'],
       ['screen-world-select', 'world-select'],
@@ -197,8 +209,9 @@ export class Menu {
       ['screen-loading', 'loading'],
       ['screen-paused', 'paused'],
       ['screen-hud', 'playing'],
+      ['screen-multiplayer', 'multiplayer'],
     ];
-    for (const [id, s] of m) el(id)?.classList.toggle('hidden', S !== s);
+    for (const [id, s] of screens) el(id)?.classList.toggle('hidden', S !== s);
     if (S === 'main') randomSplash();
     if (S === 'paused') {
       const e = el('pause-world-name');

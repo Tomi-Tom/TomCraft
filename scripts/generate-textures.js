@@ -21,7 +21,7 @@ import { fileURLToPath } from 'url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const OUT_DIR   = path.join(__dirname, '..', 'public', 'assets', 'textures', 'blocks');
-const S  = 16;           // face tile size
+const S  = 16;           // face tile size (scaled to 32px by atlas loader)
 const NW = S * 4;        // cube-net width  = 64 px
 const NH = S * 3;        // cube-net height = 48 px
 
@@ -237,7 +237,7 @@ const BLOCKS = {
   dirt:    unif(dirtFace),
   stone:   unif(stoneFace(158,158,158,20)),
   sand:    unif(p=>{ for(let y=0;y<S;y++)for(let x=0;x<S;x++){const n=(rng(x,y,30)*2-1)*14;p(x,y,219+n,194+n*0.9,119+n*0.6);} }),
-  water:   unif(p=>{ for(let y=0;y<S;y++)for(let x=0;x<S;x++){const w=(Math.sin((x-y*0.6)*0.7)*0.5+0.5)*22,n=rng(x,y,40)*8;p(x,y,44+w*0.3+n,102+w*0.5+n,176+w*0.25+n*0.5);} }),
+  water:   unif(p=>{ for(let y=0;y<S;y++)for(let x=0;x<S;x++){const w1=(Math.sin((x-y*0.6)*0.7)*0.5+0.5)*18,w2=(Math.cos((x*0.5+y*0.8)*0.6)*0.5+0.5)*12,n=rng(x,y,40)*10,spec=rng(x,y,41)<0.06?22:0;p(x,y,38+w1*0.4+w2*0.3+n*0.5+spec,88+w1*0.6+w2*0.5+n*0.8+spec,162+w1*0.3+w2*0.2+n*0.4+spec);} }),
 
   wood: cube(
     logTopFace(163,133,79,101,73,35,50),
@@ -686,6 +686,184 @@ const BLOCKS = {
     }},
     p=>{for(let y=0;y<S;y++)for(let x=0;x<S;x++){const n=rng(x,y,542)*10;p(x,y,168+n,122+n*0.7,72+n*0.4);}},
   ),
+
+  // ── TNT (dedicated texture instead of red_sand reuse) ──
+  tnt: cube(
+    // top: fuse hole
+    p=>{for(let y=0;y<S;y++)for(let x=0;x<S;x++){const n=rng(x,y,700)*10;const d=Math.sqrt((x-7.5)**2+(y-7.5)**2);if(d<2.5)p(x,y,42+n*0.3,38+n*0.3,36+n*0.2);else p(x,y,168+n*0.6,142+n*0.5,82+n*0.3);}},
+    // side: red with white band
+    p=>{for(let y=0;y<S;y++)for(let x=0;x<S;x++){const n=rng(x,y,701)*12;if(y>=5&&y<=10){if(y===5||y===10)p(x,y,180+n*0.3,180+n*0.3,180+n*0.2);else p(x,y,225+n*0.3,225+n*0.3,218+n*0.2);}else{p(x,y,188+n*0.5,42+n*0.2,32+n*0.15);}}},
+    // bottom
+    p=>{for(let y=0;y<S;y++)for(let x=0;x<S;x++){const n=rng(x,y,702)*10;p(x,y,168+n*0.6,142+n*0.5,82+n*0.3);}},
+  ),
+
+  // ── Spawner (cage texture) ──
+  spawner: unif(p=>{
+    for(let y=0;y<S;y++)for(let x=0;x<S;x++){
+      const bar=(x%4===0||y%4===0);
+      const n=rng(x,y,710)*12;
+      if(bar)p(x,y,48+n*0.3,42+n*0.3,38+n*0.2);
+      else p(x,y,28+n*0.2,22+n*0.2,18+n*0.15,180);
+    }
+  }),
+
+  // ── Redstone blocks ──
+  redstone_dust: { cross: p=>{
+    for(let y=0;y<S;y++)for(let x=0;x<S;x++)p(x,y,0,0,0,0);
+    // Wire cross pattern
+    for(let i=0;i<S;i++){const n=rng(i,7,720)*20;p(i,7,168+n,18+n*0.2,18+n*0.2,255);p(i,8,168+n,18+n*0.2,18+n*0.2,255);p(7,i,168+n,18+n*0.2,18+n*0.2,255);p(8,i,168+n,18+n*0.2,18+n*0.2,255);}
+    // Center dot
+    for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++){p(7+dx,7+dy,210,30,30,255);}
+  }},
+
+  redstone_torch: unif(p=>{
+    for(let y=0;y<S;y++)for(let x=0;x<S;x++)p(x,y,0,0,0,0);
+    for(let y=3;y<=14;y++)for(let x=7;x<=8;x++){const n=rng(x,y,730)*10;p(x,y,128+n,88+n*0.5,48+n*0.3);}
+    for(let x=7;x<=8;x++){p(x,2,255,60,40);p(x,1,255,40,20);}
+    p(7,0,255,30,10);p(8,0,255,30,10);
+  }),
+  redstone_torch_off: unif(p=>{
+    for(let y=0;y<S;y++)for(let x=0;x<S;x++)p(x,y,0,0,0,0);
+    for(let y=3;y<=14;y++)for(let x=7;x<=8;x++){const n=rng(x,y,740)*10;p(x,y,108+n,74+n*0.5,42+n*0.3);}
+    for(let x=7;x<=8;x++){p(x,2,88,28,18);p(x,1,72,22,14);}
+  }),
+
+  lever: unif(p=>{
+    for(let y=0;y<S;y++)for(let x=0;x<S;x++)p(x,y,0,0,0,0);
+    // Base cobble
+    for(let y=10;y<=14;y++)for(let x=5;x<=10;x++){const n=rng(x,y,750)*12;p(x,y,128+n,128+n,128+n);}
+    // Handle
+    for(let y=2;y<=10;y++)for(let x=7;x<=8;x++){const n=rng(x,y,751)*8;p(x,y,118+n,108+n*0.8,86+n*0.6);}
+    // Knob
+    for(let x=6;x<=9;x++)for(let y=1;y<=3;y++){const n=rng(x,y,752)*6;p(x,y,78+n,72+n,66+n);}
+  }),
+
+  repeater: unif(p=>{
+    for(let y=0;y<S;y++)for(let x=0;x<S;x++){const n=rng(x,y,760)*10;p(x,y,148+n,148+n,148+n);}
+    // Torches (off)
+    for(let x=6;x<=7;x++){p(x,4,108,38,32);p(x,5,88,28,22);}
+    for(let x=9;x<=10;x++){p(x,9,108,38,32);p(x,10,88,28,22);}
+    // Wire
+    for(let y=0;y<S;y++){const n=rng(7,y,761)*12;p(7,y,88+n,18+n*0.2,18+n*0.2);p(8,y,88+n,18+n*0.2,18+n*0.2);}
+  }),
+  repeater_on: unif(p=>{
+    for(let y=0;y<S;y++)for(let x=0;x<S;x++){const n=rng(x,y,770)*10;p(x,y,148+n,148+n,148+n);}
+    for(let x=6;x<=7;x++){p(x,4,255,60,40);p(x,5,255,40,20);}
+    for(let x=9;x<=10;x++){p(x,9,255,60,40);p(x,10,255,40,20);}
+    for(let y=0;y<S;y++){const n=rng(7,y,771)*12;p(7,y,188+n,28+n*0.2,18+n*0.2);p(8,y,188+n,28+n*0.2,18+n*0.2);}
+  }),
+  comparator: unif(p=>{
+    for(let y=0;y<S;y++)for(let x=0;x<S;x++){const n=rng(x,y,780)*10;p(x,y,148+n,148+n,148+n);}
+    for(let x=7;x<=8;x++){p(x,3,88,28,22);p(x,4,108,38,32);}
+    for(let x=4;x<=5;x++){p(x,10,88,28,22);p(x,11,108,38,32);}
+    for(let x=10;x<=11;x++){p(x,10,88,28,22);p(x,11,108,38,32);}
+    for(let y=0;y<S;y++){p(7,y,78,18,18);p(8,y,78,18,18);}
+  }),
+  comparator_on: unif(p=>{
+    for(let y=0;y<S;y++)for(let x=0;x<S;x++){const n=rng(x,y,790)*10;p(x,y,148+n,148+n,148+n);}
+    for(let x=7;x<=8;x++){p(x,3,255,60,40);p(x,4,255,40,20);}
+    for(let x=4;x<=5;x++){p(x,10,255,60,40);p(x,11,255,40,20);}
+    for(let x=10;x<=11;x++){p(x,10,255,60,40);p(x,11,255,40,20);}
+    for(let y=0;y<S;y++){p(7,y,188,28,18);p(8,y,188,28,18);}
+  }),
+
+  redstone_lamp: unif(p=>{
+    for(let y=0;y<S;y++)for(let x=0;x<S;x++){
+      const n=rng(x,y,800)*14;const e=x===0||x===15||y===0||y===15;
+      if(e)p(x,y,72+n*0.3,48+n*0.3,28+n*0.2);
+      else p(x,y,112+n,82+n*0.6,42+n*0.3);
+    }
+  }),
+  redstone_lamp_on: unif(p=>{
+    for(let y=0;y<S;y++)for(let x=0;x<S;x++){
+      const n=rng(x,y,810)*14;const e=x===0||x===15||y===0||y===15;
+      if(e)p(x,y,142+n*0.3,98+n*0.3,38+n*0.2);
+      else{const glow=Math.sin(x*0.4)*10+Math.sin(y*0.5)*8;p(x,y,235+n*0.2+glow*0.2,198+n*0.3+glow*0.3,92+n*0.2);}
+    }
+  }),
+
+  // ── Pistons ──
+  piston: cube(
+    p=>{for(let y=0;y<S;y++)for(let x=0;x<S;x++){const n=rng(x,y,820)*12;p(x,y,148+n,138+n*0.8,108+n*0.5);}},
+    p=>{for(let y=0;y<S;y++)for(let x=0;x<S;x++){const n=rng(x,y,821)*12;if(y<=2)p(x,y,148+n,138+n*0.8,108+n*0.5);else{const v=(rng(x,y,822)*2-1)*14;p(x,y,138+v,138+v,138+v);}}},
+  ),
+  sticky_piston: cube(
+    p=>{for(let y=0;y<S;y++)for(let x=0;x<S;x++){const n=rng(x,y,830)*12;const center=x>=4&&x<=11&&y>=4&&y<=11;if(center)p(x,y,88+n*0.5,148+n,48+n*0.3);else p(x,y,148+n,138+n*0.8,108+n*0.5);}},
+    p=>{for(let y=0;y<S;y++)for(let x=0;x<S;x++){const n=rng(x,y,831)*12;if(y<=2)p(x,y,148+n,138+n*0.8,108+n*0.5);else{const v=(rng(x,y,832)*2-1)*14;p(x,y,138+v,138+v,138+v);}}},
+  ),
+  piston_head: cube(
+    p=>{for(let y=0;y<S;y++)for(let x=0;x<S;x++){const n=rng(x,y,840)*12;p(x,y,148+n,138+n*0.8,108+n*0.5);}},
+    p=>{for(let y=0;y<S;y++)for(let x=0;x<S;x++){const n=rng(x,y,841)*10;const arm=x>=6&&x<=9;if(arm)p(x,y,148+n,138+n*0.8,108+n*0.5);else p(x,y,0,0,0,0);}},
+  ),
+
+  dispenser: cube(
+    p=>{for(let y=0;y<S;y++)for(let x=0;x<S;x++){const n=(rng(x,y,850)*2-1)*14;p(x,y,130+n,130+n,130+n);}},
+    p=>{for(let y=0;y<S;y++)for(let x=0;x<S;x++){const n=(rng(x,y,851)*2-1)*12;if(x>=5&&x<=10&&y>=5&&y<=10){if(y===5||y===10||x===5||x===10)p(x,y,58+n*0.3,58+n*0.3,58+n*0.3);else p(x,y,32+n*0.2,32+n*0.2,32+n*0.2);}else p(x,y,140+n,140+n,140+n);}},
+  ),
+  dropper: cube(
+    p=>{for(let y=0;y<S;y++)for(let x=0;x<S;x++){const n=(rng(x,y,860)*2-1)*14;p(x,y,130+n,130+n,130+n);}},
+    p=>{for(let y=0;y<S;y++)for(let x=0;x<S;x++){const n=(rng(x,y,861)*2-1)*12;if(x>=6&&x<=9&&y>=6&&y<=9)p(x,y,32+n*0.2,32+n*0.2,32+n*0.2);else p(x,y,140+n,140+n,140+n);}},
+  ),
+
+  // ── Rails ──
+  rail: { cross: p=>{
+    for(let y=0;y<S;y++)for(let x=0;x<S;x++)p(x,y,0,0,0,0);
+    for(let y=0;y<S;y++){const n=rng(3,y,870)*8;p(3,y,108+n,88+n*0.7,58+n*0.4,255);p(4,y,108+n,88+n*0.7,58+n*0.4,255);p(11,y,108+n,88+n*0.7,58+n*0.4,255);p(12,y,108+n,88+n*0.7,58+n*0.4,255);}
+    for(const ry of [2,5,8,11,14]){if(ry>=S)continue;for(let x=3;x<=12;x++){const n=rng(x,ry,871)*8;p(x,ry,88+n*0.5,68+n*0.5,38+n*0.3,255);}}
+  }},
+  powered_rail: { cross: p=>{
+    for(let y=0;y<S;y++)for(let x=0;x<S;x++)p(x,y,0,0,0,0);
+    for(let y=0;y<S;y++){const n=rng(3,y,880)*8;p(3,y,178+n*0.3,148+n*0.3,28+n*0.2,255);p(4,y,178+n*0.3,148+n*0.3,28+n*0.2,255);p(11,y,178+n*0.3,148+n*0.3,28+n*0.2,255);p(12,y,178+n*0.3,148+n*0.3,28+n*0.2,255);}
+    for(const ry of [2,5,8,11,14]){if(ry>=S)continue;for(let x=3;x<=12;x++){const n=rng(x,ry,881)*8;p(x,ry,88+n*0.5,68+n*0.5,38+n*0.3,255);}}
+  }},
+  powered_rail_on: { cross: p=>{
+    for(let y=0;y<S;y++)for(let x=0;x<S;x++)p(x,y,0,0,0,0);
+    for(let y=0;y<S;y++){const n=rng(3,y,890)*8;p(3,y,228+n*0.2,188+n*0.2,38+n*0.15,255);p(4,y,228+n*0.2,188+n*0.2,38+n*0.15,255);p(11,y,228+n*0.2,188+n*0.2,38+n*0.15,255);p(12,y,228+n*0.2,188+n*0.2,38+n*0.15,255);}
+    for(const ry of [2,5,8,11,14]){if(ry>=S)continue;for(let x=3;x<=12;x++){const n=rng(x,ry,891)*8;p(x,ry,88+n*0.5,68+n*0.5,38+n*0.3,255);}}
+    // Glow on rails
+    for(let y=0;y<S;y++){p(7,y,188,48,28,180);p(8,y,188,48,28,180);}
+  }},
+
+  // ── Iron door ──
+  iron_door: cube(
+    p=>{for(let y=0;y<S;y++)for(let x=0;x<S;x++){const n=rng(x,y,900)*8;p(x,y,168+n,168+n,172+n);}},
+    p=>{for(let y=0;y<S;y++)for(let x=0;x<S;x++){const n=rng(x,y,901)*10;if(x===0||x===15)p(x,y,128+n*0.4,128+n*0.4,132+n*0.3);else if(y>=2&&y<=5&&x>=4&&x<=11){if(y===2||y===5||x===4||x===11)p(x,y,138+n*0.3,138+n*0.3,142+n*0.3);else p(x,y,162+n*0.2,178+n*0.2,192+n*0.2);}else p(x,y,178+n,178+n,182+n);}},
+  ),
+  iron_door_open: cube(
+    p=>{for(let y=0;y<S;y++)for(let x=0;x<S;x++){const n=rng(x,y,910)*8;p(x,y,168+n,168+n,172+n);}},
+    p=>{for(let y=0;y<S;y++)for(let x=0;x<S;x++){const n=rng(x,y,911)*10;if(x===0||x===15)p(x,y,128+n*0.4,128+n*0.4,132+n*0.3);else if(y>=2&&y<=5&&x>=4&&x<=11){if(y===2||y===5||x===4||x===11)p(x,y,138+n*0.3,138+n*0.3,142+n*0.3);else p(x,y,162+n*0.2,178+n*0.2,192+n*0.2);}else p(x,y,178+n,178+n,182+n);}},
+  ),
+
+  // ── Trapdoors ──
+  trapdoor_oak: unif(p=>{
+    for(let y=0;y<S;y++)for(let x=0;x<S;x++){
+      const e=x===0||x===15||y===0||y===15;const n=rng(x,y,920)*12;
+      if(e)p(x,y,118+n*0.4,82+n*0.4,46+n*0.3);
+      else{const grain=Math.sin(y*1.1)*4;p(x,y,172+n+grain,124+n*0.7+grain*0.5,72+n*0.4);}
+    }
+  }),
+  trapdoor_oak_open: unif(p=>{
+    for(let y=0;y<S;y++)for(let x=0;x<S;x++){
+      const e=x===0||x===15||y===0||y===15;const n=rng(x,y,930)*12;
+      if(e)p(x,y,118+n*0.4,82+n*0.4,46+n*0.3);
+      else{const grain=Math.sin(x*1.1)*4;p(x,y,172+n+grain,124+n*0.7+grain*0.5,72+n*0.4);}
+    }
+  }),
+
+  // ── Fence gates ──
+  fence_gate_oak: unif(p=>{
+    for(let y=0;y<S;y++)for(let x=0;x<S;x++)p(x,y,0,0,0,0);
+    // Posts
+    for(let y=0;y<S;y++){const n=rng(1,y,940)*10;for(let x=1;x<=2;x++)p(x,y,148+n,106+n*0.7,60+n*0.4);const n2=rng(13,y,941)*10;for(let x=13;x<=14;x++)p(x,y,148+n2,106+n2*0.7,60+n2*0.4);}
+    // Rails
+    for(let x=3;x<=12;x++){for(let ry=4;ry<=5;ry++){const n=rng(x,ry,942)*10;p(x,ry,162+n*0.5,118+n*0.6,68+n*0.3);}for(let ry=10;ry<=11;ry++){const n=rng(x,ry,943)*10;p(x,ry,162+n*0.5,118+n*0.6,68+n*0.3);}}
+    // Vertical bars
+    for(let y=4;y<=11;y++){const n=rng(6,y,944)*8;p(6,y,148+n,106+n*0.7,60+n*0.4);p(9,y,148+n,106+n*0.7,60+n*0.4);}
+  }),
+  fence_gate_oak_open: unif(p=>{
+    for(let y=0;y<S;y++)for(let x=0;x<S;x++)p(x,y,0,0,0,0);
+    for(let y=0;y<S;y++){const n=rng(1,y,950)*10;for(let x=1;x<=2;x++)p(x,y,148+n,106+n*0.7,60+n*0.4);const n2=rng(13,y,951)*10;for(let x=13;x<=14;x++)p(x,y,148+n2,106+n2*0.7,60+n2*0.4);}
+  }),
 
   farmland: cube(
     p=>{

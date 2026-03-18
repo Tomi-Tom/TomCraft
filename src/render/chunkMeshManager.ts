@@ -155,6 +155,8 @@ function createGeometry(data: MeshData): THREE.BufferGeometry {
   geo.setAttribute('uv', new THREE.BufferAttribute(data.uvs, 2));
   geo.setAttribute('color', new THREE.BufferAttribute(data.colors, 3));
   geo.setAttribute('ao', new THREE.BufferAttribute(data.ao, 1));
+  geo.setAttribute('blockLight', new THREE.BufferAttribute(data.light, 1));
+  geo.setAttribute('animType', new THREE.BufferAttribute(data.animTypes, 1));
   geo.setAttribute('tileIndex', new THREE.BufferAttribute(data.tileIndices, 1));
   geo.setIndex(new THREE.BufferAttribute(data.indices, 1));
   return geo;

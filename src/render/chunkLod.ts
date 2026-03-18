@@ -15,6 +15,8 @@ const EMPTY_MESH: MeshData = {
   colors: new Float32Array(0),
   indices: new Uint32Array(0),
   ao: new Float32Array(0),
+  light: new Float32Array(0),
+  animTypes: new Float32Array(0),
   tileIndices: new Float32Array(0),
   vertCount: 0,
   indexCount: 0,

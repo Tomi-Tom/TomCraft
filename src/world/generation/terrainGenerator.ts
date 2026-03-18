@@ -14,13 +14,16 @@ import {
   isInStructureZone,
   collectPendingChests,
   collectPendingSpawners,
+  collectPendingVillagerSpawns,
   type ChestPlacement,
   type SpawnerPlacement,
+  type VillagerSpawn,
 } from './structureGenerator';
 
 export interface TerrainResult {
   chests: ChestPlacement[];
   spawners: SpawnerPlacement[];
+  villagerSpawns: VillagerSpawn[];
 }
 
 interface ColumnData {
@@ -34,7 +37,6 @@ interface ColumnData {
   riverEdgeFactor: Float32Array;
   structureZone: Uint8Array;
 }
-
 type BiomeFn = (wx: number, wz: number) => Biome;
 interface NoiseSet {
   main: NoiseGenerator;
@@ -78,7 +80,11 @@ export function generateTerrain(chunk: Chunk, seed: number): TerrainResult {
   const { structureZone: sz, isRiver: rv, isBank: bk } = cols;
   placeTrees(blocks, cx, cz, seed, cols.surface, cols.biomes, sz, rv, bk);
   placeFlora(blocks, cx, cz, seed, cols.surface, cols.biomes, sz, rv, bk);
-  return { chests: collectPendingChests(), spawners: collectPendingSpawners() };
+  return {
+    chests: collectPendingChests(),
+    spawners: collectPendingSpawners(),
+    villagerSpawns: collectPendingVillagerSpawns(),
+  };
 }
 
 const BLEND_R = 4;

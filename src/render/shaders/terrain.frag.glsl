@@ -19,24 +19,13 @@ uniform float uFacesPerBlock;
 varying vec2 vUv;
 varying vec3 vColor;
 varying float vAo;
+varying float vBlockLight;
 varying float vTileIndex;
 varying float vFogDepth;
 varying vec3 vWorldPos;
 
-const float WATER_BLOCK_IDX = 4.0;
-
-// Face-to-cube-net mapping
-// TOP=0->(1,0) BOTTOM=1->(1,2) FRONT=2->(1,1) BACK=3->(3,1) LEFT=4->(0,1) RIGHT=5->(2,1)
-vec2 getFaceOffset(int fi) {
-  float netCol = 1.0;
-  float netRow = 1.0;
-  if (fi == 0) { netRow = 0.0; }
-  else if (fi == 1) { netRow = 2.0; }
-  else if (fi == 3) { netCol = 3.0; }
-  else if (fi == 4) { netCol = 0.0; }
-  else if (fi == 5) { netCol = 2.0; }
-  return vec2(netCol, netRow);
-}
+// Water texture index (updated for flat atlas)
+const float WATER_TEX_IDX = 4.0;
 
 void main() {
   float dayNight = mix(0.08, 1.0, uDaylight);
@@ -85,30 +74,23 @@ void main() {
     float pl = max(dayNight, pointLight);
     baseColor = vec4(vColor * pl * aoFactor * shadowFactor + pointTint * vColor, 1.0);
   } else {
+    // Flat atlas: tileIndex directly indexes a texture in the grid
     float ti = floor(vTileIndex + 0.5);
-    float blockIdx = floor(ti / uFacesPerBlock);
-    float faceIdx = mod(ti, uFacesPerBlock);
-    int fi = int(faceIdx + 0.5);
-
-    vec2 faceOffset = getFaceOffset(fi);
-
-    float cellCol = mod(blockIdx, uBlocksPerRow);
-    float cellRow = floor(blockIdx / uBlocksPerRow);
+    float texCol = mod(ti, uBlocksPerRow);
+    float texRow = floor(ti / uBlocksPerRow);
 
     vec2 uv = fract(vUv);
 
     // Water: animated UV scrolling
-    bool isWater = abs(blockIdx - WATER_BLOCK_IDX) < 0.5;
+    bool isWater = abs(ti - WATER_TEX_IDX) < 0.5;
     if (isWater) {
       uv.x = fract(uv.x + uTime * 0.04);
       uv.y = fract(uv.y + uTime * 0.02);
     }
 
-    float atlasW = uBlocksPerRow * uNetCols;
-    float atlasH = uBlockRows * uNetRows;
     vec2 atlasUV = vec2(
-      (cellCol * uNetCols + faceOffset.x + uv.x) / atlasW,
-      (cellRow * uNetRows + faceOffset.y + uv.y) / atlasH
+      (texCol + uv.x) / uBlocksPerRow,
+      (texRow + uv.y) / uBlockRows
     );
 
     vec4 texel = texture2D(uAtlas, atlasUV);
@@ -125,6 +107,8 @@ void main() {
 
     // Add point light contribution (torch/lantern/lava glow)
     totalLight = max(totalLight, pointLight * vColor.r);
+    // Add per-vertex block light from BFS propagation
+    totalLight = max(totalLight, vBlockLight);
 
     // Warm sunlight tint on lit areas
     vec3 warmTint = mix(vec3(1.0), vec3(1.08, 1.02, 0.92), uDaylight * direct);

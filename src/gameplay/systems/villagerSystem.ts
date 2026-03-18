@@ -38,10 +38,22 @@ export function getVillages(): readonly VillageData[] {
   return villages;
 }
 
+/** Queue of villager positions from world generation, consumed each tick. */
+const pendingVillagerQueue: { x: number; y: number; z: number }[] = [];
+
+export function queueVillagerSpawn(x: number, y: number, z: number): void {
+  pendingVillagerQueue.push({ x, y, z });
+}
+
 export function createVillagerSystem(world: EcsWorld): System {
   return {
     name: 'villager',
     update(_dt: number): void {
+      // Spawn villagers queued from world generation
+      while (pendingVillagerQueue.length > 0) {
+        const p = pendingVillagerQueue.pop();
+        if (p) spawnVillagerAt(world, p.x, p.y, p.z);
+      }
       detectTick++;
       if (detectTick >= DETECT_INTERVAL) {
         detectTick = 0;

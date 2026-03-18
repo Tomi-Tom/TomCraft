@@ -9,6 +9,8 @@ export interface MeshData {
   colors: Float32Array;
   indices: Uint32Array;
   ao: Float32Array;
+  light: Float32Array;
+  animTypes: Float32Array;
   tileIndices: Float32Array;
   vertCount: number;
   indexCount: number;
@@ -19,37 +21,43 @@ export interface SplitMeshData {
   water: MeshData;
 }
 
+function mergeTypedArray(A: Float32Array, B: Float32Array, offsetB: number): Float32Array {
+  const out = new Float32Array(A.length + B.length);
+  out.set(A);
+  out.set(B, offsetB);
+  return out;
+}
+
 function mergeGeometry(a: RawGeometry, b: RawGeometry): MeshData {
-  const vertCount = a.vertCount + b.vertCount;
-  const indexCount = a.indexCount + b.indexCount;
-
-  const positions = new Float32Array(vertCount * 3);
-  const normals = new Float32Array(vertCount * 3);
-  const uvs = new Float32Array(vertCount * 2);
-  const colors = new Float32Array(vertCount * 3);
-  const ao = new Float32Array(vertCount);
-  const tileIndices = new Float32Array(vertCount);
+  const vertCount = a.vertCount + b.vertCount,
+    indexCount = a.indexCount + b.indexCount;
+  const vc3 = a.vertCount * 3,
+    vc2 = a.vertCount * 2,
+    vc1 = a.vertCount;
+  const positions = mergeTypedArray(a.positions, b.positions, vc3);
+  const normals = mergeTypedArray(a.normals, b.normals, vc3);
+  const uvs = mergeTypedArray(a.uvs, b.uvs, vc2);
+  const colors = mergeTypedArray(a.colors, b.colors, vc3);
+  const ao = mergeTypedArray(a.ao, b.ao, vc1);
+  const light = mergeTypedArray(a.light, b.light, vc1);
+  const animTypes = mergeTypedArray(a.animTypes, b.animTypes, vc1);
+  const tileIndices = mergeTypedArray(a.tileIndices, b.tileIndices, vc1);
   const indices = new Uint32Array(indexCount);
-
-  positions.set(a.positions);
-  positions.set(b.positions, a.vertCount * 3);
-  normals.set(a.normals);
-  normals.set(b.normals, a.vertCount * 3);
-  uvs.set(a.uvs);
-  uvs.set(b.uvs, a.vertCount * 2);
-  colors.set(a.colors);
-  colors.set(b.colors, a.vertCount * 3);
-  ao.set(a.ao);
-  ao.set(b.ao, a.vertCount);
-  tileIndices.set(a.tileIndices);
-  tileIndices.set(b.tileIndices, a.vertCount);
-
   indices.set(a.indices);
-  for (let i = 0; i < b.indexCount; i++) {
-    indices[a.indexCount + i] = b.indices[i] + a.vertCount;
-  }
-
-  return { positions, normals, uvs, colors, indices, ao, tileIndices, vertCount, indexCount };
+  for (let i = 0; i < b.indexCount; i++) indices[a.indexCount + i] = b.indices[i] + a.vertCount;
+  return {
+    positions,
+    normals,
+    uvs,
+    colors,
+    indices,
+    ao,
+    light,
+    animTypes,
+    tileIndices,
+    vertCount,
+    indexCount,
+  };
 }
 
 function rawToMeshData(raw: RawGeometry): MeshData {
@@ -60,6 +68,8 @@ function rawToMeshData(raw: RawGeometry): MeshData {
     colors: raw.colors,
     indices: raw.indices,
     ao: raw.ao,
+    light: raw.light,
+    animTypes: raw.animTypes,
     tileIndices: raw.tileIndices,
     vertCount: raw.vertCount,
     indexCount: raw.indexCount,

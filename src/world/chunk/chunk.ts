@@ -10,6 +10,7 @@ export class Chunk {
   readonly blocks: Uint8Array;
   readonly light: Uint8Array; // repurposed: stores fluid levels (0-8)
   readonly meta: Uint8Array; // per-block metadata (rotation etc.)
+  readonly blockLight: Uint8Array; // BFS block light levels (0-15)
   private dirty = true;
 
   constructor(cx: number, cz: number) {
@@ -18,6 +19,7 @@ export class Chunk {
     this.blocks = new Uint8Array(CHUNK_VOLUME);
     this.light = new Uint8Array(CHUNK_VOLUME);
     this.meta = new Uint8Array(CHUNK_VOLUME);
+    this.blockLight = new Uint8Array(CHUNK_VOLUME);
   }
 
   getBlock(x: number, y: number, z: number): BlockType {
@@ -40,6 +42,16 @@ export class Chunk {
     if (!isInBounds(x, y, z)) return;
     this.light[localToIndex(x, y, z)] = level;
     this.dirty = true;
+  }
+
+  getBlockLight(x: number, y: number, z: number): number {
+    if (!isInBounds(x, y, z)) return 0;
+    return this.blockLight[localToIndex(x, y, z)];
+  }
+
+  setBlockLight(x: number, y: number, z: number, level: number): void {
+    if (!isInBounds(x, y, z)) return;
+    this.blockLight[localToIndex(x, y, z)] = level;
   }
 
   get isDirty(): boolean {

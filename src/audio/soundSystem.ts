@@ -27,27 +27,26 @@ import {
   playProceduralPlace,
   playProceduralHit,
 } from './proceduralSounds';
+import { updateBiomeAmbience } from './biomeAmbience';
+import { updateAmbientMusic } from './ambientMusic';
+import { getDaylightFactor } from '../gameplay/systems/dayNightSystem';
 
 export { setMasterVolume, setSfxVolume } from './audioEngine';
 
 // ── Preload ──
 
 const PRELOAD = [
-  ...digPaths('grass'),
-  ...digPaths('stone'),
-  ...digPaths('wood'),
-  ...digPaths('sand'),
-  ...digPaths('gravel'),
-  ...stepPaths('grass'),
-  ...stepPaths('stone'),
-  ...stepPaths('wood'),
-  `${BASE}/random/pop.ogg`,
-  `${BASE}/random/door_open.ogg`,
-  `${BASE}/random/door_close.ogg`,
-  `${BASE}/random/chestopen.ogg`,
-  `${BASE}/damage/hit1.ogg`,
-  `${BASE}/damage/fallbig.ogg`,
-  `${BASE}/damage/fallsmall.ogg`,
+  ...['grass', 'stone', 'wood', 'sand', 'gravel'].flatMap(digPaths),
+  ...['grass', 'stone', 'wood'].flatMap(stepPaths),
+  ...[
+    `${BASE}/random/pop.ogg`,
+    `${BASE}/random/door_open.ogg`,
+    `${BASE}/random/door_close.ogg`,
+    `${BASE}/random/chestopen.ogg`,
+    `${BASE}/damage/hit1.ogg`,
+    `${BASE}/damage/fallbig.ogg`,
+    `${BASE}/damage/fallsmall.ogg`,
+  ],
   ...GLASS_PATHS,
 ];
 
@@ -71,7 +70,6 @@ export function initSoundSystem(bus: EventBus, chunks: ChunkManager): void {
   wireUIEvents(bus);
 }
 
-/** Try file-based sound, fall back to procedural. */
 async function playSoundOrProcedural(
   paths: string[],
   vol: number,
@@ -79,13 +77,9 @@ async function playSoundOrProcedural(
   channel: string,
   fallback: () => void,
 ): Promise<void> {
-  const path = paths[Math.floor(Math.random() * paths.length)];
-  const buf = await loadBuffer(path);
-  if (buf) {
-    playProceduralBuffer(buf, vol, pitch, channel);
-  } else {
-    fallback();
-  }
+  const buf = await loadBuffer(paths[Math.floor(Math.random() * paths.length)]);
+  if (buf) playProceduralBuffer(buf, vol, pitch, channel);
+  else fallback();
 }
 
 function wireBlockEvents(bus: EventBus): void {
@@ -103,15 +97,12 @@ function wireBlockEvents(bus: EventBus): void {
 
 function wireEntityEvents(bus: EventBus): void {
   bus.on<{ entity: number }>('EntityDied', (d) => {
-    const mt = mobTags.get(d.entity);
-    if (mt) {
-      const s = MOB_SOUND_MAP[mt.mobType]?.death;
-      if (s) playSound(s, 0.7);
-    }
+    const s = MOB_SOUND_MAP[mobTags.get(d.entity)?.mobType as MobType]?.death;
+    if (s) playSound(s, 0.7);
   });
-  bus.on('PlayerHurt', () => {
-    playSoundOrProcedural(HIT_PATHS, 0.8, 0.05, 'hurt', () => playProceduralHit());
-  });
+  bus.on('PlayerHurt', () =>
+    playSoundOrProcedural(HIT_PATHS, 0.8, 0.05, 'hurt', () => playProceduralHit()),
+  );
   bus.on<{ mobType: MobType }>('MobHurt', (d) => {
     const s = MOB_SOUND_MAP[d.mobType]?.hurt;
     if (s) playSound(s, 0.6, 0.05, 'mobHurt');
@@ -127,24 +118,38 @@ function wireEntityEvents(bus: EventBus): void {
 
 function wireUIEvents(bus: EventBus): void {
   bus.on('ItemPickedUp', () => playSound([`${BASE}/random/pop.ogg`], 0.4, 0.15, 'pickup'));
-  bus.on<{ open: boolean }>('DoorToggled', (d) => {
-    playSound([`${BASE}/random/door_${d.open ? 'open' : 'close'}.ogg`], 0.7);
-  });
+  bus.on<{ open: boolean }>('DoorToggled', (d) =>
+    playSound([`${BASE}/random/door_${d.open ? 'open' : 'close'}.ogg`], 0.7),
+  );
   bus.on('OpenCraftingTable', () => playSound([`${BASE}/random/chestopen.ogg`], 0.5));
 }
-
-// ── Per-frame update ──
 
 export function updateSoundSystem(dt: number): void {
   if (!initialized || !chunksRef) return;
   updateFootsteps(dt);
   updateMobIdles(dt);
+  updateBiomeAmbience(dt, guessPlayerBiome(), getDaylightFactor() < 0.3);
+  updateAmbientMusic(dt);
 }
 
-// ── Footsteps ──
+const BIOME_BLOCKS: ReadonlyMap<BlockType, string> = new Map([
+  [BlockType.SAND, 'DESERT'],
+  [BlockType.RED_SAND, 'DESERT'],
+  [BlockType.SNOW_GRASS, 'SNOW'],
+  [BlockType.SNOW, 'SNOW'],
+  [BlockType.ICE, 'SNOW'],
+  [BlockType.PODZOL, 'TAIGA'],
+  [BlockType.STONE, 'MOUNTAIN'],
+  [BlockType.GRAVEL, 'MOUNTAIN'],
+]);
+
+function guessPlayerBiome(): string {
+  const block = blockUnderPlayer();
+  if (block === null) return 'PLAINS';
+  return BIOME_BLOCKS.get(block) ?? 'PLAINS';
+}
 
 let footstepTimer = 0;
-
 function updateFootsteps(dt: number): void {
   const players = queryEntities([transforms, velocities, playerTags]);
   if (players.length === 0) return;
@@ -186,9 +191,7 @@ function blockUnderPlayer(): BlockType | null {
 }
 
 // ── Mob idle sounds ──
-
 const idleTimers = new Map<number, number>();
-
 function randomDelay(): number {
   return 4 + Math.random() * 8;
 }

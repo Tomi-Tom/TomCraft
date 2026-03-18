@@ -2,7 +2,12 @@ import { Chunk } from '../chunk/chunk';
 import { generateTerrain } from '../generation/terrainGenerator';
 import { buildChunkMesh, type SplitMeshData, type MeshData } from '../meshing/meshBuilder';
 import { markGenerated, collectPatches, type PendingBlock } from '../generation/pendingDecorations';
-import type { ChestPlacement, SpawnerPlacement } from '../generation/structureGenerator';
+import type {
+  ChestPlacement,
+  SpawnerPlacement,
+  VillagerSpawn,
+} from '../generation/structureGenerator';
+import { propagateLight } from '../lighting/lightMap';
 
 export interface ChunkWorkerRequest {
   cx: number;
@@ -26,6 +31,7 @@ export interface ChunkWorkerResponse {
   patches: ChunkPatch[];
   chests: ChestPlacement[];
   spawners: SpawnerPlacement[];
+  villagerSpawns: VillagerSpawn[];
 }
 
 /** Process a chunk generation request and return the result. */
@@ -34,6 +40,7 @@ export function processChunk(req: ChunkWorkerRequest): ChunkWorkerResponse {
   const result = generateTerrain(chunk, req.seed);
   markGenerated(req.cx, req.cz);
   const patches = collectPatches();
+  propagateLight(chunk);
   const mesh = buildChunkMesh(chunk);
   const blocks = chunk.serialize();
   const light = chunk.serializeLight();
@@ -48,6 +55,7 @@ export function processChunk(req: ChunkWorkerRequest): ChunkWorkerResponse {
     patches,
     chests: result.chests,
     spawners: result.spawners,
+    villagerSpawns: result.villagerSpawns,
   };
 }
 
@@ -59,6 +67,8 @@ function meshDataTransferables(md: MeshData): ArrayBuffer[] {
     md.colors.buffer as ArrayBuffer,
     md.indices.buffer as ArrayBuffer,
     md.ao.buffer as ArrayBuffer,
+    md.light.buffer as ArrayBuffer,
+    md.animTypes.buffer as ArrayBuffer,
     md.tileIndices.buffer as ArrayBuffer,
   ];
 }

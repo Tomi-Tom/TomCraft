@@ -1,0 +1,127 @@
+import type { System } from '../../core/ecs/system';
+import type { EventBus } from '../../core/events/eventBus';
+import type { ChunkManager } from '../../world/chunk/chunkManager';
+import type { EcsWorld } from '../../core/ecs/world';
+import { BlockType } from '../../world/block/blockType';
+import { worldToChunk, worldToLocal } from '../../world/chunk/chunkCoord';
+import { CHUNK_HEIGHT } from '../../core/utils/constants';
+import { queryEntities } from '../../core/ecs/query';
+import { transforms } from '../components/transform';
+import { healths, IFRAME_DURATION } from '../components/health';
+import type { ParticleSystemState } from '../../render/effects/particles';
+import { spawnBlockBreak } from '../../render/effects/particles';
+
+interface ActiveTNT {
+  x: number;
+  y: number;
+  z: number;
+  timer: number;
+}
+
+const activeTNTs: ActiveTNT[] = [];
+let particlesRef: ParticleSystemState | null = null;
+
+export function setTNTParticles(ps: ParticleSystemState): void {
+  particlesRef = ps;
+}
+
+export function activateTNT(x: number, y: number, z: number, delay = 4.0): void {
+  activeTNTs.push({ x, y, z, timer: delay });
+}
+
+function getBlock(cm: ChunkManager, wx: number, wy: number, wz: number): BlockType {
+  if (wy < 0 || wy >= CHUNK_HEIGHT) return BlockType.AIR;
+  const chunk = cm.get(worldToChunk(wx), worldToChunk(wz));
+  if (!chunk) return BlockType.AIR;
+  return chunk.getBlock(worldToLocal(wx), wy, worldToLocal(wz));
+}
+
+function setBlock(cm: ChunkManager, wx: number, wy: number, wz: number, bt: BlockType): void {
+  const chunk = cm.get(worldToChunk(wx), worldToChunk(wz));
+  if (chunk) chunk.setBlock(worldToLocal(wx), wy, worldToLocal(wz), bt);
+}
+
+function explode(
+  cm: ChunkManager,
+  bus: EventBus,
+  ecs: EcsWorld,
+  wx: number,
+  wy: number,
+  wz: number,
+  radius = 4,
+): void {
+  destroyBlocks(cm, bus, wx, wy, wz, radius);
+  damageEntities(ecs, wx, wy, wz, radius);
+  spawnExplosionParticles(wx, wy, wz);
+}
+
+function destroyBlocks(
+  cm: ChunkManager,
+  bus: EventBus,
+  wx: number,
+  wy: number,
+  wz: number,
+  radius: number,
+): void {
+  const r = Math.ceil(radius);
+  const affectedChunks = new Set<string>();
+  for (let dx = -r; dx <= r; dx++) {
+    for (let dy = -r; dy <= r; dy++) {
+      for (let dz = -r; dz <= r; dz++) {
+        if (dx * dx + dy * dy + dz * dz > radius * radius) continue;
+        const bx = wx + dx,
+          by = wy + dy,
+          bz = wz + dz;
+        const block = getBlock(cm, bx, by, bz);
+        if (block === BlockType.AIR || block === BlockType.BEDROCK) continue;
+        if (block === BlockType.TNT) {
+          setBlock(cm, bx, by, bz, BlockType.AIR);
+          activateTNT(bx, by, bz, 0.5);
+        } else {
+          setBlock(cm, bx, by, bz, BlockType.AIR);
+          bus.emit('BlockBroken', { x: bx, y: by, z: bz, blockType: block });
+        }
+        affectedChunks.add(`${worldToChunk(bx)},${worldToChunk(bz)}`);
+      }
+    }
+  }
+}
+
+function damageEntities(_ecs: EcsWorld, wx: number, wy: number, wz: number, radius: number): void {
+  const targets = queryEntities([transforms, healths]);
+  for (const e of targets) {
+    const tf = transforms.get(e);
+    if (!tf) continue;
+    const dist = Math.sqrt((tf.x - wx) ** 2 + (tf.y - wy) ** 2 + (tf.z - wz) ** 2);
+    if (dist > radius) continue;
+    const hp = healths.get(e);
+    if (!hp) continue;
+    const dmg = Math.round((1 - dist / radius) * 20);
+    if (dmg <= 0) continue;
+    hp.current = Math.max(0, hp.current - dmg);
+    hp.iframeCooldown = IFRAME_DURATION;
+  }
+}
+
+function spawnExplosionParticles(wx: number, wy: number, wz: number): void {
+  if (!particlesRef) return;
+  for (let i = 0; i < 6; i++) {
+    spawnBlockBreak(particlesRef, wx, wy, wz, 1.0, 0.5, 0.0);
+    spawnBlockBreak(particlesRef, wx, wy, wz, 0.3, 0.3, 0.3);
+  }
+}
+
+export function createTNTSystem(ecs: EcsWorld, cm: ChunkManager, bus: EventBus): System {
+  return {
+    name: 'tnt',
+    update(dt: number): void {
+      for (let i = activeTNTs.length - 1; i >= 0; i--) {
+        activeTNTs[i].timer -= dt;
+        if (activeTNTs[i].timer <= 0) {
+          const t = activeTNTs.splice(i, 1)[0];
+          explode(cm, bus, ecs, t.x, t.y, t.z);
+        }
+      }
+    },
+  };
+}

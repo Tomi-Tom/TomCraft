@@ -1,9 +1,8 @@
 import * as THREE from 'three';
 import type { EcsWorld } from '../../core/ecs/world';
 import { BlockType } from '../../world/block/blockType';
-import { getAtlasIndex } from '../../world/block/blockRegistry';
 import { isToolItem } from '../../gameplay/systems/toolDefs';
-import { getAtlasCanvas, S, BLOCKS_PER_ROW, NET_COLS, NET_ROWS, FACE_NET } from '../textureAtlas';
+import { getAtlasCanvas, S, TEXTURES_PER_ROW, getFaceTextureIndex } from '../textureAtlas';
 import { inputState } from '../../gameplay/components/inputState';
 import { queryEntities } from '../../core/ecs/query';
 import { playerTags } from '../../gameplay/components/playerTag';
@@ -14,8 +13,8 @@ const HOTBAR_OFF = 27;
 const OUT = S * 2; // extracted face canvas size (power of 2)
 
 // Three.js BoxGeometry face order: +X, -X, +Y, -Y, +Z, -Z
-// Maps to FACE_NET indices:        right, left, top, bottom, front, back
-const BOX_TO_NET = [5, 4, 0, 1, 2, 3];
+// Maps to BlockFace indices:       right(5), left(4), top(0), bottom(1), front(2), back(3)
+const BOX_TO_FACE = [5, 4, 0, 1, 2, 3];
 
 export interface FirstPersonHandState {
   scene: THREE.Scene;
@@ -83,22 +82,16 @@ function getHeldBlock(_ecs: EcsWorld): number {
   return inv?.slots[HOTBAR_OFF + inputState.hotbarSlot]?.type ?? BlockType.AIR;
 }
 
-/** Extract one face tile from the atlas and return it as a texture. */
-function extractFace(
-  atlas: HTMLCanvasElement,
-  cellCol: number,
-  cellRow: number,
-  netCol: number,
-  netRow: number,
-): THREE.CanvasTexture {
+/** Extract one texture tile from the flat atlas by its texture index. */
+function extractTile(atlas: HTMLCanvasElement, texIdx: number): THREE.CanvasTexture {
   const c = document.createElement('canvas');
   c.width = OUT;
   c.height = OUT;
   const ctx = c.getContext('2d');
   if (!ctx) return new THREE.CanvasTexture(c);
   ctx.imageSmoothingEnabled = false;
-  const sx = (cellCol * NET_COLS + netCol) * S;
-  const sy = (cellRow * NET_ROWS + netRow) * S;
+  const sx = (texIdx % TEXTURES_PER_ROW) * S;
+  const sy = Math.floor(texIdx / TEXTURES_PER_ROW) * S;
   ctx.drawImage(atlas, sx, sy, S, S, 0, 0, OUT, OUT);
   const tex = new THREE.CanvasTexture(c);
   tex.magFilter = THREE.NearestFilter;
@@ -107,23 +100,19 @@ function extractFace(
   return tex;
 }
 
-/** Build a 6-material array mapping each BoxGeometry face to its atlas tile. */
+/** Build a 6-material array mapping each BoxGeometry face to its texture. */
 function buildBlockMaterials(
   atlas: HTMLCanvasElement,
-  cellCol: number,
-  cellRow: number,
+  blockType: BlockType,
 ): THREE.MeshLambertMaterial[] {
-  return BOX_TO_NET.map((fi) => {
-    const [nc, nr] = FACE_NET[fi];
-    return new THREE.MeshLambertMaterial({ map: extractFace(atlas, cellCol, cellRow, nc, nr) });
+  return BOX_TO_FACE.map((faceIdx) => {
+    const texIdx = getFaceTextureIndex(blockType, faceIdx);
+    return new THREE.MeshLambertMaterial({ map: extractTile(atlas, texIdx) });
   });
 }
 
 function createBlockMesh(blockType: number, atlasCanvas: HTMLCanvasElement): THREE.Mesh {
-  const idx = getAtlasIndex(blockType as BlockType);
-  const col = idx % BLOCKS_PER_ROW;
-  const row = Math.floor(idx / BLOCKS_PER_ROW);
-  const mats = buildBlockMaterials(atlasCanvas, col, row);
+  const mats = buildBlockMaterials(atlasCanvas, blockType as BlockType);
   const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.22, 0.22), mats);
   mesh.position.set(0, -0.36, -0.06);
   return mesh;
@@ -187,7 +176,7 @@ function updateHeldItem(state: FirstPersonHandState, blockType: number): void {
   }
   if (isToolItem(blockType)) {
     state.blockMesh = createToolMesh(blockType);
-  } else if (state.atlas && getAtlasIndex(blockType as BlockType) >= 0) {
+  } else if (state.atlas && getFaceTextureIndex(blockType as BlockType, 0) >= 0) {
     const c = getAtlasCanvas();
     if (c) state.blockMesh = createBlockMesh(blockType, c);
   }

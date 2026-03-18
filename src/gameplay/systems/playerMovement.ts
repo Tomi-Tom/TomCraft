@@ -8,6 +8,7 @@ import { inputState } from '../components/inputState';
 import { groundedMap } from './collisionSystem';
 import { inFluidMap } from './fluidEffectsSystem';
 import { onLadderMap } from './physicsSystem';
+import { isInBoat, tryDismountBoat } from './boatSystem';
 import type { EventBus } from '../../core/events/eventBus';
 
 const LADDER_CLIMB_SPEED = 3;
@@ -22,7 +23,14 @@ export function createPlayerMovementSystem(bus?: EventBus): System {
     update(dt: number): void {
       const entities = queryEntities([transforms, velocities, playerTags]);
       for (const entity of entities) {
+        // Skip remote players — their movement is network-driven
+        const pt = playerTags.get(entity);
+        if (pt?.isRemote) continue;
         updateRotation(entity, dt);
+        if (isInBoat()) {
+          if (inputState.crouch) tryDismountBoat();
+          continue;
+        }
         updateMovement(entity);
         updateJump(entity);
       }
