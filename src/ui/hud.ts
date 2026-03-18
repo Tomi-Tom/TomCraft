@@ -14,6 +14,7 @@ import { hungers } from '../gameplay/components/hunger';
 import { getAirSupply } from '../gameplay/systems/fluidEffectsSystem';
 import { flashDamageVignette, updateUnderwaterOverlay } from './damageVignette';
 import { generateTone, playProceduralBuffer } from '../audio/audioEngine';
+import { initCompass, updateCompass } from './compass';
 
 const FPS_SAMPLES = 30;
 const fpsTimes: number[] = [];
@@ -38,6 +39,7 @@ const crosshairEl = document.getElementById('crosshair');
 let prevFood = 20;
 let prevHp = 20;
 let prevLevel = 0;
+let compassReady = false;
 
 export function setCreativeMode(creative: boolean): void {
   if (foodBar) foodBar.style.display = creative ? 'none' : '';
@@ -73,6 +75,11 @@ function updatePlayerInfo(_ecs: EcsWorld, chunks: ChunkManager): void {
 
   const tf = transforms.get(players[0]);
   if (!tf) return;
+  if (!compassReady) {
+    initCompass();
+    compassReady = true;
+  }
+  updateCompass(tf.ry);
   const hp = healths.get(players[0]);
 
   if (hudPos) {
