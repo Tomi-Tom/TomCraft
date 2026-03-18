@@ -12,9 +12,10 @@ import { getBreakProgress } from '../../gameplay/systems/blockInteraction';
 const HOTBAR_OFF = 27;
 const OUT = S * 2; // extracted face canvas size (power of 2)
 
-// Three.js BoxGeometry face order: +X, -X, +Y, -Y, +Z, -Z
-// Maps to BlockFace indices:       right(5), left(4), top(0), bottom(1), front(2), back(3)
-const BOX_TO_FACE = [5, 4, 0, 1, 2, 3];
+const BOX_TO_FACE = [5, 4, 0, 1, 2, 3]; // +X,-X,+Y,-Y,+Z,-Z -> right,left,top,bottom,front,back
+
+type SwitchPhase = 'idle' | 'lowering' | 'raising';
+const SWITCH_HALF = 0.1; // seconds per half-transition
 
 export interface FirstPersonHandState {
   scene: THREE.Scene;
@@ -26,6 +27,9 @@ export interface FirstPersonHandState {
   swingVel: number;
   bobPhase: number;
   atlas: THREE.CanvasTexture | null;
+  switchPhase: SwitchPhase;
+  switchTimer: number;
+  pendingBlock: number;
 }
 
 function skin(c: number, w: number, h: number, d: number, y: number): THREE.Mesh {
@@ -58,6 +62,9 @@ export function createFirstPersonHand(): FirstPersonHandState {
     swingVel: 0,
     bobPhase: 0,
     atlas: null,
+    switchPhase: 'idle' as SwitchPhase,
+    switchTimer: 0,
+    pendingBlock: -1,
   };
 }
 
@@ -82,7 +89,6 @@ function getHeldBlock(_ecs: EcsWorld): number {
   return inv?.slots[HOTBAR_OFF + inputState.hotbarSlot]?.type ?? BlockType.AIR;
 }
 
-/** Extract one texture tile from the flat atlas by its texture index. */
 function extractTile(atlas: HTMLCanvasElement, texIdx: number): THREE.CanvasTexture {
   const c = document.createElement('canvas');
   c.width = OUT;
@@ -91,8 +97,7 @@ function extractTile(atlas: HTMLCanvasElement, texIdx: number): THREE.CanvasText
   if (!ctx) return new THREE.CanvasTexture(c);
   ctx.imageSmoothingEnabled = false;
   const sx = (texIdx % TEXTURES_PER_ROW) * S;
-  const sy = Math.floor(texIdx / TEXTURES_PER_ROW) * S;
-  ctx.drawImage(atlas, sx, sy, S, S, 0, 0, OUT, OUT);
+  ctx.drawImage(atlas, sx, Math.floor(texIdx / TEXTURES_PER_ROW) * S, S, S, 0, 0, OUT, OUT);
   const tex = new THREE.CanvasTexture(c);
   tex.magFilter = THREE.NearestFilter;
   tex.minFilter = THREE.NearestFilter;
@@ -100,19 +105,12 @@ function extractTile(atlas: HTMLCanvasElement, texIdx: number): THREE.CanvasText
   return tex;
 }
 
-/** Build a 6-material array mapping each BoxGeometry face to its texture. */
-function buildBlockMaterials(
-  atlas: HTMLCanvasElement,
-  blockType: BlockType,
-): THREE.MeshLambertMaterial[] {
-  return BOX_TO_FACE.map((faceIdx) => {
-    const texIdx = getFaceTextureIndex(blockType, faceIdx);
-    return new THREE.MeshLambertMaterial({ map: extractTile(atlas, texIdx) });
-  });
-}
-
 function createBlockMesh(blockType: number, atlasCanvas: HTMLCanvasElement): THREE.Mesh {
-  const mats = buildBlockMaterials(atlasCanvas, blockType as BlockType);
+  const mats = BOX_TO_FACE.map((fi) => {
+    return new THREE.MeshLambertMaterial({
+      map: extractTile(atlasCanvas, getFaceTextureIndex(blockType as BlockType, fi)),
+    });
+  });
   const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.22, 0.22), mats);
   mesh.position.set(0, -0.36, -0.06);
   return mesh;
@@ -131,11 +129,12 @@ function getToolColor(bt: number): number {
 
 function createToolMesh(blockType: number): THREE.Mesh {
   const g = new THREE.Group();
-  const hnd = new THREE.Mesh(
-    new THREE.BoxGeometry(0.04, 0.3, 0.04),
-    new THREE.MeshLambertMaterial({ color: 0x8b6914 }),
+  g.add(
+    new THREE.Mesh(
+      new THREE.BoxGeometry(0.04, 0.3, 0.04),
+      new THREE.MeshLambertMaterial({ color: 0x8b6914 }),
+    ),
   );
-  g.add(hnd);
   const hd = new THREE.Mesh(
     new THREE.BoxGeometry(0.12, 0.1, 0.04),
     new THREE.MeshLambertMaterial({ color: getToolColor(blockType) }),
@@ -156,31 +155,53 @@ export function updateFirstPersonHand(
   dt: number,
 ): void {
   const held = getHeldBlock(ecs);
-  if (held !== state.currentBlock) updateHeldItem(state, held);
+  if (held !== state.currentBlock && state.switchPhase === 'idle') {
+    state.switchPhase = 'lowering';
+    state.switchTimer = 0;
+    state.pendingBlock = held;
+  }
+  applySwitchAnimation(state, dt);
   const bp = getBreakProgress();
   const attacking = inputState.attack && bp > 0;
   if (attacking) animateSwing(state, dt);
   else animateIdle(state, dt);
 }
 
-function updateHeldItem(state: FirstPersonHandState, blockType: number): void {
-  state.currentBlock = blockType;
-  if (state.blockMesh) {
-    state.armGroup.remove(state.blockMesh);
-    state.blockMesh = null;
+function applySwitchAnimation(s: FirstPersonHandState, dt: number): void {
+  if (s.switchPhase === 'idle') return;
+  s.switchTimer += dt;
+  const t = Math.min(s.switchTimer / SWITCH_HALF, 1);
+  if (s.switchPhase === 'lowering') {
+    s.armGroup.position.y = -0.38 - 0.3 * t;
+    if (t >= 1) {
+      updateHeldItem(s, s.pendingBlock);
+      s.switchPhase = 'raising';
+      s.switchTimer = 0;
+    }
+  } else {
+    s.armGroup.position.y = -0.38 - 0.3 * (1 - t);
+    if (t >= 1) s.switchPhase = 'idle';
+  }
+}
+
+function updateHeldItem(s: FirstPersonHandState, blockType: number): void {
+  s.currentBlock = blockType;
+  if (s.blockMesh) {
+    s.armGroup.remove(s.blockMesh);
+    s.blockMesh = null;
   }
   if (blockType === BlockType.AIR) return;
-  if (!state.atlas) {
+  if (!s.atlas) {
     const c = getAtlasCanvas();
-    if (c) state.atlas = new THREE.CanvasTexture(c);
+    if (c) s.atlas = new THREE.CanvasTexture(c);
   }
-  if (isToolItem(blockType)) {
-    state.blockMesh = createToolMesh(blockType);
-  } else if (state.atlas && getFaceTextureIndex(blockType as BlockType, 0) >= 0) {
+  if (isToolItem(blockType)) s.blockMesh = createToolMesh(blockType);
+  else {
     const c = getAtlasCanvas();
-    if (c) state.blockMesh = createBlockMesh(blockType, c);
+    if (c && getFaceTextureIndex(blockType as BlockType, 0) >= 0)
+      s.blockMesh = createBlockMesh(blockType, c);
   }
-  if (state.blockMesh) state.armGroup.add(state.blockMesh);
+  if (s.blockMesh) s.armGroup.add(s.blockMesh);
 }
 
 function animateSwing(s: FirstPersonHandState, dt: number): void {

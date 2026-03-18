@@ -70,10 +70,29 @@ export function spawnBlockBreak(
   }
 }
 
+export function spawnSingleParticle(
+  state: ParticleSystemState,
+  x: number,
+  y: number,
+  z: number,
+  r: number,
+  g: number,
+  b: number,
+  lifetime = 0.3,
+): void {
+  if (state.activeCount >= MAX_PARTICLES) return;
+  addParticle(state, x, y, z, r, g, b, lifetime);
+}
+
 function addParticle(
   state: ParticleSystemState,
-  x: number, y: number, z: number,
-  r: number, g: number, b: number,
+  x: number,
+  y: number,
+  z: number,
+  r: number,
+  g: number,
+  b: number,
+  overrideLifetime?: number,
 ): void {
   const idx = state.activeCount;
   const i3 = idx * 3;
@@ -97,7 +116,7 @@ function addParticle(
     vy: Math.cos(phi) * speed + 1,
     vz: Math.sin(theta) * Math.sin(phi) * speed,
     age: 0,
-    lifetime: PARTICLE_LIFETIME * (0.6 + Math.random() * 0.8),
+    lifetime: overrideLifetime ?? PARTICLE_LIFETIME * (0.6 + Math.random() * 0.8),
   };
 
   state.activeCount++;
@@ -118,11 +137,7 @@ export function updateParticles(state: ParticleSystemState, dt: number): void {
   markGeometryDirty(state);
 }
 
-function advanceParticle(
-  state: ParticleSystemState,
-  idx: number,
-  dt: number,
-): void {
+function advanceParticle(state: ParticleSystemState, idx: number, dt: number): void {
   const p = state.particles[idx];
   p.vy -= PARTICLE_GRAVITY * dt;
 
@@ -144,11 +159,7 @@ function removeParticle(state: ParticleSystemState, idx: number): void {
   state.activeCount--;
 }
 
-function swapParticleData(
-  state: ParticleSystemState,
-  a: number,
-  b: number,
-): void {
+function swapParticleData(state: ParticleSystemState, a: number, b: number): void {
   const a3 = a * 3;
   const b3 = b * 3;
 
@@ -171,10 +182,7 @@ function markGeometryDirty(state: ParticleSystemState): void {
   geo.setDrawRange(0, state.activeCount);
 }
 
-export function disposeParticles(
-  state: ParticleSystemState,
-  scene: THREE.Scene,
-): void {
+export function disposeParticles(state: ParticleSystemState, scene: THREE.Scene): void {
   scene.remove(state.points);
   state.points.geometry.dispose();
   (state.points.material as THREE.Material).dispose();
