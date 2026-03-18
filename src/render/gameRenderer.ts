@@ -18,7 +18,7 @@ import { updateSceneLighting, updateSunPosition } from './sceneManager';
 import { renderFrame, updateFrustum, updateClearColor, syncSkyCamera } from './renderer';
 import { processPendingMeshes, disposeAll } from './chunkMeshManager';
 import { updateLodLevels } from './chunkLod';
-import { updateHighlight } from './effects/blockHighlight';
+import { updateHighlight, updateGhostPreview } from './effects/blockHighlight';
 import { updateParticles } from './effects/particles';
 import { updateBlockLights, disposeBlockLights } from './effects/blockLights';
 import { updateAmbientEffects, disposeAmbientEffects } from './effects/ambientEffects';
@@ -42,7 +42,11 @@ import {
   updateFirstPersonHand,
   disposeFirstPersonHand,
 } from './systems/firstPersonHand';
-import { getBreakProgress, getLookTarget } from '../gameplay/systems/blockInteraction';
+import {
+  getBreakProgress,
+  getLookTarget,
+  getGhostTarget,
+} from '../gameplay/systems/blockInteraction';
 import { getDaylightFactor, getGameTime } from '../gameplay/systems/dayNightSystem';
 import { inputState } from '../gameplay/components/inputState';
 import { updateHud } from '../ui/hud';
@@ -54,8 +58,12 @@ import {
   updatePostProcessingSize,
 } from './postProcessing';
 import { flushShaderUniforms } from './shaderUniforms';
-import { getWorldBlock } from '../world/fluid/fluidUtils';
-import { BlockType } from '../world/block/blockType';
+import {
+  isPlayerUnderwater,
+  applyUnderwaterFog,
+  updateUnderwaterOverlay,
+} from './underwaterEffect';
+
 export interface RenderSystems {
   scenes: SceneManagerState;
   rdr: RendererState;
@@ -100,7 +108,18 @@ function updateSystems(
   updateMobRenderSystem(rs.mrSys, ecs, dt, rs.rdr.frustum);
   updateItemDropRenderer(rs.idSys, ecs, dt);
   updateFallingBlockRenderer(rs.fbSys, ecs);
+  updateEffects(rs, ecs, dt, playerPos, cm);
+}
+
+function updateEffects(
+  rs: RenderSystems,
+  ecs: EcsWorld,
+  dt: number,
+  playerPos?: { x: number; y: number; z: number },
+  cm?: ChunkManager,
+): void {
   updateHighlight(rs.hl, getLookTarget(), getBreakProgress());
+  updateGhostPreview(rs.hl, getGhostTarget());
   updateParticles(rs.particles, dt);
   if (playerPos) updateAmbientEffects(rs.ambient, dt, playerPos, getDaylightFactor());
   updateWeather(rs.weather, dt, playerPos, getDaylightFactor());
@@ -136,41 +155,6 @@ function renderScene(rs: RenderSystems): void {
   }
 }
 
-let underwaterOverlay: HTMLDivElement | null = null;
-
-function setUnderwaterOverlay(active: boolean): void {
-  if (active && !underwaterOverlay) {
-    underwaterOverlay = document.createElement('div');
-    underwaterOverlay.style.cssText =
-      'position:fixed;top:0;left:0;width:100%;height:100%;' +
-      'background:rgba(10,30,80,0.35);pointer-events:none;z-index:5;';
-    document.body.appendChild(underwaterOverlay);
-  } else if (!active && underwaterOverlay) {
-    underwaterOverlay.remove();
-    underwaterOverlay = null;
-  }
-}
-
-function isPlayerUnderwater(cm: ChunkManager, pos: { x: number; y: number; z: number }): boolean {
-  const eyeY = pos.y + 1.6;
-  const block = getWorldBlock(cm, Math.floor(pos.x), Math.floor(eyeY), Math.floor(pos.z));
-  return block === BlockType.WATER || block === BlockType.FLOWING_WATER;
-}
-
-function applyUnderwaterFog(rs: RenderSystems): void {
-  const fog = rs.scenes.worldScene.fog as THREE.Fog;
-  fog.near = 0;
-  fog.far = 16;
-  fog.color.set(0x0a1e50);
-  rs.material.uniforms['uFogColor'].value.set(0x0a1e50);
-  rs.waterMaterial.uniforms['uFogColor'].value.set(0x0a1e50);
-  rs.material.uniforms['uFogNear'].value = 0;
-  rs.material.uniforms['uFogFar'].value = 16;
-  rs.waterMaterial.uniforms['uFogNear'].value = 0;
-  rs.waterMaterial.uniforms['uFogFar'].value = 16;
-  updateClearColor(rs.rdr, new THREE.Color(0x0a1e50));
-}
-
 export function drawFrame(
   rs: RenderSystems,
   ecs: EcsWorld,
@@ -181,7 +165,7 @@ export function drawFrame(
   if (playerPos && cm) updateLodLevels(rs.cmm, cm, playerPos);
   const underwater = playerPos ? isPlayerUnderwater(cm, playerPos) : false;
   if (underwater) applyUnderwaterFog(rs);
-  setUnderwaterOverlay(underwater);
+  updateUnderwaterOverlay(underwater);
   updateSystems(rs, ecs, dt, playerPos, cm);
   renderScene(rs);
   ensurePlayerPreview();
