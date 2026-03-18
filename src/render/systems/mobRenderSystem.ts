@@ -69,14 +69,23 @@ const FLASH_DURATION = 0.3;
 const HEAD_LOOK_RANGE = 8;
 const SEGMENT_HISTORY_SIZE = 12;
 
+interface DyingMob {
+  group: THREE.Group;
+  elapsed: number;
+}
+
+const DEATH_TILT_DURATION = 0.3;
+const DEATH_FADE_DURATION = 0.5;
+
 export interface MobRenderState {
   groups: Map<Entity, THREE.Group>;
+  dyingMobs: Map<Entity, DyingMob>;
   scene: THREE.Scene;
   time: number;
 }
 
 export function createMobRenderSystem(scene: THREE.Scene): MobRenderState {
-  return { groups: new Map(), scene, time: 0 };
+  return { groups: new Map(), dyingMobs: new Map(), scene, time: 0 };
 }
 
 export function updateMobRenderSystem(
@@ -88,6 +97,7 @@ export function updateMobRenderSystem(
   resetVec3Pool();
   state.time += dt;
   removeDeadEntities(state, ecs);
+  updateDyingMobs(state, dt);
   const playerEntity = getPlayer();
   const playerPos =
     playerEntity !== null
@@ -126,53 +136,41 @@ export function updateMobRenderSystem(
     animateLegs(group, entity, tag.mobType, dt);
     animateHead(group, entity, tag.mobType, playerPos, dt);
     updateHurtFlash(group, entity, dt);
-
-    // --- AI state animations ---
-    const ai = aiStates.get(entity);
-
-    // Sleep: squash Y, mob lies down
-    if (ai && ai.state === 'sleep') {
-      group.scale.y = 0.6;
-    } else {
-      group.scale.y = 1.0;
-    }
-
-    // Eat: head pitch down with nibble animation
-    if (ai && ai.state === 'eat') {
-      const { head } = getMeshParts(entity, group);
-      if (head) head.rotation.x = -0.5 + Math.sin(state.time * 8) * 0.1;
-    }
-
-    // Perch: hide legs
-    {
-      const parts = getMeshParts(entity, group);
-      const perchLegs = [
-        parts.legL,
-        parts.legR,
-        parts.legFL,
-        parts.legFR,
-        parts.legBL,
-        parts.legBR,
-      ];
-      const perching = ai && ai.state === 'perch';
-      for (const leg of perchLegs) {
-        if (leg) leg.visible = !perching;
-      }
-    }
-
-    // Guard territory: rapid head scanning
-    if (ai && ai.state === 'guard_territory') {
-      const { head } = getMeshParts(entity, group);
-      if (head) head.rotation.y = Math.sin(state.time * 3) * 0.8;
-    }
-
-    // Special animations
-    if (isFlyer(tag.mobType)) animateWings(group, entity, state.time, tag.mobType);
-    if (tag.mobType === 'slime') animateBounce(group, state.time);
-    if (tag.mobType === 'ghost') animateGhostFloat(group, state.time);
-    if (tag.mobType === 'snake') animateSnakeSegments(group, t);
-    if (tag.mobType === 'bee') animateBeeBuzz(group, state.time);
+    animateAiState(group, entity, state.time);
+    animateSpecial(group, tag.mobType, state.time, t);
   }
+}
+
+function animateAiState(group: THREE.Group, entity: number, time: number): void {
+  const ai = aiStates.get(entity);
+  group.scale.y = ai && ai.state === 'sleep' ? 0.6 : 1.0;
+  if (ai && ai.state === 'eat') {
+    const { head } = getMeshParts(entity, group);
+    if (head) head.rotation.x = -0.5 + Math.sin(time * 8) * 0.1;
+  }
+  const parts = getMeshParts(entity, group);
+  const perching = ai && ai.state === 'perch';
+  const perchLegs = [parts.legL, parts.legR, parts.legFL, parts.legFR, parts.legBL, parts.legBR];
+  for (const leg of perchLegs) {
+    if (leg) leg.visible = !perching;
+  }
+  if (ai && ai.state === 'guard_territory') {
+    const { head } = getMeshParts(entity, group);
+    if (head) head.rotation.y = Math.sin(time * 3) * 0.8;
+  }
+}
+
+function animateSpecial(
+  group: THREE.Group,
+  mobType: MobType,
+  time: number,
+  t: { x: number; y: number; z: number },
+): void {
+  if (isFlyer(mobType)) animateWings(group, 0, time, mobType);
+  if (mobType === 'slime') animateBounce(group, time);
+  if (mobType === 'ghost') animateGhostFloat(group, time);
+  if (mobType === 'snake') animateSnakeSegments(group, t);
+  if (mobType === 'bee') animateBeeBuzz(group, time);
 }
 
 function attachAccessories(group: THREE.Group, entity: Entity, mobType: MobType): void {
@@ -211,12 +209,48 @@ function attachAccessories(group: THREE.Group, entity: Entity, mobType: MobType)
 function removeDeadEntities(state: MobRenderState, ecs: EcsWorld): void {
   for (const [entity, group] of state.groups) {
     if (!ecs.isAlive(entity)) {
-      state.scene.remove(group);
-      disposeGroup(group);
+      enableTransparency(group);
+      state.dyingMobs.set(entity, { group, elapsed: 0 });
       state.groups.delete(entity);
       meshPartsCache.delete(entity);
     }
   }
+}
+
+function enableTransparency(group: THREE.Group): void {
+  group.traverse((obj) => {
+    if (!(obj instanceof THREE.Mesh)) return;
+    const mat = obj.material;
+    if (mat instanceof THREE.Material) {
+      mat.transparent = true;
+    }
+  });
+}
+
+function updateDyingMobs(state: MobRenderState, dt: number): void {
+  for (const [entity, dying] of state.dyingMobs) {
+    dying.elapsed += dt;
+    const tiltT = Math.min(dying.elapsed / DEATH_TILT_DURATION, 1);
+    dying.group.rotation.x = tiltT * (Math.PI / 2);
+    const fadeT = Math.min(dying.elapsed / DEATH_FADE_DURATION, 1);
+    const opacity = 1 - fadeT;
+    setGroupOpacity(dying.group, opacity);
+    if (dying.elapsed >= DEATH_FADE_DURATION) {
+      state.scene.remove(dying.group);
+      disposeGroup(dying.group);
+      state.dyingMobs.delete(entity);
+    }
+  }
+}
+
+function setGroupOpacity(group: THREE.Group, opacity: number): void {
+  group.traverse((obj) => {
+    if (!(obj instanceof THREE.Mesh)) return;
+    const mat = obj.material;
+    if (mat instanceof THREE.Material) {
+      mat.opacity = opacity;
+    }
+  });
 }
 
 function animateLegs(group: THREE.Group, entity: Entity, mobType: MobType, dt: number): void {
@@ -428,4 +462,9 @@ export function disposeMobRenderSystem(state: MobRenderState): void {
     meshPartsCache.delete(entity);
   }
   state.groups.clear();
+  for (const [, dying] of state.dyingMobs) {
+    state.scene.remove(dying.group);
+    disposeGroup(dying.group);
+  }
+  state.dyingMobs.clear();
 }
