@@ -52,17 +52,18 @@ function playBuffer(
   volume: number,
   pitchVariation: number,
   channel?: string,
+  basePitch = 1.0,
 ): void {
   const c = getCtx();
   if (channel) {
     const busyUntil = channelBusy.get(channel) ?? 0;
     if (c.currentTime < busyUntil) return;
-    const rate = 1 + (Math.random() * 2 - 1) * pitchVariation;
+    const rate = basePitch + (Math.random() * 2 - 1) * pitchVariation;
     channelBusy.set(channel, c.currentTime + buf.duration / rate);
   }
   const src = c.createBufferSource();
   src.buffer = buf;
-  src.playbackRate.value = 1 + (Math.random() * 2 - 1) * pitchVariation;
+  src.playbackRate.value = basePitch + (Math.random() * 2 - 1) * pitchVariation;
   const gain = c.createGain();
   gain.gain.value = volume * sfxVolume * masterVolume;
   src.connect(gain).connect(c.destination);
@@ -86,8 +87,9 @@ export function playProceduralBuffer(
   volume = 1.0,
   pitchVariation = 0.05,
   channel?: string,
+  basePitch = 1.0,
 ): void {
-  playBuffer(buf, volume, pitchVariation, channel);
+  playBuffer(buf, volume, pitchVariation, channel, basePitch);
 }
 
 // ── Procedural sound generation ──

@@ -1,6 +1,13 @@
 import type { WorldMeta } from '../world/storage/worldStorage';
 import { randomSplash } from './splashText';
 import { renderWorldList, handleDeleteAll } from './worldListUI';
+import {
+  setLoadingProgress,
+  startTips,
+  stopTips,
+  createTipState,
+  type TipState,
+} from './menuLoading';
 
 export type MenuState =
   | 'main'
@@ -22,14 +29,6 @@ export interface MenuCallbacks {
   onMultiplayer?: () => void;
 }
 
-const TIPS = [
-  'Génération du terrain en cours...',
-  'Astuce : maintenez Shift pour ne pas tomber.',
-  'Astuce : clic droit sur un établi pour crafter en 3×3.',
-  'Astuce : double-tapez Ctrl pour sprinter.',
-  'Conseil : craftez des outils en pierre dès que possible.',
-];
-
 function el(id: string): HTMLElement | null {
   return document.getElementById(id);
 }
@@ -38,17 +37,17 @@ export class Menu {
   private state: MenuState = 'main';
   private settingsOrigin: 'main' | 'paused' = 'main';
   private worlds: WorldMeta[] = [];
-  private tipTimer: ReturnType<typeof setInterval> | null = null;
-  private tipIdx = 0;
+  private tipState: TipState = createTipState();
   onLoadingComplete: (() => void) | null = null;
 
   constructor(private readonly cb: MenuCallbacks) {
-    this.wireButtons();
+    this.wireNavButtons();
+    this.wirePauseButtons();
     this.bindModeButtons();
     this.render();
   }
 
-  private wireButtons(): void {
+  private wireNavButtons(): void {
     this.bind('btn-play', () => this.goto(this.worlds.length ? 'world-select' : 'create-world'));
     this.bind('btn-multiplayer', () => {
       this.goto('multiplayer');
@@ -65,6 +64,10 @@ export class Menu {
     this.bind('btn-create-world', () => this.handleCreate());
     this.bind('btn-back-main', () => this.goto(this.worlds.length ? 'world-select' : 'main'));
     this.bind('btn-settings-back', () => this.goto(this.settingsOrigin));
+    this.bind('btn-delete-all-worlds', () => this.handleDeleteAll());
+  }
+
+  private wirePauseButtons(): void {
     this.bind('btn-resume', () => {
       this.goto('playing');
       this.cb.onResume();
@@ -77,7 +80,6 @@ export class Menu {
       this.goto('main');
       this.cb.onQuit();
     });
-    this.bind('btn-delete-all-worlds', () => this.handleDeleteAll());
   }
 
   showPause(): void {
@@ -99,24 +101,24 @@ export class Menu {
   showLoading(name: string): void {
     const e = el('loading-world-name');
     if (e) e.textContent = name;
-    this.setLoadingProgress(0, 1);
+    setLoadingProgress(0, 1);
     this.goto('loading');
-    this.startTips();
+    startTips(this.tipState);
   }
 
   setLoadingProgress(cur: number, total: number): void {
-    const f = el('loading-bar-fill');
-    if (f) f.style.width = `${Math.round((cur / total) * 100)}%`;
+    setLoadingProgress(cur, total);
   }
 
   startPlaying(): void {
-    this.stopTips();
-    this.setLoadingProgress(1, 1);
+    stopTips(this.tipState);
+    setLoadingProgress(1, 1);
     setTimeout(() => {
       this.goto('playing');
       this.onLoadingComplete?.();
     }, 350);
   }
+
   setWorldInfo(list: WorldMeta[]): void {
     this.worlds = list.sort((a, b) => b.lastPlayed - a.lastPlayed);
     this.renderWorldListUI();
@@ -164,32 +166,6 @@ export class Menu {
     const name = this.getWorldName();
     this.showLoading(name);
     this.cb.onPlay(this.getSeed(), name, this.getGameMode());
-  }
-
-  private startTips(): void {
-    this.stopTips();
-    this.tipIdx = Math.floor(Math.random() * TIPS.length);
-    this.showTip();
-    this.tipTimer = setInterval(() => {
-      this.tipIdx = (this.tipIdx + 1) % TIPS.length;
-      this.showTip();
-    }, 3000);
-  }
-
-  private stopTips(): void {
-    if (this.tipTimer !== null) {
-      clearInterval(this.tipTimer);
-      this.tipTimer = null;
-    }
-  }
-  private showTip(): void {
-    const e = el('loading-tip');
-    if (!e) return;
-    e.style.opacity = '0';
-    setTimeout(() => {
-      e.textContent = TIPS[this.tipIdx];
-      e.style.opacity = '1';
-    }, 230);
   }
 
   private goto(next: MenuState): void {

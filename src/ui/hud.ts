@@ -13,6 +13,7 @@ import { getXpProgress, getLevel } from '../gameplay/components/experience';
 import { hungers } from '../gameplay/components/hunger';
 import { getAirSupply } from '../gameplay/systems/fluidEffectsSystem';
 import { flashDamageVignette, updateUnderwaterOverlay } from './damageVignette';
+import { generateTone, playProceduralBuffer } from '../audio/audioEngine';
 
 const FPS_SAMPLES = 30;
 const fpsTimes: number[] = [];
@@ -36,6 +37,7 @@ const airEls = Array.from(document.querySelectorAll('#air-bar .air-icon')) as HT
 const crosshairEl = document.getElementById('crosshair');
 let prevFood = 20;
 let prevHp = 20;
+let prevLevel = 0;
 
 export function setCreativeMode(creative: boolean): void {
   if (foodBar) foodBar.style.display = creative ? 'none' : '';
@@ -141,6 +143,29 @@ function updateXpBar(playerEntity: number): void {
   const level = getLevel(playerEntity);
   xpFill.style.width = `${Math.round(progress * 100)}%`;
   if (xpLevelEl) xpLevelEl.textContent = level > 0 ? String(level) : '';
+  if (level > prevLevel && prevLevel >= 0) onLevelUp(level);
+  prevLevel = level;
+}
+
+function onLevelUp(level: number): void {
+  const t1 = generateTone(0.1, 600, 'triangle');
+  const t2 = generateTone(0.15, 900, 'triangle');
+  playProceduralBuffer(t1, 0.4, 0);
+  setTimeout(() => playProceduralBuffer(t2, 0.4, 0), 100);
+  if (xpBar) {
+    xpBar.classList.add('level-up-glow');
+    setTimeout(() => xpBar?.classList.remove('level-up-glow'), 500);
+  }
+  showLevelText(level);
+}
+
+function showLevelText(level: number): void {
+  if (!xpBar) return;
+  const el = document.createElement('div');
+  el.className = 'level-up-text';
+  el.textContent = `Level ${level}!`;
+  xpBar.appendChild(el);
+  setTimeout(() => el.remove(), 1500);
 }
 
 function updateState(sprinting: boolean, crouching: boolean): void {

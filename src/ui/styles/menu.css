@@ -847,6 +847,14 @@
   transition: width 0.4s ease;
 }
 
+.sp-loading-progress {
+  font-family: var(--sp-font);
+  font-size: 15px;
+  color: var(--sp-brass-light);
+  letter-spacing: 1px;
+  margin-top: -8px;
+}
+
 .sp-loading-tip {
   font-family: var(--sp-font);
   font-size: 18px;
