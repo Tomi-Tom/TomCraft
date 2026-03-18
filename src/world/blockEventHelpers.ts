@@ -1,4 +1,5 @@
 import type { EcsWorld } from '../core/ecs/world';
+import type { EventBus } from '../core/events/eventBus';
 import { BlockType } from './block/blockType';
 import { isFluid } from './block/blockRegistry';
 import { transforms } from '../gameplay/components/transform';
@@ -49,14 +50,16 @@ export function getPlayerFortuneLevel(): number {
   return 0;
 }
 
-export function grantOreXp(blockType: BlockType): void {
+export function grantOreXp(blockType: BlockType, bus?: EventBus): void {
   const xpAmount = ORE_XP[blockType];
   if (!xpAmount) return;
   const player = getPlayerEntity();
-  if (player !== null) addXp(player, xpAmount);
+  if (player === null) return;
+  addXp(player, xpAmount);
+  emitXpGained(player, bus);
 }
 
-export function grantMobXp(entity: number): void {
+export function grantMobXp(entity: number, bus?: EventBus): void {
   const mob = mobTags.get(entity);
   if (!mob) return;
   const player = getPlayerEntity();
@@ -65,6 +68,13 @@ export function grantMobXp(entity: number): void {
     ? 3 + Math.floor(Math.random() * 3)
     : 1 + Math.floor(Math.random() * 3);
   addXp(player, xp);
+  emitXpGained(player, bus);
+}
+
+function emitXpGained(player: number, bus?: EventBus): void {
+  if (!bus) return;
+  const tf = transforms.get(player);
+  if (tf) bus.emit('XpGained', { x: tf.x, y: tf.y, z: tf.z });
 }
 
 export function spawnItemDrop(

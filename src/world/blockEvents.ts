@@ -120,6 +120,7 @@ function handleBlockBroken(
   ecs: EcsWorld,
   cm: ChunkManager,
   scheduler: BlockUpdateScheduler,
+  bus: EventBus,
   ev: { x: number; y: number; z: number; blockType?: number },
 ): void {
   const bt = ev.blockType ?? 0;
@@ -129,7 +130,7 @@ function handleBlockBroken(
   if (isWheatCrop(bt as BlockType)) unregisterCrop(ev.x, ev.y, ev.z);
   dropBlockItems(ecs, bt, ev.x, ev.y, ev.z);
   cleanupTileEntity(bt, ev.x, ev.y, ev.z);
-  grantOreXp(bt as BlockType);
+  grantOreXp(bt as BlockType, bus);
   scheduler.schedule(ev.x, ev.y, ev.z, 0);
   triggerRedstoneIfNeeded(ev.x, ev.y, ev.z, cm);
   markLightsDirty();
@@ -203,17 +204,16 @@ export function registerBlockEvents(
 ): void {
   _flush = makeFlush(ecs, cm, bus, scheduler);
   bus.on('BlockBroken', (ev: { x: number; y: number; z: number; blockType?: number }) =>
-    handleBlockBroken(ecs, cm, scheduler, ev),
+    handleBlockBroken(ecs, cm, scheduler, bus, ev),
   );
   bus.on('BlockPlaced', (ev: { x: number; y: number; z: number; blockType?: number }) =>
     handleBlockPlaced(cm, scheduler, ev),
   );
   bus.on('EntityDied', (ev: { entity: number }) => {
     spawnMobDeathDrops(ecs, ev.entity);
-    grantMobXp(ev.entity);
+    grantMobXp(ev.entity, bus);
   });
 }
-
 /** Flush scheduled block updates (remesh, gravity, fluids). Call once per tick. */
 export function flushBlockUpdates(): void {
   _flush?.();

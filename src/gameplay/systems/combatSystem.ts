@@ -13,6 +13,7 @@ import { inputState } from '../components/inputState';
 import { accessoryTags } from '../components/accessoryTag';
 import { armorSlots, getArmorPoints, damageArmorPieces } from '../components/armor';
 import { alertPack } from './aiSystem';
+import { groundedMap } from './collisionSystem';
 import { inventories } from '../components/inventory';
 import { getToolDef } from './toolDefs';
 import { getEnchantLevel } from '../data/enchantments';
@@ -77,7 +78,14 @@ function processPlayerAttacks(world: EcsWorld, bus: EventBus): void {
   if (!target) return;
 
   const stats = getHeldWeaponStats(players[0]);
-  applyDamage(target.entity, stats.damage, ptf, world, bus, stats.kbMult);
+  const isCrit = !(groundedMap.get(players[0]) ?? true);
+  const dmg = isCrit ? stats.damage * 1.5 : stats.damage;
+  applyDamage(target.entity, dmg, ptf, world, bus, stats.kbMult);
+
+  if (isCrit) {
+    const ttf = transforms.get(target.entity);
+    if (ttf) bus.emit('CriticalHit', { x: ttf.x, y: ttf.y, z: ttf.z });
+  }
 }
 
 function findClosestMob(

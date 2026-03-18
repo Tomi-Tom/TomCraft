@@ -20,6 +20,37 @@ function getBlock(cm: ChunkManager, wx: number, wy: number, wz: number): BlockTy
 const dmgTimers = new Map<number, number>();
 export const inFluidMap = new Map<number, string | null>();
 
+const MAX_AIR = 10;
+const airTimers = new Map<number, number>();
+const drownTimers = new Map<number, number>();
+
+export function getAirSupply(entity: number): number {
+  return airTimers.get(entity) ?? MAX_AIR;
+}
+
+function updateDrowning(entity: number, dt: number, inWater: boolean): void {
+  if (!inWater) {
+    airTimers.set(entity, MAX_AIR);
+    drownTimers.delete(entity);
+    return;
+  }
+  let air = airTimers.get(entity) ?? MAX_AIR;
+  air = Math.max(0, air - dt);
+  airTimers.set(entity, air);
+  if (air > 0) {
+    drownTimers.delete(entity);
+    return;
+  }
+  let t = drownTimers.get(entity) ?? 0;
+  t += dt;
+  if (t >= 1) {
+    t -= 1;
+    const hp = healths.get(entity);
+    if (hp) hp.current = Math.max(0, hp.current - 1);
+  }
+  drownTimers.set(entity, t);
+}
+
 function applyFluidDamage(entity: number, dt: number, fluid: FluidDef): void {
   if (fluid.damagePerSecond <= 0) return;
   let t = dmgTimers.get(entity) ?? 0;
@@ -52,6 +83,7 @@ function update(entity: number, dt: number, cm: ChunkManager): void {
   const feet = getBlock(cm, Math.floor(tf.x), Math.floor(tf.y), Math.floor(tf.z));
   const body = getBlock(cm, Math.floor(tf.x), Math.floor(tf.y + 0.9), Math.floor(tf.z));
   const fluid = getFluidForBlock(feet) || getFluidForBlock(body);
+  const inWater = fluid?.id === 'water';
   if (fluid) {
     inFluidMap.set(entity, fluid.id);
     applyFluidMovement(vel, fluid);
@@ -60,6 +92,7 @@ function update(entity: number, dt: number, cm: ChunkManager): void {
     inFluidMap.set(entity, null);
     dmgTimers.delete(entity);
   }
+  updateDrowning(entity, dt, inWater);
 }
 
 export function createFluidEffectsSystem(cm: ChunkManager): System {
