@@ -13,6 +13,7 @@ import { getXpProgress, getLevel } from '../gameplay/components/experience';
 import { hungers } from '../gameplay/components/hunger';
 import { getAirSupply } from '../gameplay/systems/fluidEffectsSystem';
 import { flashDamageVignette, updateUnderwaterOverlay } from './damageVignette';
+import { triggerDamageTilt } from '../render/systems/renderSystem';
 import { generateTone, playProceduralBuffer } from '../audio/audioEngine';
 import { initCompass, updateCompass } from './compass';
 
@@ -69,10 +70,20 @@ function updateFps(dt: number): void {
   if (hudFps) hudFps.textContent = `fps ${fpsValue}`;
 }
 
+function updateHudText(tf: { x: number; y: number; z: number }, chunks: ChunkManager): void {
+  if (hudPos)
+    hudPos.textContent = `pos  ${tf.x.toFixed(1)}, ${tf.y.toFixed(1)}, ${tf.z.toFixed(1)}`;
+  if (hudChunk) {
+    const cx = worldToChunk(Math.floor(tf.x)),
+      cz = worldToChunk(Math.floor(tf.z));
+    hudChunk.textContent = `chunk ${cx}, ${cz}`;
+  }
+  if (hudChunks) hudChunks.textContent = `loaded ${chunks.size}`;
+}
+
 function updatePlayerInfo(_ecs: EcsWorld, chunks: ChunkManager): void {
   const players = queryEntities([transforms, playerTags]);
   if (players.length === 0) return;
-
   const tf = transforms.get(players[0]);
   if (!tf) return;
   if (!compassReady) {
@@ -80,22 +91,14 @@ function updatePlayerInfo(_ecs: EcsWorld, chunks: ChunkManager): void {
     compassReady = true;
   }
   updateCompass(tf.ry);
+  updateHudText(tf, chunks);
   const hp = healths.get(players[0]);
-
-  if (hudPos) {
-    hudPos.textContent = `pos  ${tf.x.toFixed(1)}, ${tf.y.toFixed(1)}, ${tf.z.toFixed(1)}`;
-  }
-  if (hudChunk) {
-    const cx = worldToChunk(Math.floor(tf.x));
-    const cz = worldToChunk(Math.floor(tf.z));
-    hudChunk.textContent = `chunk ${cx}, ${cz}`;
-  }
-  if (hudChunks) {
-    hudChunks.textContent = `loaded ${chunks.size}`;
-  }
   if (hp) {
     updateHealthHearts(hp.current);
-    if (hp.current < prevHp) flashDamageVignette();
+    if (hp.current < prevHp) {
+      flashDamageVignette();
+      triggerDamageTilt();
+    }
     prevHp = hp.current;
   }
   updateFoodIcons(players[0]);

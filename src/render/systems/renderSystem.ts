@@ -15,6 +15,13 @@ let cachedPlayer: number | null = null;
 let bobPhase = 0;
 let baseFov = 75;
 let sprintFovOffset = 0;
+let damageTilt = 0;
+let damageTiltDir = 1;
+
+export function triggerDamageTilt(): void {
+  damageTilt = 0.15;
+  damageTiltDir = Math.random() < 0.5 ? 1 : -1;
+}
 const SPRINT_FOV_TARGET = 8;
 const SPRINT_FOV_SPEED = 8;
 
@@ -74,6 +81,8 @@ function syncPlayerCamera(
   cm?: ChunkManager,
 ): void {
   updateSprintFov(state.camera, dt);
+  damageTilt *= 0.85;
+  if (damageTilt < 0.001) damageTilt = 0;
   const entity = getPlayer(ecs);
   if (entity === null) return;
   const t = transforms.get(entity);
@@ -88,6 +97,7 @@ function syncPlayerCamera(
     const ox = -cosY * bx,
       oz = sinY * bx;
     syncCameraTransform(state.camera, t.x + ox, t.y + eye + by, t.z + oz, t.ry, t.rx);
+    state.camera.rotation.z = damageTilt * damageTiltDir;
     if (state.playerModel) state.playerModel.visible = false;
   }
 }

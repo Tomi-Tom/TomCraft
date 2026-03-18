@@ -36,8 +36,8 @@ export const CROP_GROWTH_CHANCE = 0.05;
 // Item pickup
 // ============================================================
 export const ITEM_PICKUP_DELAY = 0.5;
-export const ITEM_ATTRACT_DIST = 2.5;
-export const ITEM_PICKUP_DIST = 0.8;
+export const ITEM_ATTRACT_DIST = 3.0;
+export const ITEM_PICKUP_DIST = 0.5;
 
 // ============================================================
 // AI / pack alerting
