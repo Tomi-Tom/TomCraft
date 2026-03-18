@@ -147,9 +147,14 @@ html, body { width: 100%; height: 100%; overflow: hidden; }
 .heart       { color: #ee3333; filter: drop-shadow(0 0 2px rgba(180,0,0,.5)); }
 .heart.half  { color: #882222; filter: none; }
 .heart.empty { color: #4a1515; filter: none; }
-.food-icon       { color: #d4852d; }
+.food-icon       { color: #d4852d; transition: color 0.2s; }
 .food-icon.half  { color: #7a4a15; }
 .food-icon.empty { color: #3a2208; }
+.food-icon.saturated { filter: drop-shadow(0 0 3px rgba(255,215,0,.7)); }
+.food-icon.shake { animation: foodShake 0.4s infinite; }
+.food-icon.flash { animation: foodFlash 0.3s ease-out; }
+@keyframes foodShake { 0%,100%{transform:translateY(0)} 25%{transform:translateY(-2px)} 75%{transform:translateY(2px)} }
+@keyframes foodFlash { 0%{filter:brightness(2)} 100%{filter:brightness(1)} }
 
 /* XP bar */
 #xp-bar  { width: 364px; height: 5px; background: #111; border: 1px solid #000; position: relative; }

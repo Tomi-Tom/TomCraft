@@ -34,6 +34,7 @@ import { checkTimeAchievements } from './gameplay/systems/achievementTriggers';
 import { updateTutorial } from './ui/tutorialOverlay';
 import { updateRemotePlayerRenderer } from './render/systems/remotePlayerRenderer';
 import { initGameSubsystems } from './gameInit';
+import { initDebugScreen, updateDebugScreen } from './ui/debugScreen';
 
 export class Game {
   private ecsWorld: EcsWorld;
@@ -70,6 +71,7 @@ export class Game {
     registerBlockEvents(this.ecsWorld, this.chunkManager, this.eventBus, blockScheduler);
     wireBlockEvents(this.eventBus);
     initGameSubsystems(this.rs, this.eventBus);
+    initDebugScreen();
   }
 
   setWorldMeta(meta: WorldMeta | null): void {
@@ -167,6 +169,7 @@ export class Game {
     updateMultiplayer(dt);
     updateRemotePlayerRenderer(dt);
     updateTutorial(dt);
+    updateDebugScreen(dt, this.ecsWorld, this.chunkManager, this.playerEntity);
     this.rs.material.uniforms['uTime'].value += dt;
     this.rs.waterMaterial.uniforms['uTime'].value += dt;
     this.chunkFrameCounter++;

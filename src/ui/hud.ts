@@ -10,6 +10,7 @@ import { worldToChunk, worldToLocal } from '../world/chunk/chunkCoord';
 import { getBreakProgress } from '../gameplay/systems/blockInteraction';
 import { getDaylightFactor, getIsNight } from '../gameplay/systems/dayNightSystem';
 import { getXpProgress, getLevel } from '../gameplay/components/experience';
+import { hungers } from '../gameplay/components/hunger';
 import { BlockType } from '../world/block/blockType';
 
 const FPS_SAMPLES = 30;
@@ -28,7 +29,9 @@ const foodBar = document.getElementById('food-bar');
 const xpFill = document.getElementById('xp-fill');
 const xpBar = document.getElementById('xp-bar');
 const xpLevelEl = document.getElementById('xp-level');
+const foodEls = Array.from(document.querySelectorAll('#food-bar .food-icon')) as HTMLElement[];
 const underwaterOverlay = createUnderwaterOverlay();
+let prevFood = 20;
 
 export function setCreativeMode(creative: boolean): void {
   if (foodBar) foodBar.style.display = creative ? 'none' : '';
@@ -77,6 +80,7 @@ function updatePlayerInfo(_ecs: EcsWorld, chunks: ChunkManager): void {
     hudChunks.textContent = `loaded ${chunks.size}`;
   }
   if (hp) updateHealthHearts(hp.current);
+  updateFoodIcons(players[0]);
   updateXpBar(players[0]);
   updateUnderwaterOverlay(tf, chunks);
 }
@@ -88,6 +92,27 @@ function updateHealthHearts(hp: number): void {
     else if (filled >= 1) el.className = 'heart half';
     else el.className = 'heart empty';
   });
+}
+
+function updateFoodIcons(entity: number): void {
+  const hunger = hungers.get(entity);
+  if (!hunger) return;
+  const { food, saturation } = hunger;
+  const changed = food !== prevFood;
+  if (changed) prevFood = food;
+  foodEls.forEach((el, i) => {
+    const filled = food - i * 2;
+    const base = filled >= 2 ? '' : filled >= 1 ? ' half' : ' empty';
+    const sat = saturation > 0 && filled >= 1 ? ' saturated' : '';
+    const shake = food <= 6 && filled >= 1 ? ' shake' : '';
+    el.className = 'food-icon' + base + sat + shake;
+    if (changed && filled >= 1) triggerFlash(el);
+  });
+}
+
+function triggerFlash(el: HTMLElement): void {
+  el.classList.add('flash');
+  setTimeout(() => el.classList.remove('flash'), 300);
 }
 
 function updateXpBar(playerEntity: number): void {

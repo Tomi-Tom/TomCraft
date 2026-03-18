@@ -1,0 +1,125 @@
+/** F3 debug overlay – player coords, FPS, chunks, entities, biome, light, time. */
+
+import { transforms } from '../gameplay/components/transform';
+import { getGameTime } from '../gameplay/systems/dayNightSystem';
+import { worldToChunk, worldToLocal } from '../world/chunk/chunkCoord';
+import { BlockType } from '../world/block/blockType';
+import type { EcsWorld } from '../core/ecs/world';
+import type { ChunkManager } from '../world/chunk/chunkManager';
+
+let overlay: HTMLDivElement | null = null;
+let visible = false;
+let fpsFrames = 0;
+let fpsAccum = 0;
+let currentFps = 0;
+
+function createOverlay(): HTMLDivElement {
+  const el = document.createElement('div');
+  el.id = 'debug-overlay';
+  Object.assign(el.style, {
+    position: 'fixed',
+    top: '4px',
+    left: '4px',
+    padding: '6px 10px',
+    fontFamily: 'monospace',
+    fontSize: '12px',
+    color: '#fff',
+    background: 'rgba(0,0,0,0.55)',
+    zIndex: '9999',
+    pointerEvents: 'none',
+    whiteSpace: 'pre',
+    lineHeight: '1.5',
+    display: 'none',
+  });
+  document.body.appendChild(el);
+  return el;
+}
+
+function facingDir(ry: number): string {
+  const deg = ((((-ry * 180) / Math.PI) % 360) + 360) % 360;
+  let cardinal = 'N';
+  if (deg >= 45 && deg < 135) cardinal = 'E';
+  else if (deg >= 135 && deg < 225) cardinal = 'S';
+  else if (deg >= 225 && deg < 315) cardinal = 'W';
+  return `${cardinal} (${deg.toFixed(1)}°)`;
+}
+
+function guessBiome(surface: BlockType): string {
+  if (surface === BlockType.SAND || surface === BlockType.RED_SAND) return 'Desert';
+  if (surface === BlockType.SNOW_GRASS || surface === BlockType.SNOW) return 'Snowy';
+  if (surface === BlockType.GRASS) return 'Plains';
+  if (surface === BlockType.STONE) return 'Mountains';
+  return 'Unknown';
+}
+
+function readSurface(cm: ChunkManager, wx: number, wz: number): BlockType {
+  const cx = worldToChunk(Math.floor(wx));
+  const cz = worldToChunk(Math.floor(wz));
+  const chunk = cm.get(cx, cz);
+  if (!chunk) return BlockType.AIR;
+  const lx = worldToLocal(Math.floor(wx));
+  const lz = worldToLocal(Math.floor(wz));
+  for (let y = 63; y >= 0; y--) {
+    const b = chunk.getBlock(lx, y, lz);
+    if (b !== BlockType.AIR) return b;
+  }
+  return BlockType.AIR;
+}
+
+function readLight(cm: ChunkManager, wx: number, wy: number, wz: number): number {
+  const chunk = cm.get(worldToChunk(Math.floor(wx)), worldToChunk(Math.floor(wz)));
+  if (!chunk) return 0;
+  return chunk.getBlockLight(
+    worldToLocal(Math.floor(wx)),
+    Math.floor(wy),
+    worldToLocal(Math.floor(wz)),
+  );
+}
+
+export function initDebugScreen(): void {
+  overlay = createOverlay();
+  document.addEventListener('keydown', (e) => {
+    if (e.code === 'F3') {
+      e.preventDefault();
+      visible = !visible;
+      if (overlay) overlay.style.display = visible ? 'block' : 'none';
+    }
+  });
+}
+
+export function updateDebugScreen(
+  dt: number,
+  ecs: EcsWorld,
+  cm: ChunkManager,
+  entity: number,
+): void {
+  if (!visible || !overlay) return;
+  fpsAccum += dt;
+  fpsFrames++;
+  if (fpsAccum >= 0.5) {
+    currentFps = Math.round(fpsFrames / fpsAccum);
+    fpsFrames = 0;
+    fpsAccum = 0;
+  }
+  const tf = transforms.get(entity);
+  if (!tf) {
+    overlay.textContent = 'No player';
+    return;
+  }
+  const surface = readSurface(cm, tf.x, tf.z);
+  const light = readLight(cm, tf.x, tf.y, tf.z);
+  const time = getGameTime();
+  const mins = Math.floor(time * 1440);
+  const hh = String(Math.floor(mins / 60) % 24).padStart(2, '0');
+  const mm = String(mins % 60).padStart(2, '0');
+  overlay.textContent = [
+    `XYZ: ${tf.x.toFixed(1)} / ${tf.y.toFixed(1)} / ${tf.z.toFixed(1)}`,
+    `Facing: ${facingDir(tf.ry)}`,
+    `FPS: ${currentFps}`,
+    `Chunks: ${cm.size}`,
+    `Entities: ${ecs.allEntities().size}`,
+    `Biome: ${guessBiome(surface)}`,
+    `Light: ${light}`,
+    `Time: ${hh}:${mm} (${(time * 100).toFixed(0)}%)`,
+  ].join('\n');
+}
