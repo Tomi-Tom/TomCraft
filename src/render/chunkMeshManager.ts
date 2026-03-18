@@ -5,8 +5,6 @@ import { CHUNK_WIDTH, CHUNK_DEPTH } from '../core/utils/constants';
 import { getLodLevel } from './chunkLod';
 
 const MAX_DIRTY_PER_FRAME = 8;
-
-// Reusable object to avoid per-frame allocations during frustum testing
 const _chunkCenter = new THREE.Vector3();
 
 export interface ChunkMeshEvent {
@@ -19,11 +17,14 @@ interface ChunkMeshPair {
   opaque: THREE.Mesh;
   water: THREE.Mesh | null;
 }
+const FADE_DURATION = 0.2,
+  FADE_START_SCALE = 0.8;
 
 export interface ChunkMeshManagerState {
   meshes: Map<string, ChunkMeshPair>;
   pendingMeshes: Map<string, SplitMeshData>;
   lodLevels: Map<string, number>;
+  fadingChunks: Map<string, number>;
   unsubscribe: () => void;
 }
 
@@ -44,7 +45,8 @@ export function createChunkMeshManager(
     pendingMeshes.set(chunkKey(ev.cx, ev.cz), ev.data);
   });
 
-  return { meshes, pendingMeshes, lodLevels, unsubscribe: unsub };
+  const fadingChunks = new Map<string, number>();
+  return { meshes, pendingMeshes, lodLevels, fadingChunks, unsubscribe: unsub };
 }
 
 function chunkSortKey(
@@ -145,6 +147,9 @@ function rebuildChunkMesh(
     water = buildMesh(createGeometry(data.water), waterMat, px, pz, false, 1);
     scene.add(water);
   }
+  opaque.scale.y = FADE_START_SCALE;
+  if (water) water.scale.y = FADE_START_SCALE;
+  state.fadingChunks.set(key, 0);
   state.meshes.set(key, { opaque, water });
 }
 
@@ -162,6 +167,20 @@ function createGeometry(data: MeshData): THREE.BufferGeometry {
   return geo;
 }
 
+export function updateChunkFades(state: ChunkMeshManagerState, dt: number): void {
+  for (const [key, elapsed] of state.fadingChunks) {
+    const t = Math.min((elapsed + dt) / FADE_DURATION, 1);
+    const s = FADE_START_SCALE + (1 - FADE_START_SCALE) * t;
+    const pair = state.meshes.get(key);
+    if (pair) {
+      pair.opaque.scale.y = s;
+      if (pair.water) pair.water.scale.y = s;
+    }
+    if (t >= 1) state.fadingChunks.delete(key);
+    else state.fadingChunks.set(key, elapsed + dt);
+  }
+}
+
 export function removeChunkMesh(
   state: ChunkMeshManagerState,
   scene: THREE.Scene,
@@ -176,6 +195,7 @@ export function removeChunkMesh(
       existing.water.geometry.dispose();
     }
     state.meshes.delete(key);
+    state.fadingChunks.delete(key);
   }
 }
 
@@ -191,10 +211,9 @@ export function removeChunkAt(
 }
 
 export function disposeAll(state: ChunkMeshManagerState, scene: THREE.Scene): void {
-  for (const [key] of state.meshes) {
-    removeChunkMesh(state, scene, key);
-  }
+  for (const [key] of state.meshes) removeChunkMesh(state, scene, key);
   state.pendingMeshes.clear();
   state.lodLevels.clear();
+  state.fadingChunks.clear();
   state.unsubscribe();
 }
