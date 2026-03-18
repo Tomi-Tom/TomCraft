@@ -78,4 +78,8 @@ function applyFallDamage(entity: number, landY: number): void {
   if (!hp) return;
 
   hp.current = Math.max(0, hp.current - damage);
+  const tf = transforms.get(entity);
+  if (tf && damage > 0) {
+    fallBus?.emit('FallDamage', { x: tf.x, y: tf.y, z: tf.z, damage });
+  }
 }
