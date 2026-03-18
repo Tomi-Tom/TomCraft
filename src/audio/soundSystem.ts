@@ -95,7 +95,8 @@ function wireBlockEvents(bus: EventBus): void {
   bus.on<{ blockType: number }>('BlockPlaced', (d) => {
     const m = blockToMaterial(d.blockType as BlockType);
     const paths = m === 'glass' ? GLASS_PATHS : digPaths(m);
-    playSoundOrProcedural(paths, 0.6, 0.08, 'dig', () => playProceduralPlace());
+    const bp = materialPitch(m) + 0.15;
+    playSoundOrProcedural(paths, 0.6, 0.08, 'dig', () => playProceduralPlace(), bp);
   });
 }
 

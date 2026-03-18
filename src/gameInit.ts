@@ -1,5 +1,7 @@
 import type { EventBus } from './core/events/eventBus';
+import type { ChunkManager } from './world/chunk/chunkManager';
 import type { RenderSystems } from './render/gameRenderer';
+import type { ChunkLoaderState } from './world/chunkLoader';
 import { setTNTParticles } from './gameplay/systems/tntSystem';
 import { setProjectileParticles } from './gameplay/systems/projectileSystem';
 import { initActionParticles } from './render/effects/actionParticles';
@@ -9,6 +11,10 @@ import { initTutorial } from './ui/tutorialOverlay';
 import { initItemTooltip } from './ui/itemTooltip';
 import { initSaveIndicator } from './ui/saveIndicator';
 import { registerAchievementTriggers } from './gameplay/systems/achievementTriggers';
+import { transforms } from './gameplay/components/transform';
+import { worldToChunk } from './world/chunk/chunkCoord';
+import { updateChunkLoading, saveAndUnloadChunk } from './world/chunkLoader';
+import { removeChunkAt } from './render/chunkMeshManager';
 
 export function initGameSubsystems(rs: RenderSystems, bus: EventBus): void {
   registerAchievementTriggers(bus);
@@ -20,4 +26,27 @@ export function initGameSubsystems(rs: RenderSystems, bus: EventBus): void {
   initTutorial();
   initItemTooltip();
   initSaveIndicator();
+}
+
+export function updateWorldChunks(
+  playerEntity: number,
+  loader: ChunkLoaderState,
+  cm: ChunkManager,
+  bus: EventBus,
+  rs: RenderSystems,
+): void {
+  const tf = transforms.get(playerEntity);
+  if (!tf) return;
+  const pcx = worldToChunk(Math.floor(tf.x)),
+    pcz = worldToChunk(Math.floor(tf.z));
+  updateChunkLoading(loader, cm, bus, pcx, pcz);
+  const max = loader.renderDist + 2,
+    rem: [number, number][] = [];
+  for (const c of cm.allChunks())
+    if (Math.abs(c.cx - pcx) > max || Math.abs(c.cz - pcz) > max) rem.push([c.cx, c.cz]);
+  for (const [cx, cz] of rem) {
+    saveAndUnloadChunk(loader, cm, cx, cz);
+    removeChunkAt(rs.cmm, rs.scenes.worldScene, cx, cz);
+    cm.remove(cx, cz);
+  }
 }

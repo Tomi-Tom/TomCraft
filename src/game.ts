@@ -4,22 +4,19 @@ import { EventBus } from './core/events/eventBus';
 import { ChunkManager } from './world/chunk/chunkManager';
 import { TICK_RATE } from './core/utils/constants';
 import { handleCameraResize } from './render/camera';
-import { removeChunkAt } from './render/chunkMeshManager';
 import { drawFrame, disposeRenderSystems, type RenderSystems } from './render/gameRenderer';
 import { initRenderSystems } from './render/renderInit';
 import { setBaseFov } from './render/systems/renderSystem';
 import { transforms } from './gameplay/components/transform';
+import { playerTags } from './gameplay/components/playerTag';
 import { spawnPlayerEntity, cleanupPlayerEntity } from './gameplay/playerEntity';
 import { registerAllSystems } from './gameplay/registerSystems';
-import { worldToChunk } from './world/chunk/chunkCoord';
 import { registerBlockEvents, flushBlockUpdates } from './world/blockEvents';
 import {
   createChunkLoader,
   startChunkWorker,
   terminateChunkWorker,
   handleChunkGenerated,
-  updateChunkLoading,
-  saveAndUnloadChunk,
   type ChunkLoaderState,
 } from './world/chunkLoader';
 import { saveGame, tryRestorePlayer } from './gameSave';
@@ -34,7 +31,7 @@ import { updateMultiplayer, wireBlockEvents } from './network/multiplayerManager
 import { checkTimeAchievements } from './gameplay/systems/achievementTriggers';
 import { updateTutorial } from './ui/tutorialOverlay';
 import { updateRemotePlayerRenderer } from './render/systems/remotePlayerRenderer';
-import { initGameSubsystems } from './gameInit';
+import { initGameSubsystems, updateWorldChunks } from './gameInit';
 import { initDebugScreen, updateDebugScreen } from './ui/debugScreen';
 
 export class Game {
@@ -53,6 +50,7 @@ export class Game {
   private cleanupResize: (() => void) | null = null;
   private loader: ChunkLoaderState;
   private worldMeta: WorldMeta | null = null;
+  private autoSaveTimer = 0;
   readonly hotbar: HotbarUI;
 
   constructor(
@@ -137,23 +135,19 @@ export class Game {
   requestPointerLock(): void {
     this.canvas.requestPointerLock();
   }
-
   setFov(fov: number): void {
     setBaseFov(fov);
     this.rs.rSys.camera.fov = fov;
     this.rs.rSys.camera.updateProjectionMatrix();
   }
-
   setRenderDist(dist: number): void {
     this.loader.renderDist = dist;
     this.rs.renderDist = dist;
   }
-
   setPaused(p: boolean): void {
     this.paused = p;
     if (!p) this.lastTime = performance.now();
   }
-
   respawnPlayer(): void {
     if (this.playerEntity < 0) return;
     resetPlayerStats(this.playerEntity);
@@ -180,8 +174,20 @@ export class Game {
     updateDebugScreen(dt, this.ecsWorld, this.chunkManager, this.playerEntity);
     this.rs.material.uniforms['uTime'].value += dt;
     this.rs.waterMaterial.uniforms['uTime'].value += dt;
+    this.autoSaveTimer += dt;
+    if (this.autoSaveTimer >= 120 && !playerTags.get(this.playerEntity)?.creative) {
+      this.autoSaveTimer = 0;
+      saveGame(
+        this.loader.worldId,
+        this.loader.seed,
+        this.worldMeta,
+        this.playerEntity,
+        this.chunkManager,
+      );
+    }
     this.chunkFrameCounter++;
-    if (this.chunkFrameCounter % 3 === 0) this.updateWorld();
+    if (this.chunkFrameCounter % 3 === 0)
+      updateWorldChunks(this.playerEntity, this.loader, this.chunkManager, this.eventBus, this.rs);
   }
 
   private loop(timestamp: number): void {
@@ -206,22 +212,5 @@ export class Game {
       transforms.get(this.playerEntity) ?? undefined,
     );
     this.frameId = requestAnimationFrame((t) => this.loop(t));
-  }
-
-  private updateWorld(): void {
-    const tf = transforms.get(this.playerEntity);
-    if (!tf) return;
-    const pcx = worldToChunk(Math.floor(tf.x)),
-      pcz = worldToChunk(Math.floor(tf.z));
-    updateChunkLoading(this.loader, this.chunkManager, this.eventBus, pcx, pcz);
-    const max = this.loader.renderDist + 2,
-      rem: [number, number][] = [];
-    for (const c of this.chunkManager.allChunks())
-      if (Math.abs(c.cx - pcx) > max || Math.abs(c.cz - pcz) > max) rem.push([c.cx, c.cz]);
-    for (const [cx, cz] of rem) {
-      saveAndUnloadChunk(this.loader, this.chunkManager, cx, cz);
-      removeChunkAt(this.rs.cmm, this.rs.scenes.worldScene, cx, cz);
-      this.chunkManager.remove(cx, cz);
-    }
   }
 }
