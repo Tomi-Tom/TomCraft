@@ -7,19 +7,49 @@ export interface BlockHighlightState {
   breakOverlay: THREE.Mesh;
   crackTextures: THREE.CanvasTexture[];
   crackStage: number;
+  ghost: THREE.Mesh;
 }
 
 export function createBlockHighlight(scene: THREE.Scene): BlockHighlightState {
   const wireframe = createWireframe();
   const crackTextures = buildCrackTextures();
   const breakOverlay = createBreakOverlay(crackTextures[0]);
+  const ghost = createGhostMesh();
 
   wireframe.visible = false;
   breakOverlay.visible = false;
+  ghost.visible = false;
   scene.add(wireframe);
   scene.add(breakOverlay);
+  scene.add(ghost);
 
-  return { wireframe, breakOverlay, crackTextures, crackStage: -1 };
+  return { wireframe, breakOverlay, crackTextures, crackStage: -1, ghost };
+}
+
+function createGhostMesh(): THREE.Mesh {
+  const geo = new THREE.BoxGeometry(0.98, 0.98, 0.98);
+  const mat = new THREE.MeshBasicMaterial({
+    color: 0xffffff,
+    transparent: true,
+    opacity: 0.3,
+    depthWrite: false,
+  });
+  return new THREE.Mesh(geo, mat);
+}
+
+export interface GhostTarget {
+  x: number;
+  y: number;
+  z: number;
+}
+
+export function updateGhostPreview(state: BlockHighlightState, target: GhostTarget | null): void {
+  if (!target) {
+    state.ghost.visible = false;
+    return;
+  }
+  state.ghost.visible = true;
+  state.ghost.position.set(target.x + 0.5, target.y + 0.5, target.z + 0.5);
 }
 
 function createWireframe(): THREE.Mesh {

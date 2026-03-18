@@ -10,6 +10,7 @@ import { getItemIconDataUrl } from './itemIcons';
 import { getAtlasCanvas } from '../render/textureAtlas';
 import { BLOCK_NAMES as ALL_NAMES } from './blockNames';
 import { appendDurabilityBar } from './durabilityBar';
+import { showItemTooltip, hideItemTooltip } from './itemTooltip';
 
 const BLOCK_NAMES: Partial<Record<number, string>> = {
   ...ALL_NAMES,
@@ -28,17 +29,20 @@ export class HotbarUI {
   private readonly tooltipEl: HTMLElement | null;
   private tooltipTimer = 0;
   private lastActive = -1;
+  private lastInv: Inventory | undefined;
 
   constructor() {
     const bar = document.getElementById('hotbar');
     this.slotEls = bar ? Array.from(bar.querySelectorAll<HTMLElement>('.hb-slot')) : [];
     this.tooltipEl = document.getElementById('block-name');
     this.bindKeys();
+    this.bindSlotHover();
   }
 
   update(dt: number, ecs: EcsWorld): void {
     const inv = this.getPlayerInventory(ecs);
     if (!inv) return;
+    this.lastInv = inv;
 
     const active = inputState.hotbarSlot;
     this.renderSlots(inv, active);
@@ -122,6 +126,17 @@ export class HotbarUI {
     const players = queryEntities([playerTags, inventories]);
     if (players.length === 0) return undefined;
     return inventories.get(players[0]);
+  }
+
+  private bindSlotHover(): void {
+    const HOTBAR_OFF = 27;
+    this.slotEls.forEach((el, i) => {
+      el.addEventListener('mouseenter', () => {
+        const slot = this.lastInv?.slots[HOTBAR_OFF + i];
+        if (slot) showItemTooltip(slot.type, slot.count);
+      });
+      el.addEventListener('mouseleave', () => hideItemTooltip());
+    });
   }
 
   private bindKeys(): void {

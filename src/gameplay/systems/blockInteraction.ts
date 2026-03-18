@@ -53,6 +53,16 @@ export function getBreakTarget(): RayHit | null {
 export function getLookTarget(): RayHit | null {
   return currentLookTarget;
 }
+export function getGhostTarget(): { x: number; y: number; z: number } | null {
+  const hit = currentLookTarget;
+  if (!hit) return null;
+  const ps = queryEntities([transforms, playerTags]);
+  if (ps.length === 0) return null;
+  const inv = inventories.get(ps[0]);
+  const slot = inv?.slots[HOTBAR_OFFSET + activeHotbarSlot];
+  if (!slot || slot.count <= 0 || !isPlaceableBlock(slot.type)) return null;
+  return { x: hit.x + hit.nx, y: hit.y + hit.ny, z: hit.z + hit.nz };
+}
 export function setAttackHeld(v: boolean): void {
   attackHeld = v;
 }
