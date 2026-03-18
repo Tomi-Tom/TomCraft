@@ -16,7 +16,7 @@ import type { ItemDropRenderState } from './systems/itemDropRenderer';
 import type { FallingBlockRenderState } from './systems/fallingBlockRenderer';
 import { updateSceneLighting, updateSunPosition } from './sceneManager';
 import { renderFrame, updateFrustum, updateClearColor, syncSkyCamera } from './renderer';
-import { processPendingMeshes, disposeAll } from './chunkMeshManager';
+import { processPendingMeshes, updateChunkFades, disposeAll } from './chunkMeshManager';
 import { updateLodLevels } from './chunkLod';
 import { updateHighlight, updateGhostPreview } from './effects/blockHighlight';
 import { updateParticles } from './effects/particles';
@@ -102,6 +102,7 @@ function updateSystems(
     playerPos,
     rs.rdr.frustum,
   );
+  updateChunkFades(rs.cmm, dt);
   updateSkyFrame(rs, dt, playerPos);
   if (!rs.rSys.playerModel) initPlayerModel(rs.rSys, rs.scenes.worldScene);
   updateRenderSystem(rs.rSys, ecs, dt, cm);
