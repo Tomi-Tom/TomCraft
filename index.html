@@ -183,6 +183,15 @@ html, body { width: 100%; height: 100%; overflow: hidden; }
   50%     { box-shadow: 0 0 10px #80ff20, 0 0 20px rgba(128,255,32,.4); }
 }
 
+#xp-bar.level-up-glow { box-shadow: 0 0 14px #80ff20, 0 0 28px rgba(128,255,32,.6); transition: box-shadow .15s; }
+.level-up-text {
+  position: absolute; top: -22px; left: 50%; transform: translateX(-50%);
+  font-family: var(--font); font-size: 14px; color: #ffff40;
+  text-shadow: 1px 1px 0 #000, -1px -1px 0 #000;
+  pointer-events: none; animation: level-float 1.5s ease-out forwards;
+}
+@keyframes level-float { 0%{opacity:1;top:-22px} 70%{opacity:1} 100%{opacity:0;top:-42px} }
+
 /* Block name — opacity fade (no display:none snap) */
 #block-name {
   font-family: var(--font); font-size: 20px;
@@ -734,6 +743,7 @@ html, body { width: 100%; height: 100%; overflow: hidden; }
   <div class="sp-loading-bar">
     <div class="sp-loading-fill" id="loading-bar-fill"></div>
   </div>
+  <div class="sp-loading-progress" id="loading-progress">0 %</div>
   <div class="sp-loading-tip" id="loading-tip">Génération du terrain...</div>
 </div>
 

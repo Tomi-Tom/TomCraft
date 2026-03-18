@@ -74,6 +74,17 @@ export function blockToMaterial(block: BlockType): SoundMaterial {
   return MATERIAL_MAP[block] ?? 'stone';
 }
 
+const MATERIAL_PITCH: Partial<Record<SoundMaterial, number>> = {
+  stone: 0.85,
+  glass: 1.3,
+  wood: 1.1,
+  sand: 0.95,
+};
+
+export function materialPitch(m: SoundMaterial): number {
+  return MATERIAL_PITCH[m] ?? 1.0;
+}
+
 export function digPaths(material: string): string[] {
   return range(1, 4).map((i) => `${BASE}/dig/${material}${i}.ogg`);
 }

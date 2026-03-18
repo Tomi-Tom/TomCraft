@@ -13,6 +13,7 @@ import { worldToChunk, worldToLocal } from '../world/chunk/chunkCoord';
 import { getCtx, loadBuffer, playSound, playProceduralBuffer, BASE } from './audioEngine';
 import {
   blockToMaterial,
+  materialPitch,
   digPaths,
   stepPaths,
   GLASS_PATHS,
@@ -29,6 +30,7 @@ import {
 } from './proceduralSounds';
 import { updateBiomeAmbience } from './biomeAmbience';
 import { updateAmbientMusic } from './ambientMusic';
+import { updateMobIdles } from './mobIdleSounds';
 import { getDaylightFactor } from '../gameplay/systems/dayNightSystem';
 
 export { setMasterVolume, setSfxVolume } from './audioEngine';
@@ -76,9 +78,10 @@ async function playSoundOrProcedural(
   pitch: number,
   channel: string,
   fallback: () => void,
+  basePitch = 1.0,
 ): Promise<void> {
   const buf = await loadBuffer(paths[Math.floor(Math.random() * paths.length)]);
-  if (buf) playProceduralBuffer(buf, vol, pitch, channel);
+  if (buf) playProceduralBuffer(buf, vol, pitch, channel, basePitch);
   else fallback();
 }
 
@@ -86,7 +89,8 @@ function wireBlockEvents(bus: EventBus): void {
   bus.on<{ blockType: BlockType }>('BlockBroken', (d) => {
     const m = blockToMaterial(d.blockType);
     const paths = m === 'glass' ? GLASS_PATHS : digPaths(m);
-    playSoundOrProcedural(paths, 0.8, 0.05, 'dig', () => playProceduralDig(m));
+    const bp = materialPitch(m);
+    playSoundOrProcedural(paths, 0.8, 0.05, 'dig', () => playProceduralDig(m), bp);
   });
   bus.on<{ blockType: number }>('BlockPlaced', (d) => {
     const m = blockToMaterial(d.blockType as BlockType);
@@ -188,35 +192,4 @@ function blockUnderPlayer(): BlockType | null {
   if (by < 0) return null;
   const chunk = chunksRef?.get(worldToChunk(bx), worldToChunk(bz));
   return chunk ? (chunk.getBlock(worldToLocal(bx), by, worldToLocal(bz)) as BlockType) : null;
-}
-
-// ── Mob idle sounds ──
-const idleTimers = new Map<number, number>();
-function randomDelay(): number {
-  return 4 + Math.random() * 8;
-}
-
-function updateMobIdles(dt: number): void {
-  const players = queryEntities([transforms, playerTags]);
-  if (players.length === 0) return;
-  const ptf = transforms.get(players[0]);
-  if (!ptf) return;
-  for (const [id] of idleTimers) if (!mobTags.has(id)) idleTimers.delete(id);
-  for (const e of queryEntities([transforms, mobTags])) {
-    const mt = mobTags.get(e),
-      tf = transforms.get(e);
-    if (!mt || !tf) continue;
-    const dx = tf.x - ptf.x,
-      dz = tf.z - ptf.z,
-      d2 = dx * dx + dz * dz;
-    if (d2 > 576) continue; // 24^2
-    let t = idleTimers.get(e) ?? randomDelay();
-    t -= dt;
-    if (t <= 0) {
-      const s = MOB_SOUND_MAP[mt.mobType]?.idle;
-      if (s) playSound(s, Math.max(0.1, 1 - Math.sqrt(d2) / 24) * 0.5, 0.1, 'mobIdle');
-      t = randomDelay();
-    }
-    idleTimers.set(e, t);
-  }
 }
