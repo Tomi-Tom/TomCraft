@@ -123,9 +123,11 @@ function updateJump(entity: number): void {
 
   const grounded = groundedMap.get(entity) ?? false;
   const inFluid = inFluidMap.get(entity);
-  if (inputState.jump && inFluid) {
-    vel.dy = 4.0;
-  } else if (inputState.jump && grounded && !inputState.crouch) {
+  if (inFluid) {
+    vel.dy = inputState.jump ? 3.0 : -1.5;
+    return;
+  }
+  if (inputState.jump && grounded && !inputState.crouch) {
     vel.dy = JUMP_VELOCITY;
     movementBus?.emit('PlayerJump', {});
   }

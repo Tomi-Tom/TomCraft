@@ -66,7 +66,7 @@ function registerExtendedSystems(
     w.registerSystem(s);
   };
   r(createHungerSystem());
-  r(createEatingSystem());
+  r(createEatingSystem(bus));
   r(createDurabilitySystem());
   r(createFurnaceSystem());
   r(createProjectileSystem(w, cm, bus));

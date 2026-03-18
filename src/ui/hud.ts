@@ -12,6 +12,7 @@ import { getDaylightFactor, getIsNight } from '../gameplay/systems/dayNightSyste
 import { getXpProgress, getLevel } from '../gameplay/components/experience';
 import { hungers } from '../gameplay/components/hunger';
 import { BlockType } from '../world/block/blockType';
+import { getAirSupply } from '../gameplay/systems/fluidEffectsSystem';
 
 const FPS_SAMPLES = 30;
 const fpsTimes: number[] = [];
@@ -30,6 +31,8 @@ const xpFill = document.getElementById('xp-fill');
 const xpBar = document.getElementById('xp-bar');
 const xpLevelEl = document.getElementById('xp-level');
 const foodEls = Array.from(document.querySelectorAll('#food-bar .food-icon')) as HTMLElement[];
+const airBar = document.getElementById('air-bar');
+const airEls = Array.from(document.querySelectorAll('#air-bar .air-icon')) as HTMLElement[];
 const underwaterOverlay = createUnderwaterOverlay();
 let prevFood = 20;
 
@@ -82,6 +85,7 @@ function updatePlayerInfo(_ecs: EcsWorld, chunks: ChunkManager): void {
   if (hp) updateHealthHearts(hp.current);
   updateFoodIcons(players[0]);
   updateXpBar(players[0]);
+  updateAirBubbles(players[0]);
   updateUnderwaterOverlay(tf, chunks);
 }
 
@@ -107,6 +111,16 @@ function updateFoodIcons(entity: number): void {
     const shake = food <= 6 && filled >= 1 ? ' shake' : '';
     el.className = 'food-icon' + base + sat + shake;
     if (changed && filled >= 1) triggerFlash(el);
+  });
+}
+
+function updateAirBubbles(entity: number): void {
+  const air = getAirSupply(entity);
+  const show = air < 10;
+  if (airBar) airBar.style.display = show ? '' : 'none';
+  airEls.forEach((el, i) => {
+    const filled = air - i * 2;
+    el.className = filled >= 2 ? 'air-icon' : filled >= 1 ? 'air-icon half' : 'air-icon empty';
   });
 }
 

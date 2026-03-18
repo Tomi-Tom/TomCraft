@@ -1,5 +1,6 @@
 // ─── Eating mechanic ─────────────────────────────────────────────────────────
 import type { System } from '../../core/ecs/system';
+import type { EventBus } from '../../core/events/eventBus';
 import { queryEntities } from '../../core/ecs/query';
 import { transforms } from '../components/transform';
 import { playerTags } from '../components/playerTag';
@@ -40,7 +41,7 @@ export function getEatProgress(): number {
   return eating ? eatTimer / EAT_DURATION : 0;
 }
 
-export function createEatingSystem(): System {
+export function createEatingSystem(bus: EventBus): System {
   return {
     name: 'eating',
     update(dt: number): void {
@@ -56,7 +57,7 @@ export function createEatingSystem(): System {
       }
       eatTimer += dt;
       if (eatTimer >= EAT_DURATION) {
-        consumeFood(player.entity);
+        consumeFood(player.entity, bus);
         cancelEating();
       }
     },
@@ -73,7 +74,7 @@ function validateEating(entity: number): boolean {
   return true;
 }
 
-function consumeFood(entity: number): void {
+function consumeFood(entity: number, bus: EventBus): void {
   const inv = inventories.get(entity);
   const hunger = hungers.get(entity);
   if (!inv || !hunger) return;
@@ -90,6 +91,9 @@ function consumeFood(entity: number): void {
   // Restore food and saturation
   hunger.food = Math.min(MAX_FOOD, hunger.food + foodVal.food);
   hunger.saturation = Math.min(hunger.food, hunger.saturation + foodVal.saturation);
+
+  const tf = transforms.get(entity);
+  if (tf) bus.emit('FoodEaten', { x: tf.x, y: tf.y, z: tf.z });
 }
 
 function getPlayer(): { entity: number } | null {
