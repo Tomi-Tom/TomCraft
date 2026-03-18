@@ -8,9 +8,27 @@ import { colliders } from '../../gameplay/components/collider';
 import { aiStates } from '../../gameplay/components/aiState';
 import { inputState } from '../../gameplay/components/inputState';
 import { createCombatSystem } from '../../gameplay/systems/combatSystem';
+import { updateSpatialIndex } from '../../gameplay/systems/entitySpatialIndex';
 import { EcsWorld } from '../../core/ecs/world';
 import { EventBus } from '../../core/events/eventBus';
 
+const ZOMBIE_TAG = {
+  mobType: 'zombie' as const,
+  attackCooldown: 0,
+  detectionRange: 16,
+  attackDamage: 3,
+  moveSpeed: 3,
+  personality: 'aggressive' as const,
+  retaliating: false,
+  isFlying: false,
+  variant: 0,
+  hunger: 0,
+  fatigue: 0,
+  homeX: 0,
+  homeZ: 0,
+  territoryRadius: 0,
+  packId: 0,
+};
 describe('CombatSystem', () => {
   let world: EcsWorld;
   let bus: EventBus;
@@ -43,24 +61,9 @@ describe('CombatSystem', () => {
     const mob = world.spawn();
     transforms.set(mob, { x: 100, y: 50, z: 0, rx: 0, ry: 0, rz: 0 });
     healths.set(mob, { current: 20, max: 20 });
-    mobTags.set(mob, {
-      mobType: 'zombie',
-      attackCooldown: 0,
-      detectionRange: 16,
-      attackDamage: 3,
-      moveSpeed: 3,
-      personality: 'aggressive',
-      retaliating: false,
-      isFlying: false,
-      variant: 0,
-      hunger: 0,
-      fatigue: 0,
-      homeX: 0,
-      homeZ: 0,
-      territoryRadius: 0,
-      packId: 0,
-    });
+    mobTags.set(mob, { ...ZOMBIE_TAG });
 
+    updateSpatialIndex();
     system.update(1 / 60);
 
     const hp = healths.get(mob);
@@ -81,24 +84,9 @@ describe('CombatSystem', () => {
     transforms.set(mob, { x: 2, y: 50, z: 0, rx: 0, ry: 0, rz: 0 });
     healths.set(mob, { current: 20, max: 20 });
     velocities.set(mob, { dx: 0, dy: 0, dz: 0 });
-    mobTags.set(mob, {
-      mobType: 'zombie',
-      attackCooldown: 0,
-      detectionRange: 16,
-      attackDamage: 3,
-      moveSpeed: 3,
-      personality: 'aggressive',
-      retaliating: false,
-      isFlying: false,
-      variant: 0,
-      hunger: 0,
-      fatigue: 0,
-      homeX: 0,
-      homeZ: 0,
-      territoryRadius: 0,
-      packId: 0,
-    });
+    mobTags.set(mob, { ...ZOMBIE_TAG });
 
+    updateSpatialIndex();
     system.update(1 / 60);
 
     // Mob should have taken damage (PLAYER_ATTACK_DAMAGE = 1 bare-hand)
@@ -118,24 +106,9 @@ describe('CombatSystem', () => {
     // Pre-set iframeCooldown to simulate the mob was just hit
     healths.set(mob, { current: 20, max: 20, iframeCooldown: 0.5 });
     velocities.set(mob, { dx: 0, dy: 0, dz: 0 });
-    mobTags.set(mob, {
-      mobType: 'zombie',
-      attackCooldown: 0,
-      detectionRange: 16,
-      attackDamage: 3,
-      moveSpeed: 3,
-      personality: 'aggressive',
-      retaliating: false,
-      isFlying: false,
-      variant: 0,
-      hunger: 0,
-      fatigue: 0,
-      homeX: 0,
-      homeZ: 0,
-      territoryRadius: 0,
-      packId: 0,
-    });
+    mobTags.set(mob, { ...ZOMBIE_TAG });
 
+    updateSpatialIndex();
     system.update(1 / 60);
 
     // HP should still be 20 because iframe is active
@@ -151,23 +124,7 @@ describe('CombatSystem', () => {
 
     const mob = world.spawn();
     transforms.set(mob, { x: 1, y: 50, z: 0, rx: 0, ry: 0, rz: 0 });
-    mobTags.set(mob, {
-      mobType: 'zombie',
-      attackCooldown: 0,
-      detectionRange: 16,
-      attackDamage: 3,
-      moveSpeed: 3,
-      personality: 'aggressive',
-      retaliating: false,
-      isFlying: false,
-      variant: 0,
-      hunger: 0,
-      fatigue: 0,
-      homeX: 0,
-      homeZ: 0,
-      territoryRadius: 0,
-      packId: 0,
-    });
+    mobTags.set(mob, { ...ZOMBIE_TAG });
     aiStates.set(mob, {
       state: 'attack',
       target: player,
@@ -191,6 +148,7 @@ describe('CombatSystem', () => {
       symbiosisTimer: 0,
     });
 
+    updateSpatialIndex();
     system.update(1 / 60);
 
     const php = healths.get(player);
@@ -210,26 +168,11 @@ describe('CombatSystem', () => {
     transforms.set(mob, { x: 2, y: 50, z: 0, rx: 0, ry: 0, rz: 0 });
     healths.set(mob, { current: 20, max: 20 });
     velocities.set(mob, { dx: 0, dy: 0, dz: 0 });
-    mobTags.set(mob, {
-      mobType: 'zombie',
-      attackCooldown: 0,
-      detectionRange: 16,
-      attackDamage: 3,
-      moveSpeed: 3,
-      personality: 'aggressive',
-      retaliating: false,
-      isFlying: false,
-      variant: 0,
-      hunger: 0,
-      fatigue: 0,
-      homeX: 0,
-      homeZ: 0,
-      territoryRadius: 0,
-      packId: 0,
-    });
+    mobTags.set(mob, { ...ZOMBIE_TAG });
 
     // playerAttackTimer is module-scoped and may be non-zero from a prior test.
     // Drain it by advancing time by more than PLAYER_ATTACK_COOLDOWN (0.4 s).
+    updateSpatialIndex();
     system.update(0.5);
 
     const vel = velocities.get(mob);

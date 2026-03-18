@@ -1,8 +1,8 @@
 import type { System } from '../../core/ecs/system';
 import { queryEntities } from '../../core/ecs/query';
 import { transforms } from '../components/transform';
-import { mobTags } from '../components/mobTag';
-import { aiStates } from '../components/aiState';
+import { mobTags, type MobTag } from '../components/mobTag';
+import { aiStates, type AiState } from '../components/aiState';
 import { getIsNight } from './spawnSystem';
 import {
   PREY_MAP,
@@ -13,6 +13,7 @@ import {
   SYMBIOSES,
   PREY_DETECTION_MULTIPLIER,
 } from '../data/foodChain';
+import { getNearbyEntities } from './entitySpatialIndex';
 
 const TICK_INTERVAL = 1.0;
 const SYMBIOSIS_RANGE = 12;
@@ -51,9 +52,11 @@ function scanPredators(entities: number[]): void {
     const tf = transforms.get(e);
     const preyTypes = PREY_MAP[mob.mobType];
     if (!tf || !preyTypes) continue;
-    const rangeSq = mob.detectionRange * mob.detectionRange;
+    const range = mob.detectionRange;
+    const rangeSq = range * range;
     let bestDist = Infinity;
-    for (const other of entities) {
+    const nearby = getNearbyEntities(tf.x, tf.z, range);
+    for (const other of nearby) {
       if (other === e) continue;
       const om = mobTags.get(other);
       const ot = transforms.get(other);
@@ -77,9 +80,11 @@ function scanPrey(entities: number[]): void {
     if (!predTypes) continue;
     const tf = transforms.get(e);
     if (!tf) continue;
-    const rangeSq = (mob.detectionRange * PREY_DETECTION_MULTIPLIER) ** 2;
+    const range = mob.detectionRange * PREY_DETECTION_MULTIPLIER;
+    const rangeSq = range * range;
     let bestDist = Infinity;
-    for (const other of entities) {
+    const nearby = getNearbyEntities(tf.x, tf.z, range);
+    for (const other of nearby) {
       if (other === e) continue;
       const om = mobTags.get(other);
       const ot = transforms.get(other);
@@ -100,12 +105,15 @@ function scanTerritories(entities: number[]): void {
     if (!mob || !ai) continue;
     ai.territoryIntruder = null;
     if (mob.mobType !== 'wolf' && mob.mobType !== 'bear') continue;
-    const rSq = mob.territoryRadius * mob.territoryRadius;
-    for (const other of entities) {
+    const r = mob.territoryRadius;
+    const rSq = r * r;
+    const nearby = getNearbyEntities(mob.homeX, mob.homeZ, r);
+    for (const other of nearby) {
       if (other === e) continue;
       const om = mobTags.get(other);
       const ot = transforms.get(other);
-      if (!om || !ot || om.mobType !== mob.mobType || om.packId === mob.packId) continue;
+      if (!om || !ot) continue;
+      if (om.mobType !== mob.mobType || om.packId === mob.packId) continue;
       if (hDistSq({ x: mob.homeX, z: mob.homeZ }, ot) < rSq) {
         ai.territoryIntruder = other;
         break;
@@ -125,32 +133,43 @@ function scanSymbiosis(entities: number[]): void {
     if (matching.length === 0) continue;
     const tf = transforms.get(e);
     if (!tf) continue;
-    for (const sym of matching) {
-      if (sym.targetType === 'mob' && sym.targetMob) {
-        const rSq = SYMBIOSIS_RANGE * SYMBIOSIS_RANGE;
-        for (const other of entities) {
-          if (other === e) continue;
-          const om = mobTags.get(other);
-          const ot = transforms.get(other);
-          if (!om || !ot || om.mobType !== sym.targetMob) continue;
-          if (hDistSq(tf, ot) < rSq) {
-            ai.symbiosisTarget = { type: sym.behavior, entity: other, block: null };
-            break;
-          }
+    scanSymbiosisMatches(e, tf, mob, ai, matching);
+  }
+}
+
+function scanSymbiosisMatches(
+  e: number,
+  tf: { x: number; y: number; z: number },
+  _mob: MobTag,
+  ai: AiState,
+  matching: typeof SYMBIOSES,
+): void {
+  const nearby = getNearbyEntities(tf.x, tf.z, SYMBIOSIS_RANGE);
+  for (const sym of matching) {
+    if (sym.targetType === 'mob' && sym.targetMob) {
+      const rSq = SYMBIOSIS_RANGE * SYMBIOSIS_RANGE;
+      for (const other of nearby) {
+        if (other === e) continue;
+        const om = mobTags.get(other);
+        const ot = transforms.get(other);
+        if (!om || !ot || om.mobType !== sym.targetMob) continue;
+        if (hDistSq(tf, ot) < rSq) {
+          ai.symbiosisTarget = { type: sym.behavior, entity: other, block: null };
+          break;
         }
-      } else if (sym.targetType === 'block') {
-        ai.symbiosisTarget = {
-          type: sym.behavior,
-          entity: null,
-          block: {
-            x: tf.x + (Math.random() - 0.5) * SYMBIOSIS_RANGE,
-            y: tf.y,
-            z: tf.z + (Math.random() - 0.5) * SYMBIOSIS_RANGE,
-          },
-        };
       }
-      if (ai.symbiosisTarget) break;
+    } else if (sym.targetType === 'block') {
+      ai.symbiosisTarget = {
+        type: sym.behavior,
+        entity: null,
+        block: {
+          x: tf.x + (Math.random() - 0.5) * SYMBIOSIS_RANGE,
+          y: tf.y,
+          z: tf.z + (Math.random() - 0.5) * SYMBIOSIS_RANGE,
+        },
+      };
     }
+    if (ai.symbiosisTarget) break;
   }
 }
 

@@ -1,6 +1,7 @@
 import { transforms } from '../../components/transform';
 import { mobTags, type MobTag } from '../../components/mobTag';
 import { type Pos, type Pos2, type AiTimer, hDist, hasCliffAhead, hasBlockAhead } from './aiUtils';
+import { getNearbyEntities } from '../entitySpatialIndex';
 
 export function findSafeAngle(
   tf: Pos,
@@ -43,12 +44,13 @@ export function findSafeAngle(
   return preferred + Math.PI;
 }
 
-export function biasToAlly(angle: number, entity: number, mob: MobTag, allMobs: number[]): number {
+export function biasToAlly(angle: number, entity: number, mob: MobTag): number {
   let closest = Infinity,
     allyAng = angle;
   const tf = transforms.get(entity);
   if (!tf) return angle;
-  for (const o of allMobs) {
+  const nearby = getNearbyEntities(tf.x, tf.z, 20);
+  for (const o of nearby) {
     if (o === entity) continue;
     const om = mobTags.get(o);
     if (!om || om.mobType !== mob.mobType) continue;
