@@ -1,6 +1,7 @@
 import type { EventBus } from '../../core/events/eventBus';
 import type { ParticleSystemState } from './particles';
 import { spawnBlockBreak } from './particles';
+import { triggerLandingImpact } from '../systems/renderSystem';
 
 type PosEvent = { x: number; y: number; z: number };
 type PlaceEvent = PosEvent & { blockType?: number };
@@ -70,4 +71,5 @@ export function initActionParticles(bus: EventBus, particles: ParticleSystemStat
   bus.on<PosEvent>('XpGained', (ev) => onXpGained(particles, ev));
   bus.on<PlaceEvent>('BlockPlaced', (ev) => onBlockPlaced(particles, ev));
   bus.on<FallDamageEvent>('FallDamage', (ev) => onFallDamage(particles, ev));
+  bus.on<{ fallDist: number }>('PlayerLand', (d) => triggerLandingImpact(d.fallDist));
 }

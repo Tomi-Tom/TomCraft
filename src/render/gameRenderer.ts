@@ -47,6 +47,8 @@ import {
   getLookTarget,
   getGhostTarget,
 } from '../gameplay/systems/blockInteraction';
+import { readBlock } from '../gameplay/systems/blockRaycast';
+import { blockHardness } from '../gameplay/systems/blockInteractionHelpers';
 import { getDaylightFactor, getGameTime } from '../gameplay/systems/dayNightSystem';
 import { inputState } from '../gameplay/components/inputState';
 import { updateHud } from '../ui/hud';
@@ -119,7 +121,9 @@ function updateEffects(
   playerPos?: { x: number; y: number; z: number },
   cm?: ChunkManager,
 ): void {
-  updateHighlight(rs.hl, getLookTarget(), getBreakProgress());
+  const lookT = getLookTarget();
+  const hardness = lookT && cm ? blockHardness(readBlock(lookT.x, lookT.y, lookT.z, cm)) : 0;
+  updateHighlight(rs.hl, lookT, getBreakProgress(), hardness);
   updateGhostPreview(rs.hl, getGhostTarget());
   updateParticles(rs.particles, dt);
   if (playerPos) updateAmbientEffects(rs.ambient, dt, playerPos, getDaylightFactor());
