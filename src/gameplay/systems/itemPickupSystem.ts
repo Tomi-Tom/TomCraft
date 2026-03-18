@@ -12,7 +12,7 @@ import { ITEM_PICKUP_DELAY, ITEM_ATTRACT_DIST, ITEM_PICKUP_DIST } from '../data/
 
 let pickupBus: EventBus | null = null;
 
-const ATTRACT_SPEED = 6.0;
+const ATTRACT_SPEED = 8.0;
 const DESPAWN_TIME = 300.0;
 const BOB_SPEED = 2.0;
 
@@ -52,12 +52,12 @@ function attractToward(
 ): void {
   const vel = velocities.get(entity);
   if (vel) {
-    const s = ATTRACT_SPEED / dist;
+    const s = ATTRACT_SPEED / (dist * dist);
     vel.dx = dx * s;
     vel.dy = dy * s;
     vel.dz = dz * s;
   } else {
-    const s = (ATTRACT_SPEED * dt) / dist;
+    const s = (ATTRACT_SPEED * dt) / (dist * dist);
     tf.x += dx * s;
     tf.y += dy * s;
     tf.z += dz * s;
