@@ -14,9 +14,13 @@ import { isSolid } from '../../world/block/blockRegistry';
 let cachedPlayer: number | null = null;
 
 function getPlayer(ecs: EcsWorld): number | null {
-  if (cachedPlayer !== null && playerTags.has(cachedPlayer)) return cachedPlayer;
+  if (cachedPlayer !== null && playerTags.has(cachedPlayer)) {
+    const pt = playerTags.get(cachedPlayer);
+    if (pt && !pt.isRemote) return cachedPlayer;
+  }
   for (const entity of ecs.allEntities()) {
-    if (!playerTags.has(entity)) continue;
+    const pt = playerTags.get(entity);
+    if (!pt || pt.isRemote) continue;
     cachedPlayer = entity;
     return entity;
   }

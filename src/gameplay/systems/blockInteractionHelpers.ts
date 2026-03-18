@@ -87,6 +87,7 @@ const NON_PLACEABLE = new Set([
   BlockType.ARROW,
   BlockType.BOW,
   BlockType.SHIELD,
+  BlockType.BOAT,
 ]);
 
 export function isPlaceableBlock(type: number): boolean {

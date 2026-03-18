@@ -9,8 +9,13 @@ import type { EventBus } from '../core/events/eventBus';
 import type { ChunkWorkerResponse } from './workers/chunkWorker';
 import { WorkerPool } from './workers/workerPool';
 import { generateChestLoot } from './generation/lootChests';
-import type { ChestPlacement, SpawnerPlacement } from './generation/structureGenerator';
+import type {
+  ChestPlacement,
+  SpawnerPlacement,
+  VillagerSpawn,
+} from './generation/structureGenerator';
 import { registerSpawner } from '../gameplay/systems/spawnerSystem';
+import { queueVillagerSpawn } from '../gameplay/systems/villagerSystem';
 
 export interface ChunkLoaderState {
   pending: Set<string>;
@@ -86,6 +91,7 @@ export function handleChunkGenerated(
   bus.emit('ChunkMeshed', { cx: r.cx, cz: r.cz, data: r.mesh });
   if (r.chests) createChestTileEntities(r.chests);
   if (r.spawners) createSpawnerTileEntities(r.spawners);
+  if (r.villagerSpawns) queueVillagerSpawns(r.villagerSpawns);
   const wx = r.cx * CHUNK_WIDTH,
     wz = r.cz * CHUNK_DEPTH;
   const tj = serializeTiles(wx, wz, CHUNK_WIDTH, CHUNK_DEPTH);
@@ -113,6 +119,13 @@ function createSpawnerTileEntities(spawners: SpawnerPlacement[]): void {
       cooldown: 20 + Math.random() * 20,
     });
     registerSpawner(s.wx, s.wy, s.wz);
+  }
+}
+
+/** Queue villager entity spawns from world generation. */
+function queueVillagerSpawns(spawns: VillagerSpawn[]): void {
+  for (const s of spawns) {
+    queueVillagerSpawn(s.wx, s.wy, s.wz);
   }
 }
 

@@ -1,149 +1,95 @@
 import * as THREE from 'three';
 import { BlockType } from '../world/block/blockType';
+import { registerAllBlockTextures } from './blockTextureDefs';
 
-// ─── Atlas layout ──────────────────────────────────────────────────────────────
-//  Each block occupies one cell in the atlas.
-//  A cell matches the cube-net PNG format (64x48 px, 4x3 face tiles):
-//
-//    col:  0     1     2     3
-//    row 0:      [Top ]
-//    row 1: [Lt] [Fr]  [Rt]  [Bk]
-//    row 2:      [Bot]
-//
-//  tileIndex = blockIdx * FACES_PER_BLOCK + faceIdx
+// ─── Flat atlas layout ──────────────────────────────────────────────────────────
+//  Each texture = single S×S tile in a flat grid.
+//  tileIndex stored per vertex = flat texture index directly.
 
 export const S = 32;
+export const TEXTURES_PER_ROW = 16;
 
-export const NET_COLS = 4;
-export const NET_ROWS = 3;
-export const FACES_PER_BLOCK = 6;
-export const BLOCKS_PER_ROW = 8;
+// Legacy compat exports (shaders still receive these as uniforms)
+export const NET_COLS = 1;
+export const NET_ROWS = 1;
+export const FACES_PER_BLOCK = 1;
+export const BLOCKS_PER_ROW = TEXTURES_PER_ROW;
 
-// (netCol, netRow) for each faceIdx — must match BlockFace enum order
-export const FACE_NET: readonly [number, number][] = [
-  [1, 0], // 0 top
-  [1, 2], // 1 bottom
-  [1, 1], // 2 front  (+Z)
-  [3, 1], // 3 back   (-Z)
-  [0, 1], // 4 left   (-X)
-  [2, 1], // 5 right  (+X)
-];
+// ── Per-face texture types ─────────────────────────────────────────────────────
+export type FaceTex = [number, number, number, number, number, number];
 
-// Block order — index = cell index in atlas
-const BLOCK_ORDER: [BlockType, string][] = [
-  [BlockType.GRASS, 'grass'],
-  [BlockType.DIRT, 'dirt'],
-  [BlockType.STONE, 'stone'],
-  [BlockType.SAND, 'sand'],
-  [BlockType.WATER, 'water'],
-  [BlockType.WOOD_OAK, 'wood'],
-  [BlockType.LEAVES_OAK, 'leaves'],
-  [BlockType.BEDROCK, 'bedrock'],
-  [BlockType.COBBLESTONE, 'cobblestone'],
-  [BlockType.GRAVEL, 'gravel'],
-  [BlockType.COAL_ORE, 'coal_ore'],
-  [BlockType.IRON_ORE, 'iron_ore'],
-  [BlockType.SNOW_GRASS, 'snow_grass'],
-  [BlockType.WOOD_BIRCH, 'birch_wood'],
-  [BlockType.LEAVES_BIRCH, 'birch_leaves'],
-  [BlockType.WOOD_SPRUCE, 'spruce_wood'],
-  [BlockType.LEAVES_SPRUCE, 'spruce_leaves'],
-  [BlockType.PODZOL, 'podzol'],
-  [BlockType.CACTUS, 'cactus'],
-  [BlockType.RED_SAND, 'red_sand'],
-  [BlockType.PLANKS_OAK, 'oak_planks'],
-  [BlockType.GLASS, 'glass'],
-  [BlockType.SANDSTONE, 'sandstone'],
-  [BlockType.STONE_BRICKS, 'stone_bricks'],
-  [BlockType.CRAFTING_TABLE, 'crafting_table'],
-  [BlockType.GOLD_ORE, 'gold_ore'],
-  [BlockType.DIAMOND_ORE, 'diamond_ore'],
-  [BlockType.TALL_GRASS, 'tall_grass'],
-  [BlockType.FLOWER_RED, 'rose'],
-  [BlockType.DANDELION, 'dandelion'],
-  [BlockType.FERN, 'fern'],
-  [BlockType.POPPY, 'poppy'],
-  [BlockType.SNOW_BLOCK, 'snow_block'],
-  [BlockType.MOSSY_STONE_BRICKS, 'mossy_stone_bricks'],
-  [BlockType.PLANKS_SPRUCE, 'spruce_planks'],
-  [BlockType.PLANKS_BIRCH, 'birch_planks'],
-  [BlockType.FENCE, 'fence'],
-  [BlockType.LADDER, 'ladder'],
-  [BlockType.LANTERN, 'lantern'],
-  [BlockType.WOOL, 'wool'],
-  [BlockType.RED_SANDSTONE, 'red_sandstone'],
-  [BlockType.FARMLAND, 'farmland'],
-  [BlockType.LAVA, 'lava'],
-  [BlockType.DOOR_OAK, 'door_oak'],
-  [BlockType.DOOR_BIRCH, 'door_birch'],
-  [BlockType.DOOR_SPRUCE, 'door_spruce'],
-  [BlockType.DOOR_OAK_OPEN, 'door_oak_open'],
-  [BlockType.DOOR_BIRCH_OPEN, 'door_birch_open'],
-  [BlockType.DOOR_SPRUCE_OPEN, 'door_spruce_open'],
-  [BlockType.TORCH, 'torch'],
-  [BlockType.CHEST, 'chest'],
-  [BlockType.FURNACE, 'furnace'],
-  [BlockType.FURNACE_LIT, 'furnace_lit'],
-  [BlockType.BED_HEAD, 'bed_head'],
-  [BlockType.BED_FOOT, 'bed_foot'],
-  [BlockType.SLAB_OAK, 'oak_planks'],
-  [BlockType.SLAB_STONE, 'stone'],
-  [BlockType.SLAB_COBBLE, 'cobblestone'],
-  [BlockType.STAIRS_OAK, 'oak_planks'],
-  [BlockType.STAIRS_STONE, 'stone'],
-  [BlockType.STAIRS_COBBLE, 'cobblestone'],
-  [BlockType.SPAWNER, 'stone_bricks'],
-  [BlockType.TNT, 'red_sand'],
-  [BlockType.SIGN, 'oak_planks'],
-  // Redstone
-  [BlockType.REDSTONE_DUST, 'redstone_dust'],
-  [BlockType.REDSTONE_TORCH, 'redstone_torch'],
-  [BlockType.REDSTONE_TORCH_OFF, 'redstone_torch_off'],
-  [BlockType.LEVER, 'lever'],
-  [BlockType.BUTTON_STONE, 'stone'],
-  [BlockType.BUTTON_WOOD, 'oak_planks'],
-  [BlockType.PRESSURE_PLATE_STONE, 'stone'],
-  [BlockType.PRESSURE_PLATE_WOOD, 'oak_planks'],
-  [BlockType.REPEATER, 'repeater'],
-  [BlockType.REPEATER_ON, 'repeater_on'],
-  [BlockType.COMPARATOR, 'comparator'],
-  [BlockType.COMPARATOR_ON, 'comparator_on'],
-  [BlockType.REDSTONE_LAMP, 'redstone_lamp'],
-  [BlockType.REDSTONE_LAMP_ON, 'redstone_lamp_on'],
-  [BlockType.PISTON, 'piston'],
-  [BlockType.STICKY_PISTON, 'sticky_piston'],
-  [BlockType.PISTON_HEAD, 'piston_head'],
-  [BlockType.DISPENSER, 'dispenser'],
-  [BlockType.DROPPER, 'dropper'],
-  // Rails
-  [BlockType.RAIL, 'rail'],
-  [BlockType.POWERED_RAIL, 'powered_rail'],
-  [BlockType.POWERED_RAIL_ON, 'powered_rail_on'],
-  // Doors/gates
-  [BlockType.IRON_DOOR, 'iron_door'],
-  [BlockType.IRON_DOOR_OPEN, 'iron_door_open'],
-  [BlockType.TRAPDOOR_OAK, 'trapdoor_oak'],
-  [BlockType.TRAPDOOR_OAK_OPEN, 'trapdoor_oak_open'],
-  [BlockType.FENCE_GATE_OAK, 'fence_gate_oak'],
-  [BlockType.FENCE_GATE_OAK_OPEN, 'fence_gate_oak_open'],
-];
+const TEXTURE_LIST: string[] = [];
+const textureNameToIndex = new Map<string, number>();
+const BLOCK_FACES = new Map<BlockType, FaceTex>();
 
-export const N_BLOCKS = BLOCK_ORDER.length;
-export const N_BLOCK_ROWS = Math.ceil(N_BLOCKS / BLOCKS_PER_ROW);
+function tex(name: string): number {
+  const existing = textureNameToIndex.get(name);
+  if (existing !== undefined) return existing;
+  const idx = TEXTURE_LIST.length;
+  TEXTURE_LIST.push(name);
+  textureNameToIndex.set(name, idx);
+  return idx;
+}
 
-/** Populated after buildTextureAtlas() resolves. */
+function allFaces(name: string): FaceTex {
+  const i = tex(name);
+  return [i, i, i, i, i, i];
+}
+function topBottomSides(top: string, bot: string, side: string): FaceTex {
+  const t = tex(top),
+    b = tex(bot),
+    s = tex(side);
+  return [t, b, s, s, s, s];
+}
+function topSides(top: string, side: string): FaceTex {
+  return topBottomSides(top, top, side);
+}
+function defBlock(bt: BlockType, faces: FaceTex): void {
+  BLOCK_FACES.set(bt, faces);
+}
+function defCross(bt: BlockType, name: string): void {
+  const i = tex(name);
+  BLOCK_FACES.set(bt, [i, i, i, i, i, i]);
+}
+
+/** Registrar interface passed to blockTextureDefs for registration. */
+export interface TexRegistrar {
+  tex: (name: string) => number;
+  allFaces: (name: string) => FaceTex;
+  topSides: (top: string, side: string) => FaceTex;
+  topBottomSides: (top: string, bot: string, side: string) => FaceTex;
+  defBlock: (bt: BlockType, faces: FaceTex) => void;
+  defCross: (bt: BlockType, name: string) => void;
+}
+
+// Register all block texture definitions
+registerAllBlockTextures({ tex, allFaces, topSides, topBottomSides, defBlock, defCross });
+
+// ── Public API ────────────────────────────────────────────────────────────────
+
+export const N_TEXTURES = TEXTURE_LIST.length;
+export const N_BLOCK_ROWS = Math.ceil(N_TEXTURES / TEXTURES_PER_ROW);
+export const N_BLOCKS = N_TEXTURES;
+
+export function getFaceTextureIndex(bt: BlockType, face: number): number {
+  const faces = BLOCK_FACES.get(bt);
+  return faces ? (faces[face] ?? faces[0]) : 0;
+}
+
+export function getBlockAtlasIndex(bt: BlockType): number {
+  const faces = BLOCK_FACES.get(bt);
+  return faces ? faces[0] : 0;
+}
+
 let atlasCanvasRef: HTMLCanvasElement | null = null;
-
-/** Returns the atlas canvas (available after buildTextureAtlas). */
 export function getAtlasCanvas(): HTMLCanvasElement | null {
   return atlasCanvasRef;
 }
 
-// BlockType -> cell index (used by mesher)
 export const BLOCK_IDX: Partial<Record<number, number>> = {};
-for (let i = 0; i < BLOCK_ORDER.length; i++) {
-  BLOCK_IDX[BLOCK_ORDER[i][0]] = i;
-}
+for (const [bt, faces] of BLOCK_FACES) BLOCK_IDX[bt] = faces[0];
+
+// ── Atlas builder ─────────────────────────────────────────────────────────────
 
 function loadImage(url: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
@@ -154,17 +100,16 @@ function loadImage(url: string): Promise<HTMLImageElement> {
   });
 }
 
-function drawFallback(ctx: CanvasRenderingContext2D, cellX: number, cellY: number): void {
+function drawFallback(ctx: CanvasRenderingContext2D, x: number, y: number): void {
   ctx.fillStyle = '#ff00ff';
-  ctx.fillRect(cellX + S, cellY, S, S);
-  ctx.fillRect(cellX, cellY + S, NET_COLS * S, S);
-  ctx.fillRect(cellX + S, cellY + 2 * S, S, S);
+  ctx.fillRect(x, y, S, S);
+  ctx.fillStyle = '#000';
+  ctx.fillRect(x + S / 4, y + S / 4, S / 2, S / 2);
 }
 
 export async function buildTextureAtlas(): Promise<THREE.CanvasTexture> {
-  const W = BLOCKS_PER_ROW * NET_COLS * S;
-  const H = N_BLOCK_ROWS * NET_ROWS * S;
-
+  const W = TEXTURES_PER_ROW * S;
+  const H = N_BLOCK_ROWS * S;
   const canvas = document.createElement('canvas');
   canvas.width = W;
   canvas.height = H;
@@ -173,24 +118,24 @@ export async function buildTextureAtlas(): Promise<THREE.CanvasTexture> {
   ctx.imageSmoothingEnabled = false;
 
   await Promise.all(
-    BLOCK_ORDER.map(async ([, name], idx) => {
-      const cellX = (idx % BLOCKS_PER_ROW) * NET_COLS * S;
-      const cellY = Math.floor(idx / BLOCKS_PER_ROW) * NET_ROWS * S;
+    TEXTURE_LIST.map(async (name, idx) => {
+      const cx = (idx % TEXTURES_PER_ROW) * S;
+      const cy = Math.floor(idx / TEXTURES_PER_ROW) * S;
       try {
-        const img = await loadImage(`/assets/textures/blocks/${name}.png`);
-        ctx.drawImage(img, cellX, cellY, NET_COLS * S, NET_ROWS * S);
+        const img = await loadImage(`/assets/textures/faces/${name}.png`);
+        ctx.drawImage(img, cx, cy, S, S);
       } catch {
         console.warn(`[atlas] ${name}.png missing — magenta fallback`);
-        drawFallback(ctx, cellX, cellY);
+        drawFallback(ctx, cx, cy);
       }
     }),
   );
 
   atlasCanvasRef = canvas;
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.magFilter = THREE.NearestFilter;
-  tex.minFilter = THREE.NearestFilter;
-  tex.generateMipmaps = false;
-  tex.flipY = false;
-  return tex;
+  const t = new THREE.CanvasTexture(canvas);
+  t.magFilter = THREE.NearestFilter;
+  t.minFilter = THREE.NearestFilter;
+  t.generateMipmaps = false;
+  t.flipY = false;
+  return t;
 }

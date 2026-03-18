@@ -8,8 +8,10 @@ import { inventories, type Inventory } from '../gameplay/components/inventory';
 import { inputState } from '../gameplay/components/inputState';
 import { getItemIconDataUrl } from './itemIcons';
 import { getAtlasCanvas } from '../render/textureAtlas';
+import { BLOCK_NAMES as ALL_NAMES } from './blockNames';
 
 const BLOCK_NAMES: Partial<Record<number, string>> = {
+  ...ALL_NAMES,
   [BlockType.GRASS]: 'Herbe',
   [BlockType.DIRT]: 'Terre',
   [BlockType.STONE]: 'Pierre',
@@ -28,9 +30,7 @@ export class HotbarUI {
 
   constructor() {
     const bar = document.getElementById('hotbar');
-    this.slotEls = bar
-      ? Array.from(bar.querySelectorAll<HTMLElement>('.hb-slot'))
-      : [];
+    this.slotEls = bar ? Array.from(bar.querySelectorAll<HTMLElement>('.hb-slot')) : [];
     this.tooltipEl = document.getElementById('block-name');
     this.bindKeys();
   }
@@ -69,21 +69,17 @@ export class HotbarUI {
     }
   }
 
-  private renderSlotContent(
-    el: HTMLElement, blockType: number, count: number,
-  ): void {
+  private renderSlotContent(el: HTMLElement, blockType: number, count: number): void {
     el.innerHTML = '';
     const atlas = getAtlasCanvas();
     if (atlas) {
       const img = document.createElement('img');
       img.src = getItemIconDataUrl(blockType, atlas);
-      img.style.cssText =
-        'width:100%;height:100%;image-rendering:pixelated;';
+      img.style.cssText = 'width:100%;height:100%;image-rendering:pixelated;';
       el.appendChild(img);
     } else {
       const swatch = document.createElement('div');
-      swatch.style.cssText =
-        'width:100%;height:100%;background:#888;border-radius:2px;';
+      swatch.style.cssText = 'width:100%;height:100%;background:#888;border-radius:2px;';
       el.appendChild(swatch);
     }
     if (count > 1) {
@@ -127,9 +123,13 @@ export class HotbarUI {
   }
 
   private bindKeys(): void {
-    window.addEventListener('wheel', (e) => {
-      const d = e.deltaY > 0 ? 1 : -1;
-      inputState.hotbarSlot = ((inputState.hotbarSlot + d) % 9 + 9) % 9;
-    }, { passive: true });
+    window.addEventListener(
+      'wheel',
+      (e) => {
+        const d = e.deltaY > 0 ? 1 : -1;
+        inputState.hotbarSlot = (((inputState.hotbarSlot + d) % 9) + 9) % 9;
+      },
+      { passive: true },
+    );
   }
 }

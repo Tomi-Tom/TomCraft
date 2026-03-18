@@ -28,20 +28,17 @@ import { createCropSystem } from './systems/cropSystem';
 import { createSpawnerSystem } from './systems/spawnerSystem';
 import { createTNTSystem } from './systems/tntSystem';
 import { createBoatSystem } from './systems/boatSystem';
+import { createMinecartSystem } from './systems/minecartSystem';
 import { setEcsRef } from './systems/inputSystem';
 import { createRedstoneSystem } from './systems/redstoneSystem';
 import { setRedstoneScheduler } from './systems/blockInteractionHandlers';
+import { createVillagerSystem } from './systems/villagerSystem';
+import { createIronGolemSystem } from './systems/ironGolemSystem';
 
-export function registerAllSystems(
-  w: EcsWorld,
-  cm: ChunkManager,
-  bus: EventBus,
-  scheduler: BlockUpdateScheduler,
-): void {
+function registerCoreSystems(w: EcsWorld, cm: ChunkManager, bus: EventBus): void {
   const r = (s: System): void => {
     w.registerSystem(s);
   };
-  setEcsRef(w);
   r(createInputSystem());
   r(createBlockInteractionSystem(cm, bus));
   r(createAiSystem(cm));
@@ -57,7 +54,17 @@ export function registerAllSystems(
   r(createItemPickupSystem(w, bus));
   r(createSpawnSystem(w, cm));
   r(createDayNightSystem(bus));
+}
 
+function registerExtendedSystems(
+  w: EcsWorld,
+  cm: ChunkManager,
+  bus: EventBus,
+  scheduler: BlockUpdateScheduler,
+): void {
+  const r = (s: System): void => {
+    w.registerSystem(s);
+  };
   r(createHungerSystem());
   r(createEatingSystem());
   r(createDurabilitySystem());
@@ -68,6 +75,20 @@ export function registerAllSystems(
   r(createSpawnerSystem(w, cm));
   r(createTNTSystem(w, cm, bus));
   r(createBoatSystem(cm));
+  r(createMinecartSystem(cm));
   r(createRedstoneSystem(cm, scheduler, bus));
   setRedstoneScheduler(scheduler);
+  r(createVillagerSystem(w));
+  r(createIronGolemSystem(w));
+}
+
+export function registerAllSystems(
+  w: EcsWorld,
+  cm: ChunkManager,
+  bus: EventBus,
+  scheduler: BlockUpdateScheduler,
+): void {
+  setEcsRef(w);
+  registerCoreSystems(w, cm, bus);
+  registerExtendedSystems(w, cm, bus, scheduler);
 }

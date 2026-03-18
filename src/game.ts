@@ -26,11 +26,14 @@ import type { WorldMeta } from './world/storage/worldStorage';
 import { HotbarUI } from './ui/hotbar';
 import { setCreativeMode } from './ui/hud';
 import { updateSoundSystem } from './audio/soundSystem';
-import { setTNTParticles } from './gameplay/systems/tntSystem';
-import { initMinimap } from './ui/minimap';
 import { BlockUpdateScheduler } from './world/blockUpdateScheduler';
 import { teleportToSpawn, resetPlayerStats } from './gameHelpers';
 import { getSettings } from './ui/settingsManager';
+import { updateMultiplayer, wireBlockEvents } from './network/multiplayerManager';
+import { checkTimeAchievements } from './gameplay/systems/achievementTriggers';
+import { updateTutorial } from './ui/tutorialOverlay';
+import { updateRemotePlayerRenderer } from './render/systems/remotePlayerRenderer';
+import { initGameSubsystems } from './gameInit';
 
 export class Game {
   private ecsWorld: EcsWorld;
@@ -65,8 +68,8 @@ export class Game {
     const blockScheduler = new BlockUpdateScheduler({ maxUpdatesPerTick: 512 });
     registerAllSystems(this.ecsWorld, this.chunkManager, this.eventBus, blockScheduler);
     registerBlockEvents(this.ecsWorld, this.chunkManager, this.eventBus, blockScheduler);
-    setTNTParticles(this.rs.particles);
-    initMinimap();
+    wireBlockEvents(this.eventBus);
+    initGameSubsystems(this.rs, this.eventBus);
   }
 
   setWorldMeta(meta: WorldMeta | null): void {
@@ -143,13 +146,11 @@ export class Game {
     this.paused = p;
     if (!p) this.lastTime = performance.now();
   }
-
   respawnPlayer(): void {
     if (this.playerEntity < 0) return;
     resetPlayerStats(this.playerEntity);
     teleportToSpawn(this.playerEntity, this.chunkManager);
   }
-
   private fixSpawnPosition(): void {
     teleportToSpawn(this.playerEntity, this.chunkManager);
     this.loader.onSpawnChunkReady = undefined;
@@ -159,9 +160,13 @@ export class Game {
     while (this.accumulator >= TICK_RATE) {
       this.ecsWorld.update(TICK_RATE);
       flushBlockUpdates();
+      checkTimeAchievements();
       this.accumulator -= TICK_RATE;
     }
     updateSoundSystem(dt);
+    updateMultiplayer(dt);
+    updateRemotePlayerRenderer(dt);
+    updateTutorial(dt);
     this.rs.material.uniforms['uTime'].value += dt;
     this.rs.waterMaterial.uniforms['uTime'].value += dt;
     this.chunkFrameCounter++;

@@ -35,6 +35,8 @@ import {
 } from './blockEventHelpers';
 import type { BlockUpdateScheduler } from './blockUpdateScheduler';
 import { triggerRedstoneIfNeeded } from '../gameplay/systems/redstoneSystem';
+import { orientRail, isRailBlock } from '../gameplay/systems/railSystem';
+import { propagateLight } from './lighting/lightMap';
 
 function getNeighbors(cm: ChunkManager, cx: number, cz: number): NeighborChunks {
   return {
@@ -50,13 +52,20 @@ function remeshChunkAt(cm: ChunkManager, bus: EventBus, wx: number, wz: number):
     cz = worldToChunk(wz);
   const chunk = cm.get(cx, cz);
   if (!chunk) return;
-  bus.emit('ChunkMeshed', { cx, cz, data: buildChunkMesh(chunk, getNeighbors(cm, cx, cz)) });
+  const neighbors = getNeighbors(cm, cx, cz);
+  propagateLight(chunk, {
+    px: neighbors.px,
+    nx: neighbors.nx,
+    pz: neighbors.pz,
+    nz: neighbors.nz,
+  });
+  bus.emit('ChunkMeshed', { cx, cz, data: buildChunkMesh(chunk, neighbors) });
 }
 
 function getWorldBlock(cm: ChunkManager, wx: number, wy: number, wz: number): BlockType {
   if (wy < 0 || wy >= CHUNK_HEIGHT) return BlockType.AIR;
-  const chunk = cm.get(worldToChunk(wx), worldToChunk(wz));
-  return chunk ? chunk.getBlock(worldToLocal(wx), wy, worldToLocal(wz)) : BlockType.AIR;
+  const c = cm.get(worldToChunk(wx), worldToChunk(wz));
+  return c ? c.getBlock(worldToLocal(wx), wy, worldToLocal(wz)) : BlockType.AIR;
 }
 
 function setWorldBlock(
@@ -66,8 +75,8 @@ function setWorldBlock(
   wz: number,
   block: BlockType,
 ): void {
-  const chunk = cm.get(worldToChunk(wx), worldToChunk(wz));
-  if (chunk) chunk.setBlock(worldToLocal(wx), wy, worldToLocal(wz), block);
+  const c = cm.get(worldToChunk(wx), worldToChunk(wz));
+  if (c) c.setBlock(worldToLocal(wx), wy, worldToLocal(wz), block);
 }
 
 function applyGravityBlocks(
@@ -149,6 +158,7 @@ function handleBlockPlaced(
   if (ev.blockType === BlockType.REPEATER) setTile(ev.x, ev.y, ev.z, createRepeater());
   if (ev.blockType === BlockType.COMPARATOR) setTile(ev.x, ev.y, ev.z, createComparator());
   if (ev.blockType === BlockType.DISPENSER) setTile(ev.x, ev.y, ev.z, createDispenser());
+  if (ev.blockType && isRailBlock(ev.blockType as BlockType)) orientRail(ev.x, ev.y, ev.z, cm);
   scheduler.schedule(ev.x, ev.y, ev.z, 0);
   triggerRedstoneIfNeeded(ev.x, ev.y, ev.z, cm);
   markLightsDirty();

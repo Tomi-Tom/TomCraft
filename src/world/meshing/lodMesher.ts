@@ -1,7 +1,8 @@
 import { CHUNK_WIDTH, CHUNK_DEPTH, CHUNK_HEIGHT } from '../../core/utils/constants';
 import { BlockType } from '../block/blockType';
 import { BlockFace, FACE_NORMALS, FACE_LIGHT } from '../block/blockFace';
-import { isSolid, isTransparent, isCrossSprite, getAtlasIndex } from '../block/blockRegistry';
+import { isSolid, isTransparent, isCrossSprite } from '../block/blockRegistry';
+import { getFaceTextureIndex } from '../../render/textureAtlas';
 import { Chunk } from '../chunk/chunk';
 import type { RawGeometry } from './greedyMesher';
 
@@ -37,6 +38,8 @@ interface LodBuffers {
   uvs: Float32Array;
   colors: Float32Array;
   aoArr: Float32Array;
+  lightArr: Float32Array;
+  animTypes: Float32Array;
   tileIndices: Float32Array;
   indices: Uint32Array;
   vc: number;
@@ -56,6 +59,8 @@ function createLodBuffers(): LodBuffers {
     uvs: new Float32Array(maxVerts * 2),
     colors: new Float32Array(maxVerts * 3),
     aoArr: new Float32Array(maxVerts),
+    lightArr: new Float32Array(maxVerts),
+    animTypes: new Float32Array(maxVerts),
     tileIndices: new Float32Array(maxVerts),
     indices: new Uint32Array(maxFaces * 6),
     vc: 0,
@@ -103,6 +108,8 @@ function writeLodVerts(
     buf.colors[vi * 3 + 1] = light;
     buf.colors[vi * 3 + 2] = light;
     buf.aoArr[vi] = 1.0;
+    buf.lightArr[vi] = 0;
+    buf.animTypes[vi] = 0;
     buf.tileIndices[vi] = tile;
   }
 }
@@ -116,7 +123,7 @@ function emitLodFace(
   block: BlockType,
 ): void {
   const n = FACE_NORMALS[face];
-  const tile = getAtlasIndex(block) * 6 + face;
+  const tile = getFaceTextureIndex(block, face);
   writeLodVerts(buf, wx, wy, wz, n, FACE_VERTS[face], FACE_LIGHT[face], tile);
 
   const { vc, ic } = buf;
@@ -139,6 +146,8 @@ function extractLodGeometry(buf: LodBuffers): RawGeometry {
     colors: buf.colors.subarray(0, vc * 3),
     indices: buf.indices.subarray(0, ic),
     ao: buf.aoArr.subarray(0, vc),
+    light: buf.lightArr.subarray(0, vc),
+    animTypes: buf.animTypes.subarray(0, vc),
     tileIndices: buf.tileIndices.subarray(0, vc),
     vertCount: vc,
     indexCount: ic,

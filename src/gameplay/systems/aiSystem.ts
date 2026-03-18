@@ -32,6 +32,15 @@ import {
   doSymbiosis,
   setAiChunkManager,
 } from './aiBehaviors';
+import { villagerTags } from '../components/villagerTag';
+import {
+  updateVillagerSchedule,
+  doVillagerWork,
+  doGoHomeVillager,
+  doVillagerTrade,
+  doVillagerBreed,
+  updateChildGrowth,
+} from './villagerAI';
 
 export { alertPack } from './aiBehaviors';
 
@@ -50,8 +59,9 @@ const PASSIVE_MOBS = new Set([
   'fish',
   'bird',
   'mushroom',
+  'villager',
 ]);
-const NEUTRAL_MOBS = new Set(['wolf', 'bear', 'bee', 'golem', 'snake']);
+const NEUTRAL_MOBS = new Set(['wolf', 'bear', 'bee', 'golem', 'snake', 'iron_golem']);
 
 const PRIORITY: Record<AiStateName, number> = {
   flee: 100,
@@ -62,8 +72,12 @@ const PRIORITY: Record<AiStateName, number> = {
   sleep: 70,
   hunt: 60,
   eat: 60,
+  go_home: 55,
   return_home: 50,
   guard_territory: 50,
+  work: 40,
+  trade: 35,
+  breed: 35,
   socialize: 30,
   symbiosis: 30,
   perch: 30,
@@ -326,8 +340,15 @@ function updateMobAI(
   // Only throttle when player position is known; skip throttle if no player exists
   if (pp !== null && dist > AI_SLEEP_DISTANCE && entity % 10 !== tickCount % 10) return;
 
+  // Villager-specific schedule and child growth
+  const vt = villagerTags.get(entity);
+  if (vt) {
+    updateChildGrowth(entity, dt);
+    if (runNeeds) updateVillagerSchedule(ai, vt);
+  }
+
   // Evaluate needs every 0.5s
-  if (runNeeds) {
+  if (runNeeds && !vt) {
     evaluateNeeds(ai, mob, dist, classifyMob(mob), entity, allMobs);
   }
 
@@ -433,6 +454,18 @@ function execBehavior(
       break;
     case 'symbiosis':
       doSymbiosis(ai, tf, vel, dt);
+      break;
+    case 'work':
+      doVillagerWork(entity, dt);
+      break;
+    case 'go_home':
+      doGoHomeVillager(entity, dt);
+      break;
+    case 'trade':
+      doVillagerTrade(entity, dt);
+      break;
+    case 'breed':
+      doVillagerBreed(entity, ai, dt);
       break;
   }
 }

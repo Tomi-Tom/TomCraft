@@ -41,7 +41,7 @@ export function isCrossSprite(id: BlockType): boolean {
   return registry.get(id)?.crossSprite ?? false;
 }
 export function getAtlasIndex(id: BlockType): number {
-  return registry.get(id)?.atlasIndex ?? -1;
+  return registry.get(id)?.atlasIndex ?? 0;
 }
 export function isFluid(id: BlockType): boolean {
   return (

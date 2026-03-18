@@ -18,7 +18,11 @@ export type AiStateName =
   | 'guard_territory'
   | 'socialize'
   | 'perch'
-  | 'symbiosis';
+  | 'symbiosis'
+  | 'work'
+  | 'go_home'
+  | 'trade'
+  | 'breed';
 
 export interface AiState {
   state: AiStateName;

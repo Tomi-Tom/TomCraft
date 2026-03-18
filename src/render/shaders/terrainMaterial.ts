@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import vertSrc from './terrain.vert.glsl';
 import fragSrc from './terrain.frag.glsl';
+import waterVertSrc from './water.vert.glsl';
+import waterFragSrc from './water.frag.glsl';
 import { BLOCKS_PER_ROW, N_BLOCK_ROWS, NET_COLS, NET_ROWS, FACES_PER_BLOCK } from '../textureAtlas';
 
 export type TerrainUniforms = {
@@ -49,12 +51,12 @@ export function createTerrainMaterial(atlas: THREE.Texture): THREE.ShaderMateria
   });
 }
 
-/** Water material — depth write OFF so blocks behind water are visible */
+/** Water material — dedicated shader with ripples, depth tint, and reflection */
 export function createWaterMaterial(atlas: THREE.Texture): THREE.ShaderMaterial {
   const uniforms = THREE.UniformsUtils.merge([THREE.UniformsLib.lights, makeUniforms(atlas)]);
   return new THREE.ShaderMaterial({
-    vertexShader: vertSrc,
-    fragmentShader: fragSrc,
+    vertexShader: waterVertSrc,
+    fragmentShader: waterFragSrc,
     uniforms,
     vertexColors: true,
     transparent: true,

@@ -1,0 +1,610 @@
+[
+  {
+    "block": "bed_foot",
+    "type": "cube",
+    "faces": {
+      "top": "bed_foot_top.png",
+      "bottom": "bed_foot_bottom.png",
+      "side": "bed_foot_side.png"
+    }
+  },
+  {
+    "block": "bed_head",
+    "type": "cube",
+    "faces": {
+      "top": "bed_head_top.png",
+      "bottom": "bed_head_bottom.png",
+      "side": "bed_head_side.png"
+    }
+  },
+  {
+    "block": "bedrock",
+    "type": "cube",
+    "faces": {
+      "all": "bedrock.png"
+    }
+  },
+  {
+    "block": "birch_leaves",
+    "type": "cube",
+    "faces": {
+      "all": "birch_leaves.png"
+    }
+  },
+  {
+    "block": "birch_planks",
+    "type": "cube",
+    "faces": {
+      "all": "birch_planks.png"
+    }
+  },
+  {
+    "block": "birch_wood",
+    "type": "cube",
+    "faces": {
+      "top": "birch_wood_top.png",
+      "bottom": "birch_wood_top.png",
+      "side": "birch_wood_side.png"
+    }
+  },
+  {
+    "block": "cactus",
+    "type": "cube",
+    "faces": {
+      "top": "cactus_top.png",
+      "bottom": "cactus_bottom.png",
+      "side": "cactus_side.png"
+    }
+  },
+  {
+    "block": "chest",
+    "type": "cube",
+    "faces": {
+      "top": "chest_top.png",
+      "bottom": "chest_bottom.png",
+      "side": "chest_side.png"
+    }
+  },
+  {
+    "block": "coal_ore",
+    "type": "cube",
+    "faces": {
+      "all": "coal_ore.png"
+    }
+  },
+  {
+    "block": "cobblestone",
+    "type": "cube",
+    "faces": {
+      "all": "cobblestone.png"
+    }
+  },
+  {
+    "block": "comparator",
+    "type": "cube",
+    "faces": {
+      "all": "comparator.png"
+    }
+  },
+  {
+    "block": "comparator_on",
+    "type": "cube",
+    "faces": {
+      "all": "comparator_on.png"
+    }
+  },
+  {
+    "block": "crafting_table",
+    "type": "cube",
+    "faces": {
+      "top": "crafting_table_top.png",
+      "left": "crafting_table_left.png",
+      "front": "crafting_table_front.png",
+      "right": "crafting_table_right.png",
+      "back": "crafting_table_back.png",
+      "bottom": "crafting_table_bottom.png"
+    }
+  },
+  {
+    "block": "dandelion",
+    "type": "cross",
+    "face": "dandelion.png"
+  },
+  {
+    "block": "diamond_ore",
+    "type": "cube",
+    "faces": {
+      "all": "diamond_ore.png"
+    }
+  },
+  {
+    "block": "dirt",
+    "type": "cube",
+    "faces": {
+      "all": "dirt.png"
+    }
+  },
+  {
+    "block": "dispenser",
+    "type": "cube",
+    "faces": {
+      "top": "dispenser_top.png",
+      "bottom": "dispenser_bottom.png",
+      "side": "dispenser_side.png"
+    }
+  },
+  {
+    "block": "door_birch",
+    "type": "cube",
+    "faces": {
+      "top": "door_birch_top.png",
+      "bottom": "door_birch_bottom.png",
+      "side": "door_birch_side.png"
+    }
+  },
+  {
+    "block": "door_birch_open",
+    "type": "cube",
+    "faces": {
+      "top": "door_birch_open_top.png",
+      "bottom": "door_birch_open_bottom.png",
+      "side": "door_birch_open_side.png"
+    }
+  },
+  {
+    "block": "door_oak",
+    "type": "cube",
+    "faces": {
+      "top": "door_oak_top.png",
+      "bottom": "door_oak_bottom.png",
+      "side": "door_oak_side.png"
+    }
+  },
+  {
+    "block": "door_oak_open",
+    "type": "cube",
+    "faces": {
+      "top": "door_oak_open_top.png",
+      "bottom": "door_oak_open_bottom.png",
+      "side": "door_oak_open_side.png"
+    }
+  },
+  {
+    "block": "door_spruce",
+    "type": "cube",
+    "faces": {
+      "top": "door_spruce_top.png",
+      "bottom": "door_spruce_bottom.png",
+      "side": "door_spruce_side.png"
+    }
+  },
+  {
+    "block": "door_spruce_open",
+    "type": "cube",
+    "faces": {
+      "top": "door_spruce_open_top.png",
+      "bottom": "door_spruce_open_bottom.png",
+      "side": "door_spruce_open_side.png"
+    }
+  },
+  {
+    "block": "dropper",
+    "type": "cube",
+    "faces": {
+      "top": "dropper_top.png",
+      "bottom": "dropper_bottom.png",
+      "side": "dropper_side.png"
+    }
+  },
+  {
+    "block": "farmland",
+    "type": "cube",
+    "faces": {
+      "top": "farmland_top.png",
+      "bottom": "farmland_bottom.png",
+      "side": "farmland_side.png"
+    }
+  },
+  {
+    "block": "fence",
+    "type": "cube",
+    "faces": {
+      "all": "fence.png"
+    }
+  },
+  {
+    "block": "fence_gate_oak",
+    "type": "cube",
+    "faces": {
+      "all": "fence_gate_oak.png"
+    }
+  },
+  {
+    "block": "fence_gate_oak_open",
+    "type": "cube",
+    "faces": {
+      "all": "fence_gate_oak_open.png"
+    }
+  },
+  {
+    "block": "fern",
+    "type": "cross",
+    "face": "fern.png"
+  },
+  {
+    "block": "furnace",
+    "type": "cube",
+    "faces": {
+      "top": "furnace_top.png",
+      "bottom": "furnace_bottom.png",
+      "side": "furnace_side.png"
+    }
+  },
+  {
+    "block": "furnace_lit",
+    "type": "cube",
+    "faces": {
+      "top": "furnace_lit_top.png",
+      "bottom": "furnace_lit_bottom.png",
+      "side": "furnace_lit_side.png"
+    }
+  },
+  {
+    "block": "glass",
+    "type": "cube",
+    "faces": {
+      "all": "glass.png"
+    }
+  },
+  {
+    "block": "gold_ore",
+    "type": "cube",
+    "faces": {
+      "all": "gold_ore.png"
+    }
+  },
+  {
+    "block": "grass",
+    "type": "cube",
+    "faces": {
+      "top": "grass_top.png",
+      "bottom": "grass_bottom.png",
+      "side": "grass_side.png"
+    }
+  },
+  {
+    "block": "gravel",
+    "type": "cube",
+    "faces": {
+      "all": "gravel.png"
+    }
+  },
+  {
+    "block": "iron_door",
+    "type": "cube",
+    "faces": {
+      "top": "iron_door_top.png",
+      "bottom": "iron_door_bottom.png",
+      "side": "iron_door_side.png"
+    }
+  },
+  {
+    "block": "iron_door_open",
+    "type": "cube",
+    "faces": {
+      "top": "iron_door_open_top.png",
+      "bottom": "iron_door_open_bottom.png",
+      "side": "iron_door_open_side.png"
+    }
+  },
+  {
+    "block": "iron_ore",
+    "type": "cube",
+    "faces": {
+      "all": "iron_ore.png"
+    }
+  },
+  {
+    "block": "ladder",
+    "type": "cube",
+    "faces": {
+      "all": "ladder.png"
+    }
+  },
+  {
+    "block": "lantern",
+    "type": "cube",
+    "faces": {
+      "all": "lantern.png"
+    }
+  },
+  {
+    "block": "lava",
+    "type": "cube",
+    "faces": {
+      "all": "lava.png"
+    }
+  },
+  {
+    "block": "leaves",
+    "type": "cube",
+    "faces": {
+      "all": "leaves.png"
+    }
+  },
+  {
+    "block": "lever",
+    "type": "cube",
+    "faces": {
+      "all": "lever.png"
+    }
+  },
+  {
+    "block": "mossy_stone_bricks",
+    "type": "cube",
+    "faces": {
+      "all": "mossy_stone_bricks.png"
+    }
+  },
+  {
+    "block": "oak_planks",
+    "type": "cube",
+    "faces": {
+      "all": "oak_planks.png"
+    }
+  },
+  {
+    "block": "piston",
+    "type": "cube",
+    "faces": {
+      "top": "piston_top.png",
+      "bottom": "piston_bottom.png",
+      "side": "piston_side.png"
+    }
+  },
+  {
+    "block": "piston_head",
+    "type": "cube",
+    "faces": {
+      "top": "piston_head_top.png",
+      "bottom": "piston_head_bottom.png",
+      "side": "piston_head_side.png"
+    }
+  },
+  {
+    "block": "podzol",
+    "type": "cube",
+    "faces": {
+      "top": "podzol_top.png",
+      "bottom": "podzol_bottom.png",
+      "side": "podzol_side.png"
+    }
+  },
+  {
+    "block": "poppy",
+    "type": "cross",
+    "face": "poppy.png"
+  },
+  {
+    "block": "powered_rail",
+    "type": "cross",
+    "face": "powered_rail.png"
+  },
+  {
+    "block": "powered_rail_on",
+    "type": "cross",
+    "face": "powered_rail_on.png"
+  },
+  {
+    "block": "rail",
+    "type": "cross",
+    "face": "rail.png"
+  },
+  {
+    "block": "red_sand",
+    "type": "cube",
+    "faces": {
+      "all": "red_sand.png"
+    }
+  },
+  {
+    "block": "red_sandstone",
+    "type": "cube",
+    "faces": {
+      "all": "red_sandstone.png"
+    }
+  },
+  {
+    "block": "redstone_dust",
+    "type": "cross",
+    "face": "redstone_dust.png"
+  },
+  {
+    "block": "redstone_lamp",
+    "type": "cube",
+    "faces": {
+      "all": "redstone_lamp.png"
+    }
+  },
+  {
+    "block": "redstone_lamp_on",
+    "type": "cube",
+    "faces": {
+      "all": "redstone_lamp_on.png"
+    }
+  },
+  {
+    "block": "redstone_torch",
+    "type": "cube",
+    "faces": {
+      "all": "redstone_torch.png"
+    }
+  },
+  {
+    "block": "redstone_torch_off",
+    "type": "cube",
+    "faces": {
+      "all": "redstone_torch_off.png"
+    }
+  },
+  {
+    "block": "repeater",
+    "type": "cube",
+    "faces": {
+      "all": "repeater.png"
+    }
+  },
+  {
+    "block": "repeater_on",
+    "type": "cube",
+    "faces": {
+      "all": "repeater_on.png"
+    }
+  },
+  {
+    "block": "rose",
+    "type": "cross",
+    "face": "rose.png"
+  },
+  {
+    "block": "sand",
+    "type": "cube",
+    "faces": {
+      "all": "sand.png"
+    }
+  },
+  {
+    "block": "sandstone",
+    "type": "cube",
+    "faces": {
+      "all": "sandstone.png"
+    }
+  },
+  {
+    "block": "snow_block",
+    "type": "cube",
+    "faces": {
+      "all": "snow_block.png"
+    }
+  },
+  {
+    "block": "snow_grass",
+    "type": "cube",
+    "faces": {
+      "top": "snow_grass_top.png",
+      "bottom": "snow_grass_bottom.png",
+      "side": "snow_grass_side.png"
+    }
+  },
+  {
+    "block": "spawner",
+    "type": "cube",
+    "faces": {
+      "all": "spawner.png"
+    }
+  },
+  {
+    "block": "spruce_leaves",
+    "type": "cube",
+    "faces": {
+      "all": "spruce_leaves.png"
+    }
+  },
+  {
+    "block": "spruce_planks",
+    "type": "cube",
+    "faces": {
+      "all": "spruce_planks.png"
+    }
+  },
+  {
+    "block": "spruce_wood",
+    "type": "cube",
+    "faces": {
+      "top": "spruce_wood_top.png",
+      "bottom": "spruce_wood_top.png",
+      "side": "spruce_wood_side.png"
+    }
+  },
+  {
+    "block": "sticky_piston",
+    "type": "cube",
+    "faces": {
+      "top": "sticky_piston_top.png",
+      "bottom": "sticky_piston_bottom.png",
+      "side": "sticky_piston_side.png"
+    }
+  },
+  {
+    "block": "stone",
+    "type": "cube",
+    "faces": {
+      "all": "stone.png"
+    }
+  },
+  {
+    "block": "stone_bricks",
+    "type": "cube",
+    "faces": {
+      "all": "stone_bricks.png"
+    }
+  },
+  {
+    "block": "tall_grass",
+    "type": "cross",
+    "face": "tall_grass.png"
+  },
+  {
+    "block": "tnt",
+    "type": "cube",
+    "faces": {
+      "top": "tnt_top.png",
+      "bottom": "tnt_bottom.png",
+      "side": "tnt_side.png"
+    }
+  },
+  {
+    "block": "torch",
+    "type": "cube",
+    "faces": {
+      "all": "torch.png"
+    }
+  },
+  {
+    "block": "trapdoor_oak",
+    "type": "cube",
+    "faces": {
+      "all": "trapdoor_oak.png"
+    }
+  },
+  {
+    "block": "trapdoor_oak_open",
+    "type": "cube",
+    "faces": {
+      "all": "trapdoor_oak_open.png"
+    }
+  },
+  {
+    "block": "water",
+    "type": "cube",
+    "faces": {
+      "all": "water.png"
+    }
+  },
+  {
+    "block": "wood",
+    "type": "cube",
+    "faces": {
+      "top": "wood_top.png",
+      "bottom": "wood_top.png",
+      "side": "wood_side.png"
+    }
+  },
+  {
+    "block": "wool",
+    "type": "cube",
+    "faces": {
+      "all": "wool.png"
+    }
+  }
+]

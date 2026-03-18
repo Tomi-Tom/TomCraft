@@ -15,6 +15,8 @@ export interface RawGeometry {
   colors: Float32Array;
   indices: Uint32Array;
   ao: Float32Array;
+  light: Float32Array;
+  animTypes: Float32Array;
   tileIndices: Float32Array;
   vertCount: number;
   indexCount: number;
@@ -222,10 +224,12 @@ function emitFace(
   ao: number[],
   block: BlockType,
   h = 1.0,
+  blockLight = 0,
+  animType = 0,
 ): void {
   const base = FACE_VERTS[face];
   const verts = h < 1.0 ? base.map((v) => (v[1] === 1 ? [v[0], h, v[2]] : v)) : base;
-  emitFaceVerts(buf, x, y, z, face, ao, verts);
+  emitFaceVerts(buf, x, y, z, face, ao, verts, blockLight, animType);
   emitFaceIndices(buf, ao, block, face);
 }
 
@@ -245,13 +249,19 @@ function meshBlock(
   const fl = isFluid(block);
   const sideH = fl ? fluidH(chunk, x, y, z) : 1.0;
   const topH = fl ? smoothFluidH(chunk, x, y, z, neighbors) : 1.0;
+  const bl = chunk.getBlockLight(x, y, z);
+  const isLeaf =
+    block === BlockType.LEAVES_OAK ||
+    block === BlockType.LEAVES_BIRCH ||
+    block === BlockType.LEAVES_SPRUCE;
+  const anim = isLeaf ? 1 : 0;
   for (const face of FACES) {
     const n = FACE_NORMALS[face];
     if (shouldCull(block, x + n[0], y + n[1], z + n[2], chunk, neighbors)) continue;
     const ao = sampleAo(x, y, z, n, AO_OFFSETS[face], chunk, neighbors);
     const h = face === BlockFace.TOP ? topH : sideH;
     const useH = fl && h < 1.0 && face !== BlockFace.BOTTOM;
-    emitFace(buf, x, y, z, face, ao, block, useH ? h : 1.0);
+    emitFace(buf, x, y, z, face, ao, block, useH ? h : 1.0, bl, anim);
   }
 }
 
@@ -263,6 +273,8 @@ function extractRaw(buf: MeshBuffers): RawGeometry {
     colors: buf.colors.subarray(0, buf.vc * 3),
     indices: buf.indices.subarray(0, buf.ic),
     ao: buf.aoArr.subarray(0, buf.vc),
+    light: buf.lightArr.subarray(0, buf.vc),
+    animTypes: buf.animTypes.subarray(0, buf.vc),
     tileIndices: buf.tileIndices.subarray(0, buf.vc),
     vertCount: buf.vc,
     indexCount: buf.ic,

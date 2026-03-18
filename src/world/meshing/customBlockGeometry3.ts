@@ -39,3 +39,31 @@ const STAIR_TOP_STEP: FaceDef[] = [
 ];
 
 export const STAIR_FACES: FaceDef[] = [...STAIR_BOTTOM, ...STAIR_TOP_STEP];
+
+// ─── Sign: thin front panel (Y 0.3→0.9) + small post (Y 0→0.3) ────────────
+
+const SD = 0.05; // sign depth (half each side of center)
+const SB = 0.3; // sign bottom
+const ST = 0.9; // sign top
+const PS = 0.4375; // post start
+const PE = 0.5625; // post end
+
+/* prettier-ignore */
+const SIGN_PANEL: FaceDef[] = [
+  [BlockFace.TOP,    [[0,ST,0.5+SD],[1,ST,0.5+SD],[1,ST,0.5-SD],[0,ST,0.5-SD]]],
+  [BlockFace.BOTTOM, [[0,SB,0.5-SD],[1,SB,0.5-SD],[1,SB,0.5+SD],[0,SB,0.5+SD]]],
+  [BlockFace.FRONT,  [[0,SB,0.5+SD],[1,SB,0.5+SD],[1,ST,0.5+SD],[0,ST,0.5+SD]]],
+  [BlockFace.BACK,   [[1,SB,0.5-SD],[0,SB,0.5-SD],[0,ST,0.5-SD],[1,ST,0.5-SD]]],
+  [BlockFace.LEFT,   [[0,SB,0.5-SD],[0,SB,0.5+SD],[0,ST,0.5+SD],[0,ST,0.5-SD]]],
+  [BlockFace.RIGHT,  [[1,SB,0.5+SD],[1,SB,0.5-SD],[1,ST,0.5-SD],[1,ST,0.5+SD]]],
+];
+
+/* prettier-ignore */
+const SIGN_POST: FaceDef[] = [
+  [BlockFace.FRONT,  [[PS,0,PE],[PE,0,PE],[PE,SB,PE],[PS,SB,PE]]],
+  [BlockFace.BACK,   [[PE,0,PS],[PS,0,PS],[PS,SB,PS],[PE,SB,PS]]],
+  [BlockFace.LEFT,   [[PS,0,PS],[PS,0,PE],[PS,SB,PE],[PS,SB,PS]]],
+  [BlockFace.RIGHT,  [[PE,0,PE],[PE,0,PS],[PE,SB,PS],[PE,SB,PE]]],
+];
+
+export const SIGN_FACES: FaceDef[] = [...SIGN_PANEL, ...SIGN_POST];

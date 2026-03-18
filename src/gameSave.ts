@@ -18,6 +18,7 @@ import {
 import type { ChunkManager } from './world/chunk/chunkManager';
 import { serializeTiles } from './world/block/tileEntity';
 import { CHUNK_WIDTH, CHUNK_DEPTH } from './core/utils/constants';
+import { showSaveIndicator } from './ui/saveIndicator';
 
 export async function saveGame(
   worldId: string,
@@ -26,6 +27,7 @@ export async function saveGame(
   playerEntity: number,
   chunks: ChunkManager,
 ): Promise<void> {
+  showSaveIndicator();
   await saveAllChunks(worldId, chunks.allChunks(), (cx, cz) => {
     const tj = serializeTiles(cx * CHUNK_WIDTH, cz * CHUNK_DEPTH, CHUNK_WIDTH, CHUNK_DEPTH);
     return tj || undefined;

@@ -21,6 +21,7 @@ import { initSettingsUI } from './ui/settingsUI';
 import { preloadItemSprites } from './ui/itemIcons';
 import { setupListeners } from './ui/gameListeners';
 import { initSoundSystem } from './audio/soundSystem';
+import { initMultiplayer, showMultiplayerMenu } from './network/multiplayerManager';
 
 let currentWorldId = 'default';
 let gameRef: Game;
@@ -90,6 +91,9 @@ function createMenuCallbacks(
       gameRef.setPaused(false);
       gameRef.requestPointerLock();
     },
+    onMultiplayer() {
+      showMultiplayerMenu();
+    },
     async onQuit() {
       await gameRef.stop();
       startMenuPanorama(menuPano);
@@ -140,6 +144,7 @@ async function boot(): Promise<void> {
   const trade = new TradeUI(rpl);
   menuRef = new Menu(createMenuCallbacks(menuPano));
   menuRef.onLoadingComplete = () => gameRef.requestPointerLock();
+  initMultiplayer(gameRef, () => menuRef.showMain());
   monitorLoading(gameRef, menuRef);
   await refreshWorldList();
   setupListeners(menuRef, inv, craft, chest, furnace, enchant, trade, gameRef, canvas);

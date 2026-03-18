@@ -38,7 +38,12 @@ function addVillagePaths(b: StructureBlock[]): void {
   for (let z = -15; z <= 15; z++) b.push({ rx: 0, ry: 0, rz: z, type: BlockType.COBBLESTONE });
 }
 
-function buildHouse(b: StructureBlock[], hx: number, hz: number): void {
+function buildHouse(
+  b: StructureBlock[],
+  hx: number,
+  hz: number,
+  beds: { rx: number; rz: number }[],
+): void {
   floor(b, hx - 3, 0, hz - 3, hx + 3, hz + 3, BlockType.PLANKS_OAK);
   walls(b, hx - 3, 1, hz - 3, hx + 3, 3, hz + 3, BlockType.PLANKS_OAK);
   b.push({ rx: hx, ry: 1, rz: hz - 3, type: BlockType.DOOR_OAK });
@@ -46,6 +51,13 @@ function buildHouse(b: StructureBlock[], hx: number, hz: number): void {
   addHouseWindows(b, hx, hz, 2);
   b.push({ rx: hx - 2, ry: 3, rz: hz, type: BlockType.LANTERN });
   b.push({ rx: hx + 2, ry: 3, rz: hz, type: BlockType.LANTERN });
+  // Add beds inside houses
+  b.push({ rx: hx - 2, ry: 1, rz: hz + 1, type: BlockType.BED_HEAD });
+  b.push({ rx: hx - 2, ry: 1, rz: hz + 2, type: BlockType.BED_FOOT });
+  beds.push({ rx: hx - 2, rz: hz + 1 });
+  b.push({ rx: hx + 2, ry: 1, rz: hz + 1, type: BlockType.BED_HEAD });
+  b.push({ rx: hx + 2, ry: 1, rz: hz + 2, type: BlockType.BED_FOOT });
+  beds.push({ rx: hx + 2, rz: hz + 1 });
   addHouseSecondFloor(b, hx, hz);
 }
 
@@ -90,8 +102,15 @@ function buildMarketStall(b: StructureBlock[], ox: number, oz: number): void {
   b.push({ rx: ox, ry: 1, rz: oz, type: BlockType.CRAFTING_TABLE });
 }
 
+let lastVillageBedPositions: { rx: number; rz: number }[] = [];
+
+export function getLastVillageBedPositions(): { rx: number; rz: number }[] {
+  return lastVillageBedPositions;
+}
+
 export function buildVillage(hash: number): StructureBlock[] {
   const b: StructureBlock[] = [];
+  const beds: { rx: number; rz: number }[] = [];
   b.push(...buildWell(hash));
   addVillagePaths(b);
   const housePos: [number, number][] = [
@@ -101,10 +120,11 @@ export function buildVillage(hash: number): StructureBlock[] {
   ];
   for (let i = 0; i < housePos.length; i++) {
     const [hx, hz] = housePos[i];
-    buildHouse(b, hx, hz);
+    buildHouse(b, hx, hz, beds);
   }
   buildBlacksmith(b, 8, 8);
   buildMarketStall(b, -12, 0);
   if ((hash & 0x3) > 1) buildMarketStall(b, 12, 0);
+  lastVillageBedPositions = beds;
   return b;
 }

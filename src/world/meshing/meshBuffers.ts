@@ -1,7 +1,7 @@
 import { CHUNK_WIDTH, CHUNK_DEPTH, CHUNK_HEIGHT } from '../../core/utils/constants';
 import { BlockFace, FACE_NORMALS, FACE_LIGHT } from '../block/blockFace';
-import { getAtlasIndex } from '../block/blockRegistry';
 import { BlockType } from '../block/blockType';
+import { getFaceTextureIndex } from '../../render/textureAtlas';
 
 export const FACE_UVS = [
   [0, 1],
@@ -16,6 +16,8 @@ export interface MeshBuffers {
   uvs: Float32Array;
   colors: Float32Array;
   aoArr: Float32Array;
+  lightArr: Float32Array;
+  animTypes: Float32Array;
   tileIndices: Float32Array;
   indices: Uint32Array;
   vc: number;
@@ -30,6 +32,8 @@ export function createMeshBuffers(): MeshBuffers {
     uvs: new Float32Array(maxVerts * 2),
     colors: new Float32Array(maxVerts * 3),
     aoArr: new Float32Array(maxVerts),
+    lightArr: new Float32Array(maxVerts),
+    animTypes: new Float32Array(maxVerts),
     tileIndices: new Float32Array(maxVerts),
     indices: new Uint32Array(maxVerts * 2),
     vc: 0,
@@ -45,15 +49,19 @@ export function emitFaceVerts(
   face: BlockFace,
   ao: number[],
   verts: number[][],
+  blockLight = 0,
+  animType = 0,
 ): void {
-  const n = FACE_NORMALS[face];
-  const light = FACE_LIGHT[face];
+  const n = FACE_NORMALS[face],
+    light = FACE_LIGHT[face],
+    nl = blockLight / 15;
   const { vc } = buf;
   for (let i = 0; i < 4; i++) {
-    const vi = vc + i;
-    buf.positions[vi * 3] = x + verts[i][0];
-    buf.positions[vi * 3 + 1] = y + verts[i][1];
-    buf.positions[vi * 3 + 2] = z + verts[i][2];
+    const vi = vc + i,
+      v = verts[i];
+    buf.positions[vi * 3] = x + v[0];
+    buf.positions[vi * 3 + 1] = y + v[1];
+    buf.positions[vi * 3 + 2] = z + v[2];
     buf.normals[vi * 3] = n[0];
     buf.normals[vi * 3 + 1] = n[1];
     buf.normals[vi * 3 + 2] = n[2];
@@ -63,6 +71,8 @@ export function emitFaceVerts(
     buf.colors[vi * 3 + 1] = light;
     buf.colors[vi * 3 + 2] = light;
     buf.aoArr[vi] = ao[i];
+    buf.lightArr[vi] = nl;
+    buf.animTypes[vi] = animType;
   }
 }
 
@@ -72,7 +82,7 @@ export function emitFaceIndices(
   block: BlockType,
   face: BlockFace,
 ): void {
-  const tile = getAtlasIndex(block) * 6 + face;
+  const tile = getFaceTextureIndex(block, face);
   const { vc, ic } = buf;
   for (let i = 0; i < 4; i++) buf.tileIndices[vc + i] = tile;
   const flip = ao[0] + ao[2] > ao[1] + ao[3];

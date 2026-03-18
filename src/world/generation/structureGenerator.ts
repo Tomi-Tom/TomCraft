@@ -5,6 +5,7 @@ import { columnHash } from './helpers';
 import { setVGlobal } from './pendingDecorations';
 import { buildDungeon } from './structureTemplates';
 import { getBlueprint, getStructureSize } from './structureLookup';
+import { getLastVillageBedPositions } from './structureBlueprintsVillage';
 
 export interface ChestPlacement {
   wx: number;
@@ -19,9 +20,15 @@ export interface SpawnerPlacement {
   wz: number;
   mobType: string;
 }
+export interface VillagerSpawn {
+  wx: number;
+  wy: number;
+  wz: number;
+}
 
 let pendingChests: ChestPlacement[] = [];
 let pendingSpawners: SpawnerPlacement[] = [];
+let pendingVillagerSpawns: VillagerSpawn[] = [];
 
 export function collectPendingChests(): ChestPlacement[] {
   const r = pendingChests;
@@ -31,6 +38,11 @@ export function collectPendingChests(): ChestPlacement[] {
 export function collectPendingSpawners(): SpawnerPlacement[] {
   const r = pendingSpawners;
   pendingSpawners = [];
+  return r;
+}
+export function collectPendingVillagerSpawns(): VillagerSpawn[] {
+  const r = pendingVillagerSpawns;
+  pendingVillagerSpawns = [];
   return r;
 }
 
@@ -146,6 +158,16 @@ function flattenGround(
     }
 }
 
+function queueVillagerSpawnsForVillage(info: StructureInfo, originY: number): void {
+  for (const bp of getLastVillageBedPositions()) {
+    pendingVillagerSpawns.push({
+      wx: info.originWx + bp.rx,
+      wy: originY + 1,
+      wz: info.originWz + bp.rz,
+    });
+  }
+}
+
 function placeStructureBlocks(
   voxels: Uint8Array,
   cx: number,
@@ -177,6 +199,7 @@ function placeStructureBlocks(
     setVGlobal(voxels, cx, cz, lx, originY + block.ry, lz, block.type);
   }
   placeStructureChests(voxels, cx, cz, info, originY, hash);
+  if (info.level === 'C') queueVillagerSpawnsForVillage(info, originY);
 }
 
 function placeStructureChests(
