@@ -81,24 +81,34 @@ export function updateHighlight(
   state: BlockHighlightState,
   target: HighlightTarget | null,
   progress: number,
+  hardness = 0,
 ): void {
   if (!target) {
     hideHighlight(state);
     return;
   }
-  showHighlight(state, target, progress);
+  showHighlight(state, target, progress, hardness);
+}
+
+function hardnessColor(h: number): [number, number, number] {
+  if (h < 0 || h > 3) return [1, 0.2, 0.2];
+  if (h >= 1) return [1, 1, 0.2];
+  return [0.2, 1, 0.2];
 }
 
 function showHighlight(
   state: BlockHighlightState,
   target: HighlightTarget,
   progress: number,
+  hardness: number,
 ): void {
   state.wireframe.visible = true;
   state.wireframe.position.set(target.x + 0.5, target.y + 0.5, target.z + 0.5);
 
   const mat = state.wireframe.material as THREE.MeshBasicMaterial;
-  mat.color.setRGB(1, Math.max(0, 1 - progress * 1.5), 0);
+  const breaking = progress > 0.01;
+  const [r, g, b] = breaking ? [1, Math.max(0, 1 - progress * 1.5), 0] : hardnessColor(hardness);
+  mat.color.setRGB(r, g, b);
 
   const showCrack = progress > 0.01;
   state.breakOverlay.visible = showCrack;

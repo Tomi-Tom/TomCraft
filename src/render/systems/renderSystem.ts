@@ -17,10 +17,16 @@ let baseFov = 75;
 let sprintFovOffset = 0;
 let damageTilt = 0;
 let damageTiltDir = 1;
+let smoothEyeHeight = 1.6;
+let landDip = 0;
 
 export function triggerDamageTilt(): void {
   damageTilt = 0.15;
   damageTiltDir = Math.random() < 0.5 ? 1 : -1;
+}
+
+export function triggerLandingImpact(fallDist: number): void {
+  landDip = Math.min(fallDist * 0.03, 0.15);
 }
 const SPRINT_FOV_TARGET = 8;
 const SPRINT_FOV_SPEED = 8;
@@ -74,6 +80,13 @@ export function updateRenderSystem(
   syncEntityObjects(state, ecs);
 }
 
+function decayEffects(): void {
+  damageTilt *= 0.85;
+  if (damageTilt < 0.001) damageTilt = 0;
+  landDip *= 0.8;
+  if (landDip < 0.001) landDip = 0;
+}
+
 function syncPlayerCamera(
   state: RenderSystemState,
   ecs: EcsWorld,
@@ -81,13 +94,14 @@ function syncPlayerCamera(
   cm?: ChunkManager,
 ): void {
   updateSprintFov(state.camera, dt);
-  damageTilt *= 0.85;
-  if (damageTilt < 0.001) damageTilt = 0;
+  decayEffects();
   const entity = getPlayer(ecs);
   if (entity === null) return;
   const t = transforms.get(entity);
   if (!t) return;
-  const eye = inputState.crouch ? CROUCH_EYE_HEIGHT : EYE_HEIGHT;
+  const eyeTarget = inputState.crouch ? CROUCH_EYE_HEIGHT : EYE_HEIGHT;
+  smoothEyeHeight += (eyeTarget - smoothEyeHeight) * Math.min(12 * dt, 1);
+  const eye = smoothEyeHeight;
   if (inputState.thirdPerson) {
     updateThirdPerson(state, t, eye, entity, dt, cm);
   } else {
@@ -96,7 +110,7 @@ function syncPlayerCamera(
       cosY = Math.cos(t.ry);
     const ox = -cosY * bx,
       oz = sinY * bx;
-    syncCameraTransform(state.camera, t.x + ox, t.y + eye + by, t.z + oz, t.ry, t.rx);
+    syncCameraTransform(state.camera, t.x + ox, t.y + eye + by - landDip, t.z + oz, t.ry, t.rx);
     state.camera.rotation.z = damageTilt * damageTiltDir;
     if (state.playerModel) state.playerModel.visible = false;
   }
