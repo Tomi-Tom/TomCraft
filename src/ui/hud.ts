@@ -7,11 +7,12 @@ import { transforms } from '../gameplay/components/transform';
 import { healths } from '../gameplay/components/health';
 import { playerTags } from '../gameplay/components/playerTag';
 import { worldToChunk } from '../world/chunk/chunkCoord';
-import { getBreakProgress, getLookTarget } from '../gameplay/systems/blockInteraction';
+import { getBreakProgress } from '../gameplay/systems/blockInteraction';
 import { getDaylightFactor, getIsNight } from '../gameplay/systems/dayNightSystem';
 import { getXpProgress, getLevel } from '../gameplay/components/experience';
 import { hungers } from '../gameplay/components/hunger';
 import { getAirSupply } from '../gameplay/systems/fluidEffectsSystem';
+import { updateCrosshair } from './crosshairUI';
 import { flashDamageVignette, updateUnderwaterOverlay } from './damageVignette';
 import { triggerDamageTilt } from '../render/systems/renderSystem';
 import { generateTone, playProceduralBuffer } from '../audio/audioEngine';
@@ -36,7 +37,6 @@ const xpLevelEl = document.getElementById('xp-level');
 const foodEls = Array.from(document.querySelectorAll('#food-bar .food-icon')) as HTMLElement[];
 const airBar = document.getElementById('air-bar');
 const airEls = Array.from(document.querySelectorAll('#air-bar .air-icon')) as HTMLElement[];
-const crosshairEl = document.getElementById('crosshair');
 let prevFood = 20;
 let prevHp = 20;
 let prevLevel = 0;
@@ -59,7 +59,7 @@ export function updateHud(
   updatePlayerInfo(ecs, chunks);
   updateState(sprinting, crouching);
   updateBreakBar();
-  updateCrosshair();
+  updateCrosshair(dt, sprinting, crouching);
 }
 
 function updateFps(dt: number): void {
@@ -177,7 +177,6 @@ function showLevelText(level: number): void {
   xpBar.appendChild(el);
   setTimeout(() => el.remove(), 1500);
 }
-
 function updateState(sprinting: boolean, crouching: boolean): void {
   if (!hudState) return;
   if (sprinting) {
@@ -191,7 +190,6 @@ function updateState(sprinting: boolean, crouching: boolean): void {
     hudState.className = '';
   }
 }
-
 function updateBreakBar(): void {
   if (!breakFill) return;
   const progress = getBreakProgress();
@@ -202,14 +200,6 @@ function updateBreakBar(): void {
   } else {
     if (parent) parent.style.display = 'none';
   }
-}
-
-function updateCrosshair(): void {
-  if (!crosshairEl) return;
-  const targeting = getLookTarget() !== null;
-  const breaking = getBreakProgress() > 0.01;
-  crosshairEl.classList.toggle('targeting', targeting && !breaking);
-  crosshairEl.classList.toggle('breaking', breaking);
 }
 
 export function getDayIndicator(): { isNight: boolean; daylight: number } {
