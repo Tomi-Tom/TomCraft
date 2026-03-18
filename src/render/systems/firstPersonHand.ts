@@ -2,17 +2,15 @@ import * as THREE from 'three';
 import type { EcsWorld } from '../../core/ecs/world';
 import { BlockType } from '../../world/block/blockType';
 import { isToolItem } from '../../gameplay/systems/toolDefs';
-import { getAtlasCanvas, S, TEXTURES_PER_ROW, getFaceTextureIndex } from '../textureAtlas';
+import { getAtlasCanvas, getFaceTextureIndex } from '../textureAtlas';
 import { inputState } from '../../gameplay/components/inputState';
 import { queryEntities } from '../../core/ecs/query';
 import { playerTags } from '../../gameplay/components/playerTag';
 import { inventories } from '../../gameplay/components/inventory';
 import { getBreakProgress } from '../../gameplay/systems/blockInteraction';
+import { createBlockMesh, createToolMesh } from './handMeshes';
 
 const HOTBAR_OFF = 27;
-const OUT = S * 2; // extracted face canvas size (power of 2)
-
-const BOX_TO_FACE = [5, 4, 0, 1, 2, 3]; // +X,-X,+Y,-Y,+Z,-Z -> right,left,top,bottom,front,back
 
 type SwitchPhase = 'idle' | 'lowering' | 'raising';
 const SWITCH_HALF = 0.1; // seconds per half-transition
@@ -30,6 +28,8 @@ export interface FirstPersonHandState {
   switchPhase: SwitchPhase;
   switchTimer: number;
   pendingBlock: number;
+  punchTimer: number;
+  prevAttack: boolean;
 }
 
 function skin(c: number, w: number, h: number, d: number, y: number): THREE.Mesh {
@@ -65,6 +65,8 @@ export function createFirstPersonHand(): FirstPersonHandState {
     switchPhase: 'idle' as SwitchPhase,
     switchTimer: 0,
     pendingBlock: -1,
+    punchTimer: 0,
+    prevAttack: false,
   };
 }
 
@@ -89,66 +91,6 @@ function getHeldBlock(_ecs: EcsWorld): number {
   return inv?.slots[HOTBAR_OFF + inputState.hotbarSlot]?.type ?? BlockType.AIR;
 }
 
-function extractTile(atlas: HTMLCanvasElement, texIdx: number): THREE.CanvasTexture {
-  const c = document.createElement('canvas');
-  c.width = OUT;
-  c.height = OUT;
-  const ctx = c.getContext('2d');
-  if (!ctx) return new THREE.CanvasTexture(c);
-  ctx.imageSmoothingEnabled = false;
-  const sx = (texIdx % TEXTURES_PER_ROW) * S;
-  ctx.drawImage(atlas, sx, Math.floor(texIdx / TEXTURES_PER_ROW) * S, S, S, 0, 0, OUT, OUT);
-  const tex = new THREE.CanvasTexture(c);
-  tex.magFilter = THREE.NearestFilter;
-  tex.minFilter = THREE.NearestFilter;
-  tex.generateMipmaps = false;
-  return tex;
-}
-
-function createBlockMesh(blockType: number, atlasCanvas: HTMLCanvasElement): THREE.Mesh {
-  const mats = BOX_TO_FACE.map((fi) => {
-    return new THREE.MeshLambertMaterial({
-      map: extractTile(atlasCanvas, getFaceTextureIndex(blockType as BlockType, fi)),
-    });
-  });
-  const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.22, 0.22), mats);
-  mesh.position.set(0, -0.36, -0.06);
-  return mesh;
-}
-
-const TOOL_COLORS: [number, number, number][] = [
-  [50, 53, 0xb8956a],
-  [54, 57, 0x888888],
-  [58, 61, 0xcccccc],
-  [62, 65, 0xffd700],
-  [66, 69, 0x55ffff],
-];
-function getToolColor(bt: number): number {
-  return TOOL_COLORS.find(([lo, hi]) => bt >= lo && bt <= hi)?.[2] ?? 0xb8956a;
-}
-
-function createToolMesh(blockType: number): THREE.Mesh {
-  const g = new THREE.Group();
-  g.add(
-    new THREE.Mesh(
-      new THREE.BoxGeometry(0.04, 0.3, 0.04),
-      new THREE.MeshLambertMaterial({ color: 0x8b6914 }),
-    ),
-  );
-  const hd = new THREE.Mesh(
-    new THREE.BoxGeometry(0.12, 0.1, 0.04),
-    new THREE.MeshLambertMaterial({ color: getToolColor(blockType) }),
-  );
-  hd.position.y = 0.18;
-  g.add(hd);
-  const m = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.01, 0.01));
-  m.visible = false;
-  m.add(g);
-  m.position.set(0, -0.38, -0.06);
-  m.rotation.z = -0.4;
-  return m;
-}
-
 export function updateFirstPersonHand(
   state: FirstPersonHandState,
   ecs: EcsWorld,
@@ -161,9 +103,12 @@ export function updateFirstPersonHand(
     state.pendingBlock = held;
   }
   applySwitchAnimation(state, dt);
+  if (inputState.attack && !state.prevAttack) state.punchTimer = 0.25;
+  state.prevAttack = inputState.attack;
   const bp = getBreakProgress();
-  const attacking = inputState.attack && bp > 0;
-  if (attacking) animateSwing(state, dt);
+  const breaking = inputState.attack && bp > 0;
+  if (breaking) animateSwing(state, dt);
+  else if (state.punchTimer > 0) animatePunch(state, dt);
   else animateIdle(state, dt);
 }
 
@@ -211,6 +156,16 @@ function animateSwing(s: FirstPersonHandState, dt: number): void {
   s.armGroup.rotation.x = -0.15 + sw;
   s.armGroup.rotation.z = 0.15 + Math.sin(s.swingPhase * 0.8) * 0.12;
   s.armGroup.position.y = -0.38 + Math.abs(sw) * 0.03;
+}
+
+function animatePunch(s: FirstPersonHandState, dt: number): void {
+  const total = 0.25;
+  const t = 1 - s.punchTimer / total;
+  const angle = (t < 0.35 ? t / 0.35 : (1 - t) / 0.65) * 0.8;
+  s.armGroup.rotation.x = -0.15 + angle;
+  s.armGroup.rotation.z = 0.15 - angle * 0.3;
+  s.armGroup.position.y = -0.38 + angle * 0.04;
+  s.punchTimer = Math.max(s.punchTimer - dt, 0);
 }
 
 function animateIdle(s: FirstPersonHandState, dt: number): void {
