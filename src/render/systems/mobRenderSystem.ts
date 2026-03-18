@@ -393,12 +393,61 @@ function animateSnakeSegments(group: THREE.Group, tf: { x: number; y: number; z:
   }
 }
 
+const HEALTH_BAR_DURATION = 3;
+
+function getHealthBarColor(pct: number): string {
+  if (pct > 0.5) return '#44cc44';
+  if (pct > 0.25) return '#cccc44';
+  return '#cc4444';
+}
+
+function updateHealthBar(
+  group: THREE.Group,
+  health: { current: number; max: number },
+  dt: number,
+  damaged: boolean,
+): void {
+  const timer: number = group.userData.hpBarTimer ?? 0;
+  if (damaged) group.userData.hpBarTimer = HEALTH_BAR_DURATION;
+  else if (timer > 0) group.userData.hpBarTimer = Math.max(0, timer - dt);
+  else return;
+
+  const pct = Math.max(0, health.current / health.max);
+  let sprite: THREE.Sprite | undefined = group.userData.hpBarSprite;
+  if (!sprite) {
+    const canvas = document.createElement('canvas');
+    canvas.width = 64;
+    canvas.height = 8;
+    const tex = new THREE.CanvasTexture(canvas);
+    const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+    sprite = new THREE.Sprite(mat);
+    sprite.scale.set(0.8, 0.1, 1);
+    sprite.name = 'hpBar';
+    group.add(sprite);
+    group.userData.hpBarSprite = sprite;
+  }
+  const mobH = (group.userData.mobType && MOB_HEIGHT[group.userData.mobType as MobType]) ?? 1;
+  sprite.position.set(0, mobH + 0.25, 0);
+  sprite.visible = group.userData.hpBarTimer > 0;
+  const mat = sprite.material as THREE.SpriteMaterial;
+  mat.opacity = Math.min(group.userData.hpBarTimer / 0.5, 1);
+  const tex = mat.map as THREE.CanvasTexture;
+  const ctx = tex.image.getContext('2d') as CanvasRenderingContext2D;
+  ctx.clearRect(0, 0, 64, 8);
+  ctx.fillStyle = '#333';
+  ctx.fillRect(0, 0, 64, 8);
+  ctx.fillStyle = getHealthBarColor(pct);
+  ctx.fillRect(1, 1, Math.round(62 * pct), 6);
+  tex.needsUpdate = true;
+}
+
 function updateHurtFlash(group: THREE.Group, entity: Entity, dt: number): void {
   const health = healths.get(entity);
   const currentHP = health ? health.current : -1;
   const lastHP: number = group.userData.lastHP ?? currentHP;
   const flashTime: number = group.userData.flashTime ?? 0;
-  if (currentHP < lastHP && currentHP >= 0) {
+  const damaged = currentHP < lastHP && currentHP >= 0;
+  if (damaged) {
     group.userData.flashTime = FLASH_DURATION;
   }
   group.userData.lastHP = currentHP;
@@ -406,6 +455,7 @@ function updateHurtFlash(group: THREE.Group, entity: Entity, dt: number): void {
     group.userData.flashTime = Math.max(0, flashTime - dt);
     setGroupFlash(group, flashTime > 0);
   }
+  if (health) updateHealthBar(group, health, dt, damaged);
 }
 
 function setGroupFlash(group: THREE.Group, flash: boolean): void {
