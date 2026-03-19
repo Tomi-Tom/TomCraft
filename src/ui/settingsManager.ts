@@ -26,6 +26,9 @@ export interface GameSettings {
   // Gameplay
   showHud: boolean; // default true
   showCrosshair: boolean; // default true
+  showCompass: boolean; // default true
+  showDebugInfo: boolean; // default true
+  showMinimap: boolean; // default true
   uiScale: number; // 75, 100, 125, 150, default 100
 }
 
@@ -50,6 +53,9 @@ const DEFAULTS: GameSettings = {
   uiVolume: 100,
   showHud: true,
   showCrosshair: true,
+  showCompass: true,
+  showDebugInfo: true,
+  showMinimap: true,
   uiScale: 100,
 };
 
