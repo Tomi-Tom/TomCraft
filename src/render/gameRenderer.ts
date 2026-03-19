@@ -45,8 +45,7 @@ import {
 import { flushShaderUniforms } from './shaderUniforms';
 import {
   isPlayerUnderwater,
-  applyUnderwaterFog,
-  updateUnderwaterOverlay,
+  applyUnderwaterEffect,
   isPlayerInLava,
   updateLavaOverlay,
 } from './underwaterEffect';
@@ -136,8 +135,7 @@ export function drawFrame(
   updateSystems(rs, ecs, dt, playerPos, cm);
   // Apply underwater/lava fog AFTER updateSkyFrame resets fog to normal
   const uw = playerPos ? isPlayerUnderwater(cm, playerPos) : false;
-  if (uw) applyUnderwaterFog(rs);
-  updateUnderwaterOverlay(uw);
+  applyUnderwaterEffect(rs, uw, dt);
   updateLavaOverlay(playerPos ? isPlayerInLava(cm, playerPos) : false);
   renderScene(rs);
   ensurePlayerPreview();
