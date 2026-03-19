@@ -62,26 +62,37 @@ export function isLava(id: BlockType): boolean {
   return id === BlockType.LAVA || id === BlockType.FLOWING_LAVA;
 }
 
-/** True when the block is any door (closed or open). */
+/** True when the block is any door, trapdoor, or fence gate. */
 export function isDoor(id: BlockType): boolean {
+  return (
+    id === BlockType.DOOR_OAK ||
+    id === BlockType.DOOR_OAK_OPEN ||
+    id === BlockType.DOOR_BIRCH ||
+    id === BlockType.DOOR_BIRCH_OPEN ||
+    id === BlockType.DOOR_SPRUCE ||
+    id === BlockType.DOOR_SPRUCE_OPEN ||
+    id === BlockType.IRON_DOOR ||
+    id === BlockType.IRON_DOOR_OPEN ||
+    id === BlockType.TRAPDOOR_OAK ||
+    id === BlockType.TRAPDOOR_OAK_OPEN ||
+    id === BlockType.FENCE_GATE_OAK ||
+    id === BlockType.FENCE_GATE_OAK_OPEN
+  );
+}
+
+/** True when the block is a closed door/trapdoor/fence gate. */
+export function isClosedDoor(id: BlockType): boolean {
   return (
     id === BlockType.DOOR_OAK ||
     id === BlockType.DOOR_BIRCH ||
     id === BlockType.DOOR_SPRUCE ||
-    id === BlockType.DOOR_OAK_OPEN ||
-    id === BlockType.DOOR_BIRCH_OPEN ||
-    id === BlockType.DOOR_SPRUCE_OPEN ||
     id === BlockType.IRON_DOOR ||
-    id === BlockType.IRON_DOOR_OPEN
+    id === BlockType.TRAPDOOR_OAK ||
+    id === BlockType.FENCE_GATE_OAK
   );
 }
 
-/** True when the block is a closed door. */
-export function isClosedDoor(id: BlockType): boolean {
-  return id === BlockType.DOOR_OAK || id === BlockType.DOOR_BIRCH || id === BlockType.DOOR_SPRUCE;
-}
-
-/** Returns the toggled (open/closed) variant of a door block. */
+/** Returns the toggled (open/closed) variant of a door/trapdoor/fence gate. */
 export function toggleDoorType(id: BlockType): BlockType {
   switch (id) {
     case BlockType.DOOR_OAK:
@@ -96,6 +107,18 @@ export function toggleDoorType(id: BlockType): BlockType {
       return BlockType.DOOR_BIRCH;
     case BlockType.DOOR_SPRUCE_OPEN:
       return BlockType.DOOR_SPRUCE;
+    case BlockType.IRON_DOOR:
+      return BlockType.IRON_DOOR_OPEN;
+    case BlockType.IRON_DOOR_OPEN:
+      return BlockType.IRON_DOOR;
+    case BlockType.TRAPDOOR_OAK:
+      return BlockType.TRAPDOOR_OAK_OPEN;
+    case BlockType.TRAPDOOR_OAK_OPEN:
+      return BlockType.TRAPDOOR_OAK;
+    case BlockType.FENCE_GATE_OAK:
+      return BlockType.FENCE_GATE_OAK_OPEN;
+    case BlockType.FENCE_GATE_OAK_OPEN:
+      return BlockType.FENCE_GATE_OAK;
     default:
       return id;
   }

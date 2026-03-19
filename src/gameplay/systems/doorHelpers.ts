@@ -7,16 +7,29 @@ import { colliders } from '../components/collider';
 
 type PlayerRef = { entity: number; tf: { x: number; y: number; z: number; ry?: number } };
 
-/** Remove the other half of a door when one half is broken. */
-export function breakDoorPartner(x: number, y: number, z: number, chunks: ChunkManager): void {
-  if (isDoor(readBlock(x, y + 1, z, chunks))) {
-    writeBlock(x, y + 1, z, BlockType.AIR, chunks);
-  } else if (isDoor(readBlock(x, y - 1, z, chunks))) {
-    writeBlock(x, y - 1, z, BlockType.AIR, chunks);
-  }
+/** True for 2-block-tall doors (not trapdoors/fence gates). */
+function isFullDoor(id: BlockType): boolean {
+  return (
+    id === BlockType.DOOR_OAK ||
+    id === BlockType.DOOR_OAK_OPEN ||
+    id === BlockType.DOOR_BIRCH ||
+    id === BlockType.DOOR_BIRCH_OPEN ||
+    id === BlockType.DOOR_SPRUCE ||
+    id === BlockType.DOOR_SPRUCE_OPEN ||
+    id === BlockType.IRON_DOOR ||
+    id === BlockType.IRON_DOOR_OPEN
+  );
 }
 
-/** Toggle a door between open and closed, updating both halves. */
+/** Remove the other half of a 2-block door when one half is broken. */
+export function breakDoorPartner(x: number, y: number, z: number, chunks: ChunkManager): void {
+  const above = readBlock(x, y + 1, z, chunks);
+  const below = readBlock(x, y - 1, z, chunks);
+  if (isFullDoor(above)) writeBlock(x, y + 1, z, BlockType.AIR, chunks);
+  else if (isFullDoor(below)) writeBlock(x, y - 1, z, BlockType.AIR, chunks);
+}
+
+/** Toggle a door/trapdoor/fence gate, updating both halves for full doors. */
 export function toggleDoor(
   x: number,
   y: number,
@@ -27,14 +40,14 @@ export function toggleDoor(
 ): void {
   const toggled = toggleDoorType(block);
   writeBlock(x, y, z, toggled, chunks);
-  if (isDoor(readBlock(x, y + 1, z, chunks))) {
-    writeBlock(x, y + 1, z, toggled, chunks);
+  // Only sync partner block for 2-block-tall doors
+  if (isFullDoor(block)) {
+    const above = readBlock(x, y + 1, z, chunks);
+    const below = readBlock(x, y - 1, z, chunks);
+    if (isFullDoor(above)) writeBlock(x, y + 1, z, toggled, chunks);
+    if (isFullDoor(below)) writeBlock(x, y - 1, z, toggled, chunks);
   }
-  if (isDoor(readBlock(x, y - 1, z, chunks))) {
-    writeBlock(x, y - 1, z, toggled, chunks);
-  }
-  const opening = !isClosedDoor(toggled);
-  bus.emit('DoorToggled', { open: opening });
+  bus.emit('DoorToggled', { open: !isClosedDoor(toggled) });
   bus.emit('BlockPlaced', { x, y, z, blockType: toggled });
 }
 
