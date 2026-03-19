@@ -1,7 +1,7 @@
 import { NoiseGenerator } from '../../core/math/noise';
 import { SEA_LEVEL, CHUNK_WIDTH, CHUNK_DEPTH, CHUNK_HEIGHT } from '../../core/utils/constants';
 import { BlockType } from '../block/blockType';
-import { Chunk } from '../chunk/chunk';
+import type { Chunk } from '../chunk/chunk';
 
 /**
  * Test whether a voxel should be carved out as a cave.
@@ -161,6 +161,25 @@ function addStalagmites(chunk: Chunk, noise: NoiseGenerator): void {
           if (chunk.getBlock(x, y + d, z) !== BlockType.AIR) break;
           chunk.setBlock(x, y + d, z, BlockType.STONE);
         }
+      }
+    }
+}
+
+/** Replace stone floors in caves with gravel or dirt for visual variety. */
+export function dressCaveFloors(chunk: Chunk, noise: NoiseGenerator): void {
+  for (let z = 0; z < CHUNK_DEPTH; z++)
+    for (let x = 0; x < CHUNK_WIDTH; x++) {
+      const wx = chunk.cx * CHUNK_WIDTH + x,
+        wz = chunk.cz * CHUNK_DEPTH + z;
+      for (let y = 3; y < CHUNK_HEIGHT - 1; y++) {
+        if (
+          chunk.getBlock(x, y, z) !== BlockType.AIR ||
+          chunk.getBlock(x, y - 1, z) !== BlockType.STONE
+        )
+          continue;
+        const gn = noise.raw2D(wx / 9 + 330, wz / 9 + 330);
+        if (gn > 0.4) chunk.setBlock(x, y - 1, z, BlockType.GRAVEL);
+        else if (gn < -0.35) chunk.setBlock(x, y - 1, z, BlockType.DIRT);
       }
     }
 }

@@ -6,6 +6,7 @@ import { colliders } from '../components/collider';
 import { healths } from '../components/health';
 import { playerTags } from '../components/playerTag';
 import { groundedMap } from './collisionSystem';
+import { onLadderMap } from './physicsSystem';
 import { armorSlots } from '../components/armor';
 import { getEnchantLevel } from '../data/enchantments';
 import type { EventBus } from '../../core/events/eventBus';
@@ -43,7 +44,13 @@ function processFall(entity: number): void {
   const grounded = groundedMap.get(entity) ?? false;
   const falling = vel.dy < -0.5;
 
-  if (falling) {
+  const onLadder = onLadderMap.get(entity) ?? false;
+
+  if (onLadder) {
+    // Grabbing a ladder resets fall tracking — no fall damage
+    highestY.set(entity, tf.y);
+    fallTicks.set(entity, 0);
+  } else if (falling) {
     const prev = highestY.get(entity);
     if (prev === undefined || tf.y > prev) highestY.set(entity, tf.y);
     fallTicks.set(entity, (fallTicks.get(entity) ?? 0) + 1);

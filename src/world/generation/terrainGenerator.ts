@@ -1,9 +1,8 @@
 import { CHUNK_WIDTH, CHUNK_DEPTH, CHUNK_HEIGHT } from '../../core/utils/constants';
 import { NoiseGenerator } from '../../core/math/noise';
-import { BlockType } from '../block/blockType';
-import { Chunk } from '../chunk/chunk';
+import type { Chunk } from '../chunk/chunk';
 import { Biome, sampleBiome, getBiomeSettings } from './biome';
-import { ravineRange, decorateCaves } from './caveGenerator';
+import { ravineRange, decorateCaves, dressCaveFloors } from './caveGenerator';
 import { fillColumn } from './columnFiller';
 import { placeTrees, placeFlora } from './decorationGenerator';
 import { placeLavaLakes } from './lavaLakeGenerator';
@@ -19,6 +18,7 @@ import {
   type SpawnerPlacement,
   type VillagerSpawn,
 } from './structureGenerator';
+import { fixDoorRotations } from './doorFixer';
 
 export interface TerrainResult {
   chests: ChestPlacement[];
@@ -64,10 +64,14 @@ function createNoiseSet(seed: number): NoiseSet {
 export function generateTerrain(chunk: Chunk, seed: number): TerrainResult {
   const ns = createNoiseSet(seed);
   const biomeAtFn: BiomeFn = (wx, wz) => sampleBiome(wx, wz, ns.temp, ns.humid, ns.continental);
-  const surfaceAtFn = (wx: number, wz: number): number => {
-    const s = getBiomeSettings(biomeAtFn(wx, wz));
-    return computeSurfaceHeightBlended(wx, wz, s.heightBase, s.heightRange, ns.main);
-  };
+  const surfaceAtFn = (wx: number, wz: number): number =>
+    computeSurfaceHeightBlended(
+      wx,
+      wz,
+      getBiomeSettings(biomeAtFn(wx, wz)).heightBase,
+      getBiomeSettings(biomeAtFn(wx, wz)).heightRange,
+      ns.main,
+    );
   const cols = computeColumns(chunk.cx, chunk.cz, seed, ns);
   fillVoxels(chunk, ns.main, ns.cave, cols);
   applyPendingDecorations(chunk.cx, chunk.cz, chunk.blocks);
@@ -80,6 +84,7 @@ export function generateTerrain(chunk: Chunk, seed: number): TerrainResult {
   const { structureZone: sz, isRiver: rv, isBank: bk } = cols;
   placeTrees(blocks, cx, cz, seed, cols.surface, cols.biomes, sz, rv, bk);
   placeFlora(blocks, cx, cz, seed, cols.surface, cols.biomes, sz, rv, bk);
+  fixDoorRotations(chunk);
   return {
     chests: collectPendingChests(),
     spawners: collectPendingSpawners(),
@@ -199,23 +204,5 @@ function fillVoxels(
         noise,
         caveNoise,
       );
-    }
-}
-
-function dressCaveFloors(chunk: Chunk, noise: NoiseGenerator): void {
-  for (let z = 0; z < CHUNK_DEPTH; z++)
-    for (let x = 0; x < CHUNK_WIDTH; x++) {
-      const wx = chunk.cx * CHUNK_WIDTH + x,
-        wz = chunk.cz * CHUNK_DEPTH + z;
-      for (let y = 3; y < CHUNK_HEIGHT - 1; y++) {
-        if (
-          chunk.getBlock(x, y, z) !== BlockType.AIR ||
-          chunk.getBlock(x, y - 1, z) !== BlockType.STONE
-        )
-          continue;
-        const gn = noise.raw2D(wx / 9 + 330, wz / 9 + 330);
-        if (gn > 0.4) chunk.setBlock(x, y - 1, z, BlockType.GRAVEL);
-        else if (gn < -0.35) chunk.setBlock(x, y - 1, z, BlockType.DIRT);
-      }
     }
 }

@@ -53,19 +53,23 @@ function clampPitch(pitch: number): number {
   return Math.max(-limit, Math.min(limit, pitch));
 }
 
+const LADDER_HORIZONTAL_FACTOR = 0.15;
+
 function updateMovement(entity: number): void {
   const tf = transforms.get(entity);
   const vel = velocities.get(entity);
   if (!tf || !vel) return;
 
   const creative = playerTags.get(entity)?.creative === true;
+  const onLadder = !creative && (onLadderMap.get(entity) ?? false);
   const speed = creative ? SPRINT_SPEED : resolveSpeed();
   const { wishX, wishZ } = computeWishDir(tf.ry);
   const len = Math.sqrt(wishX * wishX + wishZ * wishZ);
 
   if (len > 0) {
-    vel.dx = (wishX / len) * speed;
-    vel.dz = (wishZ / len) * speed;
+    const factor = onLadder ? LADDER_HORIZONTAL_FACTOR : 1;
+    vel.dx = (wishX / len) * speed * factor;
+    vel.dz = (wishZ / len) * speed * factor;
   } else {
     vel.dx = 0;
     vel.dz = 0;
