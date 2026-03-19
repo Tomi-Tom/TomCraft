@@ -5,7 +5,7 @@ export interface RiverData {
   isRiver: boolean;
   isBank: boolean;
   carveFactor: number;
-  /** Depth of river in blocks (2-4). */
+  /** Depth of river in blocks (4-8). */
   riverDepth: number;
   /** 0 at river edge, 1 at center – used for fluid level falloff. */
   edgeFactor: number;
@@ -44,14 +44,14 @@ export function sampleRiver(
   // Edge factor: 1 at center, 0 at edge of river
   const edgeFactor = isRiver ? 1 - riverValue / threshold : 0;
 
-  // Depth varies 2-4 blocks via noise
+  // Depth varies 4-8 blocks via noise
   const depthNoise = riverWidthNoise.raw2D(wx / 150 + 300, wz / 150 + 300);
-  const riverDepth = Math.round(3 + depthNoise);
+  const riverDepth = Math.round(6 + depthNoise * 2);
 
   return { isRiver, isBank, carveFactor, riverDepth, edgeFactor };
 }
 
 /** River bed Y position with variable depth. */
 export function getRiverBedY(surfaceY: number, depth: number): number {
-  return Math.max(surfaceY - depth, SEA_LEVEL - 1);
+  return Math.max(surfaceY - depth, SEA_LEVEL - 6);
 }
