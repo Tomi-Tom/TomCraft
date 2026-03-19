@@ -30,13 +30,19 @@ void main() {
 
   vec3 transformed = position;
 
-  // Gentle wave displacement on top faces (normal pointing up)
+  // Gentle wave displacement — top faces get full wave,
+  // side faces follow along their top edge for a fluid look.
   vec3 wp = (modelMatrix * vec4(transformed, 1.0)).xyz;
+  float wave1 = sin(wp.x * 0.8 + uTime * 1.2) * 0.04;
+  float wave2 = cos(wp.z * 1.1 + uTime * 0.9) * 0.03;
+  float wave3 = sin((wp.x + wp.z) * 0.5 + uTime * 1.5) * 0.02;
+  float totalWave = wave1 + wave2 + wave3;
   if (abs(normal.y) > 0.5) {
-    float wave1 = sin(wp.x * 0.8 + uTime * 1.2) * 0.04;
-    float wave2 = cos(wp.z * 1.1 + uTime * 0.9) * 0.03;
-    float wave3 = sin((wp.x + wp.z) * 0.5 + uTime * 1.5) * 0.02;
-    transformed.y += wave1 + wave2 + wave3;
+    // Top / bottom face: displace all vertices equally
+    transformed.y += totalWave;
+  } else {
+    // Side face: uv.y = 1 at top edge, 0 at bottom edge
+    transformed.y += totalWave * uv.y;
   }
 
   vec4 mvPosition = modelViewMatrix * vec4(transformed, 1.0);

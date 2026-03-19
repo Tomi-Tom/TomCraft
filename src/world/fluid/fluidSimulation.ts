@@ -7,7 +7,9 @@ import { processFluidInteractions } from './fluidInteractions';
 import {
   remeshWithNeighbors,
   getWorldBlock,
+  setWorldBlock,
   getFluidLevel,
+  setFluidLevel,
   canFluidReplace,
   effectiveLevel,
   placeFlowing,
@@ -22,7 +24,6 @@ interface FluidUpdate {
   ticksRemaining: number;
 }
 
-/** Maximum fluid block updates processed per tick to prevent lag spikes. */
 const MAX_UPDATES_PER_TICK = 256;
 const pending: FluidUpdate[] = [];
 const scheduled = new Set<string>();
@@ -45,7 +46,6 @@ const NEIGH_OFFS = [
 function posKey(x: number, y: number, z: number): string {
   return `${x},${y},${z}`;
 }
-/** Source blocks spread at maxDistance+1 so flowing reaches maxDistance blocks. */
 function sourceLevel(f: FluidDef): number {
   return Math.min(FLUID_LEVEL_MAX, f.maxDistance + 1);
 }
@@ -167,6 +167,34 @@ function retractIfNeeded(
   scheduleRetractionNeighbors(cm, x, y, z, f);
 }
 
+/** Spread fluid 1 block onto adjacent water surfaces; promote block below to source. */
+function spreadOntoWaterSurface(
+  cm: ChunkManager,
+  bus: EventBus,
+  x: number,
+  y: number,
+  z: number,
+  f: FluidDef,
+): void {
+  if (y + 1 >= CHUNK_HEIGHT) return;
+  for (const [dx, dz] of DIRS_H) {
+    const nx = x + dx,
+      nz = z + dz;
+    if (getFluidForBlock(getWorldBlock(cm, nx, y, nz)) !== f) continue;
+    if (!canFluidReplace(getWorldBlock(cm, nx, y + 1, nz))) continue;
+    if (!placeFlowing(cm, nx, y + 1, nz, f, 1)) continue;
+    const nLevel = effectiveLevel(cm, nx, y, nz, f);
+    const srcLvl = sourceLevel(f);
+    if (nLevel < srcLvl) {
+      setWorldBlock(cm, nx, y, nz, f.sourceBlock);
+      setFluidLevel(cm, nx, y, nz, srcLvl);
+    }
+    scheduleFluidUpdate(nx, y + 1, nz, f.spreadDelay);
+    scheduleFluidUpdate(nx, y, nz, f.spreadDelay);
+    remeshWithNeighbors(cm, bus, nx, nz);
+  }
+}
+
 function updateFluidBlock(cm: ChunkManager, bus: EventBus, x: number, y: number, z: number): void {
   const block = getWorldBlock(cm, x, y, z);
   const fluid = getFluidForBlock(block);
@@ -179,6 +207,7 @@ function updateFluidBlock(cm: ChunkManager, bus: EventBus, x: number, y: number,
     if (!(isFluid(below) && getFluidForBlock(below) === fluid))
       spreadHorizontally(cm, bus, x, y, z, fluid, level);
   }
+  if (isSource) spreadOntoWaterSurface(cm, bus, x, y, z, fluid);
   if (!isSource) retractIfNeeded(cm, bus, x, y, z, fluid);
 }
 
