@@ -16,6 +16,7 @@ import type {
 } from './generation/structureGenerator';
 import { registerSpawner } from '../gameplay/systems/spawnerSystem';
 import { queueVillagerSpawn } from '../gameplay/systems/villagerSystem';
+import { scheduleChunkFluidUpdates } from './fluid/fluidTickQueue';
 
 export interface ChunkLoaderState {
   pending: Set<string>;
@@ -87,6 +88,7 @@ export function handleChunkGenerated(
 ): void {
   const chunk = Chunk.deserialize(r.cx, r.cz, r.blocks, r.light, r.meta);
   cm.set(r.cx, r.cz, chunk);
+  scheduleChunkFluidUpdates(chunk);
   state.pending.delete(`${r.cx},${r.cz}`);
   bus.emit('ChunkMeshed', { cx: r.cx, cz: r.cz, data: r.mesh });
   if (r.chests) createChestTileEntities(r.chests);
@@ -149,6 +151,7 @@ export async function requestChunk(
     const loaded = await loadChunk(state.worldId, cx, cz);
     if (loaded) {
       cm.set(cx, cz, loaded.chunk);
+      scheduleChunkFluidUpdates(loaded.chunk);
       if (loaded.tileJson) deserializeTiles(loaded.tileJson);
       const neighbors = getNeighbors(cm, cx, cz);
       bus.emit('ChunkMeshed', { cx, cz, data: buildChunkMesh(loaded.chunk, neighbors) });
