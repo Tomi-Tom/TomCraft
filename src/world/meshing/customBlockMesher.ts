@@ -1,5 +1,5 @@
 import { BlockFace, FACE_LIGHT } from '../block/blockFace';
-import { isDoor, isClosedDoor } from '../block/blockRegistry';
+import { isClosedDoor } from '../block/blockRegistry';
 import { BlockType } from '../block/blockType';
 import { type MeshBuffers, FACE_UVS, emitFaceIndices } from './meshBuffers';
 import { getBlockRotation } from '../block/blockMeta';
@@ -35,7 +35,7 @@ import { isBed } from '../block/blockRegistry';
 /** Returns true if this block has custom (non-cube) geometry. */
 export function hasCustomGeometry(block: BlockType): boolean {
   return (
-    isDoor(block) ||
+    isFullDoor(block) ||
     isBed(block) ||
     isSlab(block) ||
     isStair(block) ||
@@ -71,6 +71,19 @@ export function isStair(block: BlockType): boolean {
     block === BlockType.STAIRS_OAK ||
     block === BlockType.STAIRS_STONE ||
     block === BlockType.STAIRS_COBBLE
+  );
+}
+
+function isFullDoor(block: BlockType): boolean {
+  return (
+    block === BlockType.DOOR_OAK ||
+    block === BlockType.DOOR_OAK_OPEN ||
+    block === BlockType.DOOR_BIRCH ||
+    block === BlockType.DOOR_BIRCH_OPEN ||
+    block === BlockType.DOOR_SPRUCE ||
+    block === BlockType.DOOR_SPRUCE_OPEN ||
+    block === BlockType.IRON_DOOR ||
+    block === BlockType.IRON_DOOR_OPEN
   );
 }
 
@@ -117,7 +130,13 @@ export function emitCustomBlock(
   chunk: Chunk,
 ): void {
   const faces = getCustomFaces(block);
-  const needsRot = isDoor(block) || isBed(block) || isStair(block) || block === BlockType.LADDER;
+  const needsRot =
+    isFullDoor(block) ||
+    isBed(block) ||
+    isStair(block) ||
+    isTrapdoor(block) ||
+    isFenceGate(block) ||
+    block === BlockType.LADDER;
   const rot = needsRot ? getBlockRotation(chunk, x, y, z) : 0;
   for (const [face, baseVerts] of faces) {
     const verts = rot > 0 ? baseVerts.map((v) => rotateVert(v, rot)) : baseVerts;
@@ -127,7 +146,7 @@ export function emitCustomBlock(
 }
 
 function getCustomFaces(block: BlockType): FaceDef[] {
-  if (isDoor(block)) return isClosedDoor(block) ? DOOR_CLOSED : DOOR_OPEN;
+  if (isFullDoor(block)) return isClosedDoor(block) ? DOOR_CLOSED : DOOR_OPEN;
   if (isBed(block)) return BED_FACES;
   if (isSlab(block)) return SLAB_FACES;
   if (isStair(block)) return STAIR_FACES;
