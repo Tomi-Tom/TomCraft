@@ -7,6 +7,7 @@ import { worldToChunk, worldToLocal } from '../../world/chunk/chunkCoord';
 import { CHUNK_HEIGHT } from '../../core/utils/constants';
 import { queryEntities } from '../../core/ecs/query';
 import { transforms } from '../components/transform';
+import { playerTags } from '../components/playerTag';
 import { healths, IFRAME_DURATION } from '../components/health';
 import type { ParticleSystemState } from '../../render/effects/particles';
 import { spawnBlockBreak } from '../../render/effects/particles';
@@ -53,6 +54,16 @@ function explode(
   destroyBlocks(cm, bus, wx, wy, wz, radius);
   damageEntities(ecs, wx, wy, wz, radius);
   spawnExplosionParticles(wx, wy, wz);
+  const shakeIntensity = computeShakeIntensity(wx, wy, wz, radius);
+  bus.emit('Explosion', { x: wx, y: wy, z: wz, shakeIntensity });
+}
+
+function destroyBlockAt(cm: ChunkManager, bus: EventBus, bx: number, by: number, bz: number): void {
+  const block = getBlock(cm, bx, by, bz);
+  if (block === BlockType.AIR || block === BlockType.BEDROCK) return;
+  setBlock(cm, bx, by, bz, BlockType.AIR);
+  if (block === BlockType.TNT) activateTNT(bx, by, bz, 0.5);
+  else bus.emit('BlockBroken', { x: bx, y: by, z: bz, blockType: block });
 }
 
 function destroyBlocks(
@@ -64,27 +75,12 @@ function destroyBlocks(
   radius: number,
 ): void {
   const r = Math.ceil(radius);
-  const affectedChunks = new Set<string>();
-  for (let dx = -r; dx <= r; dx++) {
-    for (let dy = -r; dy <= r; dy++) {
+  for (let dx = -r; dx <= r; dx++)
+    for (let dy = -r; dy <= r; dy++)
       for (let dz = -r; dz <= r; dz++) {
         if (dx * dx + dy * dy + dz * dz > radius * radius) continue;
-        const bx = wx + dx,
-          by = wy + dy,
-          bz = wz + dz;
-        const block = getBlock(cm, bx, by, bz);
-        if (block === BlockType.AIR || block === BlockType.BEDROCK) continue;
-        if (block === BlockType.TNT) {
-          setBlock(cm, bx, by, bz, BlockType.AIR);
-          activateTNT(bx, by, bz, 0.5);
-        } else {
-          setBlock(cm, bx, by, bz, BlockType.AIR);
-          bus.emit('BlockBroken', { x: bx, y: by, z: bz, blockType: block });
-        }
-        affectedChunks.add(`${worldToChunk(bx)},${worldToChunk(bz)}`);
+        destroyBlockAt(cm, bus, wx + dx, wy + dy, wz + dz);
       }
-    }
-  }
 }
 
 function damageEntities(_ecs: EcsWorld, wx: number, wy: number, wz: number, radius: number): void {
@@ -109,6 +105,20 @@ function spawnExplosionParticles(wx: number, wy: number, wz: number): void {
     spawnBlockBreak(particlesRef, wx, wy, wz, 1.0, 0.5, 0.0);
     spawnBlockBreak(particlesRef, wx, wy, wz, 0.3, 0.3, 0.3);
   }
+}
+
+const MAX_SHAKE_DIST = 24;
+
+function computeShakeIntensity(wx: number, wy: number, wz: number, radius: number): number {
+  const players = queryEntities([transforms, playerTags]);
+  for (const e of players) {
+    const tf = transforms.get(e);
+    if (!tf) continue;
+    const dist = Math.sqrt((tf.x - wx) ** 2 + (tf.y - wy) ** 2 + (tf.z - wz) ** 2);
+    if (dist > MAX_SHAKE_DIST) return 0;
+    return (1 - dist / MAX_SHAKE_DIST) * radius * 0.1;
+  }
+  return 0;
 }
 
 export function createTNTSystem(ecs: EcsWorld, cm: ChunkManager, bus: EventBus): System {

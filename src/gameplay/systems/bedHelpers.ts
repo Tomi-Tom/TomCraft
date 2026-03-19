@@ -5,6 +5,7 @@ import { readBlock, writeBlock, writeMeta, readMeta } from './blockRaycast';
 import { colliders } from '../components/collider';
 import { getDaylightFactor, setGameTime } from './dayNightSystem';
 import { setPlayerSpawnPoint } from './spawnPointStore';
+import { triggerSleepTransition } from '../../ui/sleepTransition';
 
 type PlayerRef = { entity: number; tf: { x: number; y: number; z: number; ry?: number } };
 
@@ -79,8 +80,10 @@ export function breakBedPartner(
 export function interactBed(x: number, y: number, z: number, bus: EventBus): void {
   setPlayerSpawnPoint(x, y + 1, z);
   if (getDaylightFactor() < 0.3) {
-    setGameTime(0.78);
-    bus.emit('BedSlept', { x, y, z });
+    triggerSleepTransition(() => {
+      setGameTime(0.0);
+      bus.emit('BedSlept', { x, y, z });
+    });
   } else {
     bus.emit('BedDayMessage', {});
   }
