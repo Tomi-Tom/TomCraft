@@ -102,9 +102,18 @@ export function updateFirstPersonHand(
 ): void {
   const held = getHeldBlock(ecs);
   if (held !== state.currentBlock && state.switchPhase === 'idle') {
-    state.switchPhase = 'lowering';
-    state.switchTimer = 0;
-    state.pendingBlock = held;
+    if (state.currentBlock === -1) {
+      // First load: show item immediately, no animation
+      updateHeldItem(state, held);
+    } else {
+      state.switchPhase = 'lowering';
+      state.switchTimer = 0;
+      state.pendingBlock = held;
+    }
+  }
+  // Retry if atlas wasn't ready when we last tried to build the mesh
+  if (state.currentBlock !== BlockType.AIR && !state.blockMesh && state.switchPhase === 'idle') {
+    updateHeldItem(state, state.currentBlock);
   }
   applySwitchAnimation(state, dt);
   if (inputState.attack && !state.prevAttack) state.punchTimer = 0.25;
