@@ -2,7 +2,7 @@
 
 const DIRECTIONS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'] as const;
 const DEG_PER_DIR = 360 / DIRECTIONS.length;
-const STRIP_WIDTH = 240;
+const STRIP_WIDTH = 180;
 const TOTAL_WIDTH = STRIP_WIDTH * 3;
 
 let strip: HTMLElement | null = null;
@@ -28,24 +28,26 @@ export function initCompass(): void {
 
 function setWrapperStyle(el: HTMLElement): void {
   el.style.cssText =
-    `position:fixed;top:6px;left:50%;transform:translateX(-50%);` +
-    `width:${STRIP_WIDTH}px;height:22px;overflow:hidden;` +
+    `position:fixed;top:4px;left:50%;transform:translateX(-50%);` +
+    `width:180px;height:18px;overflow:hidden;` +
     `pointer-events:none;z-index:50;` +
-    `background:rgba(0,0,0,0.35);border-radius:4px;`;
+    `background:rgba(0,0,0,0.3);border-radius:3px;` +
+    `border:1px solid rgba(184,142,74,0.12);`;
 }
 
 function setTickStyle(el: HTMLElement): void {
   el.style.cssText =
-    'position:absolute;left:50%;top:0;width:2px;height:100%;' +
-    'background:#ffcc00;transform:translateX(-50%);z-index:2;';
+    'position:absolute;left:50%;top:0;width:1.5px;height:100%;' +
+    'background:rgba(220,170,60,0.8);transform:translateX(-50%);z-index:2;' +
+    'box-shadow:0 0 4px rgba(220,170,60,0.4);';
 }
 
 function buildStripCss(): string {
   return (
     `position:absolute;top:0;height:100%;` +
     `width:${TOTAL_WIDTH}px;display:flex;` +
-    `align-items:center;font-family:var(--font);font-size:13px;` +
-    `color:#ccc;white-space:nowrap;`
+    `align-items:center;font-family:'Courier New',monospace;font-size:10px;` +
+    `color:rgba(184,142,74,0.45);white-space:nowrap;`
   );
 }
 
@@ -78,7 +80,8 @@ function highlightCenter(yaw: number): void {
   const spans = strip.querySelectorAll('span');
   spans.forEach((s) => {
     const isActive = s.dataset['dir'] === active;
-    s.style.color = isActive ? '#ffcc00' : '#ccc';
+    s.style.color = isActive ? 'rgba(220,170,60,0.9)' : 'rgba(184,142,74,0.4)';
     s.style.fontWeight = isActive ? 'bold' : 'normal';
+    s.style.textShadow = isActive ? '0 0 6px rgba(220,170,60,0.4)' : 'none';
   });
 }
