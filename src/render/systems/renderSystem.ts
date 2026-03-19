@@ -19,6 +19,13 @@ let damageTilt = 0;
 let damageTiltDir = 1;
 let smoothEyeHeight = 1.6;
 let landDip = 0;
+let shakeX = 0;
+let shakeY = 0;
+
+export function triggerScreenShake(intensity: number): void {
+  shakeX += (Math.random() - 0.5) * intensity;
+  shakeY += (Math.random() - 0.5) * intensity;
+}
 
 export function triggerDamageTilt(): void {
   damageTilt = 0.15;
@@ -85,6 +92,10 @@ function decayEffects(): void {
   if (damageTilt < 0.001) damageTilt = 0;
   landDip *= 0.8;
   if (landDip < 0.001) landDip = 0;
+  shakeX *= 0.9;
+  shakeY *= 0.9;
+  if (Math.abs(shakeX) < 0.001) shakeX = 0;
+  if (Math.abs(shakeY) < 0.001) shakeY = 0;
 }
 
 function syncPlayerCamera(
@@ -110,7 +121,14 @@ function syncPlayerCamera(
       cosY = Math.cos(t.ry);
     const ox = -cosY * bx,
       oz = sinY * bx;
-    syncCameraTransform(state.camera, t.x + ox, t.y + eye + by - landDip, t.z + oz, t.ry, t.rx);
+    syncCameraTransform(
+      state.camera,
+      t.x + ox + shakeX,
+      t.y + eye + by - landDip + shakeY,
+      t.z + oz,
+      t.ry,
+      t.rx,
+    );
     state.camera.rotation.z = damageTilt * damageTiltDir;
     if (state.playerModel) state.playerModel.visible = false;
   }

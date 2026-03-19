@@ -1,9 +1,10 @@
 import type { EventBus } from '../../core/events/eventBus';
 import type { ParticleSystemState } from './particles';
 import { spawnBlockBreak } from './particles';
-import { triggerLandingImpact } from '../systems/renderSystem';
+import { triggerLandingImpact, triggerScreenShake } from '../systems/renderSystem';
 
 type PosEvent = { x: number; y: number; z: number };
+type ExplosionEvent = PosEvent & { shakeIntensity: number };
 type PlaceEvent = PosEvent & { blockType?: number };
 type FallDamageEvent = PosEvent & { damage: number };
 
@@ -80,4 +81,5 @@ export function initActionParticles(bus: EventBus, particles: ParticleSystemStat
   bus.on<PosEvent>('OpenChest', (ev) => onChestOpened(particles, ev));
   bus.on<FallDamageEvent>('FallDamage', (ev) => onFallDamage(particles, ev));
   bus.on<{ fallDist: number }>('PlayerLand', (d) => triggerLandingImpact(d.fallDist));
+  bus.on<ExplosionEvent>('Explosion', (ev) => triggerScreenShake(ev.shakeIntensity));
 }
