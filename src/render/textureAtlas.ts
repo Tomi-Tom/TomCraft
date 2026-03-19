@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { BlockType } from '../world/block/blockType';
 import { registerAllBlockTextures } from './blockTextureDefs';
-import { FACE_SOURCES } from './textureSources';
+import { FACE_SOURCES, PACK_ROOT, isCubeNet } from './textureSources';
 
 // ─── Flat atlas layout ──────────────────────────────────────────────────────────
 //  Each texture = single S×S tile in a flat grid.
@@ -108,14 +108,14 @@ function drawFallback(ctx: CanvasRenderingContext2D, x: number, y: number): void
   ctx.fillRect(x, y, S, S);
 }
 
-/** Cache loaded cube-net images so each PNG is fetched only once. */
-const cubeNetCache = new Map<string, HTMLImageElement>();
+/** Cache loaded images so each PNG is fetched only once. */
+const imgCache = new Map<string, HTMLImageElement>();
 
-async function loadCubeNet(file: string): Promise<HTMLImageElement> {
-  const cached = cubeNetCache.get(file);
+async function loadCached(url: string): Promise<HTMLImageElement> {
+  const cached = imgCache.get(url);
   if (cached) return cached;
-  const img = await loadImage(`/assets/textures/blocks/${file}.png`);
-  cubeNetCache.set(file, img);
+  const img = await loadImage(url);
+  imgCache.set(url, img);
   return img;
 }
 
@@ -156,19 +156,26 @@ async function drawAllFaces(ctx: CanvasRenderingContext2D): Promise<void> {
         return;
       }
       try {
-        const img = await loadCubeNet(src.file);
         if (TRANSPARENT_TEXTURES.has(name)) ctx.clearRect(dx, dy, S, S);
-        ctx.drawImage(
-          img,
-          src.col * SRC_TILE,
-          src.row * SRC_TILE,
-          SRC_TILE,
-          SRC_TILE,
-          dx,
-          dy,
-          S,
-          S,
-        );
+        if (isCubeNet(src)) {
+          // Cube-net format: extract a 16×16 face from the cross-layout PNG
+          const img = await loadCached(`${PACK_ROOT}/${src.file}.png`);
+          ctx.drawImage(
+            img,
+            src.col * SRC_TILE,
+            src.row * SRC_TILE,
+            SRC_TILE,
+            SRC_TILE,
+            dx,
+            dy,
+            S,
+            S,
+          );
+        } else {
+          // Individual PNG: draw the entire image as a single face
+          const img = await loadCached(`${PACK_ROOT}/${src.path}`);
+          ctx.drawImage(img, 0, 0, img.width, img.height, dx, dy, S, S);
+        }
       } catch {
         drawFallback(ctx, dx, dy);
       }

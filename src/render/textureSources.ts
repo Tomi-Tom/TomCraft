@@ -1,22 +1,44 @@
 /**
- * Maps each face texture name to its source cube-net PNG file
- * and position within the cube-net (netCol, netRow).
+ * Maps each face texture name to its source image.
  *
- * Cube-net layout (16px tiles, 64×48 total):
- *   col: 0    1    2    3
- *   row 0:    [Top]
- *   row 1: [Lt] [Fr] [Rt] [Bk]
- *   row 2:    [Bot]
+ * Supports two formats:
+ *   1. Cube-net: a single PNG with 6 faces in a cross layout (64×48 for 16px tiles).
+ *      Specify { file, col, row } to extract one face.
+ *   2. Individual: a standalone square PNG (16×16 etc.).
+ *      Specify { path } pointing to the file relative to the pack root.
+ *
+ * The active texture pack directory is configured via PACK_ROOT.
  */
 
-type Source = { file: string; col: number; row: number };
+export type CubeNetSource = { file: string; col: number; row: number };
+export type IndividualSource = { path: string };
+export type Source = CubeNetSource | IndividualSource;
 
-const top = (f: string): Source => ({ file: f, col: 1, row: 0 });
-const bot = (f: string): Source => ({ file: f, col: 1, row: 2 });
-const front = (f: string): Source => ({ file: f, col: 1, row: 1 });
+export function isCubeNet(s: Source): s is CubeNetSource {
+  return 'col' in s;
+}
+
+/**
+ * Root directory for texture assets.
+ * - Cube-net PNGs are loaded from `${PACK_ROOT}/${file}.png`
+ * - Individual PNGs are loaded from `${PACK_ROOT}/${path}`
+ */
+export let PACK_ROOT = '/assets/textures/blocks';
+
+export function setPackRoot(root: string): void {
+  PACK_ROOT = root;
+}
+
+// ── Helpers for cube-net format ──
+const top = (f: string): CubeNetSource => ({ file: f, col: 1, row: 0 });
+const bot = (f: string): CubeNetSource => ({ file: f, col: 1, row: 2 });
+const front = (f: string): CubeNetSource => ({ file: f, col: 1, row: 1 });
 const all = front; // All faces same = use front face
 
-/** Map of face texture name → cube-net source */
+// ── Helper for individual PNG format ──
+export const face = (path: string): IndividualSource => ({ path });
+
+/** Map of face texture name → source */
 export const FACE_SOURCES: Record<string, Source> = {
   // Grass
   grass_top: top('grass'),
