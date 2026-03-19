@@ -245,6 +245,15 @@ html, body { width: 100%; height: 100%; overflow: hidden; }
   transform: scale(1.08);
   z-index: 1;
 }
+#hb-selector {
+  position: absolute; top: 2px; left: 5px;
+  width: 50px; height: 50px;
+  border: 2px solid rgba(220,170,60,0.8);
+  border-radius: 4px;
+  box-shadow: 0 0 12px rgba(220,170,60,0.35), inset 0 0 8px rgba(220,170,60,0.15);
+  pointer-events: none; z-index: 2;
+  transition: transform 150ms ease-out;
+}
 @keyframes slot-glow {
   0%,100% { box-shadow: inset 0 0 8px rgba(220,170,60,0.15), 0 0 10px rgba(220,170,60,0.25); }
   50%     { box-shadow: inset 0 0 12px rgba(220,170,60,0.3), 0 0 18px rgba(220,170,60,0.4); }
@@ -596,6 +605,8 @@ html, body { width: 100%; height: 100%; overflow: hidden; }
 .furnace-arrows { display: flex; flex-direction: column; gap: 4px; }
 .furnace-bar { width: 40px; height: 8px; background: #333; border-radius: 2px; position: relative; --bar-width: 0%; }
 .furnace-bar::after { content: ''; position: absolute; left: 0; top: 0; height: 100%; background: #f90; border-radius: 2px; width: var(--bar-width); transition: width 0.2s; }
+.furnace-bar--glow::after { box-shadow: 0 0 6px 2px rgba(255,153,0,0.7); animation: furnace-pulse 1s ease-in-out infinite; }
+@keyframes furnace-pulse { 0%,100%{ box-shadow:0 0 4px 1px rgba(255,153,0,0.5); } 50%{ box-shadow:0 0 10px 4px rgba(255,153,0,0.9); } }
 
 .ct-panel {
   background: rgba(255,255,255,0.03);
@@ -1065,6 +1076,7 @@ html, body { width: 100%; height: 100%; overflow: hidden; }
     <div id="block-name" class="hidden"></div>
 
     <div id="hotbar">
+      <div id="hb-selector"></div>
       <div class="hb-slot active" data-n="1"><div class="block-preview"></div></div>
       <div class="hb-slot"        data-n="2"><div class="block-preview"></div></div>
       <div class="hb-slot"        data-n="3"><div class="block-preview"></div></div>

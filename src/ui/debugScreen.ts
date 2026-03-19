@@ -1,6 +1,8 @@
 /** F3 debug overlay – player coords, FPS, chunks, entities, biome, light, time. */
 
 import { transforms } from '../gameplay/components/transform';
+import { mobTags } from '../gameplay/components/mobTag';
+import { queryEntities } from '../core/ecs/query';
 import { getGameTime } from '../gameplay/systems/dayNightSystem';
 import { worldToChunk, worldToLocal } from '../world/chunk/chunkCoord';
 import { BlockType } from '../world/block/blockType';
@@ -66,6 +68,33 @@ function readSurface(cm: ChunkManager, wx: number, wz: number): BlockType {
   return BlockType.AIR;
 }
 
+function lookedAtMob(px: number, py: number, pz: number, rx: number, ry: number): string | null {
+  const dx = -Math.sin(ry) * Math.cos(rx);
+  const dy = Math.sin(rx);
+  const dz = -Math.cos(ry) * Math.cos(rx);
+  const mobs = queryEntities([transforms, mobTags]);
+  let best: string | null = null;
+  let bestDist = 5;
+  for (const e of mobs) {
+    const mt = transforms.get(e);
+    const tag = mobTags.get(e);
+    if (!mt || !tag) continue;
+    const ex = mt.x - px,
+      ey = mt.y + 0.9 - py,
+      ez = mt.z - pz;
+    const t = ex * dx + ey * dy + ez * dz;
+    if (t < 0 || t > bestDist) continue;
+    const cx = ex - dx * t,
+      cy = ey - dy * t,
+      cz = ez - dz * t;
+    if (cx * cx + cy * cy + cz * cz < 1.0) {
+      bestDist = t;
+      best = tag.mobType;
+    }
+  }
+  return best;
+}
+
 function readLight(cm: ChunkManager, wx: number, wy: number, wz: number): number {
   const chunk = cm.get(worldToChunk(Math.floor(wx)), worldToChunk(Math.floor(wz)));
   if (!chunk) return 0;
@@ -87,6 +116,33 @@ export function initDebugScreen(): void {
   });
 }
 
+function buildDebugText(
+  tf: { x: number; y: number; z: number; rx: number; ry: number },
+  ecs: EcsWorld,
+  cm: ChunkManager,
+): string {
+  const surface = readSurface(cm, tf.x, tf.z);
+  const light = readLight(cm, tf.x, tf.y, tf.z);
+  const time = getGameTime();
+  const mins = Math.floor(time * 1440);
+  const hh = String(Math.floor(mins / 60) % 24).padStart(2, '0');
+  const mm = String(mins % 60).padStart(2, '0');
+  const eyeY = tf.y + 1.6;
+  const mob = lookedAtMob(tf.x, eyeY, tf.z, tf.rx, tf.ry);
+  const lines = [
+    `XYZ: ${tf.x.toFixed(1)} / ${tf.y.toFixed(1)} / ${tf.z.toFixed(1)}`,
+    `Facing: ${facingDir(tf.ry)}`,
+    `FPS: ${currentFps}`,
+    `Chunks: ${cm.size}`,
+    `Entities: ${ecs.allEntities().size}`,
+    `Biome: ${guessBiome(surface)}`,
+    `Light: ${light}`,
+    `Time: ${hh}:${mm} (${(time * 100).toFixed(0)}%)`,
+  ];
+  if (mob) lines.push(`Looking at: ${mob[0].toUpperCase()}${mob.slice(1)}`);
+  return lines.join('\n');
+}
+
 export function updateDebugScreen(
   dt: number,
   ecs: EcsWorld,
@@ -106,20 +162,5 @@ export function updateDebugScreen(
     overlay.textContent = 'No player';
     return;
   }
-  const surface = readSurface(cm, tf.x, tf.z);
-  const light = readLight(cm, tf.x, tf.y, tf.z);
-  const time = getGameTime();
-  const mins = Math.floor(time * 1440);
-  const hh = String(Math.floor(mins / 60) % 24).padStart(2, '0');
-  const mm = String(mins % 60).padStart(2, '0');
-  overlay.textContent = [
-    `XYZ: ${tf.x.toFixed(1)} / ${tf.y.toFixed(1)} / ${tf.z.toFixed(1)}`,
-    `Facing: ${facingDir(tf.ry)}`,
-    `FPS: ${currentFps}`,
-    `Chunks: ${cm.size}`,
-    `Entities: ${ecs.allEntities().size}`,
-    `Biome: ${guessBiome(surface)}`,
-    `Light: ${light}`,
-    `Time: ${hh}:${mm} (${(time * 100).toFixed(0)}%)`,
-  ].join('\n');
+  overlay.textContent = buildDebugText(tf, ecs, cm);
 }
