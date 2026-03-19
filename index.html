@@ -152,37 +152,34 @@ html, body { width: 100%; height: 100%; overflow: hidden; }
 #health-bar, #food-bar { display: flex; gap: 2px; }
 
 .heart, .food-icon {
-  width: 18px; height: 18px; font-size: 14px;
-  line-height: 18px; text-align: center;
-  image-rendering: pixelated; text-shadow: 1px 1px #000;
+  width: 16px; height: 16px;
+  display: flex; align-items: center; justify-content: center;
+  transition: transform 0.15s ease, filter 0.15s ease;
 }
-.heart       { color: #ee3333; filter: drop-shadow(0 0 2px rgba(180,0,0,.5)); }
-.heart.half  { color: #882222; filter: none; }
-.heart.empty { color: #4a1515; filter: none; }
-.heart.anim-damage {
-  animation: heart-damage 0.3s ease-out;
-}
-.heart.anim-heal {
-  animation: heart-heal 0.35s ease-out;
-}
+.heart svg, .food-icon svg { display: block; }
+.heart       { color: #d4443c; filter: drop-shadow(0 0 3px rgba(212,68,60,0.5)); }
+.heart.half  { color: #7a2a25; filter: drop-shadow(0 0 2px rgba(122,42,37,0.3)); }
+.heart.empty { color: rgba(184,142,74,0.15); filter: none; }
+.heart.anim-damage { animation: heart-damage 0.3s ease-out; }
+.heart.anim-heal   { animation: heart-heal 0.35s ease-out; }
 @keyframes heart-damage {
-  0%   { transform: translate(0); color: #ff4444; }
+  0%   { transform: translate(0); color: #ff4444; filter: drop-shadow(0 0 6px rgba(255,0,0,0.8)); }
   25%  { transform: translateX(-2px); }
   50%  { transform: translateX(2px); color: #ff0000; }
   100% { transform: translate(0); }
 }
 @keyframes heart-heal {
-  0%   { color: #44ff66; transform: scale(1.3); }
+  0%   { color: #44ff66; transform: scale(1.3); filter: drop-shadow(0 0 6px rgba(68,255,102,0.6)); }
   100% { transform: scale(1); }
 }
-.food-icon       { color: #d4852d; transition: color 0.2s; }
-.food-icon.half  { color: #7a4a15; }
-.food-icon.empty { color: #3a2208; }
-.food-icon.saturated { filter: drop-shadow(0 0 3px rgba(255,215,0,.7)); }
+.food-icon       { color: #d4952d; filter: drop-shadow(0 0 2px rgba(212,149,45,0.4)); }
+.food-icon.half  { color: #7a5a15; filter: none; }
+.food-icon.empty { color: rgba(184,142,74,0.12); filter: none; }
+.food-icon.saturated { filter: drop-shadow(0 0 4px rgba(220,170,60,0.6)); }
 .food-icon.shake { animation: foodShake 0.4s infinite; }
 .food-icon.flash { animation: foodFlash 0.3s ease-out; }
-@keyframes foodShake { 0%,100%{transform:translateY(0)} 25%{transform:translateY(-2px)} 75%{transform:translateY(2px)} }
-@keyframes foodFlash { 0%{filter:brightness(2)} 100%{filter:brightness(1)} }
+@keyframes foodShake { 0%,100%{transform:translateY(0)} 25%{transform:translateY(-1px)} 75%{transform:translateY(1px)} }
+@keyframes foodFlash { 0%{filter:brightness(2) drop-shadow(0 0 4px rgba(220,170,60,0.8))} 100%{filter:brightness(1)} }
 
 /* XP bar */
 #xp-bar  { width: 364px; height: 5px; background: #111; border: 1px solid #000; position: relative; }
@@ -1097,11 +1094,16 @@ html, body { width: 100%; height: 100%; overflow: hidden; }
   <div id="hud-bottom">
     <div id="hud-bars">
       <div id="health-bar">
-        <span class="heart">♥</span><span class="heart">♥</span>
-        <span class="heart">♥</span><span class="heart">♥</span>
-        <span class="heart">♥</span><span class="heart">♥</span>
-        <span class="heart">♥</span><span class="heart">♥</span>
-        <span class="heart">♥</span><span class="heart">♥</span>
+        <div class="heart"><svg viewBox="0 0 16 16" width="16" height="16"><path d="M8 14s-5.5-4-5.5-7.5C2.5 4 4 2.5 5.5 3.5 6.5 4.2 7.5 5 8 6c.5-1 1.5-1.8 2.5-2.5C12 2.5 13.5 4 13.5 6.5 13.5 10 8 14 8 14z" fill="currentColor"/></svg></div>
+        <div class="heart"><svg viewBox="0 0 16 16" width="16" height="16"><path d="M8 14s-5.5-4-5.5-7.5C2.5 4 4 2.5 5.5 3.5 6.5 4.2 7.5 5 8 6c.5-1 1.5-1.8 2.5-2.5C12 2.5 13.5 4 13.5 6.5 13.5 10 8 14 8 14z" fill="currentColor"/></svg></div>
+        <div class="heart"><svg viewBox="0 0 16 16" width="16" height="16"><path d="M8 14s-5.5-4-5.5-7.5C2.5 4 4 2.5 5.5 3.5 6.5 4.2 7.5 5 8 6c.5-1 1.5-1.8 2.5-2.5C12 2.5 13.5 4 13.5 6.5 13.5 10 8 14 8 14z" fill="currentColor"/></svg></div>
+        <div class="heart"><svg viewBox="0 0 16 16" width="16" height="16"><path d="M8 14s-5.5-4-5.5-7.5C2.5 4 4 2.5 5.5 3.5 6.5 4.2 7.5 5 8 6c.5-1 1.5-1.8 2.5-2.5C12 2.5 13.5 4 13.5 6.5 13.5 10 8 14 8 14z" fill="currentColor"/></svg></div>
+        <div class="heart"><svg viewBox="0 0 16 16" width="16" height="16"><path d="M8 14s-5.5-4-5.5-7.5C2.5 4 4 2.5 5.5 3.5 6.5 4.2 7.5 5 8 6c.5-1 1.5-1.8 2.5-2.5C12 2.5 13.5 4 13.5 6.5 13.5 10 8 14 8 14z" fill="currentColor"/></svg></div>
+        <div class="heart"><svg viewBox="0 0 16 16" width="16" height="16"><path d="M8 14s-5.5-4-5.5-7.5C2.5 4 4 2.5 5.5 3.5 6.5 4.2 7.5 5 8 6c.5-1 1.5-1.8 2.5-2.5C12 2.5 13.5 4 13.5 6.5 13.5 10 8 14 8 14z" fill="currentColor"/></svg></div>
+        <div class="heart"><svg viewBox="0 0 16 16" width="16" height="16"><path d="M8 14s-5.5-4-5.5-7.5C2.5 4 4 2.5 5.5 3.5 6.5 4.2 7.5 5 8 6c.5-1 1.5-1.8 2.5-2.5C12 2.5 13.5 4 13.5 6.5 13.5 10 8 14 8 14z" fill="currentColor"/></svg></div>
+        <div class="heart"><svg viewBox="0 0 16 16" width="16" height="16"><path d="M8 14s-5.5-4-5.5-7.5C2.5 4 4 2.5 5.5 3.5 6.5 4.2 7.5 5 8 6c.5-1 1.5-1.8 2.5-2.5C12 2.5 13.5 4 13.5 6.5 13.5 10 8 14 8 14z" fill="currentColor"/></svg></div>
+        <div class="heart"><svg viewBox="0 0 16 16" width="16" height="16"><path d="M8 14s-5.5-4-5.5-7.5C2.5 4 4 2.5 5.5 3.5 6.5 4.2 7.5 5 8 6c.5-1 1.5-1.8 2.5-2.5C12 2.5 13.5 4 13.5 6.5 13.5 10 8 14 8 14z" fill="currentColor"/></svg></div>
+        <div class="heart"><svg viewBox="0 0 16 16" width="16" height="16"><path d="M8 14s-5.5-4-5.5-7.5C2.5 4 4 2.5 5.5 3.5 6.5 4.2 7.5 5 8 6c.5-1 1.5-1.8 2.5-2.5C12 2.5 13.5 4 13.5 6.5 13.5 10 8 14 8 14z" fill="currentColor"/></svg></div>
       </div>
       <div id="food-bar">
         <span class="food-icon">🍗</span><span class="food-icon">🍗</span>
