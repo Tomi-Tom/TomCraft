@@ -7,7 +7,7 @@ import { transforms } from '../gameplay/components/transform';
 import { healths } from '../gameplay/components/health';
 import { playerTags } from '../gameplay/components/playerTag';
 import { worldToChunk } from '../world/chunk/chunkCoord';
-import { getBreakProgress } from '../gameplay/systems/blockInteraction';
+import { getBreakProgress, isToolEffective } from '../gameplay/systems/blockInteraction';
 import { getDaylightFactor, getIsNight } from '../gameplay/systems/dayNightSystem';
 import { getXpProgress, getLevel } from '../gameplay/components/experience';
 import { hungers } from '../gameplay/components/hunger';
@@ -196,8 +196,10 @@ function updateBreakBar(): void {
   const parent = breakFill.parentElement;
   if (progress > 0.01) {
     breakFill.style.width = `${Math.round(progress * 100)}%`;
+    breakFill.className = isToolEffective() ? 'effective' : 'ineffective';
     if (parent) parent.style.display = 'block';
   } else {
+    breakFill.className = '';
     if (parent) parent.style.display = 'none';
   }
 }

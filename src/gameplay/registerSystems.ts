@@ -54,7 +54,7 @@ function registerCoreSystems(w: EcsWorld, cm: ChunkManager, bus: EventBus): void
   r(createFallDamageSystem(bus));
   r(createCombatSystem(w, bus));
   r(createItemPickupSystem(w, bus));
-  r(createSpawnSystem(w, cm));
+  r(createSpawnSystem(w, cm, bus));
   r(createDayNightSystem(bus));
 }
 
