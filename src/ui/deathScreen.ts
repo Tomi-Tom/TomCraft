@@ -1,5 +1,7 @@
 // ─── DeathScreen — overlay shown when player health reaches 0 ────────────────
 
+import { incrementDeathCount } from './debugScreen';
+
 const screen = document.getElementById('screen-death');
 const messageEl = document.getElementById('death-message');
 const btnRespawn = document.getElementById('btn-respawn');
@@ -48,6 +50,7 @@ export function showDeathScreen(
   lostItems?: { name: string; count: number }[],
 ): void {
   currentDeathCause = cause ?? 'unknown';
+  incrementDeathCount();
   const causeText = cause ? CAUSE_MESSAGES[cause] : message;
 
   if (messageEl) {

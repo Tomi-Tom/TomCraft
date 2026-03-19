@@ -16,6 +16,7 @@ const PLACE_COUNT = 4;
 const FALL_DUST_COUNT = 8;
 const CHEST_SPARKLE_COUNT = 5;
 const MOB_POOF_COUNT = 7;
+const SPLASH_COUNT = 9;
 
 function onFoodEaten(ps: ParticleSystemState, ev: PosEvent): void {
   for (let i = 0; i < FOOD_COUNT; i++) {
@@ -44,6 +45,13 @@ function onChestOpened(ps: ParticleSystemState, ev: PosEvent): void {
 function onMobSpawned(ps: ParticleSystemState, ev: PosEvent): void {
   for (let i = 0; i < MOB_POOF_COUNT; i++) {
     spawnBlockBreak(ps, ev.x, ev.y + 0.5, ev.z, 0.9, 0.9, 0.9);
+  }
+}
+
+function onWaterSplash(ps: ParticleSystemState, ev: PosEvent): void {
+  for (let i = 0; i < SPLASH_COUNT; i++) {
+    const b = 0.7 + Math.random() * 0.3;
+    spawnBlockBreak(ps, ev.x, ev.y + 0.1, ev.z, 0.6 * b, 0.8 * b, b);
   }
 }
 
@@ -140,4 +148,5 @@ export function initActionParticles(
   bus.on<{ fallDist: number }>('PlayerLand', (d) => triggerLandingImpact(d.fallDist));
   bus.on<ExplosionEvent>('Explosion', (ev) => triggerScreenShake(ev.shakeIntensity));
   bus.on<PosEvent>('MobSpawned', (ev) => onMobSpawned(particles, ev));
+  bus.on<PosEvent>('WaterSplash', (ev) => onWaterSplash(particles, ev));
 }
