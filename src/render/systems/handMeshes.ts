@@ -41,7 +41,7 @@ export function createBlockMesh(blockType: number, atlasCanvas: HTMLCanvasElemen
     });
   });
   const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.24, 0.24), mats);
-  mesh.position.set(0.02, -0.68, -0.1);
+  mesh.position.set(-0.06, -0.62, 0.08);
   return mesh;
 }
 
@@ -62,7 +62,7 @@ export function createToolMesh(blockType: number): THREE.Mesh {
   const m = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.01, 0.01));
   m.visible = false;
   m.add(g);
-  m.position.set(0.02, -0.62, -0.08);
+  m.position.set(-0.06, -0.56, 0.06);
   m.rotation.z = -0.4;
   return m;
 }
