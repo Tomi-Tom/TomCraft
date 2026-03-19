@@ -35,6 +35,12 @@ function applySettings(): void {
   document.getElementById('screen-hud')?.classList.toggle('hud-hidden', !s.showHud);
   const ch = document.getElementById('crosshair');
   if (ch) ch.style.display = s.showCrosshair ? '' : 'none';
+  const compass = document.getElementById('compass-bar');
+  if (compass) compass.style.display = s.showCompass ? '' : 'none';
+  const debug = document.getElementById('hud-debug');
+  if (debug) debug.style.display = s.showDebugInfo ? '' : 'none';
+  const minimap = document.getElementById('minimap');
+  if (minimap && !s.showMinimap) minimap.style.display = 'none';
 }
 
 function startGame(
