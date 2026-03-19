@@ -9,9 +9,9 @@ export const PLAYER_ATTACK_COOLDOWN = 0.4;
 // ============================================================
 // Hunger / exhaustion
 // ============================================================
-export const EXHAUSTION_SPRINT = 0.1;
-export const EXHAUSTION_JUMP = 0.05;
-export const EXHAUSTION_MINE = 0.005;
+export const EXHAUSTION_SPRINT = 0.04;
+export const EXHAUSTION_JUMP = 0.02;
+export const EXHAUSTION_MINE = 0.002;
 export const EXHAUSTION_THRESHOLD = 4;
 export const REGEN_FOOD_MIN = 18;
 export const REGEN_INTERVAL = 80;
