@@ -36,7 +36,8 @@ const HOTBAR_OFFSET = 27,
   BASE_BREAK_MULT = 1.2;
 let breakTarget: RayHit | null = null,
   breakProgress = 0,
-  currentLookTarget: RayHit | null = null;
+  currentLookTarget: RayHit | null = null,
+  _chunksRef: ChunkManager = null as unknown as ChunkManager;
 const placeQueue: boolean[] = [];
 let attackHeld = false,
   activeHotbarSlot = 0;
@@ -46,6 +47,15 @@ export function requestPlace(): void {
 }
 export function getBreakProgress(): number {
   return breakProgress;
+}
+export function isToolEffective(): boolean {
+  if (!breakTarget) return false;
+  return (
+    miningSpeedFor(
+      readBlock(breakTarget.x, breakTarget.y, breakTarget.z, _chunksRef),
+      HOTBAR_OFFSET + activeHotbarSlot,
+    ) > 1
+  );
 }
 export function getBreakTarget(): RayHit | null {
   return breakTarget;
@@ -71,6 +81,7 @@ export function setActiveHotbarSlot(v: number): void {
 }
 
 export function createBlockInteractionSystem(chunks: ChunkManager, bus: EventBus): System {
+  _chunksRef = chunks;
   return {
     name: 'blockInteraction',
     update(dt: number): void {

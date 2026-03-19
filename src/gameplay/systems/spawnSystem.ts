@@ -13,6 +13,7 @@ import { accessoryTags } from '../components/accessoryTag';
 import { findSpawnY } from '../../world/spawnFinder';
 import { rollAccessories } from '../../render/systems/accessoryBuilder';
 import { getTerritoryRadius } from '../data/foodChain';
+import type { EventBus } from '../../core/events/eventBus';
 import { MIN_SPAWN_DIST, MAX_SPAWN_DIST } from '../data/gameplayConstants';
 
 const MAX_MOBS = 50;
@@ -96,6 +97,7 @@ let spawnTimer = 0;
 let isNightTime = false;
 let chunkMgr: ChunkManager | null = null;
 let nextPackId = 0;
+let spawnBus: EventBus | null = null;
 
 export function setIsNight(night: boolean): void {
   isNightTime = night;
@@ -104,8 +106,9 @@ export function getIsNight(): boolean {
   return isNightTime;
 }
 
-export function createSpawnSystem(world: EcsWorld, cm?: ChunkManager): System {
+export function createSpawnSystem(world: EcsWorld, cm?: ChunkManager, bus?: EventBus): System {
   if (cm) chunkMgr = cm;
+  if (bus) spawnBus = bus;
   return {
     name: 'spawn',
     update(dt: number): void {
@@ -253,4 +256,5 @@ export function spawnMob(
   });
   const acc = rollAccessories(mobType, personality);
   accessoryTags.set(entity, { hat: acc.hat, heldItem: acc.heldItem });
+  if (spawnBus) spawnBus.emit('MobSpawned', { x, y, z });
 }
