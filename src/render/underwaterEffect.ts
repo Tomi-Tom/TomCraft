@@ -46,3 +46,33 @@ export function applyUnderwaterFog(rs: RenderSystems): void {
 export function updateUnderwaterOverlay(active: boolean): void {
   setOverlay(active);
 }
+
+// ── Lava overlay ──
+
+let lavaOverlay: HTMLDivElement | null = null;
+
+function setLavaOverlay(active: boolean): void {
+  if (active && !lavaOverlay) {
+    lavaOverlay = document.createElement('div');
+    lavaOverlay.style.cssText =
+      'position:fixed;top:0;left:0;width:100%;height:100%;' +
+      'background:rgba(200,80,10,0.55);pointer-events:none;z-index:5;';
+    document.body.appendChild(lavaOverlay);
+  } else if (!active && lavaOverlay) {
+    lavaOverlay.remove();
+    lavaOverlay = null;
+  }
+}
+
+export function isPlayerInLava(
+  cm: ChunkManager,
+  pos: { x: number; y: number; z: number },
+): boolean {
+  const eyeY = pos.y + 1.6;
+  const block = getWorldBlock(cm, Math.floor(pos.x), Math.floor(eyeY), Math.floor(pos.z));
+  return block === BlockType.LAVA || block === BlockType.FLOWING_LAVA;
+}
+
+export function updateLavaOverlay(active: boolean): void {
+  setLavaOverlay(active);
+}

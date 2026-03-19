@@ -64,6 +64,8 @@ import {
   isPlayerUnderwater,
   applyUnderwaterFog,
   updateUnderwaterOverlay,
+  isPlayerInLava,
+  updateLavaOverlay,
 } from './underwaterEffect';
 
 export interface RenderSystems {
@@ -168,9 +170,10 @@ export function drawFrame(
   playerPos: { x: number; y: number; z: number } | undefined,
 ): void {
   if (playerPos && cm) updateLodLevels(rs.cmm, cm, playerPos);
-  const underwater = playerPos ? isPlayerUnderwater(cm, playerPos) : false;
-  if (underwater) applyUnderwaterFog(rs);
-  updateUnderwaterOverlay(underwater);
+  const uw = playerPos ? isPlayerUnderwater(cm, playerPos) : false;
+  if (uw) applyUnderwaterFog(rs);
+  updateUnderwaterOverlay(uw);
+  updateLavaOverlay(playerPos ? isPlayerInLava(cm, playerPos) : false);
   updateSystems(rs, ecs, dt, playerPos, cm);
   renderScene(rs);
   ensurePlayerPreview();
