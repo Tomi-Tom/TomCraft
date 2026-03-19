@@ -3,8 +3,8 @@ import type { EcsWorld } from '../../core/ecs/world';
 import type { Entity } from '../../core/ecs/entity';
 import { transforms } from '../../gameplay/components/transform';
 import { fallingBlocks } from '../../gameplay/components/fallingBlock';
-import { getAtlasIndex } from '../../world/block/blockRegistry';
-import { BLOCKS_PER_ROW, NET_COLS, NET_ROWS, N_BLOCK_ROWS } from '../textureAtlas';
+import { BlockType } from '../../world/block/blockType';
+import { getFaceTextureIndex, TEXTURES_PER_ROW, N_BLOCK_ROWS } from '../textureAtlas';
 
 export interface FallingBlockRenderState {
   scene: THREE.Scene;
@@ -57,16 +57,14 @@ function buildBlockMesh(material: THREE.MeshBasicMaterial, blockType: number): T
 }
 
 function applyUVs(geo: THREE.BoxGeometry, blockType: number): void {
-  const idx = getAtlasIndex(blockType);
-  if (idx < 0) return;
-  const cellCol = idx % BLOCKS_PER_ROW;
-  const cellRow = Math.floor(idx / BLOCKS_PER_ROW);
-  const atlasW = BLOCKS_PER_ROW * NET_COLS;
-  const atlasH = N_BLOCK_ROWS * NET_ROWS;
-  const u0 = (cellCol * NET_COLS + 1) / atlasW;
-  const v0 = (cellRow * NET_ROWS + 1) / atlasH;
-  const u1 = (cellCol * NET_COLS + 2) / atlasW;
-  const v1 = (cellRow * NET_ROWS + 2) / atlasH;
+  // Use front face texture index from the flat atlas
+  const texIdx = getFaceTextureIndex(blockType as BlockType, 2);
+  const col = texIdx % TEXTURES_PER_ROW;
+  const row = Math.floor(texIdx / TEXTURES_PER_ROW);
+  const u0 = col / TEXTURES_PER_ROW;
+  const v0 = row / N_BLOCK_ROWS;
+  const u1 = (col + 1) / TEXTURES_PER_ROW;
+  const v1 = (row + 1) / N_BLOCK_ROWS;
   const uv = geo.getAttribute('uv');
   for (let i = 0; i < 24; i += 4) {
     uv.setXY(i, u0, v0);
