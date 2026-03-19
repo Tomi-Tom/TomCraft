@@ -1,5 +1,5 @@
 import { REACH_DISTANCE } from '../../core/utils/constants';
-import { isSolid, isDoor } from '../../world/block/blockRegistry';
+import { isSolid, isDoor, isCrossSprite } from '../../world/block/blockRegistry';
 import { BlockType } from '../../world/block/blockType';
 import { setBlockRotation, getBlockRotation } from '../../world/block/blockMeta';
 import type { ChunkManager } from '../../world/chunk/chunkManager';
@@ -91,7 +91,7 @@ export function ddaRaycast(
     dist = 0;
   while (dist < REACH_DISTANCE) {
     const b = readBlock(s.x, s.y, s.z, chunks);
-    if (isSolid(b) || isDoor(b)) return { x: s.x, y: s.y, z: s.z, nx, ny, nz };
+    if (isSolid(b) || isDoor(b) || isCrossSprite(b)) return { x: s.x, y: s.y, z: s.z, nx, ny, nz };
     const step = stepDda(s);
     dist = step.dist;
     nx = step.nx;
