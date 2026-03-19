@@ -61,7 +61,7 @@ export class HotbarUI {
   private renderSlots(inv: Inventory, active: number): void {
     const HOTBAR_OFF = 27;
     if (this.selectorEl) {
-      this.selectorEl.style.transform = `translateX(${active * 51}px)`;
+      this.selectorEl.style.transform = `translateX(${active * 46}px)`;
     }
     for (let i = 0; i < Math.min(9, this.slotEls.length); i++) {
       const el = this.slotEls[i];
