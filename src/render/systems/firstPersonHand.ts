@@ -82,8 +82,8 @@ function buildArmMesh(scene: THREE.Scene): THREE.Group {
   h.position.z = -0.02;
   g.add(h);
   // Position: bottom-right, angled like holding something
-  g.position.set(0.45, -0.5, -0.6);
-  g.rotation.set(-0.2, -0.4, 0.1);
+  g.position.set(0.45, -0.65, -0.55);
+  g.rotation.set(-0.15, -0.4, 0.1);
   scene.add(g);
   return g;
 }
@@ -162,8 +162,8 @@ function updateHeldItem(s: FirstPersonHandState, blockType: number): void {
   if (s.blockMesh) s.armGroup.add(s.blockMesh);
 }
 
-const REST_Y = -0.5;
-const REST_RX = -0.2;
+const REST_Y = -0.65;
+const REST_RX = -0.15;
 const REST_RZ = 0.1;
 
 function animateSwing(s: FirstPersonHandState, dt: number): void {

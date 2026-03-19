@@ -127,8 +127,7 @@ function pickCategory(): MobType[] {
     if (r < 0.75) return PASSIVE_TYPES;
     return NEUTRAL_TYPES;
   }
-  if (r < 0.6) return PASSIVE_TYPES;
-  if (r < 0.8) return HOSTILE_TYPES;
+  if (r < 0.7) return PASSIVE_TYPES;
   return NEUTRAL_TYPES;
 }
 
