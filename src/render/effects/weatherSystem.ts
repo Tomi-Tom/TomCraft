@@ -20,6 +20,11 @@ export interface WeatherState {
 }
 
 let flashTimer = 0;
+let raining = false;
+
+export function isRaining(): boolean {
+  return raining;
+}
 
 function rng(min: number, max: number): number {
   return min + Math.random() * (max - min);
@@ -97,7 +102,7 @@ export function updateWeather(
 ): void {
   updatePhase(s, dt);
   updateFlash(dt);
-  const raining = s.phase !== 'clear';
+  raining = s.phase !== 'clear';
   updateOpacity(s, raining);
   if (pp && raining) moveDrops(s, dt, pp);
 }

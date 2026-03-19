@@ -32,6 +32,7 @@ import { updateBiomeAmbience } from './biomeAmbience';
 import { updateAmbientMusic } from './ambientMusic';
 import { updateMobIdles } from './mobIdleSounds';
 import { getDaylightFactor } from '../gameplay/systems/dayNightSystem';
+import { isRaining } from '../render/effects/weatherSystem';
 
 export { setMasterVolume, setSfxVolume } from './audioEngine';
 
@@ -176,7 +177,8 @@ function updateFootsteps(dt: number): void {
   footstepTimer = 0;
   const block = blockUnderPlayer();
   if (block === null || block === BlockType.AIR) return;
-  const mat = blockToMaterial(block);
+  const rawMat = blockToMaterial(block);
+  const mat = isRaining() && (rawMat === 'grass' || rawMat === 'sand') ? 'wet_grass' : rawMat;
   const sMat = mat === 'glass' ? 'stone' : mat;
   const vol = sprint ? 0.5 : 0.35;
   playSoundOrProcedural(stepPaths(sMat), vol, 0.08, 'step', () => playProceduralStep(mat));

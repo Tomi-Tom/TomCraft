@@ -12,6 +12,7 @@ const CRIT_COUNT = 8;
 const XP_COUNT = 5;
 const PLACE_COUNT = 4;
 const FALL_DUST_COUNT = 8;
+const CHEST_SPARKLE_COUNT = 5;
 
 function onFoodEaten(ps: ParticleSystemState, ev: PosEvent): void {
   for (let i = 0; i < FOOD_COUNT; i++) {
@@ -28,6 +29,12 @@ function onCriticalHit(ps: ParticleSystemState, ev: PosEvent): void {
 function onXpGained(ps: ParticleSystemState, ev: PosEvent): void {
   for (let i = 0; i < XP_COUNT; i++) {
     spawnBlockBreak(ps, ev.x, ev.y + 0.5, ev.z, 0.3, 1.0, 0.3);
+  }
+}
+
+function onChestOpened(ps: ParticleSystemState, ev: PosEvent): void {
+  for (let i = 0; i < CHEST_SPARKLE_COUNT; i++) {
+    spawnBlockBreak(ps, ev.x + 0.5, ev.y + 0.8, ev.z + 0.5, 1.0, 0.85, 0.3);
   }
 }
 
@@ -70,6 +77,7 @@ export function initActionParticles(bus: EventBus, particles: ParticleSystemStat
   bus.on<PosEvent>('CriticalHit', (ev) => onCriticalHit(particles, ev));
   bus.on<PosEvent>('XpGained', (ev) => onXpGained(particles, ev));
   bus.on<PlaceEvent>('BlockPlaced', (ev) => onBlockPlaced(particles, ev));
+  bus.on<PosEvent>('OpenChest', (ev) => onChestOpened(particles, ev));
   bus.on<FallDamageEvent>('FallDamage', (ev) => onFallDamage(particles, ev));
   bus.on<{ fallDist: number }>('PlayerLand', (d) => triggerLandingImpact(d.fallDist));
 }
