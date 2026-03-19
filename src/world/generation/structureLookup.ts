@@ -4,11 +4,7 @@ import {
   buildFarm,
   buildVillage,
   buildLumberCamp,
-  buildCabin,
   buildTotem,
-  buildWatchtower,
-  buildIgloo,
-  buildChalet,
   buildWitchHut,
   buildRuinedPortal,
   buildBridge,
@@ -29,6 +25,7 @@ import {
   buildRefuge,
   buildMonastery,
 } from './structureTemplates';
+import { assembleModularStructure } from './moduleBuilder';
 
 function pickForestA(hash: number, biome: Biome): StructureBlock[] {
   return (hash & 0x4) !== 0 ? buildWitchHut(hash) : buildLumberCamp(hash, biome);
@@ -52,11 +49,11 @@ function getBiomeBlueprints(
     case Biome.FOREST:
     case Biome.BIRCH_FOREST:
     case Biome.JUNGLE:
-      return [pickForestA(hash, biome), buildCabin(hash, biome), buildHamlet(hash, biome)];
+      return [pickForestA(hash, biome), assembleModularStructure('cabin', hash), buildHamlet(hash, biome)];
     case Biome.TAIGA:
-      return [buildTotem(hash), buildWatchtower(hash), buildOutpost(hash)];
+      return [buildTotem(hash), assembleModularStructure('watchtower', hash), buildOutpost(hash)];
     case Biome.SNOW:
-      return [buildIgloo(hash), buildChalet(hash), buildSnowVillage(hash)];
+      return [assembleModularStructure('igloo', hash), assembleModularStructure('chalet', hash), buildSnowVillage(hash)];
     case Biome.DESERT:
       return [buildGiantCactus(hash), buildDesertTemple(hash), buildOasis(hash)];
     case Biome.MESA:
@@ -64,7 +61,7 @@ function getBiomeBlueprints(
     case Biome.MOUNTAIN:
       return [buildCairn(hash), pickMountainB(hash), buildMonastery(hash)];
     case Biome.SWAMP:
-      return [buildWitchHut(hash), buildCabin(hash, biome), buildHamlet(hash, biome)];
+      return [buildWitchHut(hash), assembleModularStructure('cabin', hash), buildHamlet(hash, biome)];
     case Biome.SAVANNA:
       return [buildWell(hash), buildFarm(hash), buildVillage(hash)];
     case Biome.MUSHROOM:
