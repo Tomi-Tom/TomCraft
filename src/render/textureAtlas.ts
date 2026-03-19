@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { BlockType } from '../world/block/blockType';
 import { registerAllBlockTextures } from './blockTextureDefs';
+import { FACE_SOURCES } from './textureSources';
 
 // ─── Flat atlas layout ──────────────────────────────────────────────────────────
 //  Each texture = single S×S tile in a flat grid.
@@ -100,11 +101,22 @@ function loadImage(url: string): Promise<HTMLImageElement> {
   });
 }
 
+const SRC_TILE = 16; // cube-net face tile size
+
 function drawFallback(ctx: CanvasRenderingContext2D, x: number, y: number): void {
   ctx.fillStyle = '#ff00ff';
   ctx.fillRect(x, y, S, S);
-  ctx.fillStyle = '#000';
-  ctx.fillRect(x + S / 4, y + S / 4, S / 2, S / 2);
+}
+
+/** Cache loaded cube-net images so each PNG is fetched only once. */
+const cubeNetCache = new Map<string, HTMLImageElement>();
+
+async function loadCubeNet(file: string): Promise<HTMLImageElement> {
+  const cached = cubeNetCache.get(file);
+  if (cached) return cached;
+  const img = await loadImage(`/assets/textures/blocks/${file}.png`);
+  cubeNetCache.set(file, img);
+  return img;
 }
 
 export async function buildTextureAtlas(): Promise<THREE.CanvasTexture> {
@@ -119,14 +131,21 @@ export async function buildTextureAtlas(): Promise<THREE.CanvasTexture> {
 
   await Promise.all(
     TEXTURE_LIST.map(async (name, idx) => {
-      const cx = (idx % TEXTURES_PER_ROW) * S;
-      const cy = Math.floor(idx / TEXTURES_PER_ROW) * S;
+      const dx = (idx % TEXTURES_PER_ROW) * S;
+      const dy = Math.floor(idx / TEXTURES_PER_ROW) * S;
+      const src = FACE_SOURCES[name];
+      if (!src) {
+        drawFallback(ctx, dx, dy);
+        return;
+      }
       try {
-        const img = await loadImage(`/assets/textures/faces/${name}.png`);
-        ctx.drawImage(img, cx, cy, S, S);
+        const img = await loadCubeNet(src.file);
+        const sx = src.col * SRC_TILE,
+          sy = src.row * SRC_TILE;
+        ctx.drawImage(img, sx, sy, SRC_TILE, SRC_TILE, dx, dy, S, S);
       } catch {
-        console.warn(`[atlas] ${name}.png missing — magenta fallback`);
-        drawFallback(ctx, cx, cy);
+        console.warn(`[atlas] ${src.file}.png missing`);
+        drawFallback(ctx, dx, dy);
       }
     }),
   );
