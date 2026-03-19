@@ -72,3 +72,146 @@ export function rollLoot(entry: LootEntry): number {
   if (entry.chance !== undefined && Math.random() > entry.chance) return 0;
   return entry.min + Math.floor(Math.random() * (entry.max - entry.min + 1));
 }
+
+// ── Structure-specific loot pools ─────────────────────────────────────────
+
+export type StructureLootTag =
+  | 'village'
+  | 'dungeon'
+  | 'desert_temple'
+  | 'outpost'
+  | 'cabin'
+  | 'monastery';
+
+interface WeightedLootEntry {
+  type: BlockType;
+  min: number;
+  max: number;
+  weight: number;
+}
+
+interface StructureLootPool {
+  common: WeightedLootEntry[];
+  uncommon: WeightedLootEntry[];
+  rare: WeightedLootEntry[];
+}
+
+const STRUCTURE_LOOT: Record<StructureLootTag, StructureLootPool> = {
+  village: {
+    common: [
+      { type: BlockType.BREAD, min: 1, max: 3, weight: 20 },
+      { type: BlockType.APPLE, min: 1, max: 3, weight: 18 },
+      { type: BlockType.WHEAT_SEEDS, min: 1, max: 4, weight: 15 },
+      { type: BlockType.WHEAT, min: 1, max: 3, weight: 15 },
+      { type: BlockType.WOODEN_PICKAXE, min: 1, max: 1, weight: 10 },
+      { type: BlockType.WOODEN_AXE, min: 1, max: 1, weight: 10 },
+    ],
+    uncommon: [
+      { type: BlockType.STONE_PICKAXE, min: 1, max: 1, weight: 15 },
+      { type: BlockType.STONE_AXE, min: 1, max: 1, weight: 15 },
+      { type: BlockType.WOOL, min: 1, max: 3, weight: 20 },
+      { type: BlockType.LEATHER, min: 1, max: 2, weight: 15 },
+    ],
+    rare: [
+      { type: BlockType.IRON_PICKAXE, min: 1, max: 1, weight: 15 },
+      { type: BlockType.IRON_AXE, min: 1, max: 1, weight: 15 },
+      { type: BlockType.IRON_SWORD, min: 1, max: 1, weight: 12 },
+    ],
+  },
+  dungeon: {
+    common: [
+      { type: BlockType.IRON_INGOT, min: 1, max: 3, weight: 20 },
+      { type: BlockType.BONE, min: 1, max: 3, weight: 18 },
+      { type: BlockType.STRING, min: 1, max: 3, weight: 15 },
+      { type: BlockType.COAL, min: 1, max: 4, weight: 15 },
+      { type: BlockType.ROTTEN_FLESH, min: 1, max: 3, weight: 12 },
+    ],
+    uncommon: [
+      { type: BlockType.IRON_SWORD, min: 1, max: 1, weight: 15 },
+      { type: BlockType.IRON_CHESTPLATE, min: 1, max: 1, weight: 12 },
+      { type: BlockType.IRON_HELMET, min: 1, max: 1, weight: 12 },
+      { type: BlockType.GOLD_INGOT, min: 1, max: 3, weight: 18 },
+    ],
+    rare: [
+      { type: BlockType.DIAMOND, min: 1, max: 2, weight: 15 },
+      { type: BlockType.GOLD_INGOT, min: 2, max: 5, weight: 18 },
+      { type: BlockType.DIAMOND_SWORD, min: 1, max: 1, weight: 6 },
+    ],
+  },
+  desert_temple: {
+    common: [
+      { type: BlockType.GOLD_INGOT, min: 1, max: 4, weight: 20 },
+      { type: BlockType.BONE, min: 1, max: 4, weight: 18 },
+      { type: BlockType.ROTTEN_FLESH, min: 1, max: 3, weight: 15 },
+      { type: BlockType.STRING, min: 1, max: 3, weight: 12 },
+    ],
+    uncommon: [
+      { type: BlockType.DIAMOND, min: 1, max: 2, weight: 15 },
+      { type: BlockType.EMERALD, min: 1, max: 2, weight: 15 },
+      { type: BlockType.IRON_INGOT, min: 2, max: 5, weight: 18 },
+      { type: BlockType.GOLD_PICKAXE, min: 1, max: 1, weight: 10 },
+    ],
+    rare: [
+      { type: BlockType.DIAMOND, min: 2, max: 3, weight: 15 },
+      { type: BlockType.DIAMOND_CHESTPLATE, min: 1, max: 1, weight: 8 },
+      { type: BlockType.GOLD_CHESTPLATE, min: 1, max: 1, weight: 12 },
+    ],
+  },
+  outpost: {
+    common: [
+      { type: BlockType.IRON_SWORD, min: 1, max: 1, weight: 18 },
+      { type: BlockType.ARROW, min: 2, max: 6, weight: 20 },
+      { type: BlockType.BREAD, min: 1, max: 3, weight: 18 },
+      { type: BlockType.COOKED_BEEF, min: 1, max: 2, weight: 15 },
+      { type: BlockType.BOW, min: 1, max: 1, weight: 10 },
+    ],
+    uncommon: [
+      { type: BlockType.IRON_CHESTPLATE, min: 1, max: 1, weight: 15 },
+      { type: BlockType.IRON_HELMET, min: 1, max: 1, weight: 15 },
+      { type: BlockType.IRON_LEGGINGS, min: 1, max: 1, weight: 12 },
+      { type: BlockType.IRON_BOOTS, min: 1, max: 1, weight: 12 },
+    ],
+    rare: [
+      { type: BlockType.DIAMOND_SWORD, min: 1, max: 1, weight: 15 },
+      { type: BlockType.IRON_INGOT, min: 3, max: 5, weight: 20 },
+    ],
+  },
+  cabin: {
+    common: [
+      { type: BlockType.PLANKS_OAK, min: 2, max: 5, weight: 18 },
+      { type: BlockType.BREAD, min: 1, max: 3, weight: 18 },
+      { type: BlockType.TORCH, min: 1, max: 4, weight: 15 },
+      { type: BlockType.APPLE, min: 1, max: 2, weight: 15 },
+      { type: BlockType.COAL, min: 1, max: 3, weight: 12 },
+    ],
+    uncommon: [
+      { type: BlockType.STONE_PICKAXE, min: 1, max: 1, weight: 18 },
+      { type: BlockType.STONE_AXE, min: 1, max: 1, weight: 18 },
+      { type: BlockType.STONE_SWORD, min: 1, max: 1, weight: 12 },
+    ],
+    rare: [
+      { type: BlockType.IRON_AXE, min: 1, max: 1, weight: 20 },
+      { type: BlockType.IRON_INGOT, min: 1, max: 2, weight: 15 },
+    ],
+  },
+  monastery: {
+    common: [
+      { type: BlockType.BREAD, min: 1, max: 3, weight: 20 },
+      { type: BlockType.APPLE, min: 1, max: 2, weight: 15 },
+      { type: BlockType.STONE, min: 2, max: 5, weight: 18 },
+      { type: BlockType.WOOL, min: 1, max: 3, weight: 15 },
+      { type: BlockType.COAL, min: 1, max: 3, weight: 12 },
+    ],
+    uncommon: [
+      { type: BlockType.PLANKS_OAK, min: 2, max: 5, weight: 18 },
+      { type: BlockType.COBBLESTONE, min: 3, max: 6, weight: 15 },
+      { type: BlockType.IRON_INGOT, min: 1, max: 2, weight: 12 },
+    ],
+    rare: [
+      { type: BlockType.EMERALD, min: 1, max: 2, weight: 15 },
+      { type: BlockType.GOLD_INGOT, min: 1, max: 2, weight: 12 },
+    ],
+  },
+};
+
+export { STRUCTURE_LOOT as _STRUCTURE_LOOT_FOR_TESTING };
