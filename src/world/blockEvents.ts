@@ -7,6 +7,7 @@ import { buildChunkMesh } from './meshing/meshBuilder';
 import type { NeighborChunks } from './meshing/greedyMesher';
 import { BlockType } from './block/blockType';
 import { isFluid, isWheatCrop } from './block/blockRegistry';
+import { breakDependents } from './blockDependents';
 import { unregisterCrop } from '../gameplay/systems/cropSystem';
 import { spawnFallingBlock, isGravityBlock } from '../gameplay/systems/fallingBlockSystem';
 import { onBlockChangedForFluids } from './fluid/fluidSimulation';
@@ -87,14 +88,12 @@ function applyGravityBlocks(
   y: number,
   z: number,
 ): void {
-  let checkY = y + 1;
-  while (checkY < CHUNK_HEIGHT) {
-    const block = getWorldBlock(cm, x, checkY, z);
+  for (let cy = y + 1; cy < CHUNK_HEIGHT; cy++) {
+    const block = getWorldBlock(cm, x, cy, z);
     if (!isGravityBlock(block)) break;
-    setWorldBlock(cm, x, checkY, z, BlockType.AIR);
+    setWorldBlock(cm, x, cy, z, BlockType.AIR);
     remeshChunkAt(cm, bus, x, z);
-    spawnFallingBlock(ecs, block, x, checkY, z);
-    checkY++;
+    spawnFallingBlock(ecs, block, x, cy, z);
   }
 }
 
@@ -131,6 +130,7 @@ function handleBlockBroken(
   dropBlockItems(ecs, bt, ev.x, ev.y, ev.z);
   cleanupTileEntity(bt, ev.x, ev.y, ev.z);
   grantOreXp(bt as BlockType, bus);
+  breakDependents(ev.x, ev.y, ev.z, cm, bus);
   scheduler.schedule(ev.x, ev.y, ev.z, 0);
   triggerRedstoneIfNeeded(ev.x, ev.y, ev.z, cm);
   markLightsDirty();
@@ -164,7 +164,6 @@ function handleBlockPlaced(
   triggerRedstoneIfNeeded(ev.x, ev.y, ev.z, cm);
   markLightsDirty();
 }
-
 let _flush: (() => void) | null = null;
 
 function makeFlush(
@@ -196,6 +195,7 @@ function makeFlush(
   };
 }
 
+type BlockEv = { x: number; y: number; z: number; blockType?: number };
 export function registerBlockEvents(
   ecs: EcsWorld,
   cm: ChunkManager,
@@ -203,18 +203,13 @@ export function registerBlockEvents(
   scheduler: BlockUpdateScheduler,
 ): void {
   _flush = makeFlush(ecs, cm, bus, scheduler);
-  bus.on('BlockBroken', (ev: { x: number; y: number; z: number; blockType?: number }) =>
-    handleBlockBroken(ecs, cm, scheduler, bus, ev),
-  );
-  bus.on('BlockPlaced', (ev: { x: number; y: number; z: number; blockType?: number }) =>
-    handleBlockPlaced(cm, scheduler, ev),
-  );
+  bus.on('BlockBroken', (ev: BlockEv) => handleBlockBroken(ecs, cm, scheduler, bus, ev));
+  bus.on('BlockPlaced', (ev: BlockEv) => handleBlockPlaced(cm, scheduler, ev));
   bus.on('EntityDied', (ev: { entity: number }) => {
     spawnMobDeathDrops(ecs, ev.entity);
     grantMobXp(ev.entity, bus);
   });
 }
-/** Flush scheduled block updates (remesh, gravity, fluids). Call once per tick. */
 export function flushBlockUpdates(): void {
   _flush?.();
 }

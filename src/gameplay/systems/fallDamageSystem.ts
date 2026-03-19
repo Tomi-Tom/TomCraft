@@ -19,6 +19,9 @@ const MAX_DAMAGE = 40;
 const highestY = new Map<number, number>();
 /** Per-entity: was the entity falling last tick? */
 const wasFalling = new Map<number, boolean>();
+/** Per-entity: how many consecutive ticks the entity has been falling. */
+const fallTicks = new Map<number, number>();
+const MIN_FALL_TICKS = 3; // must fall for at least 3 ticks to count
 
 export function createFallDamageSystem(bus?: EventBus): System {
   if (bus) fallBus = bus;
@@ -43,19 +46,18 @@ function processFall(entity: number): void {
   if (falling) {
     const prev = highestY.get(entity);
     if (prev === undefined || tf.y > prev) highestY.set(entity, tf.y);
+    fallTicks.set(entity, (fallTicks.get(entity) ?? 0) + 1);
   } else if (grounded) {
-    // Reset highest Y when grounded and not falling — prevents
-    // accumulated height from normal walking/stairs counting as a fall
     highestY.set(entity, tf.y);
+    fallTicks.set(entity, 0);
   }
 
   const was = wasFalling.get(entity) ?? false;
-  if (was && grounded) {
+  const ticks = fallTicks.get(entity) ?? 0;
+  if (was && grounded && ticks >= MIN_FALL_TICKS) {
     const origin = highestY.get(entity);
     const fallDist = origin !== undefined ? origin - tf.y : 0;
-    if (playerTags.has(entity)) {
-      fallBus?.emit('PlayerLand', { fallDist });
-    }
+    if (playerTags.has(entity)) fallBus?.emit('PlayerLand', { fallDist });
     applyFallDamage(entity, tf.y);
   }
 

@@ -1,6 +1,5 @@
-import { getAtlasIndex } from '../world/block/blockRegistry';
-import { BLOCKS_PER_ROW, NET_COLS, NET_ROWS } from '../render/textureAtlas';
 import { BlockType } from '../world/block/blockType';
+import { getFaceTextureIndex, TEXTURES_PER_ROW, S } from '../render/textureAtlas';
 
 const ICON_SIZE = 64,
   TILE = 32;
@@ -173,10 +172,10 @@ export async function preloadItemSprites(): Promise<void> {
 
 // ─── Block icon rendering (isometric from atlas) ────────────────────────────
 
-function getFacePixelPos(idx: number, netCol: number, netRow: number): [number, number] {
-  const cellCol = idx % BLOCKS_PER_ROW;
-  const cellRow = Math.floor(idx / BLOCKS_PER_ROW);
-  return [(cellCol * NET_COLS + netCol) * TILE, (cellRow * NET_ROWS + netRow) * TILE];
+function getTexPixelPos(texIdx: number): [number, number] {
+  const col = texIdx % TEXTURES_PER_ROW;
+  const row = Math.floor(texIdx / TEXTURES_PER_ROW);
+  return [col * S, row * S];
 }
 
 function drawFace(
@@ -203,11 +202,10 @@ function drawFace(
 }
 
 function renderIsometricIcon(blockType: number, atlas: HTMLCanvasElement): string {
-  const idx = getAtlasIndex(blockType);
-  if (idx < 0) return '';
-  const [topX, topY] = getFacePixelPos(idx, 1, 0);
-  const [frontX, frontY] = getFacePixelPos(idx, 1, 1);
-  const [rightX, rightY] = getFacePixelPos(idx, 2, 1);
+  const bt = blockType as BlockType;
+  const [topX, topY] = getTexPixelPos(getFaceTextureIndex(bt, 0));
+  const [frontX, frontY] = getTexPixelPos(getFaceTextureIndex(bt, 2));
+  const [rightX, rightY] = getTexPixelPos(getFaceTextureIndex(bt, 5));
   const cvs = document.createElement('canvas');
   cvs.width = ICON_SIZE;
   cvs.height = ICON_SIZE;
