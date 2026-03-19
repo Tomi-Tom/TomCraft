@@ -12,6 +12,7 @@ import {
   getLookTarget,
   getGhostTarget,
 } from '../gameplay/systems/blockInteraction';
+import { isCreative } from '../gameplay/systems/blockInteractionHelpers';
 import { readBlock } from '../gameplay/systems/blockRaycast';
 import { blockHardness } from '../gameplay/systems/blockInteractionHelpers';
 import { getDaylightFactor } from '../gameplay/systems/dayNightSystem';
@@ -28,7 +29,7 @@ export function updateEffects(
   const lookT = getLookTarget();
   const hardness = lookT && cm ? blockHardness(readBlock(lookT.x, lookT.y, lookT.z, cm)) : 0;
   updateHighlight(rs.hl, lookT, getBreakProgress(), hardness);
-  updateGhostPreview(rs.hl, getGhostTarget());
+  updateGhostPreview(rs.hl, isCreative() ? getGhostTarget() : null);
   updateParticles(rs.particles, dt);
   updatePlaceBounce();
   if (playerPos) updateAmbientEffects(rs.ambient, dt, playerPos, getDaylightFactor());
