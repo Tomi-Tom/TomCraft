@@ -27,7 +27,7 @@ varying vec3 vNormal;
 
 
 void main() {
-  float dayNight = mix(0.22, 1.0, uDaylight);
+  float dayNight = mix(0.35, 1.0, uDaylight);
   float aoFactor = mix(0.4, 1.0, vAo);
 
   // Shadow

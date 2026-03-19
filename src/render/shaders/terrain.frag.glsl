@@ -32,7 +32,7 @@ const float GRASS_TOP_IDX = 0.0;
 const float GRASS_SIDE_IDX = 2.0;
 
 void main() {
-  float dayNight = mix(0.22, 1.0, uDaylight);
+  float dayNight = mix(0.35, 1.0, uDaylight);
   float aoFactor = mix(0.4, 1.0, vAo);
 
   // Compute shadow from directional light
