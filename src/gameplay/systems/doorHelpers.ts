@@ -40,29 +40,30 @@ export function toggleDoor(
 ): void {
   const toggled = toggleDoorType(block);
   writeBlock(x, y, z, toggled, chunks);
+  bus.emit('BlockPlaced', { x, y, z, blockType: toggled });
+
   if (isFullDoor(block)) {
     const above = readBlock(x, y + 1, z, chunks);
     const below = readBlock(x, y - 1, z, chunks);
     if (isFullDoor(above)) {
-      writeBlock(x, y + 1, z, toggled, chunks);
-      bus.emit('BlockPlaced', { x, y: y + 1, z, blockType: toggled });
+      writeBlock(x, y + 1, z, toggleDoorType(above), chunks);
+      bus.emit('BlockPlaced', { x, y: y + 1, z, blockType: toggleDoorType(above) });
     }
     if (isFullDoor(below)) {
-      writeBlock(x, y - 1, z, toggled, chunks);
-      bus.emit('BlockPlaced', { x, y: y - 1, z, blockType: toggled });
+      writeBlock(x, y - 1, z, toggleDoorType(below), chunks);
+      bus.emit('BlockPlaced', { x, y: y - 1, z, blockType: toggleDoorType(below) });
     }
   }
   bus.emit('DoorToggled', { open: !isClosedDoor(toggled) });
-  bus.emit('BlockPlaced', { x, y, z, blockType: toggled });
 }
 
 /** Convert player yaw (radians) to door rotation (0-3). */
 export function yawToRotation(yaw: number): number {
   const deg = ((((-yaw * 180) / Math.PI) % 360) + 360) % 360;
-  if (deg >= 315 || deg < 45) return 0; // facing +Z
-  if (deg >= 45 && deg < 135) return 1; // facing +X
-  if (deg >= 135 && deg < 225) return 2; // facing -Z
-  return 3; // facing -X
+  if (deg >= 315 || deg < 45) return 0;
+  if (deg >= 45 && deg < 135) return 1;
+  if (deg >= 135 && deg < 225) return 2;
+  return 3;
 }
 
 /** Place a 2-block-tall door; returns false if placement is blocked. */
