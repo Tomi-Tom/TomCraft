@@ -161,7 +161,6 @@ const TINTED_TEXTURES = new Map<string, [number, number, number]>([
   ['leaves', FOLIAGE_TINT],
   ['birch_leaves', BIRCH_TINT],
   ['spruce_leaves', SPRUCE_TINT],
-  ['snow_grass_side', GRASS_TINT],
 ]);
 
 /** Apply a color multiply tint to a region of the canvas. */

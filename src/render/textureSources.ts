@@ -66,7 +66,7 @@ export const FACE_SOURCES: Record<string, Source> = {
   birch_leaves: f('birch_leaves.png'),
   spruce_leaves: f('spruce_leaves.png'),
   // Snow/podzol
-  snow_grass_top: f('grass_block_snow.png'),
+  snow_grass_top: f('snow.png'),
   snow_grass_side: f('grass_block_snow.png'),
   podzol_top: f('podzol_top.png'),
   podzol_side: f('podzol_side.png'),
