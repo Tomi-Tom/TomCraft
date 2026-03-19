@@ -209,12 +209,19 @@ function tryPlace(
   const slotIdx = HOTBAR_OFFSET + activeHotbarSlot;
   const slot = inv.slots[slotIdx];
   if (!slot || slot.count <= 0 || !isPlaceableBlock(slot.type)) return;
-  if (!placeBlock(px, py, pz, slot.type as BlockType, player, chunks)) return;
+  if (!placeBlock(px, py, pz, slot.type as BlockType, player, chunks, hit)) return;
   if (!playerTags.get(player.entity)?.creative) {
     slot.count -= 1;
     if (slot.count <= 0) inv.slots[slotIdx] = null;
   }
   bus.emit('BlockPlaced', { x: px, y: py, z: pz, blockType: slot.type });
+}
+
+function ladderRotFromNormal(nx: number, nz: number): number {
+  if (nz > 0) return 0; // placed on -Z face → ladder faces +Z
+  if (nx < 0) return 1; // placed on +X face → ladder faces -X
+  if (nz < 0) return 2; // placed on +Z face → ladder faces -Z
+  return 3; // placed on -X face → ladder faces +X
 }
 
 function placeBlock(
@@ -224,8 +231,15 @@ function placeBlock(
   type: BlockType,
   player: { entity: number; tf: PlayerTf },
   chunks: ChunkManager,
+  hit?: RayHit,
 ): boolean {
-  if (type === BlockType.LADDER && !hasAdjacentSolid(px, py, pz, chunks)) return false;
+  if (type === BlockType.LADDER) {
+    if (!hasAdjacentSolid(px, py, pz, chunks)) return false;
+    writeBlock(px, py, pz, type, chunks);
+    const rot = hit ? ladderRotFromNormal(hit.nx, hit.nz) : 0;
+    writeMeta(px, py, pz, rot, chunks);
+    return true;
+  }
   if (type === BlockType.BED_HEAD) return tryPlaceBed(px, py, pz, player, chunks, overlapsAABB);
   if (isClosedDoor(type)) return tryPlaceDoor(px, py, pz, type, player, chunks, overlapsAABB);
   writeBlock(px, py, pz, type, chunks);
