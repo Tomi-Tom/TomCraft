@@ -6,11 +6,12 @@ import { healths } from '../../gameplay/components/health';
 import { inputState } from '../../gameplay/components/inputState';
 import { createHungerSystem, notifyBlockMined } from '../../gameplay/systems/hungerSystem';
 import { EcsWorld } from '../../core/ecs/world';
-
-const EXHAUSTION_THRESHOLD = 4;
-const REGEN_FOOD_MIN = 18;
-const REGEN_INTERVAL = 80;
-const EXHAUSTION_MINE = 0.005;
+import {
+  EXHAUSTION_THRESHOLD,
+  REGEN_FOOD_MIN,
+  REGEN_INTERVAL,
+  EXHAUSTION_MINE,
+} from '../../gameplay/data/gameplayConstants';
 
 describe('HungerSystem', () => {
   let world: EcsWorld;
@@ -78,11 +79,11 @@ describe('HungerSystem', () => {
     transforms.set(player, { x: 0, y: 50, z: 0, rx: 0, ry: 0, rz: 0 });
     playerTags.set(player, { creative: false });
     // Set exhaustion so that sprinting one tick pushes it over the threshold
-    // EXHAUSTION_SPRINT = 0.1, set exhaustion to threshold - 0.05
+    // EXHAUSTION_SPRINT = 0.04, set exhaustion to threshold - 0.02
     hungers.set(player, {
       food: 20,
       saturation: 5,
-      exhaustion: EXHAUSTION_THRESHOLD - 0.05,
+      exhaustion: EXHAUSTION_THRESHOLD - 0.02,
       tickTimer: 0,
     });
     healths.set(player, { current: 20, max: 20 });
@@ -104,7 +105,7 @@ describe('HungerSystem', () => {
     hungers.set(player, {
       food: 20,
       saturation: 0,
-      exhaustion: EXHAUSTION_THRESHOLD - 0.05,
+      exhaustion: EXHAUSTION_THRESHOLD - 0.02,
       tickTimer: 0,
     });
     healths.set(player, { current: 20, max: 20 });
