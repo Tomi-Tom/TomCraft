@@ -10,7 +10,15 @@ import { mobTags, type MobType } from '../gameplay/components/mobTag';
 import { groundedMap } from '../gameplay/systems/collisionSystem';
 import { queryEntities } from '../core/ecs/query';
 import { worldToChunk, worldToLocal } from '../world/chunk/chunkCoord';
-import { getCtx, loadBuffer, playSound, playProceduralBuffer, BASE } from './audioEngine';
+import {
+  getCtx,
+  loadBuffer,
+  playSound,
+  playProceduralBuffer,
+  generateTone,
+  generateNoise,
+  BASE,
+} from './audioEngine';
 import {
   blockToMaterial,
   materialPitch,
@@ -127,7 +135,16 @@ function wireUIEvents(bus: EventBus): void {
   bus.on<{ open: boolean }>('DoorToggled', (d) =>
     playSound([`${BASE}/random/door_${d.open ? 'open' : 'close'}.ogg`], 0.7),
   );
-  bus.on('OpenCraftingTable', () => playSound([`${BASE}/random/chestopen.ogg`], 0.5));
+  bus.on('OpenCraftingTable', () =>
+    playProceduralBuffer(generateTone(0.1, 200, 'triangle'), 0.5, 0.05, 'uiOpen'),
+  );
+  bus.on('OpenFurnace', () =>
+    playProceduralBuffer(generateNoise(0.08, 300, 600), 0.5, 0.05, 'uiOpen'),
+  );
+  bus.on('OpenEnchant', () =>
+    playProceduralBuffer(generateTone(0.15, 800, 'sine'), 0.4, 0.08, 'uiOpen'),
+  );
+  bus.on('OpenChest', () => playSound([`${BASE}/random/chestopen.ogg`], 0.5, 0.05, 'uiOpen'));
 }
 
 export function updateSoundSystem(dt: number): void {
