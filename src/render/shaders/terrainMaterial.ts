@@ -36,7 +36,7 @@ function makeUniforms(atlas: THREE.Texture): TerrainUniforms {
   };
 }
 
-/** Opaque terrain material — depth write ON, no transparency */
+/** Opaque terrain material — uses shader discard for alpha test, not Three.js transparency */
 export function createTerrainMaterial(atlas: THREE.Texture): THREE.ShaderMaterial {
   const uniforms = THREE.UniformsUtils.merge([THREE.UniformsLib.lights, makeUniforms(atlas)]);
   return new THREE.ShaderMaterial({
@@ -44,7 +44,7 @@ export function createTerrainMaterial(atlas: THREE.Texture): THREE.ShaderMateria
     fragmentShader: fragSrc,
     uniforms,
     vertexColors: true,
-    transparent: true,
+    transparent: false,
     side: THREE.FrontSide,
     depthWrite: true,
     lights: true,
