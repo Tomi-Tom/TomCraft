@@ -20,7 +20,7 @@ export function initGameSubsystems(rs: RenderSystems, bus: EventBus): void {
   registerAchievementTriggers(bus);
   setTNTParticles(rs.particles);
   setProjectileParticles(rs.particles);
-  initActionParticles(bus, rs.particles);
+  initActionParticles(bus, rs.particles, rs.scenes.worldScene);
   initMinimap();
   initRemotePlayerRenderer(rs.scenes.worldScene);
   initTutorial();

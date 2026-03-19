@@ -18,16 +18,10 @@ import { updateSceneLighting, updateSunPosition } from './sceneManager';
 import { renderFrame, updateFrustum, updateClearColor, syncSkyCamera } from './renderer';
 import { processPendingMeshes, updateChunkFades, disposeAll } from './chunkMeshManager';
 import { updateLodLevels } from './chunkLod';
-import { updateHighlight, updateGhostPreview } from './effects/blockHighlight';
-import { updateParticles } from './effects/particles';
-import { updateBlockLights, disposeBlockLights } from './effects/blockLights';
-import { updateAmbientEffects, disposeAmbientEffects } from './effects/ambientEffects';
-import {
-  updateWeather,
-  tryThunder,
-  getFlashIntensity,
-  disposeWeather,
-} from './effects/weatherSystem';
+import { disposeBlockLights } from './effects/blockLights';
+import { disposeAmbientEffects } from './effects/ambientEffects';
+import { getFlashIntensity, disposeWeather } from './effects/weatherSystem';
+import { updateEffects } from './renderEffectsUpdate';
 import { updateSky as updateSkyObj, getSunDirection, getSkyColor } from './sky/skyRenderer';
 import { updateRenderSystem, initPlayerModel } from './systems/renderSystem';
 import { ensurePlayerPreview, updatePlayerPreview } from './systems/playerPreview';
@@ -37,18 +31,7 @@ import {
   updateFallingBlockRenderer,
   disposeFallingBlockRenderer,
 } from './systems/fallingBlockRenderer';
-import {
-  type FirstPersonHandState,
-  updateFirstPersonHand,
-  disposeFirstPersonHand,
-} from './systems/firstPersonHand';
-import {
-  getBreakProgress,
-  getLookTarget,
-  getGhostTarget,
-} from '../gameplay/systems/blockInteraction';
-import { readBlock } from '../gameplay/systems/blockRaycast';
-import { blockHardness } from '../gameplay/systems/blockInteractionHelpers';
+import { type FirstPersonHandState, disposeFirstPersonHand } from './systems/firstPersonHand';
 import { getDaylightFactor, getGameTime } from '../gameplay/systems/dayNightSystem';
 import { inputState } from '../gameplay/components/inputState';
 import { updateHud } from '../ui/hud';
@@ -114,26 +97,6 @@ function updateSystems(
   updateItemDropRenderer(rs.idSys, ecs, dt);
   updateFallingBlockRenderer(rs.fbSys, ecs);
   updateEffects(rs, ecs, dt, playerPos, cm);
-}
-
-function updateEffects(
-  rs: RenderSystems,
-  ecs: EcsWorld,
-  dt: number,
-  playerPos?: { x: number; y: number; z: number },
-  cm?: ChunkManager,
-): void {
-  const lookT = getLookTarget();
-  const hardness = lookT && cm ? blockHardness(readBlock(lookT.x, lookT.y, lookT.z, cm)) : 0;
-  updateHighlight(rs.hl, lookT, getBreakProgress(), hardness);
-  updateGhostPreview(rs.hl, getGhostTarget());
-  updateParticles(rs.particles, dt);
-  if (playerPos) updateAmbientEffects(rs.ambient, dt, playerPos, getDaylightFactor());
-  updateWeather(rs.weather, dt, playerPos, getDaylightFactor());
-  tryThunder(rs.weather, dt);
-  if (cm) updateBlockLights(rs.blockLights, cm, dt, playerPos);
-  if (!inputState.thirdPerson) updateFirstPersonHand(rs.hand, ecs, dt);
-  rs.hand.scene.visible = !inputState.thirdPerson;
 }
 
 function renderScene(rs: RenderSystems): void {

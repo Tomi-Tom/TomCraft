@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 import type { EventBus } from '../../core/events/eventBus';
 import type { ParticleSystemState } from './particles';
 import { spawnBlockBreak } from './particles';
@@ -53,6 +54,47 @@ function onBlockPlaced(ps: ParticleSystemState, ev: PlaceEvent): void {
   }
 }
 
+let bounceMesh: THREE.Mesh | null = null;
+let bounceStart = -1;
+const BOUNCE_DUR = 0.2;
+const BOUNCE_PEAK = 1.15;
+
+function initBounceMesh(scene: THREE.Scene): THREE.Mesh {
+  const geo = new THREE.BoxGeometry(1.01, 1.01, 1.01);
+  const mat = new THREE.MeshBasicMaterial({
+    color: 0xffffff,
+    wireframe: true,
+    transparent: true,
+    depthWrite: false,
+  });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.visible = false;
+  scene.add(mesh);
+  return mesh;
+}
+
+function triggerPlaceBounce(ev: PlaceEvent): void {
+  if (!bounceMesh) return;
+  bounceMesh.position.set(ev.x + 0.5, ev.y + 0.5, ev.z + 0.5);
+  bounceMesh.visible = true;
+  bounceStart = performance.now() / 1000;
+}
+
+export function updatePlaceBounce(): void {
+  if (!bounceMesh || bounceStart < 0) return;
+  const t = performance.now() / 1000 - bounceStart;
+  if (t >= BOUNCE_DUR) {
+    bounceMesh.visible = false;
+    bounceStart = -1;
+    return;
+  }
+  const p = t / BOUNCE_DUR;
+  const scale = 1 + (BOUNCE_PEAK - 1) * Math.sin(p * Math.PI);
+  bounceMesh.scale.setScalar(scale);
+  const mat = bounceMesh.material as THREE.MeshBasicMaterial;
+  mat.opacity = 1 - p;
+}
+
 function onFallDamage(ps: ParticleSystemState, ev: FallDamageEvent): void {
   const count = Math.min(ev.damage, 3) * FALL_DUST_COUNT;
   for (let i = 0; i < count; i++) {
@@ -79,12 +121,20 @@ function ensureFlashStyle(): void {
   document.head.appendChild(s);
 }
 
-export function initActionParticles(bus: EventBus, particles: ParticleSystemState): void {
+export function initActionParticles(
+  bus: EventBus,
+  particles: ParticleSystemState,
+  scene?: THREE.Scene,
+): void {
   ensureFlashStyle();
+  if (scene) bounceMesh = initBounceMesh(scene);
   bus.on<PosEvent>('FoodEaten', (ev) => onFoodEaten(particles, ev));
   bus.on<PosEvent>('CriticalHit', (ev) => onCriticalHit(particles, ev));
   bus.on<PosEvent>('XpGained', (ev) => onXpGained(particles, ev));
-  bus.on<PlaceEvent>('BlockPlaced', (ev) => onBlockPlaced(particles, ev));
+  bus.on<PlaceEvent>('BlockPlaced', (ev) => {
+    onBlockPlaced(particles, ev);
+    triggerPlaceBounce(ev);
+  });
   bus.on<PosEvent>('OpenChest', (ev) => onChestOpened(particles, ev));
   bus.on<FallDamageEvent>('FallDamage', (ev) => onFallDamage(particles, ev));
   bus.on<{ fallDist: number }>('PlayerLand', (d) => triggerLandingImpact(d.fallDist));
