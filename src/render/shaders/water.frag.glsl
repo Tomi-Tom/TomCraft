@@ -23,6 +23,7 @@ varying float vBlockLight;
 varying float vTileIndex;
 varying float vFogDepth;
 varying vec3 vWorldPos;
+varying vec3 vNormal;
 
 
 void main() {
@@ -96,7 +97,7 @@ void main() {
   vec3 waterColor = mix(waterTint, texel.rgb, 0.35);
 
   // Sky reflection on top faces (view-dependent fresnel approximation)
-  if (fi == 0) {
+  if (vNormal.y > 0.5) {
     vec3 viewDir = normalize(cameraPosition - vWorldPos);
     float fresnel = pow(1.0 - max(dot(viewDir, vec3(0.0, 1.0, 0.0)), 0.0), 3.0);
     vec3 skyColor = mix(vec3(0.5, 0.7, 1.0), uFogColor, 0.5) * dayNight;

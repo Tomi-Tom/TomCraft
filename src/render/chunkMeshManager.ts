@@ -17,8 +17,6 @@ interface ChunkMeshPair {
   opaque: THREE.Mesh;
   water: THREE.Mesh | null;
 }
-const FADE_DURATION = 0.2,
-  FADE_START_SCALE = 0.8;
 
 export interface ChunkMeshManagerState {
   meshes: Map<string, ChunkMeshPair>;
@@ -147,9 +145,6 @@ function rebuildChunkMesh(
     water = buildMesh(createGeometry(data.water), waterMat, px, pz, false, 1);
     scene.add(water);
   }
-  opaque.scale.y = FADE_START_SCALE;
-  if (water) water.scale.y = FADE_START_SCALE;
-  state.fadingChunks.set(key, 0);
   state.meshes.set(key, { opaque, water });
 }
 
@@ -167,18 +162,8 @@ function createGeometry(data: MeshData): THREE.BufferGeometry {
   return geo;
 }
 
-export function updateChunkFades(state: ChunkMeshManagerState, dt: number): void {
-  for (const [key, elapsed] of state.fadingChunks) {
-    const t = Math.min((elapsed + dt) / FADE_DURATION, 1);
-    const s = FADE_START_SCALE + (1 - FADE_START_SCALE) * t;
-    const pair = state.meshes.get(key);
-    if (pair) {
-      pair.opaque.scale.y = s;
-      if (pair.water) pair.water.scale.y = s;
-    }
-    if (t >= 1) state.fadingChunks.delete(key);
-    else state.fadingChunks.set(key, elapsed + dt);
-  }
+export function updateChunkFades(_state: ChunkMeshManagerState, _dt: number): void {
+  // Disabled — Y-only scaling caused visual glitches
 }
 
 export function removeChunkMesh(

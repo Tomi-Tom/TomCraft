@@ -15,6 +15,7 @@ varying float vBlockLight;
 varying float vTileIndex;
 varying float vFogDepth;
 varying vec3 vWorldPos;
+varying vec3 vNormal;
 
 void main() {
   vUv = uv;
@@ -22,6 +23,7 @@ void main() {
   vAo = ao;
   vBlockLight = blockLight;
   vTileIndex = tileIndex;
+  vNormal = normal;
 
   vec3 objectNormal = normal;
   vec3 transformedNormal = normalMatrix * objectNormal;
