@@ -3,7 +3,7 @@ import type { EventBus } from '../../core/events/eventBus';
 import { DAY_CYCLE_DURATION } from '../../core/utils/constants';
 import { setIsNight } from './spawnSystem';
 
-let gameTime = 0;
+let gameTime = 0.11; // start at midday
 let previousPhase: 'day' | 'night' = 'day';
 
 export function getGameTime(): number {
