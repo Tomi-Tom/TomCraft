@@ -139,6 +139,8 @@ function buildDebugText(
     `Light: ${light}`,
     `Time: ${hh}:${mm} (${(time * 100).toFixed(0)}%)`,
   ];
+  const perf = performance as unknown as Record<string, { usedJSHeapSize: number }>;
+  if (perf.memory) lines.push(`Mem: ${(perf.memory.usedJSHeapSize / 1048576).toFixed(0)}MB`);
   if (mob) lines.push(`Looking at: ${mob[0].toUpperCase()}${mob.slice(1)}`);
   return lines.join('\n');
 }
