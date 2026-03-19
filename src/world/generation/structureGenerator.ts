@@ -6,12 +6,13 @@ import { setVGlobal } from './pendingDecorations';
 import { buildDungeon } from './structureTemplates';
 import { getBlueprint, getStructureSize } from './structureLookup';
 import { getLastVillageBedPositions } from './structureBlueprintsVillage';
+import type { StructureLootTag } from '../../gameplay/data/lootTables';
 
 export interface ChestPlacement {
   wx: number;
   wy: number;
   wz: number;
-  tier: 'A' | 'B' | 'C';
+  tier: 'A' | 'B' | 'C' | StructureLootTag;
   seed: number;
 }
 export interface SpawnerPlacement {
@@ -202,6 +203,32 @@ function placeStructureBlocks(
   if (info.level === 'C') queueVillagerSpawnsForVillage(info, originY);
 }
 
+/** Map a biome + structure level to an appropriate loot tag. */
+function getLootTag(biome: Biome, level: 'A' | 'B' | 'C'): StructureLootTag {
+  switch (biome) {
+    case Biome.PLAINS:
+    case Biome.SAVANNA:
+      return 'village'; // wells, farms, villages
+    case Biome.FOREST:
+    case Biome.BIRCH_FOREST:
+    case Biome.JUNGLE:
+    case Biome.SWAMP:
+      return level === 'C' ? 'village' : 'cabin'; // hamlets (village-like) or cabins
+    case Biome.TAIGA:
+      return level === 'C' ? 'outpost' : 'cabin'; // outpost or watchtower/totem
+    case Biome.SNOW:
+      return level === 'C' ? 'village' : 'cabin'; // snow village or igloo/chalet
+    case Biome.DESERT:
+      return 'desert_temple'; // giant cactus, desert temple, oasis
+    case Biome.MESA:
+      return level === 'C' ? 'village' : 'dungeon'; // pueblo or ruins/abandoned mine
+    case Biome.MOUNTAIN:
+      return level === 'C' ? 'monastery' : 'cabin'; // monastery or cairn/refuge
+    default:
+      return 'village';
+  }
+}
+
 function placeStructureChests(
   voxels: Uint8Array,
   cx: number,
@@ -213,6 +240,7 @@ function placeStructureChests(
   const count = info.level === 'A' ? 1 : info.level === 'B' ? 2 : 3;
   const qx = Math.floor(info.sizeX / 4),
     qz = Math.floor(info.sizeZ / 4);
+  const tag = getLootTag(info.biome, info.level);
   for (let i = 0; i < count; i++) {
     const h = columnHash(hash, i * 3137, 0xdead);
     const dx = ((h & 0xff) % (qx * 2 + 1)) - qx;
@@ -223,7 +251,7 @@ function placeStructureChests(
     const lx = wx - cx * CHUNK_WIDTH,
       lz = wz - cz * CHUNK_DEPTH;
     setVGlobal(voxels, cx, cz, lx, wy, lz, BlockType.CHEST);
-    pendingChests.push({ wx, wy, wz, tier: info.level, seed: columnHash(wx, wz, hash + i * 1009) });
+    pendingChests.push({ wx, wy, wz, tier: tag, seed: columnHash(wx, wz, hash + i * 1009) });
   }
 }
 
@@ -244,7 +272,7 @@ function placeDungeons(voxels: Uint8Array, cx: number, cz: number, seed: number)
       const wx = centerWx + block.rx,
         wz = centerWz + block.rz;
       const chestSeed = columnHash(wx, wz, hash + chestIdx * 1009);
-      pendingChests.push({ wx, wy: block.ry, wz, tier: 'B', seed: chestSeed });
+      pendingChests.push({ wx, wy: block.ry, wz, tier: 'dungeon', seed: chestSeed });
       chestIdx++;
     } else if (block.type === BlockType.SPAWNER) {
       pendingSpawners.push({
