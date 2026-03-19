@@ -32,7 +32,7 @@ export interface GameSettings {
 const STORAGE_KEY = 'tomcraft_settings';
 
 const DEFAULTS: GameSettings = {
-  renderDistance: 4,
+  renderDistance: 6,
   fov: 75,
   fpsLimit: 0,
   fullscreen: false,
