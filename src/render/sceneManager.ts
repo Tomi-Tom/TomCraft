@@ -67,20 +67,30 @@ export function updateSceneLighting(
   const fogScale = daylight > 0.5 ? 1.0 : daylight > 0.2 ? 0.8 : 0.65;
   fog.near = maxDist * 0.5 + (1 - daylight) * 15;
   fog.far = (maxDist * 0.9 + daylight * maxDist * 0.1) * fogScale;
-  // Ambient stays moderate at night, brighter during day (synced with sky)
-  state.ambientLight.intensity = 0.12 + daylight * 0.45;
-  // Tint ambient: orange at sunrise/sunset, blue moonlight at night
+  // Ambient: minimum 0.25 at night so the world is always visible
+  state.ambientLight.intensity = 0.25 + daylight * 0.35;
+  // Tint: warm orange during day, cool blue-white moonlight at night
   const sunsetBlend = daylight >= 0.2 && daylight <= 0.4 ? 1 - Math.abs(daylight - 0.3) / 0.1 : 0;
-  const nightBlend = daylight < 0.1 ? 1 - daylight / 0.1 : 0;
-  const r = 1 + sunsetBlend * 0.15 - nightBlend * 0.15;
-  const g = 1 - sunsetBlend * 0.1 - nightBlend * 0.1;
-  const b = 1 - sunsetBlend * 0.25 + nightBlend * 0.2;
-  state.ambientLight.color.setRGB(r, g, b);
-  // Sun/moon intensity — smoother transition matching sky brightness
-  state.sunLight.intensity = Math.max(0.08, daylight * 0.85);
-  // Warm sun color during day, cool blue-ish moonlight at night
-  const warmth = Math.max(0, daylight - 0.3) / 0.7;
-  state.sunLight.color.setRGB(0.6 + warmth * 0.4, 0.6 + warmth * 0.35, 0.7 + warmth * 0.1);
+  const nightBlend = daylight < 0.15 ? 1 - daylight / 0.15 : 0;
+  const ar = 1 + sunsetBlend * 0.15 - nightBlend * 0.12;
+  const ag = 1 - sunsetBlend * 0.1 + nightBlend * 0.02;
+  const ab = 1 - sunsetBlend * 0.25 + nightBlend * 0.18;
+  state.ambientLight.color.setRGB(ar, ag, ab);
+  // Sun: warm yellow-orange tint during day
+  // Moon: cool blue-white at night, weaker but still visible
+  const moonIntensity = 0.18;
+  state.sunLight.intensity = Math.max(moonIntensity, daylight * 0.85);
+  if (daylight > 0.3) {
+    // Daytime: warm yellow-orange sun
+    state.sunLight.color.setRGB(1.05, 0.95, 0.82);
+  } else if (daylight < 0.1) {
+    // Night: cool blue-white moonlight
+    state.sunLight.color.setRGB(0.7, 0.75, 0.95);
+  } else {
+    // Transition: lerp between moon and sun colors
+    const t = (daylight - 0.1) / 0.2;
+    state.sunLight.color.setRGB(0.7 + t * 0.35, 0.75 + t * 0.2, 0.95 - t * 0.13);
+  }
 }
 
 export function updateSunPosition(
