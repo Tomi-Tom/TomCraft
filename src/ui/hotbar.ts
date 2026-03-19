@@ -132,8 +132,14 @@ export class HotbarUI {
     const HOTBAR_OFF = 27;
     this.slotEls.forEach((el, i) => {
       el.addEventListener('mouseenter', () => {
-        const slot = this.lastInv?.slots[HOTBAR_OFF + i];
-        if (slot) showItemTooltip(slot.type, slot.count);
+        const inv = this.lastInv;
+        const slot = inv?.slots[HOTBAR_OFF + i];
+        if (!slot || !inv) return;
+        let total = 0;
+        for (const s of inv.slots) {
+          if (s?.type === slot.type) total += s.count;
+        }
+        showItemTooltip(slot.type, slot.count, undefined, undefined, total);
       });
       el.addEventListener('mouseleave', () => hideItemTooltip());
     });

@@ -63,6 +63,7 @@ export function showItemTooltip(
   count: number,
   durability?: number,
   maxDurability?: number,
+  totalCount?: number,
 ): void {
   if (!tooltip) return;
 
@@ -71,6 +72,10 @@ export function showItemTooltip(
 
   if (count > 1) {
     html += `<div style="color:#888;">x${count}</div>`;
+  }
+
+  if (totalCount !== undefined && totalCount > count) {
+    html += `<div style="color:#8af;">Total: ${totalCount}</div>`;
   }
 
   const damage = TOOL_DAMAGE[blockType];

@@ -2,7 +2,8 @@ import * as THREE from 'three';
 
 let _lastFogNear = -1,
   _lastFogFar = -1,
-  _lastDaylight = -1;
+  _lastDaylight = -1,
+  _smoothDaylight = -1;
 const _lastFogColor = new THREE.Color(-1, -1, -1);
 
 interface HasMaterials {
@@ -20,7 +21,12 @@ export function flushShaderUniforms(
   fog: THREE.Color,
   sceneFog: THREE.Fog,
   dl: number,
+  dt: number = 0,
 ): void {
+  if (_smoothDaylight < 0) _smoothDaylight = dl;
+  const rate = Math.min(1, 2 * dt);
+  _smoothDaylight += (dl - _smoothDaylight) * rate;
+  dl = _smoothDaylight;
   if (!_lastFogColor.equals(fog)) {
     rs.material.uniforms['uFogColor'].value.copy(fog);
     rs.waterMaterial.uniforms['uFogColor'].value.copy(fog);
