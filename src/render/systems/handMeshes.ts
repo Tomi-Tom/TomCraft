@@ -40,8 +40,8 @@ export function createBlockMesh(blockType: number, atlasCanvas: HTMLCanvasElemen
       map: extractTile(atlasCanvas, getFaceTextureIndex(blockType as BlockType, fi)),
     });
   });
-  const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.22, 0.22), mats);
-  mesh.position.set(0, -0.36, -0.06);
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.24, 0.24), mats);
+  mesh.position.set(0.02, -0.68, -0.1);
   return mesh;
 }
 
@@ -62,7 +62,7 @@ export function createToolMesh(blockType: number): THREE.Mesh {
   const m = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.01, 0.01));
   m.visible = false;
   m.add(g);
-  m.position.set(0, -0.38, -0.06);
+  m.position.set(0.02, -0.62, -0.08);
   m.rotation.z = -0.4;
   return m;
 }

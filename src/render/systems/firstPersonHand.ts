@@ -72,14 +72,18 @@ export function createFirstPersonHand(): FirstPersonHandState {
 
 function buildArmMesh(scene: THREE.Scene): THREE.Group {
   const g = new THREE.Group();
-  g.add(skin(0x3cb0c8, 0.19, 0.22, 0.19, -0.05)); // sleeve
-  g.add(skin(0xc8a882, 0.16, 0.18, 0.16, -0.2)); // upper forearm
-  g.add(skin(0xbf9e78, 0.14, 0.16, 0.14, -0.37)); // lower forearm
-  const h = skin(0xd4ad8a, 0.13, 0.1, 0.15, -0.49); // hand
-  h.position.z = -0.01;
+  // Upper arm (shoulder area, partially off-screen)
+  g.add(skin(0x3cb0c8, 0.18, 0.3, 0.18, 0.15)); // sleeve
+  // Forearm — long and visible
+  g.add(skin(0xc8a882, 0.15, 0.35, 0.15, -0.15)); // upper forearm
+  g.add(skin(0xbf9e78, 0.14, 0.3, 0.14, -0.42)); // lower forearm
+  // Hand — wider, at the end of the arm
+  const h = skin(0xd4ad8a, 0.15, 0.12, 0.18, -0.6);
+  h.position.z = -0.02;
   g.add(h);
-  g.position.set(0.42, -0.38, -0.55);
-  g.rotation.set(-0.15, -0.35, 0.15);
+  // Position: bottom-right, angled like holding something
+  g.position.set(0.45, -0.5, -0.6);
+  g.rotation.set(-0.2, -0.4, 0.1);
   scene.add(g);
   return g;
 }
@@ -117,14 +121,14 @@ function applySwitchAnimation(s: FirstPersonHandState, dt: number): void {
   s.switchTimer += dt;
   const t = Math.min(s.switchTimer / SWITCH_HALF, 1);
   if (s.switchPhase === 'lowering') {
-    s.armGroup.position.y = -0.38 - 0.3 * t;
+    s.armGroup.position.y = REST_Y - 0.3 * t;
     if (t >= 1) {
       updateHeldItem(s, s.pendingBlock);
       s.switchPhase = 'raising';
       s.switchTimer = 0;
     }
   } else {
-    s.armGroup.position.y = -0.38 - 0.3 * (1 - t);
+    s.armGroup.position.y = REST_Y - 0.3 * (1 - t);
     if (t >= 1) s.switchPhase = 'idle';
   }
 }
@@ -149,22 +153,25 @@ function updateHeldItem(s: FirstPersonHandState, blockType: number): void {
   if (s.blockMesh) s.armGroup.add(s.blockMesh);
 }
 
+const REST_Y = -0.5;
+const REST_RX = -0.2;
+const REST_RZ = 0.1;
+
 function animateSwing(s: FirstPersonHandState, dt: number): void {
   s.swingVel = Math.min(s.swingVel + dt * 18, 14);
   s.swingPhase += s.swingVel * dt;
   const sw = Math.sin(s.swingPhase) * 0.55;
-  s.armGroup.rotation.x = -0.15 + sw;
-  s.armGroup.rotation.z = 0.15 + Math.sin(s.swingPhase * 0.8) * 0.12;
-  s.armGroup.position.y = -0.38 + Math.abs(sw) * 0.03;
+  s.armGroup.rotation.x = REST_RX + sw;
+  s.armGroup.rotation.z = REST_RZ + Math.sin(s.swingPhase * 0.8) * 0.12;
+  s.armGroup.position.y = REST_Y + Math.abs(sw) * 0.03;
 }
 
 function animatePunch(s: FirstPersonHandState, dt: number): void {
-  const total = 0.25;
-  const t = 1 - s.punchTimer / total;
+  const t = 1 - s.punchTimer / 0.25;
   const angle = (t < 0.35 ? t / 0.35 : (1 - t) / 0.65) * 0.8;
-  s.armGroup.rotation.x = -0.15 + angle;
-  s.armGroup.rotation.z = 0.15 - angle * 0.3;
-  s.armGroup.position.y = -0.38 + angle * 0.04;
+  s.armGroup.rotation.x = REST_RX + angle;
+  s.armGroup.rotation.z = REST_RZ - angle * 0.3;
+  s.armGroup.position.y = REST_Y + angle * 0.04;
   s.punchTimer = Math.max(s.punchTimer - dt, 0);
 }
 
@@ -173,9 +180,9 @@ function animateIdle(s: FirstPersonHandState, dt: number): void {
   s.swingVel *= 0.85;
   s.bobPhase += dt * 1.8;
   const bob = Math.sin(s.bobPhase) * 0.008;
-  s.armGroup.rotation.x = -0.15 + bob + s.swingPhase * 0.1;
-  s.armGroup.rotation.z = 0.15 + Math.sin(s.bobPhase * 0.6) * 0.004;
-  s.armGroup.position.y = -0.38 + Math.sin(s.bobPhase * 0.7) * 0.004;
+  s.armGroup.rotation.x = REST_RX + bob + s.swingPhase * 0.1;
+  s.armGroup.rotation.z = REST_RZ + Math.sin(s.bobPhase * 0.6) * 0.004;
+  s.armGroup.position.y = REST_Y + Math.sin(s.bobPhase * 0.7) * 0.004;
 }
 
 export function disposeFirstPersonHand(state: FirstPersonHandState): void {
