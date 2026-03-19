@@ -84,9 +84,9 @@ export const FACE_SOURCES: Record<string, Source> = {
   sandstone: f('sandstone.png'),
   stone_bricks: f('stone_bricks.png'),
   red_sandstone: f('red_sandstone.png'),
-  snow_block: f('grass_block_snow.png'),
+  snow_block: f('snow.png'),
   mossy_stone_bricks: f('mossy_stone_bricks.png'),
-  fence: f('acacia_fence.png'),
+  fence: f('oak_fence.png'),
   ladder: f('ladder.png'),
   lantern: f('lantern.png'),
   wool: f('white_wool.png'),
@@ -109,21 +109,21 @@ export const FACE_SOURCES: Record<string, Source> = {
   door_spruce_open_side: f('spruce_door_bottom.png'),
   // Torch
   torch: f('torch.png'),
-  // Chest (use oak_planks as fallback since no chest texture in pack)
-  chest_top: f('oak_planks.png'),
-  chest_bottom: f('oak_planks.png'),
-  chest_side: f('oak_planks.png'),
+  // Chest (extracted from entity sheet)
+  chest_top: f('chest_top.png'),
+  chest_bottom: f('chest_top.png'),
+  chest_side: f('chest_front.png'),
   // Furnace
   furnace_top: f('furnace_top.png'),
   furnace_front: f('furnace_front.png'),
   furnace_lit_front: f('furnace_front_on.png'),
-  // Beds (fallback to planks)
-  bed_head_top: f('oak_planks.png'),
-  bed_head_bottom: f('oak_planks.png'),
-  bed_head_side: f('oak_planks.png'),
-  bed_foot_top: f('oak_planks.png'),
-  bed_foot_bottom: f('oak_planks.png'),
-  bed_foot_side: f('oak_planks.png'),
+  // Beds (extracted from entity sheet)
+  bed_head_top: f('bed_head_top.png'),
+  bed_head_bottom: f('bed_head_bottom.png'),
+  bed_head_side: f('bed_head_side.png'),
+  bed_foot_top: f('bed_foot_top.png'),
+  bed_foot_bottom: f('bed_foot_bottom.png'),
+  bed_foot_side: f('bed_foot_side.png'),
   // TNT / Spawner
   tnt_top: f('tnt_top.png'),
   tnt_bottom: f('tnt_bottom.png'),
@@ -141,9 +141,9 @@ export const FACE_SOURCES: Record<string, Source> = {
   redstone_torch_off: f('redstone_torch_off.png'),
   lever: f('lever.png'),
   repeater: f('repeater.png'),
-  repeater_on: f('repeater.png'),
+  repeater_on: f('repeater_on.png'),
   comparator: f('comparator.png'),
-  comparator_on: f('comparator.png'),
+  comparator_on: f('comparator_on.png'),
   redstone_lamp: f('redstone_lamp.png'),
   redstone_lamp_on: f('redstone_lamp_on.png'),
   // Pistons
