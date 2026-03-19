@@ -145,37 +145,74 @@ const TRANSPARENT_TEXTURES = new Set([
   'fence_gate_oak_open',
 ]);
 
+/**
+ * Grayscale textures that Minecraft tints with biome colors at runtime.
+ * We apply the tint at atlas build time.  Map: texture name → [r, g, b] (0-255).
+ */
+const GRASS_TINT: [number, number, number] = [124, 189, 107];
+const FOLIAGE_TINT: [number, number, number] = [106, 173, 90];
+const BIRCH_TINT: [number, number, number] = [128, 180, 100];
+const SPRUCE_TINT: [number, number, number] = [97, 153, 97];
+const TINTED_TEXTURES = new Map<string, [number, number, number]>([
+  ['grass_top', GRASS_TINT],
+  ['grass_side', GRASS_TINT],
+  ['tall_grass', GRASS_TINT],
+  ['fern', GRASS_TINT],
+  ['leaves', FOLIAGE_TINT],
+  ['birch_leaves', BIRCH_TINT],
+  ['spruce_leaves', SPRUCE_TINT],
+  ['snow_grass_side', GRASS_TINT],
+]);
+
+/** Apply a color multiply tint to a region of the canvas. */
+function applyTint(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  tint: [number, number, number],
+): void {
+  const imageData = ctx.getImageData(x, y, w, h);
+  const d = imageData.data;
+  for (let i = 0; i < d.length; i += 4) {
+    d[i] = (d[i] * tint[0]) >> 8;
+    d[i + 1] = (d[i + 1] * tint[1]) >> 8;
+    d[i + 2] = (d[i + 2] * tint[2]) >> 8;
+  }
+  ctx.putImageData(imageData, x, y);
+}
+
+async function drawOneFace(
+  ctx: CanvasRenderingContext2D,
+  name: string,
+  dx: number,
+  dy: number,
+): Promise<void> {
+  const src = FACE_SOURCES[name];
+  if (!src) {
+    drawFallback(ctx, dx, dy);
+    return;
+  }
+  if (TRANSPARENT_TEXTURES.has(name)) ctx.clearRect(dx, dy, S, S);
+  if (isCubeNet(src)) {
+    const img = await loadCached(`${PACK_ROOT}/${src.file}.png`);
+    ctx.drawImage(img, src.col * SRC_TILE, src.row * SRC_TILE, SRC_TILE, SRC_TILE, dx, dy, S, S);
+  } else {
+    const img = await loadCached(`${PACK_ROOT}/${src.path}`);
+    ctx.drawImage(img, 0, 0, img.width, img.height, dx, dy, S, S);
+  }
+  const tint = TINTED_TEXTURES.get(name);
+  if (tint) applyTint(ctx, dx, dy, S, S, tint);
+}
+
 async function drawAllFaces(ctx: CanvasRenderingContext2D): Promise<void> {
   await Promise.all(
     TEXTURE_LIST.map(async (name, idx) => {
       const dx = (idx % TEXTURES_PER_ROW) * S;
       const dy = Math.floor(idx / TEXTURES_PER_ROW) * S;
-      const src = FACE_SOURCES[name];
-      if (!src) {
-        drawFallback(ctx, dx, dy);
-        return;
-      }
       try {
-        if (TRANSPARENT_TEXTURES.has(name)) ctx.clearRect(dx, dy, S, S);
-        if (isCubeNet(src)) {
-          // Cube-net format: extract a 16×16 face from the cross-layout PNG
-          const img = await loadCached(`${PACK_ROOT}/${src.file}.png`);
-          ctx.drawImage(
-            img,
-            src.col * SRC_TILE,
-            src.row * SRC_TILE,
-            SRC_TILE,
-            SRC_TILE,
-            dx,
-            dy,
-            S,
-            S,
-          );
-        } else {
-          // Individual PNG: draw the entire image as a single face
-          const img = await loadCached(`${PACK_ROOT}/${src.path}`);
-          ctx.drawImage(img, 0, 0, img.width, img.height, dx, dy, S, S);
-        }
+        await drawOneFace(ctx, name, dx, dy);
       } catch {
         drawFallback(ctx, dx, dy);
       }
