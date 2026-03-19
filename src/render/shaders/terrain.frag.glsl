@@ -27,6 +27,10 @@ varying vec3 vWorldPos;
 // Water texture index (updated for flat atlas)
 const float WATER_TEX_IDX = 4.0;
 
+// Grass texture indices for biome tinting
+const float GRASS_TOP_IDX = 0.0;
+const float GRASS_SIDE_IDX = 2.0;
+
 void main() {
   float dayNight = mix(0.08, 1.0, uDaylight);
   float aoFactor = mix(0.4, 1.0, vAo);
@@ -96,6 +100,17 @@ void main() {
     vec4 texel = texture2D(uAtlas, atlasUV);
 
     if (texel.a < 0.1) discard;
+
+    // Biome-based grass tinting using world-position noise
+    bool isGrassBlock = abs(ti - GRASS_TOP_IDX) < 0.5 || abs(ti - GRASS_SIDE_IDX) < 0.5;
+    if (isGrassBlock) {
+      float bx = vWorldPos.x * 0.01;
+      float bz = vWorldPos.z * 0.01;
+      float biomeN = sin(bx * 3.7) * cos(bz * 2.9) + sin(bx * 1.3 + bz * 0.7) * 0.5;
+      biomeN = biomeN / 1.5; // normalize to roughly [-1, 1]
+      vec3 tint = vec3(0.88 + biomeN * 0.12, 1.0 + biomeN * 0.06, 0.82 + biomeN * 0.08);
+      texel.rgb *= tint;
+    }
 
     float light = clamp(vColor.r * dayNight, 0.0, 1.0);
     float alpha = isWater ? 0.65 : texel.a;
