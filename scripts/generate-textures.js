@@ -891,18 +891,18 @@ const BLOCKS = {
 
 fs.mkdirSync(OUT_DIR, { recursive: true });
 
-// Remove all old PNG files in the directory
-for (const f of fs.readdirSync(OUT_DIR)) {
-  const fp = path.join(OUT_DIR, f);
-  if (fs.statSync(fp).isFile()) fs.rmSync(fp);
-}
-
-let written = 0;
+const forceAll = process.argv.includes('--force');
+let written = 0, skipped = 0;
 for (const [name, net] of Object.entries(BLOCKS)) {
   const file = path.join(OUT_DIR, `${name}.png`);
+  if (!forceAll && fs.existsSync(file)) {
+    skipped++;
+    continue;
+  }
   fs.writeFileSync(file, buildNet(net));
   console.log(`  ${name}.png  (${NW}×${NH})`);
   written++;
 }
 
-console.log(`\n✓ ${written} cube-net PNGs written to ${OUT_DIR}`);
+console.log(`\n✓ ${written} cube-net PNGs written, ${skipped} existing skipped`);
+if (skipped > 0) console.log(`  Use --force to overwrite existing textures`);
