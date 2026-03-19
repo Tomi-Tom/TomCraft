@@ -27,6 +27,7 @@ const BLOCK_NAMES: Partial<Record<number, string>> = {
 export class HotbarUI {
   private readonly slotEls: HTMLElement[];
   private readonly tooltipEl: HTMLElement | null;
+  private readonly selectorEl: HTMLElement | null;
   private tooltipTimer = 0;
   private lastActive = -1;
   private lastInv: Inventory | undefined;
@@ -35,6 +36,7 @@ export class HotbarUI {
     const bar = document.getElementById('hotbar');
     this.slotEls = bar ? Array.from(bar.querySelectorAll<HTMLElement>('.hb-slot')) : [];
     this.tooltipEl = document.getElementById('block-name');
+    this.selectorEl = document.getElementById('hb-selector');
     this.bindKeys();
     this.bindSlotHover();
   }
@@ -58,6 +60,9 @@ export class HotbarUI {
 
   private renderSlots(inv: Inventory, active: number): void {
     const HOTBAR_OFF = 27;
+    if (this.selectorEl) {
+      this.selectorEl.style.transform = `translateX(${active * 51}px)`;
+    }
     for (let i = 0; i < Math.min(9, this.slotEls.length); i++) {
       const el = this.slotEls[i];
       el.classList.toggle('active', i === active);
