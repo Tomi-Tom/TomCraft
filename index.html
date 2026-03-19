@@ -187,6 +187,12 @@ html, body { width: 100%; height: 100%; overflow: hidden; }
 @keyframes foodShake { 0%,100%{transform:translateY(0)} 25%{transform:translateY(-1px)} 75%{transform:translateY(1px)} }
 @keyframes foodFlash { 0%{filter:brightness(2) drop-shadow(0 0 4px rgba(220,170,60,0.8))} 100%{filter:brightness(1)} }
 
+/* Air bubbles — Gold & Void */
+#air-bar { display: flex; gap: 1px; justify-content: center; }
+.air-icon { width: 14px; height: 14px; font-size: 10px; text-align: center; line-height: 14px; color: rgba(100,180,255,0.7); filter: drop-shadow(0 0 2px rgba(100,180,255,0.3)); transition: color 0.2s; }
+.air-icon.half { color: rgba(100,180,255,0.35); }
+.air-icon.empty { color: rgba(184,142,74,0.1); filter: none; }
+
 /* XP bar — Gold & Void */
 #xp-bar {
   width: 364px; height: 4px;
@@ -1131,6 +1137,13 @@ html, body { width: 100%; height: 100%; overflow: hidden; }
     </div>
 
     <div id="xp-bar"><div id="xp-fill"></div><span id="xp-level">0</span></div>
+    <div id="air-bar" style="display:none">
+      <div class="air-icon">&#x25cf;</div><div class="air-icon">&#x25cf;</div>
+      <div class="air-icon">&#x25cf;</div><div class="air-icon">&#x25cf;</div>
+      <div class="air-icon">&#x25cf;</div><div class="air-icon">&#x25cf;</div>
+      <div class="air-icon">&#x25cf;</div><div class="air-icon">&#x25cf;</div>
+      <div class="air-icon">&#x25cf;</div><div class="air-icon">&#x25cf;</div>
+    </div>
     <div id="block-name" class="hidden"></div>
 
     <div id="hotbar">
