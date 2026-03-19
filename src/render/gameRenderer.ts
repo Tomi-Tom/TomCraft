@@ -193,11 +193,10 @@ function updateSkyFrame(
   updateSceneLighting(rs.scenes, dl, fog, rs.renderDist ?? 4);
   if (pp) updateSunPosition(rs.scenes, new THREE.Vector3(pp.x, pp.y + 1.6, pp.z), sdx, sdy, sdz);
   rs.sunDir.set(sdx, sdy, sdz).normalize();
-  flushShaderUniforms(rs, fog, rs.scenes.worldScene.fog as THREE.Fog, dl);
+  flushShaderUniforms(rs, fog, rs.scenes.worldScene.fog as THREE.Fog, dl, dt);
   updateClearColor(rs.rdr, fog);
   rs.scenes.sunLight.castShadow = dl > 0.05;
-  const flash = getFlashIntensity();
-  if (flash > 0) rs.scenes.ambientLight.intensity = 2.0;
+  if (getFlashIntensity() > 0) rs.scenes.ambientLight.intensity = 2.0;
 }
 
 export function disposeRenderSystems(rs: RenderSystems): void {
