@@ -119,16 +119,7 @@ async function loadCubeNet(file: string): Promise<HTMLImageElement> {
   return img;
 }
 
-export async function buildTextureAtlas(): Promise<THREE.CanvasTexture> {
-  const W = TEXTURES_PER_ROW * S;
-  const H = N_BLOCK_ROWS * S;
-  const canvas = document.createElement('canvas');
-  canvas.width = W;
-  canvas.height = H;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('Cannot create 2d context');
-  ctx.imageSmoothingEnabled = false;
-
+async function drawAllFaces(ctx: CanvasRenderingContext2D): Promise<void> {
   await Promise.all(
     TEXTURE_LIST.map(async (name, idx) => {
       const dx = (idx % TEXTURES_PER_ROW) * S;
@@ -140,16 +131,36 @@ export async function buildTextureAtlas(): Promise<THREE.CanvasTexture> {
       }
       try {
         const img = await loadCubeNet(src.file);
-        const sx = src.col * SRC_TILE,
-          sy = src.row * SRC_TILE;
-        ctx.drawImage(img, sx, sy, SRC_TILE, SRC_TILE, dx, dy, S, S);
+        ctx.drawImage(
+          img,
+          src.col * SRC_TILE,
+          src.row * SRC_TILE,
+          SRC_TILE,
+          SRC_TILE,
+          dx,
+          dy,
+          S,
+          S,
+        );
       } catch {
-        console.warn(`[atlas] ${src.file}.png missing`);
         drawFallback(ctx, dx, dy);
       }
     }),
   );
+}
 
+export async function buildTextureAtlas(): Promise<THREE.CanvasTexture> {
+  const W = TEXTURES_PER_ROW * S,
+    H = N_BLOCK_ROWS * S;
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('Cannot create 2d context');
+  ctx.imageSmoothingEnabled = false;
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, W, H);
+  await drawAllFaces(ctx);
   atlasCanvasRef = canvas;
   const t = new THREE.CanvasTexture(canvas);
   t.magFilter = THREE.NearestFilter;
