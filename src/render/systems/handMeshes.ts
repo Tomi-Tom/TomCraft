@@ -40,8 +40,10 @@ export function createBlockMesh(blockType: number, atlasCanvas: HTMLCanvasElemen
       map: extractTile(atlasCanvas, getFaceTextureIndex(blockType as BlockType, fi)),
     });
   });
-  const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.24, 0.24), mats);
-  mesh.position.set(-0.06, -0.62, 0.08);
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.18, 0.18), mats);
+  // Position at the hand tip — hand is at y≈-0.6 in the arm group
+  mesh.position.set(0.0, -0.56, -0.04);
+  mesh.rotation.set(0.2, 0.4, 0);
   return mesh;
 }
 
@@ -62,7 +64,7 @@ export function createToolMesh(blockType: number): THREE.Mesh {
   const m = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.01, 0.01));
   m.visible = false;
   m.add(g);
-  m.position.set(-0.06, -0.56, 0.06);
+  m.position.set(0.0, -0.5, -0.04);
   m.rotation.z = -0.4;
   return m;
 }
