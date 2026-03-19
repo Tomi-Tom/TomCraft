@@ -50,7 +50,7 @@ function registerCoreSystems(w: EcsWorld, cm: ChunkManager, bus: EventBus): void
   r(createCollisionSystem(cm));
   r(createFallingBlockSystem(w, cm, bus));
   r(createFluidSystem(cm, bus));
-  r(createFluidEffectsSystem(cm));
+  r(createFluidEffectsSystem(cm, bus));
   r(createFallDamageSystem(bus));
   r(createCombatSystem(w, bus));
   r(createItemPickupSystem(w, bus));

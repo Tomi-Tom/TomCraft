@@ -1,5 +1,6 @@
 import type { System } from '../../core/ecs/system';
 import type { ChunkManager } from '../../world/chunk/chunkManager';
+import type { EventBus } from '../../core/events/eventBus';
 import { queryEntities } from '../../core/ecs/query';
 import { transforms } from '../components/transform';
 import { velocities } from '../components/velocity';
@@ -19,6 +20,7 @@ function getBlock(cm: ChunkManager, wx: number, wy: number, wz: number): BlockTy
 
 const dmgTimers = new Map<number, number>();
 export const inFluidMap = new Map<number, string | null>();
+const wasInWater = new Map<number, boolean>();
 
 const MAX_AIR = 10;
 const airTimers = new Map<number, number>();
@@ -72,7 +74,7 @@ function applyFluidMovement(vel: { dx: number; dy: number; dz: number }, fluid: 
   if (vel.dy < -3) vel.dy = -3;
 }
 
-function update(entity: number, dt: number, cm: ChunkManager): void {
+function update(entity: number, dt: number, cm: ChunkManager, bus: EventBus): void {
   const tf = transforms.get(entity),
     vel = velocities.get(entity);
   if (!tf || !vel) return;
@@ -84,6 +86,10 @@ function update(entity: number, dt: number, cm: ChunkManager): void {
   const body = getBlock(cm, Math.floor(tf.x), Math.floor(tf.y + 0.9), Math.floor(tf.z));
   const fluid = getFluidForBlock(feet) || getFluidForBlock(body);
   const inWater = fluid?.id === 'water';
+  if (!wasInWater.get(entity) && inWater) {
+    bus.emit('WaterSplash', { x: tf.x, y: tf.y, z: tf.z });
+  }
+  wasInWater.set(entity, inWater);
   if (fluid) {
     inFluidMap.set(entity, fluid.id);
     applyFluidMovement(vel, fluid);
@@ -95,11 +101,11 @@ function update(entity: number, dt: number, cm: ChunkManager): void {
   updateDrowning(entity, dt, inWater);
 }
 
-export function createFluidEffectsSystem(cm: ChunkManager): System {
+export function createFluidEffectsSystem(cm: ChunkManager, bus: EventBus): System {
   return {
     name: 'fluidEffects',
     update(dt: number): void {
-      for (const e of queryEntities([transforms, velocities, playerTags])) update(e, dt, cm);
+      for (const e of queryEntities([transforms, velocities, playerTags])) update(e, dt, cm, bus);
     },
   };
 }

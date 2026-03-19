@@ -14,6 +14,12 @@ let visible = false;
 let fpsFrames = 0;
 let fpsAccum = 0;
 let currentFps = 0;
+let deathCount = 0;
+let playTimeSeconds = 0;
+
+export function incrementDeathCount(): void {
+  deathCount++;
+}
 
 function createOverlay(): HTMLDivElement {
   const el = document.createElement('div');
@@ -95,6 +101,14 @@ function lookedAtMob(px: number, py: number, pz: number, rx: number, ry: number)
   return best;
 }
 
+function formatPlayTime(): string {
+  const t = Math.floor(playTimeSeconds);
+  const h = String(Math.floor(t / 3600)).padStart(2, '0');
+  const m = String(Math.floor((t % 3600) / 60)).padStart(2, '0');
+  const s = String(t % 60).padStart(2, '0');
+  return `${h}:${m}:${s}`;
+}
+
 function readLight(cm: ChunkManager, wx: number, wy: number, wz: number): number {
   const chunk = cm.get(worldToChunk(Math.floor(wx)), worldToChunk(Math.floor(wz)));
   if (!chunk) return 0;
@@ -142,6 +156,8 @@ function buildDebugText(
   const perf = performance as unknown as Record<string, { usedJSHeapSize: number }>;
   if (perf.memory) lines.push(`Mem: ${(perf.memory.usedJSHeapSize / 1048576).toFixed(0)}MB`);
   if (mob) lines.push(`Looking at: ${mob[0].toUpperCase()}${mob.slice(1)}`);
+  lines.push(`Play time: ${formatPlayTime()}`);
+  lines.push(`Deaths: ${deathCount}`);
   return lines.join('\n');
 }
 
@@ -151,6 +167,7 @@ export function updateDebugScreen(
   cm: ChunkManager,
   entity: number,
 ): void {
+  playTimeSeconds += dt;
   if (!visible || !overlay) return;
   fpsAccum += dt;
   fpsFrames++;
