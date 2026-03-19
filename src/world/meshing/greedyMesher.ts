@@ -115,13 +115,38 @@ function shouldCull(
   nz: number,
   chunk: Chunk,
   neighbors?: NeighborChunks,
+  srcX = 0,
+  srcY = 0,
+  srcZ = 0,
 ): boolean {
   const neighbor = getBlockWithNeighbors(chunk, nx, ny, nz, neighbors);
   if (neighbor === BlockType.AIR || isCrossSprite(neighbor)) return false;
-  // Fluid blocks of the same family cull each other
-  if (isFluid(src) && isFluid(neighbor) && sameFluidFamily(src, neighbor)) return true;
+  if (isFluid(src) && isFluid(neighbor) && sameFluidFamily(src, neighbor)) {
+    // Don't cull lateral faces between fluids at different levels
+    if (ny === srcY) {
+      const srcLvl = chunk.getFluidLevel(srcX, srcY, srcZ);
+      const nbrLvl = getFluidLevelSafe(chunk, nx, ny, nz, neighbors);
+      if (srcLvl !== nbrLvl) return false;
+    }
+    return true;
+  }
   if (isTransparent(src) && isTransparent(neighbor) && src === neighbor) return true;
   return isSolid(neighbor) && !isTransparent(neighbor);
+}
+
+function getFluidLevelSafe(
+  chunk: Chunk,
+  x: number,
+  y: number,
+  z: number,
+  nb?: NeighborChunks,
+): number {
+  if (x >= 0 && x < CHUNK_WIDTH && z >= 0 && z < CHUNK_DEPTH) return chunk.getFluidLevel(x, y, z);
+  if (x < 0 && nb?.nx) return nb.nx.getFluidLevel(x + CHUNK_WIDTH, y, z);
+  if (x >= CHUNK_WIDTH && nb?.px) return nb.px.getFluidLevel(x - CHUNK_WIDTH, y, z);
+  if (z < 0 && nb?.nz) return nb.nz.getFluidLevel(x, y, z + CHUNK_DEPTH);
+  if (z >= CHUNK_DEPTH && nb?.pz) return nb.pz.getFluidLevel(x, y, z - CHUNK_DEPTH);
+  return 0;
 }
 
 function sampleAoCorner(
@@ -257,7 +282,7 @@ function meshBlock(
   const anim = isLeaf ? 1 : 0;
   for (const face of FACES) {
     const n = FACE_NORMALS[face];
-    if (shouldCull(block, x + n[0], y + n[1], z + n[2], chunk, neighbors)) continue;
+    if (shouldCull(block, x + n[0], y + n[1], z + n[2], chunk, neighbors, x, y, z)) continue;
     const ao = sampleAo(x, y, z, n, AO_OFFSETS[face], chunk, neighbors);
     const h = face === BlockFace.TOP ? topH : sideH;
     const useH = fl && h < 1.0 && face !== BlockFace.BOTTOM;
