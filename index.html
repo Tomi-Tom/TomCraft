@@ -102,13 +102,14 @@ html, body { width: 100%; height: 100%; overflow: hidden; }
 #break-bar-wrap {
   position: fixed; top: calc(50% + 18px); left: 50%;
   transform: translateX(-50%);
-  width: 100px; height: 6px;
-  background: rgba(0,0,0,.55);
-  border: 1px solid rgba(255,255,255,.25);
+  width: 80px; height: 4px;
+  background: rgba(0,0,0,0.4);
+  border: 1px solid rgba(184,142,74,0.1);
+  border-radius: 2px;
 }
-#break-bar-fill { height: 100%; width: 0%; background: #ff8800; transition: width .05s linear; }
-#break-bar-fill.effective { background: #44cc44; }
-#break-bar-fill.ineffective { background: #cc4444; }
+#break-bar-fill { height: 100%; width: 0%; background: rgba(220,170,60,0.8); border-radius: 2px; transition: width .05s linear; }
+#break-bar-fill.effective { background: rgba(80,200,80,0.8); }
+#break-bar-fill.ineffective { background: rgba(200,80,80,0.8); }
 
 /* Debug overlay */
 #hud-debug {
@@ -125,31 +126,36 @@ html, body { width: 100%; height: 100%; overflow: hidden; }
 
 /* Sprint / crouch state badge */
 #hud-state {
-  position: fixed; bottom: 84px; left: 8px;
-  font-family: var(--font); font-size: 19px;
-  color: #fff;
-  text-shadow: 1px 1px 0 #000, -1px -1px 0 #000;
-  background: rgba(0,0,0,.45);
-  padding: 2px 10px;
-  border-left: 2px solid rgba(255,255,255,.15);
+  position: fixed; bottom: 80px; left: 8px;
+  font-family: 'Courier New', monospace; font-size: 12px;
+  color: rgba(220,170,60,0.7);
+  text-shadow: 0 0 4px rgba(0,0,0,0.8);
+  background: rgba(0,0,0,0.25);
+  padding: 2px 8px;
+  border-left: 1px solid rgba(184,142,74,0.2);
+  border-radius: 0 3px 3px 0;
   opacity: 0;
   transition: opacity 0.15s ease;
   pointer-events: none;
 }
 #hud-state.visible { opacity: 1; }
-#hud-state.sprint  { color: #ffff55; border-left-color: #ffff55; }
-#hud-state.crouch  { color: #aaddff; border-left-color: #aaddff; }
+#hud-state.sprint  { color: rgba(220,170,60,0.9); border-left-color: rgba(220,170,60,0.5); }
+#hud-state.crouch  { color: rgba(160,200,255,0.7); border-left-color: rgba(160,200,255,0.3); }
 
-/* Bottom HUD */
+/* Bottom HUD — Gold & Void */
 #hud-bottom {
   position: fixed; bottom: 0; left: 50%;
   transform: translateX(-50%) scale(var(--scale));
   transform-origin: bottom center;
   display: flex; flex-direction: column; align-items: center;
-  gap: 3px; padding-bottom: 8px;
+  gap: 2px; padding-bottom: 6px;
 }
-#hud-bars { display: flex; justify-content: space-between; width: 364px; margin-bottom: 2px; }
-#health-bar, #food-bar { display: flex; gap: 2px; }
+#hud-bars {
+  display: flex; justify-content: space-between; width: 364px;
+  margin-bottom: 1px;
+  padding: 0 2px;
+}
+#health-bar, #food-bar { display: flex; gap: 1px; align-items: center; }
 
 .heart, .food-icon {
   width: 16px; height: 16px;
@@ -217,9 +223,9 @@ html, body { width: 100%; height: 100%; overflow: hidden; }
 
 /* Block name — opacity fade (no display:none snap) */
 #block-name {
-  font-family: var(--font); font-size: 20px;
-  color: var(--yellow); text-shadow: 2px 2px #000;
-  text-align: center; pointer-events: none; min-height: 24px;
+  font-family: var(--font); font-size: 16px;
+  color: rgba(220,170,60,0.8); text-shadow: 0 0 4px rgba(0,0,0,0.8), 1px 1px 0 #000;
+  text-align: center; pointer-events: none; min-height: 20px;
   opacity: 1;
   transition: opacity .3s ease;
 }
