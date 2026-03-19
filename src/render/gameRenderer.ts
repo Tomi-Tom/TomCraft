@@ -133,11 +133,12 @@ export function drawFrame(
   playerPos: { x: number; y: number; z: number } | undefined,
 ): void {
   if (playerPos && cm) updateLodLevels(rs.cmm, cm, playerPos);
+  updateSystems(rs, ecs, dt, playerPos, cm);
+  // Apply underwater/lava fog AFTER updateSkyFrame resets fog to normal
   const uw = playerPos ? isPlayerUnderwater(cm, playerPos) : false;
   if (uw) applyUnderwaterFog(rs);
   updateUnderwaterOverlay(uw);
   updateLavaOverlay(playerPos ? isPlayerInLava(cm, playerPos) : false);
-  updateSystems(rs, ecs, dt, playerPos, cm);
   renderScene(rs);
   ensurePlayerPreview();
   updatePlayerPreview(dt);

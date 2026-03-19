@@ -121,7 +121,7 @@ void main() {
   litColor += waterColor * pointTint;
 
   // Alpha: shallower = more transparent, deeper = more opaque
-  float alpha = mix(0.5, 0.75, 1.0 - depthFactor);
+  float alpha = mix(0.7, 0.88, 1.0 - depthFactor);
 
   // Fog
   float fogFactor = smoothstep(uFogNear, uFogFar, vFogDepth);
