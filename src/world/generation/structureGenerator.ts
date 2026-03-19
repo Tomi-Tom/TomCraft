@@ -192,9 +192,11 @@ function placeStructureBlocks(
     );
   }
   placeStructureChests(voxels, cx, cz, info, originY, hash);
-  if (info.level === 'C') {
+  // Only spawn villagers once — when processing the chunk containing the structure origin
+  const originCx = Math.floor(info.originWx / CHUNK_WIDTH);
+  const originCz = Math.floor(info.originWz / CHUNK_DEPTH);
+  if (info.level === 'C' && cx === originCx && cz === originCz) {
     if (info.biome === Biome.MOUNTAIN || info.biome === Biome.TAIGA) {
-      // Monastery / outpost: 2 villagers at structure center
       pendingVillagerSpawns.push(
         { wx: info.originWx, wy: originY + 1, wz: info.originWz },
         { wx: info.originWx + 2, wy: originY + 1, wz: info.originWz },
