@@ -123,7 +123,7 @@ function wireEntityEvents(bus: EventBus): void {
 }
 
 function wireUIEvents(bus: EventBus): void {
-  bus.on('ItemPickedUp', () => playSound([`${BASE}/random/pop.ogg`], 0.4, 0.15, 'pickup'));
+  bus.on('ItemPickedUp', () => playSound([`${BASE}/random/pop.ogg`], 0.5, 0.2, 'pickup'));
   bus.on<{ open: boolean }>('DoorToggled', (d) =>
     playSound([`${BASE}/random/door_${d.open ? 'open' : 'close'}.ogg`], 0.7),
   );
