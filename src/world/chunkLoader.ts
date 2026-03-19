@@ -27,7 +27,7 @@ export interface ChunkLoaderState {
 }
 
 export function createChunkLoader(): ChunkLoaderState {
-  return { pending: new Set(), pool: null, seed: 0, worldId: 'default', renderDist: 4 };
+  return { pending: new Set(), pool: null, seed: 0, worldId: 'default', renderDist: 6 };
 }
 
 const WORKER_COUNT = Math.min(

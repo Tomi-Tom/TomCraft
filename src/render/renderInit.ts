@@ -53,6 +53,21 @@ function buildWorldSystems(
   };
 }
 
+type WorldOmit = Omit<
+  RenderSystems,
+  | 'scenes'
+  | 'rdr'
+  | 'material'
+  | 'waterMaterial'
+  | 'sky'
+  | 'rSys'
+  | 'hotbar'
+  | 'hand'
+  | 'postFx'
+  | 'sunDir'
+  | 'renderDist'
+>;
+
 function buildSystems(
   scenes: ReturnType<typeof createScenes>,
   camera: THREE.PerspectiveCamera,
@@ -63,31 +78,19 @@ function buildSystems(
   atlas: THREE.CanvasTexture,
   hotbar: HotbarUI,
 ): RenderSystems {
+  const world = buildWorldSystems(scenes.worldScene, bus, material, atlas) as WorldOmit;
   return {
     scenes,
     rdr,
     material,
     waterMaterial,
-    ...(buildWorldSystems(scenes.worldScene, bus, material, atlas) as Omit<
-      RenderSystems,
-      | 'scenes'
-      | 'rdr'
-      | 'material'
-      | 'waterMaterial'
-      | 'sky'
-      | 'rSys'
-      | 'hotbar'
-      | 'hand'
-      | 'postFx'
-      | 'sunDir'
-      | 'renderDist'
-    >),
+    ...world,
     sky: createSkyObjects(scenes.skyScene),
     rSys: createRenderSystem(camera),
     hotbar,
     hand: createFirstPersonHand(),
     postFx: createPostProcessing(rdr.gl),
     sunDir: new THREE.Vector3(0, 1, 0),
-    renderDist: 4,
+    renderDist: 6,
   };
 }
