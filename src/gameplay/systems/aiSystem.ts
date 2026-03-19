@@ -10,6 +10,7 @@ import { getIsNight } from './spawnSystem';
 import type { ChunkManager } from '../../world/chunk/chunkManager';
 import { isPredator } from '../data/foodChain';
 import { AI_SLEEP_DISTANCE } from '../data/gameplayConstants';
+import { generateNoise, playProceduralBuffer } from '../../audio/audioEngine';
 import {
   hDist,
   enterIdle,
@@ -63,6 +64,14 @@ const PASSIVE_MOBS = new Set([
   'villager',
 ]);
 const NEUTRAL_MOBS = new Set(['wolf', 'bear', 'bee', 'golem', 'snake', 'iron_golem']);
+
+// Track creepers that have already hissed for their current chase
+const creeperHissed = new Set<number>();
+
+function playCreeperHiss(): void {
+  const buf = generateNoise(0.3, 2000, 8000);
+  playProceduralBuffer(buf, 0.6, 0.05, 'mob');
+}
 
 const PRIORITY: Record<AiStateName, number> = {
   flee: 100,
@@ -198,7 +207,7 @@ function evaluateNeeds(ai: AiState, mob: MobTag, dist: number, cls: string, enti
   // 11. Fallback hostile/passive/neutral transitions
   if (cls === 'passive') passiveTransitions(ai, mob, dist, r);
   else if (cls === 'neutral') neutralTransitions(ai, mob, dist, r);
-  else hostileTransitions(ai, mob, dist, r);
+  else hostileTransitions(ai, mob, dist, r, entity);
 }
 
 function evaluateHomeDistance(ai: AiState, mob: MobTag, entity: number): void {
@@ -264,7 +273,7 @@ function neutralTransitions(ai: AiState, mob: MobTag, d: number, r: number): voi
   }
 }
 
-function hostileTransitions(ai: AiState, mob: MobTag, d: number, r: number): void {
+function hostileTransitions(ai: AiState, mob: MobTag, d: number, r: number, entity: number): void {
   // Enderman: only chase when very close, teleports when losing target
   if (mob.mobType === 'enderman') {
     if (d <= 2.0) tryTransition(ai, 'attack');
@@ -275,9 +284,20 @@ function hostileTransitions(ai: AiState, mob: MobTag, d: number, r: number): voi
     }
     return;
   }
+  const wasChasing = ai.state === 'chase';
   if (d <= 2.0) tryTransition(ai, 'attack');
   else if (d <= r) tryTransition(ai, 'chase');
-  else if (ai.state === 'chase' && d > r * 1.5) enterIdle(ai);
+  else if (wasChasing && d > r * 1.5) {
+    enterIdle(ai);
+    creeperHissed.delete(entity);
+  }
+  // Creeper hiss warning on chase entry within 8 blocks
+  if (mob.mobType === 'creeper' && ai.state === 'chase' && !wasChasing) {
+    if (d <= 8 && !creeperHissed.has(entity)) {
+      creeperHissed.add(entity);
+      playCreeperHiss();
+    }
+  }
 }
 
 function updateLookTarget(ai: AiState, dt: number): void {
