@@ -347,8 +347,12 @@ const BLOCKS = {
 
   dandelion: { cross: p=>{
     for(let y=0;y<S;y++)for(let x=0;x<S;x++)p(x,y,0,0,0,0);
+    // Same stem as rose
     for(let y=7;y<S;y++){p(7,y,52,116,32,255);p(8,y,52,116,32,255);}
-    for(let py=1;py<=8;py++)for(let px=4;px<=11;px++){const d=(px-7.5)**2+(py-4.5)**2;if(d<14){const n=rng(px,py,244)*22,core=d<4;p(px,py,core?175+n*0.5:228+n*0.4,core?148+n*0.5:206+n*0.5,core?18:28+n*0.4,255);}}
+    p(5,9,52,128,35,255);p(4,10,52,128,35,255);p(10,8,52,128,35,255);p(11,9,52,128,35,255);
+    // Same petal shape as rose but yellow instead of red
+    for(let py=1;py<=7;py++)for(let px=4;px<=11;px++){const d=(px-7.5)**2+(py-4.5)**2;if(d<10){const n=rng(px,py,244)*30;p(px,py,228+n*0.4,206+n*0.4,28+n*0.3,255);}}
+    p(7,7,36,98,24,255);p(8,7,36,98,24,255);
   }},
 
   fern: { cross: p=>{
