@@ -117,7 +117,7 @@ export function emitCustomBlock(
   chunk: Chunk,
 ): void {
   const faces = getCustomFaces(block);
-  const needsRot = isDoor(block) || isBed(block) || isStair(block);
+  const needsRot = isDoor(block) || isBed(block) || isStair(block) || block === BlockType.LADDER;
   const rot = needsRot ? getBlockRotation(chunk, x, y, z) : 0;
   for (const [face, baseVerts] of faces) {
     const verts = rot > 0 ? baseVerts.map((v) => rotateVert(v, rot)) : baseVerts;
