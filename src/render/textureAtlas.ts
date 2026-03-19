@@ -119,6 +119,32 @@ async function loadCubeNet(file: string): Promise<HTMLImageElement> {
   return img;
 }
 
+/** Textures that need transparency preserved (not filled black). */
+const TRANSPARENT_TEXTURES = new Set([
+  'leaves',
+  'birch_leaves',
+  'spruce_leaves',
+  'glass',
+  'tall_grass',
+  'rose',
+  'dandelion',
+  'fern',
+  'poppy',
+  'fence',
+  'ladder',
+  'lantern',
+  'torch',
+  'redstone_dust',
+  'redstone_torch',
+  'redstone_torch_off',
+  'lever',
+  'rail',
+  'powered_rail',
+  'powered_rail_on',
+  'fence_gate_oak',
+  'fence_gate_oak_open',
+]);
+
 async function drawAllFaces(ctx: CanvasRenderingContext2D): Promise<void> {
   await Promise.all(
     TEXTURE_LIST.map(async (name, idx) => {
@@ -131,6 +157,7 @@ async function drawAllFaces(ctx: CanvasRenderingContext2D): Promise<void> {
       }
       try {
         const img = await loadCubeNet(src.file);
+        if (TRANSPARENT_TEXTURES.has(name)) ctx.clearRect(dx, dy, S, S);
         ctx.drawImage(
           img,
           src.col * SRC_TILE,
