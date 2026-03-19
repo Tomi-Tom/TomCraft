@@ -1,5 +1,7 @@
 import { BlockType } from '../block/blockType';
 import type { InventorySlot } from '../../gameplay/components/inventory';
+import type { StructureLootTag } from '../../gameplay/data/lootTables';
+import { _STRUCTURE_LOOT_FOR_TESTING as STRUCTURE_LOOT } from '../../gameplay/data/lootTables';
 import { columnHash } from './helpers';
 
 interface LootEntry {
@@ -8,6 +10,8 @@ interface LootEntry {
   max: number;
   weight: number;
 }
+
+// ── Legacy tier pools (kept for backward compatibility) ───────────────────
 
 const TIER_A: LootEntry[] = [
   { type: BlockType.BREAD, min: 1, max: 3, weight: 20 },
@@ -67,10 +71,42 @@ function pickEntry(pool: LootEntry[], seed: number): [LootEntry, number] {
   return [pool[pool.length - 1], next];
 }
 
-/** Generate deterministic chest loot for a given tier and seed. */
-export function generateChestLoot(tier: 'A' | 'B' | 'C', seed: number): (InventorySlot | null)[] {
+/** Place items into random chest slots, returning a 27-slot array. */
+function fillSlots(
+  items: { type: BlockType; count: number }[],
+  seed: number,
+): (InventorySlot | null)[] {
   const slots: (InventorySlot | null)[] = new Array(27).fill(null);
-  const pool = POOLS[tier];
+  const usedSlots = new Set<number>();
+  let s = seed;
+  for (const item of items) {
+    const [slotRoll, s2] = nextRand(s);
+    s = s2;
+    let slot = Math.floor(slotRoll * 27);
+    let attempts = 0;
+    while (usedSlots.has(slot) && attempts < 27) {
+      slot = (slot + 1) % 27;
+      attempts++;
+    }
+    if (attempts >= 27) continue;
+    usedSlots.add(slot);
+    slots[slot] = { type: item.type, count: item.count };
+  }
+  return slots;
+}
+
+/** Generate deterministic chest loot for a given tier and seed (legacy). */
+export function generateChestLoot(
+  tierOrTag: 'A' | 'B' | 'C' | StructureLootTag,
+  seed: number,
+): (InventorySlot | null)[] {
+  // Route structure loot tags to the new system
+  if (tierOrTag !== 'A' && tierOrTag !== 'B' && tierOrTag !== 'C') {
+    return generateStructureLoot(tierOrTag, seed);
+  }
+
+  const slots: (InventorySlot | null)[] = new Array(27).fill(null);
+  const pool = POOLS[tierOrTag];
   let s = seed;
   const [countRoll, s2] = nextRand(s);
   s = s2;
@@ -95,4 +131,54 @@ export function generateChestLoot(tier: 'A' | 'B' | 'C', seed: number): (Invento
     slots[slot] = { type: entry.type, count };
   }
   return slots;
+}
+
+/** Generate deterministic chest loot from structure-specific pools. */
+export function generateStructureLoot(
+  tag: StructureLootTag,
+  seed: number,
+): (InventorySlot | null)[] {
+  const pool = STRUCTURE_LOOT[tag];
+  let s = seed;
+  const items: { type: BlockType; count: number }[] = [];
+
+  // Roll 3-5 items from common pool
+  const [commonCountRoll, s2] = nextRand(s);
+  s = s2;
+  const commonCount = 3 + Math.floor(commonCountRoll * 3); // 3-5
+  for (let i = 0; i < commonCount; i++) {
+    const [entry, s3] = pickEntry(pool.common, s);
+    s = s3;
+    const [qRoll, s4] = nextRand(s);
+    s = s4;
+    const count = entry.min + Math.floor(qRoll * (entry.max - entry.min + 1));
+    items.push({ type: entry.type, count });
+  }
+
+  // Roll 1-2 items from uncommon pool
+  const [uncommonCountRoll, s5] = nextRand(s);
+  s = s5;
+  const uncommonCount = 1 + Math.floor(uncommonCountRoll * 2); // 1-2
+  for (let i = 0; i < uncommonCount; i++) {
+    const [entry, s6] = pickEntry(pool.uncommon, s);
+    s = s6;
+    const [qRoll, s7] = nextRand(s);
+    s = s7;
+    const count = entry.min + Math.floor(qRoll * (entry.max - entry.min + 1));
+    items.push({ type: entry.type, count });
+  }
+
+  // Roll 0-1 items from rare pool (50% chance)
+  const [rareRoll, s8] = nextRand(s);
+  s = s8;
+  if (rareRoll < 0.5) {
+    const [entry, s9] = pickEntry(pool.rare, s);
+    s = s9;
+    const [qRoll, s10] = nextRand(s);
+    s = s10;
+    const count = entry.min + Math.floor(qRoll * (entry.max - entry.min + 1));
+    items.push({ type: entry.type, count });
+  }
+
+  return fillSlots(items, s);
 }
