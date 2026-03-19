@@ -37,6 +37,7 @@ const xpLevelEl = document.getElementById('xp-level');
 const foodEls = Array.from(document.querySelectorAll('#food-bar .food-icon')) as HTMLElement[];
 const airBar = document.getElementById('air-bar');
 const airEls = Array.from(document.querySelectorAll('#air-bar .air-icon')) as HTMLElement[];
+const prevHeartClass: string[] = heartEls.map(() => 'heart');
 let prevFood = 20;
 let prevHp = 20;
 let prevLevel = 0;
@@ -110,9 +111,16 @@ function updatePlayerInfo(_ecs: EcsWorld, chunks: ChunkManager): void {
 function updateHealthHearts(hp: number): void {
   heartEls.forEach((el, i) => {
     const filled = hp - i * 2;
-    if (filled >= 2) el.className = 'heart';
-    else if (filled >= 1) el.className = 'heart half';
-    else el.className = 'heart empty';
+    const cls = filled >= 2 ? 'heart' : filled >= 1 ? 'heart half' : 'heart empty';
+    const prev = prevHeartClass[i];
+    if (cls !== prev) {
+      const anim = cls.includes('empty') ? 'anim-damage' : 'anim-heal';
+      el.className = cls + ' ' + anim;
+      el.addEventListener('animationend', () => el.classList.remove(anim), { once: true });
+    } else {
+      el.className = cls;
+    }
+    prevHeartClass[i] = cls;
   });
 }
 
