@@ -122,11 +122,19 @@ function shouldCull(
   const neighbor = getBlockWithNeighbors(chunk, nx, ny, nz, neighbors);
   if (neighbor === BlockType.AIR || isCrossSprite(neighbor)) return false;
   if (isFluid(src) && isFluid(neighbor) && sameFluidFamily(src, neighbor)) {
-    // Don't cull lateral faces between fluids at different levels
     if (ny === srcY) {
+      // Lateral: don't cull if fluid levels differ (visible step)
       const srcLvl = chunk.getFluidLevel(srcX, srcY, srcZ);
       const nbrLvl = getFluidLevelSafe(chunk, nx, ny, nz, neighbors);
       if (srcLvl !== nbrLvl) return false;
+    } else if (ny > srcY) {
+      // Looking up: don't cull top face if fluid above is partial
+      const nbrLvl = getFluidLevelSafe(chunk, nx, ny, nz, neighbors);
+      if (nbrLvl > 0 && nbrLvl < FLUID_LEVEL_MAX) return false;
+    } else {
+      // Looking down: don't cull bottom face if this fluid is partial
+      const srcLvl = chunk.getFluidLevel(srcX, srcY, srcZ);
+      if (srcLvl > 0 && srcLvl < FLUID_LEVEL_MAX) return false;
     }
     return true;
   }
@@ -272,8 +280,7 @@ function meshBlock(
     return;
   }
   const fl = isFluid(block);
-  const sideH = fl ? fluidH(chunk, x, y, z) : 1.0;
-  const topH = fl ? smoothFluidH(chunk, x, y, z, neighbors) : 1.0;
+  const flH = fl ? smoothFluidH(chunk, x, y, z, neighbors) : 1.0;
   const bl = chunk.getBlockLight(x, y, z);
   const isLeaf =
     block === BlockType.LEAVES_OAK ||
@@ -284,9 +291,8 @@ function meshBlock(
     const n = FACE_NORMALS[face];
     if (shouldCull(block, x + n[0], y + n[1], z + n[2], chunk, neighbors, x, y, z)) continue;
     const ao = sampleAo(x, y, z, n, AO_OFFSETS[face], chunk, neighbors);
-    const h = face === BlockFace.TOP ? topH : sideH;
-    const useH = fl && h < 1.0 && face !== BlockFace.BOTTOM;
-    emitFace(buf, x, y, z, face, ao, block, useH ? h : 1.0, bl, anim);
+    const useH = fl && flH < 1.0 && face !== BlockFace.BOTTOM;
+    emitFace(buf, x, y, z, face, ao, block, useH ? flH : 1.0, bl, anim);
   }
 }
 
