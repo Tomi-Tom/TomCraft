@@ -30,7 +30,7 @@ export const REDSTONE_BLOCK_DEFS: BlockDef[] = [
   [BlockType.POWERED_RAIL, false, true, false, 0.7, 84],
   [BlockType.POWERED_RAIL_ON, false, true, false, 0.7, 85],
   // Doors/gates
-  [BlockType.IRON_DOOR, false, true, false, 5, 86],
+  [BlockType.IRON_DOOR, true, true, false, 5, 86],
   [BlockType.IRON_DOOR_OPEN, false, true, false, 5, 87],
   [BlockType.TRAPDOOR_OAK, false, true, false, 3, 88],
   [BlockType.TRAPDOOR_OAK_OPEN, false, true, false, 3, 89],

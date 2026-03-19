@@ -11,7 +11,7 @@ import { inputState } from '../components/inputState';
 import { mobTags } from '../components/mobTag';
 import type { ChunkManager } from '../../world/chunk/chunkManager';
 import { worldToChunk, worldToLocal } from '../../world/chunk/chunkCoord';
-import { isSolid, isFluid, isClosedDoor } from '../../world/block/blockRegistry';
+import { isSolid, isFluid } from '../../world/block/blockRegistry';
 import type { BlockType } from '../../world/block/blockType';
 
 /** Per-entity grounded state, readable by other systems. */
@@ -179,6 +179,5 @@ function isBlockSolid(wx: number, wy: number, wz: number, chunks: ChunkManager):
   if (wy < 0 || wy >= 64) return wy < 0;
   const chunk = chunks.get(worldToChunk(wx), worldToChunk(wz));
   if (!chunk) return false;
-  const block = chunk.getBlock(worldToLocal(wx), wy, worldToLocal(wz)) as BlockType;
-  return isSolid(block) || isClosedDoor(block);
+  return isSolid(chunk.getBlock(worldToLocal(wx), wy, worldToLocal(wz)) as BlockType);
 }
