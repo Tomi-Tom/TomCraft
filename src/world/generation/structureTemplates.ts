@@ -6,7 +6,6 @@ import {
   walls,
   pillar,
   buildCabin,
-  buildWatchtower,
   buildChalet,
 } from './structureBlueprints';
 
@@ -46,58 +45,140 @@ export function buildHamlet(hash: number, biome: Biome): StructureBlock[] {
   return b;
 }
 
-export function buildOutpost(hash: number): StructureBlock[] {
+export function buildOutpost(_hash: number): StructureBlock[] {
   const b: StructureBlock[] = [];
   addOutpostFence(b);
-  for (const [tx, tz] of [
-    [-8, -8],
-    [8, 8],
-  ])
-    for (const bl of buildWatchtower(hash))
-      b.push({ rx: bl.rx + tx, ry: bl.ry, rz: bl.rz + tz, type: bl.type });
-  addOutpostWalkway(b);
+  addOutpostCentralTower(b);
+  addOutpostArmory(b);
   addOutpostBarracks(b);
   addOutpostStorage(b);
   return b;
 }
 
+/** Fence perimeter (20x20) with 2-block gate on south side, torches every 4 blocks */
 function addOutpostFence(b: StructureBlock[]): void {
-  for (let x = -9; x <= 9; x++) {
-    pillar(b, x, 1, 3, -9, BlockType.FENCE);
-    pillar(b, x, 1, 3, 9, BlockType.FENCE);
+  // North and south fence walls (x=-10..10)
+  for (let x = -10; x <= 10; x++) {
+    pillar(b, x, 1, 2, -10, BlockType.FENCE);
+    pillar(b, x, 1, 2, 10, BlockType.FENCE);
   }
-  for (let z = -8; z <= 8; z++) {
-    pillar(b, -9, 1, 3, z, BlockType.FENCE);
-    pillar(b, 9, 1, 3, z, BlockType.FENCE);
+  // East and west fence walls (z=-9..9)
+  for (let z = -9; z <= 9; z++) {
+    pillar(b, -10, 1, 2, z, BlockType.FENCE);
+    pillar(b, 10, 1, 2, z, BlockType.FENCE);
   }
-  b.push({ rx: 0, ry: 1, rz: -9, type: BlockType.AIR });
-  b.push({ rx: 0, ry: 2, rz: -9, type: BlockType.AIR });
+  // Gate entrance on south side (2-block gap at x=0,1)
+  b.push({ rx: 0, ry: 1, rz: -10, type: BlockType.AIR });
+  b.push({ rx: 0, ry: 2, rz: -10, type: BlockType.AIR });
+  b.push({ rx: 1, ry: 1, rz: -10, type: BlockType.AIR });
+  b.push({ rx: 1, ry: 2, rz: -10, type: BlockType.AIR });
+  // Torches along fence perimeter every 4 blocks
+  for (let x = -8; x <= 8; x += 4) {
+    b.push({ rx: x, ry: 3, rz: -10, type: BlockType.TORCH });
+    b.push({ rx: x, ry: 3, rz: 10, type: BlockType.TORCH });
+  }
+  for (let z = -8; z <= 8; z += 4) {
+    b.push({ rx: -10, ry: 3, rz: z, type: BlockType.TORCH });
+    b.push({ rx: 10, ry: 3, rz: z, type: BlockType.TORCH });
+  }
 }
 
-function addOutpostWalkway(b: StructureBlock[]): void {
-  for (let i = -5; i <= 5; i++) {
-    b.push({ rx: i, ry: 12, rz: i, type: BlockType.PLANKS_SPRUCE });
-    b.push({ rx: i, ry: 13, rz: i - 1, type: BlockType.FENCE });
-    b.push({ rx: i, ry: 13, rz: i + 1, type: BlockType.FENCE });
-  }
+/** Central tower: 5x5 stone base, 14 tall, hollow with ladders, platform + lanterns at top */
+function addOutpostCentralTower(b: StructureBlock[]): void {
+  // Solid stone floor
+  floor(b, -2, 0, -2, 2, 2, BlockType.STONE);
+  // Stone walls for full height
+  walls(b, -2, 1, -2, 2, 14, 2, BlockType.STONE);
+  // Hollow interior
+  for (let y = 1; y <= 13; y++)
+    for (let x = -1; x <= 1; x++)
+      for (let z = -1; z <= 1; z++) b.push({ rx: x, ry: y, rz: z, type: BlockType.AIR });
+  // Door on south side
+  b.push({ rx: 0, ry: 1, rz: -2, type: BlockType.DOOR_OAK });
+  b.push({ rx: 0, ry: 2, rz: -2, type: BlockType.AIR });
+  // Ladder inside
+  pillar(b, 0, 1, 13, 1, BlockType.LADDER);
+  // Observation platform at top
+  floor(b, -2, 14, -2, 2, 2, BlockType.STONE);
+  // Clear above platform
+  for (let x = -1; x <= 1; x++)
+    for (let z = -1; z <= 1; z++) b.push({ rx: x, ry: 14, rz: z, type: BlockType.AIR });
+  // Fence railing around platform edge
+  walls(b, -2, 15, -2, 2, 15, 2, BlockType.FENCE);
+  // Clear interior of railing
+  for (let x = -1; x <= 1; x++)
+    for (let z = -1; z <= 1; z++) b.push({ rx: x, ry: 15, rz: z, type: BlockType.AIR });
+  // Lanterns at corners
+  b.push({ rx: -2, ry: 16, rz: -2, type: BlockType.LANTERN });
+  b.push({ rx: 2, ry: 16, rz: -2, type: BlockType.LANTERN });
+  b.push({ rx: -2, ry: 16, rz: 2, type: BlockType.LANTERN });
+  b.push({ rx: 2, ry: 16, rz: 2, type: BlockType.LANTERN });
+  // Torch inside tower
+  b.push({ rx: -1, ry: 3, rz: -1, type: BlockType.TORCH });
 }
 
+/** Armory building (3x4): crafting table + chest, offset to NW */
+function addOutpostArmory(b: StructureBlock[]): void {
+  const ox = -7, oz = 4;
+  floor(b, ox, 0, oz, ox + 2, oz + 3, BlockType.STONE);
+  walls(b, ox, 1, oz, ox + 2, 3, oz + 3, BlockType.COBBLESTONE);
+  floor(b, ox, 4, oz, ox + 2, oz + 3, BlockType.COBBLESTONE);
+  // Door
+  b.push({ rx: ox + 1, ry: 1, rz: oz, type: BlockType.AIR });
+  b.push({ rx: ox + 1, ry: 2, rz: oz, type: BlockType.AIR });
+  // Clear interior
+  b.push({ rx: ox + 1, ry: 1, rz: oz + 1, type: BlockType.AIR });
+  b.push({ rx: ox + 1, ry: 2, rz: oz + 1, type: BlockType.AIR });
+  b.push({ rx: ox + 1, ry: 1, rz: oz + 2, type: BlockType.AIR });
+  b.push({ rx: ox + 1, ry: 2, rz: oz + 2, type: BlockType.AIR });
+  // Furnishings
+  b.push({ rx: ox + 1, ry: 1, rz: oz + 2, type: BlockType.CRAFTING_TABLE });
+  b.push({ rx: ox + 1, ry: 1, rz: oz + 1, type: BlockType.CHEST });
+  b.push({ rx: ox + 1, ry: 3, rz: oz + 1, type: BlockType.TORCH });
+}
+
+/** Barracks building (3x4): 3 beds, offset to NE */
 function addOutpostBarracks(b: StructureBlock[]): void {
-  floor(b, -3, 0, -3, 3, 3, BlockType.PLANKS_SPRUCE);
-  walls(b, -3, 1, -3, 3, 3, 3, BlockType.WOOD_SPRUCE);
-  floor(b, -3, 4, -3, 3, 3, BlockType.PLANKS_SPRUCE);
+  const ox = 5, oz = 4;
+  floor(b, ox, 0, oz, ox + 2, oz + 3, BlockType.STONE);
+  walls(b, ox, 1, oz, ox + 2, 3, oz + 3, BlockType.COBBLESTONE);
+  floor(b, ox, 4, oz, ox + 2, oz + 3, BlockType.COBBLESTONE);
+  // Door
+  b.push({ rx: ox + 1, ry: 1, rz: oz, type: BlockType.AIR });
+  b.push({ rx: ox + 1, ry: 2, rz: oz, type: BlockType.AIR });
+  // Clear interior
+  for (let z = oz + 1; z <= oz + 2; z++) {
+    b.push({ rx: ox + 1, ry: 1, rz: z, type: BlockType.AIR });
+    b.push({ rx: ox + 1, ry: 2, rz: z, type: BlockType.AIR });
+  }
+  // 3 beds (BED_FOOT at lower z, BED_HEAD at higher z)
+  b.push({ rx: ox, ry: 1, rz: oz + 1, type: BlockType.BED_FOOT });
+  b.push({ rx: ox, ry: 1, rz: oz + 2, type: BlockType.BED_HEAD });
+  b.push({ rx: ox + 1, ry: 1, rz: oz + 1, type: BlockType.BED_FOOT });
+  b.push({ rx: ox + 1, ry: 1, rz: oz + 2, type: BlockType.BED_HEAD });
+  b.push({ rx: ox + 2, ry: 1, rz: oz + 1, type: BlockType.BED_FOOT });
+  b.push({ rx: ox + 2, ry: 1, rz: oz + 2, type: BlockType.BED_HEAD });
+  b.push({ rx: ox + 1, ry: 3, rz: oz + 1, type: BlockType.TORCH });
 }
 
+/** Storage building (3x4): 2 chests, offset to south */
 function addOutpostStorage(b: StructureBlock[]): void {
-  for (let x = 3; x <= 7; x++) {
-    b.push({ rx: x, ry: 1, rz: -3, type: BlockType.FENCE });
-    b.push({ rx: x, ry: 1, rz: 3, type: BlockType.FENCE });
+  const ox = -7, oz = -8;
+  floor(b, ox, 0, oz, ox + 2, oz + 3, BlockType.STONE);
+  walls(b, ox, 1, oz, ox + 2, 3, oz + 3, BlockType.COBBLESTONE);
+  floor(b, ox, 4, oz, ox + 2, oz + 3, BlockType.COBBLESTONE);
+  // Door
+  b.push({ rx: ox + 1, ry: 1, rz: oz + 3, type: BlockType.AIR });
+  b.push({ rx: ox + 1, ry: 2, rz: oz + 3, type: BlockType.AIR });
+  // Clear interior
+  for (let z = oz + 1; z <= oz + 2; z++) {
+    b.push({ rx: ox + 1, ry: 1, rz: z, type: BlockType.AIR });
+    b.push({ rx: ox + 1, ry: 2, rz: z, type: BlockType.AIR });
   }
-  for (let z = -2; z <= 2; z++) {
-    b.push({ rx: 3, ry: 1, rz: z, type: BlockType.FENCE });
-    b.push({ rx: 7, ry: 1, rz: z, type: BlockType.FENCE });
-  }
-  b.push({ rx: 5, ry: 1, rz: 0, type: BlockType.CRAFTING_TABLE });
+  // 2 chests
+  b.push({ rx: ox + 1, ry: 1, rz: oz + 1, type: BlockType.CHEST });
+  b.push({ rx: ox + 1, ry: 1, rz: oz + 2, type: BlockType.CHEST });
+  b.push({ rx: ox + 1, ry: 3, rz: oz + 1, type: BlockType.TORCH });
 }
 
 export function buildSnowVillage(hash: number): StructureBlock[] {
