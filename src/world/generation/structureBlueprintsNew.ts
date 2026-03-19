@@ -87,46 +87,62 @@ export function buildBridge(_hash: number): StructureBlock[] {
 
 // ─── LIGHTHOUSE (Plains B-level) ────────────────────────
 
+/** Layers 0-3: solid stone base with hollow interior, door, and ladder */
 function addLighthouseBase(b: StructureBlock[]): void {
-  floor(b, -2, 0, -2, 2, 2, BlockType.STONE_BRICKS);
-  walls(b, -2, 1, -2, 2, 4, 2, BlockType.COBBLESTONE);
+  // Solid 5x5 floor
+  floor(b, -2, 0, -2, 2, 2, BlockType.STONE);
+  // Stone walls layers 1-3
+  walls(b, -2, 1, -2, 2, 3, 2, BlockType.STONE);
+  // Hollow interior
+  for (let y = 1; y <= 3; y++)
+    for (let x = -1; x <= 1; x++)
+      for (let z = -1; z <= 1; z++) b.push({ rx: x, ry: y, rz: z, type: BlockType.AIR });
+  // Door on south side
   b.push({ rx: 0, ry: 1, rz: -2, type: BlockType.DOOR_OAK });
-  b.push({ rx: 0, ry: 2, rz: -2, type: BlockType.DOOR_OAK });
+  b.push({ rx: 0, ry: 2, rz: -2, type: BlockType.AIR });
+  // Ladder inside against north wall
+  pillar(b, 0, 1, 3, 1, BlockType.LADDER);
+  // Torch inside
+  b.push({ rx: -1, ry: 2, rz: -1, type: BlockType.TORCH });
 }
 
+/** Layers 4-11: stone brick body with ladder, platform every 4 layers */
 function addLighthouseTower(b: StructureBlock[]): void {
-  walls(b, -1, 5, -1, 1, 10, 1, BlockType.STONE_BRICKS);
-  addLighthouseSpiral(b);
-  for (let y = 6; y <= 9; y += 3) {
-    b.push({ rx: 1, ry: y, rz: 0, type: BlockType.GLASS });
-    b.push({ rx: -1, ry: y, rz: 0, type: BlockType.GLASS });
+  // Stone brick walls for layers 4-11
+  walls(b, -2, 4, -2, 2, 11, 2, BlockType.STONE_BRICKS);
+  // Clear interior
+  for (let y = 4; y <= 11; y++)
+    for (let x = -1; x <= 1; x++)
+      for (let z = -1; z <= 1; z++) b.push({ rx: x, ry: y, rz: z, type: BlockType.AIR });
+  // Platforms every 4 layers (at y=4 and y=8)
+  floor(b, -1, 4, -1, 1, 1, BlockType.STONE_BRICKS);
+  floor(b, -1, 8, -1, 1, 1, BlockType.STONE_BRICKS);
+  // Ladder continuing up (clear the ladder position on platforms)
+  pillar(b, 0, 4, 11, 1, BlockType.LADDER);
+  // Glass windows on alternating sides
+  for (let y = 6; y <= 10; y += 2) {
+    b.push({ rx: 2, ry: y, rz: 0, type: BlockType.GLASS });
+    b.push({ rx: -2, ry: y, rz: 0, type: BlockType.GLASS });
   }
+  // Torch on each platform
+  b.push({ rx: -1, ry: 5, rz: -1, type: BlockType.TORCH });
+  b.push({ rx: -1, ry: 9, rz: -1, type: BlockType.TORCH });
 }
 
-function addLighthouseSpiral(b: StructureBlock[]): void {
-  const positions: [number, number][] = [
-    [-1, 0],
-    [0, -1],
-    [1, 0],
-    [0, 1],
-  ];
-  for (let y = 1; y <= 10; y++) {
-    const [dx, dz] = positions[y % 4];
-    b.push({ rx: dx, ry: y, rz: dz, type: BlockType.LADDER });
-  }
-}
-
+/** Layers 12-14: glass top enclosure with lantern */
 function addLighthouseTop(b: StructureBlock[]): void {
-  floor(b, -2, 11, -2, 2, 2, BlockType.STONE_BRICKS);
-  addLighthouseGlassRing(b);
-  floor(b, -2, 15, -2, 2, 2, BlockType.STONE_BRICKS);
-  walls(b, -2, 16, -2, 2, 16, 2, BlockType.FENCE);
-  b.push({ rx: 0, ry: 16, rz: 0, type: BlockType.LANTERN });
-  b.push({ rx: 0, ry: 17, rz: 0, type: BlockType.LANTERN });
-}
-
-function addLighthouseGlassRing(b: StructureBlock[]): void {
+  // Platform at layer 12
+  floor(b, -2, 12, -2, 2, 2, BlockType.STONE_BRICKS);
+  // Glass enclosure walls layers 12-14
   for (let y = 12; y <= 14; y++) walls(b, -2, y, -2, 2, y, 2, BlockType.GLASS);
+  // Clear interior of glass enclosure
+  for (let y = 12; y <= 14; y++)
+    for (let x = -1; x <= 1; x++)
+      for (let z = -1; z <= 1; z++) b.push({ rx: x, ry: y, rz: z, type: BlockType.AIR });
+  // Ladder up to top
+  pillar(b, 0, 12, 14, 1, BlockType.LADDER);
+  // Lantern at very top
+  b.push({ rx: 0, ry: 14, rz: 0, type: BlockType.LANTERN });
 }
 
 export function buildLighthouse(_hash: number): StructureBlock[] {
