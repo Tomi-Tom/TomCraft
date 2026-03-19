@@ -123,7 +123,8 @@ export function placeStructures(
 }
 
 function queueVillagerSpawnsForVillage(info: StructureInfo, originY: number): void {
-  for (const bp of getLastVillageBedPositions()) {
+  const beds = getLastVillageBedPositions().slice(0, 6);
+  for (const bp of beds) {
     pendingVillagerSpawns.push({
       wx: info.originWx + bp.rx,
       wy: originY + 1,
@@ -191,7 +192,17 @@ function placeStructureBlocks(
     );
   }
   placeStructureChests(voxels, cx, cz, info, originY, hash);
-  if (info.level === 'C') queueVillagerSpawnsForVillage(info, originY);
+  if (info.level === 'C') {
+    if (info.biome === Biome.MOUNTAIN || info.biome === Biome.TAIGA) {
+      // Monastery / outpost: 2 villagers at structure center
+      pendingVillagerSpawns.push(
+        { wx: info.originWx, wy: originY + 1, wz: info.originWz },
+        { wx: info.originWx + 2, wy: originY + 1, wz: info.originWz },
+      );
+    } else {
+      queueVillagerSpawnsForVillage(info, originY);
+    }
+  }
 }
 
 /** Map a biome + structure level to an appropriate loot tag. */
@@ -266,11 +277,13 @@ function placeDungeons(voxels: Uint8Array, cx: number, cz: number, seed: number)
       pendingChests.push({ wx, wy: block.ry, wz, tier: 'dungeon', seed: chestSeed });
       chestIdx++;
     } else if (block.type === BlockType.SPAWNER) {
+      const mobTypes = ['zombie', 'skeleton', 'spider'];
+      const mobType = mobTypes[hash % 3];
       pendingSpawners.push({
         wx: centerWx + block.rx,
         wy: block.ry,
         wz: centerWz + block.rz,
-        mobType: 'zombie',
+        mobType,
       });
     }
   }
