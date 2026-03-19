@@ -39,7 +39,7 @@ const airBar = document.getElementById('air-bar');
 const airEls = Array.from(document.querySelectorAll('#air-bar .air-icon')) as HTMLElement[];
 const prevHeartClass: string[] = heartEls.map(() => 'heart');
 let prevFood = 20;
-let prevHp = 20;
+let prevHp = -1; // -1 = uninitialized, syncs on first frame
 let prevLevel = 0;
 let compassReady = false;
 

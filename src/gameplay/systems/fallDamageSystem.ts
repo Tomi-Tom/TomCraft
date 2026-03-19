@@ -38,11 +38,15 @@ function processFall(entity: number): void {
   const vel = velocities.get(entity);
   if (!tf || !vel) return;
   const grounded = groundedMap.get(entity) ?? false;
-  const falling = vel.dy < -0.1;
+  const falling = vel.dy < -0.5;
 
   if (falling) {
     const prev = highestY.get(entity);
     if (prev === undefined || tf.y > prev) highestY.set(entity, tf.y);
+  } else if (grounded) {
+    // Reset highest Y when grounded and not falling — prevents
+    // accumulated height from normal walking/stairs counting as a fall
+    highestY.set(entity, tf.y);
   }
 
   const was = wasFalling.get(entity) ?? false;
