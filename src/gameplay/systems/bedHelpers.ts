@@ -76,6 +76,30 @@ export function breakBedPartner(
   }
 }
 
+/** Show a temporary action message at top-center of screen. */
+function showActionMessage(text: string): void {
+  let el = document.getElementById('action-message');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'action-message';
+    el.style.cssText =
+      'position:fixed;top:60px;left:50%;transform:translateX(-50%);' +
+      "font-family:'VT323','Courier New',monospace;font-size:18px;" +
+      'color:rgba(220,170,60,0.9);text-shadow:0 0 6px rgba(0,0,0,0.8),1px 1px 0 #000;' +
+      'background:rgba(0,0,0,0.4);padding:4px 16px;border-radius:4px;' +
+      'border:1px solid rgba(184,142,74,0.2);pointer-events:none;z-index:50;' +
+      'opacity:0;transition:opacity 0.3s ease;';
+    document.body.appendChild(el);
+  }
+  el.textContent = text;
+  el.style.opacity = '1';
+  const e = el as HTMLElement & { _timer?: ReturnType<typeof setTimeout> };
+  clearTimeout(e._timer);
+  e._timer = setTimeout(() => {
+    if (el) el.style.opacity = '0';
+  }, 2000);
+}
+
 /** Right-click a bed: set spawn, skip night if possible. */
 export function interactBed(x: number, y: number, z: number, bus: EventBus): void {
   setPlayerSpawnPoint(x, y + 1, z);
@@ -84,7 +108,8 @@ export function interactBed(x: number, y: number, z: number, bus: EventBus): voi
       setGameTime(0.0);
       bus.emit('BedSlept', { x, y, z });
     });
+    showActionMessage('Point de réapparition défini');
   } else {
-    bus.emit('BedDayMessage', {});
+    showActionMessage('Tu ne peux dormir que la nuit');
   }
 }

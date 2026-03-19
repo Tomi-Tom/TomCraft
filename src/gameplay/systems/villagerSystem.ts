@@ -45,6 +45,26 @@ export function queueVillagerSpawn(x: number, y: number, z: number): void {
   pendingVillagerQueue.push({ x, y, z });
 }
 
+/** Track spawn positions already used to prevent duplicates on chunk reload. */
+const spawnedPositions = new Set<string>();
+
+function posKey(x: number, y: number, z: number): string {
+  return `${Math.floor(x)},${Math.floor(y)},${Math.floor(z)}`;
+}
+
+/** Check if there are already villagers near a position. */
+function hasVillagersNearby(x: number, z: number, radius: number): boolean {
+  const villagers = queryEntities([transforms, villagerTags]);
+  for (const e of villagers) {
+    const tf = transforms.get(e);
+    if (!tf) continue;
+    const dx = tf.x - x,
+      dz = tf.z - z;
+    if (dx * dx + dz * dz < radius * radius) return true;
+  }
+  return false;
+}
+
 export function createVillagerSystem(world: EcsWorld): System {
   return {
     name: 'villager',
@@ -52,7 +72,13 @@ export function createVillagerSystem(world: EcsWorld): System {
       // Spawn villagers queued from world generation
       while (pendingVillagerQueue.length > 0) {
         const p = pendingVillagerQueue.pop();
-        if (p) spawnVillagerAt(world, p.x, p.y, p.z);
+        if (!p) continue;
+        const key = posKey(p.x, p.y, p.z);
+        // Skip if already spawned at this position or villagers already nearby
+        if (spawnedPositions.has(key)) continue;
+        if (hasVillagersNearby(p.x, p.z, 8)) continue;
+        spawnedPositions.add(key);
+        spawnVillagerAt(world, p.x, p.y, p.z);
       }
       detectTick++;
       if (detectTick >= DETECT_INTERVAL) {

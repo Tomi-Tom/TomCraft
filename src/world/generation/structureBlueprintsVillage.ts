@@ -88,7 +88,7 @@ function buildCropField(b: StructureBlock[], ox: number, oz: number): void {
       b.push({ rx: x, ry: 0, rz: z, type: BlockType.FARMLAND });
 }
 
-const MAX_VILLAGERS = 6;
+const MAX_VILLAGERS = 3;
 
 let lastVillageBedPositions: { rx: number; rz: number }[] = [];
 
