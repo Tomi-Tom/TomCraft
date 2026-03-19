@@ -205,7 +205,6 @@ function pickBiomeFlora(biome: Biome, kind: number): BlockType {
 function pickFlora(kind: number): BlockType {
   if (kind < 4) return BlockType.TALL_GRASS;
   if (kind < 5) return BlockType.FLOWER_RED;
-  if (kind < 6) return BlockType.FLOWER_YELLOW;
   if (kind < 7) return BlockType.FERN;
   return BlockType.POPPY;
 }

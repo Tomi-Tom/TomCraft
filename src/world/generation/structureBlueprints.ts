@@ -165,5 +165,5 @@ function addCabinGarden(b: StructureBlock[]): void {
     b.push({ rx: 3, ry: 1, rz: z, type: BlockType.FENCE });
   }
   b.push({ rx: -1, ry: 1, rz: 6, type: BlockType.FLOWER_RED });
-  b.push({ rx: 1, ry: 1, rz: 7, type: BlockType.FLOWER_YELLOW });
+  b.push({ rx: 1, ry: 1, rz: 7, type: BlockType.POPPY });
 }
