@@ -1,8 +1,11 @@
 import type { ChunkManager } from '../chunk/chunkManager';
 import type { EventBus } from '../../core/events/eventBus';
-import { CHUNK_HEIGHT } from '../../core/utils/constants';
+import { CHUNK_WIDTH, CHUNK_DEPTH, CHUNK_HEIGHT } from '../../core/utils/constants';
+import { BlockType } from '../block/blockType';
+import { isFluid } from '../block/blockRegistry';
 import { getFluidForBlock } from './fluidType';
 import { getWorldBlock } from './fluidUtils';
+import type { Chunk } from '../chunk/chunk';
 
 interface FluidUpdate {
   x: number;
@@ -82,4 +85,34 @@ export function onBlockChangedForFluids(cm: ChunkManager, x: number, y: number, 
   scheduleNeighborFluidUpdates(cm, x, y, z);
   const fluid = getFluidForBlock(getWorldBlock(cm, x, y, z));
   if (fluid) scheduleFluidUpdate(x, y, z, fluid.spreadDelay);
+}
+
+/** Schedule fluid updates for edge water blocks in a newly loaded chunk. */
+export function scheduleChunkFluidUpdates(chunk: Chunk): void {
+  const wx0 = chunk.cx * CHUNK_WIDTH,
+    wz0 = chunk.cz * CHUNK_DEPTH;
+  for (let y = 0; y < CHUNK_HEIGHT; y++)
+    for (let z = 0; z < CHUNK_DEPTH; z++)
+      for (let x = 0; x < CHUNK_WIDTH; x++) {
+        const block = chunk.getBlock(x, y, z);
+        if (!isFluid(block)) continue;
+        const f = getFluidForBlock(block);
+        if (!f) continue;
+        // Only schedule if adjacent to air (edge of water body)
+        if (
+          (y > 0 && chunk.getBlock(x, y - 1, z) === BlockType.AIR) ||
+          (y < CHUNK_HEIGHT - 1 && chunk.getBlock(x, y + 1, z) === BlockType.AIR) ||
+          (x > 0 && chunk.getBlock(x - 1, y, z) === BlockType.AIR) ||
+          (x < CHUNK_WIDTH - 1 && chunk.getBlock(x + 1, y, z) === BlockType.AIR) ||
+          (z > 0 && chunk.getBlock(x, y, z - 1) === BlockType.AIR) ||
+          (z < CHUNK_DEPTH - 1 && chunk.getBlock(x, y, z + 1) === BlockType.AIR) ||
+          // Chunk edge — might border air in neighbor chunk
+          x === 0 ||
+          x === CHUNK_WIDTH - 1 ||
+          z === 0 ||
+          z === CHUNK_DEPTH - 1
+        ) {
+          scheduleFluidUpdate(wx0 + x, y, wz0 + z, f.spreadDelay);
+        }
+      }
 }
