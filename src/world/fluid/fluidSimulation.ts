@@ -86,6 +86,8 @@ function computeExpectedLevel(
   if (getFluidForBlock(getWorldBlock(cm, x, y + 1, z)) === f) return sourceLevel(f) - 1;
   let max = 0;
   for (const [dx, dz] of DIRS_H) max = Math.max(max, effectiveLevel(cm, x + dx, y, z + dz, f));
+  // Thin surface layers (level 1) are sustained by the source block below
+  if (max === 0 && y > 0 && getWorldBlock(cm, x, y - 1, z) === f.sourceBlock) return 1;
   return max > 0 ? max - 1 : 0;
 }
 
@@ -145,7 +147,8 @@ function spreadOntoWaterSurface(
       setWorldBlock(cm, nx, y, nz, f.sourceBlock);
       setFluidLevel(cm, nx, y, nz, sourceLevel(f));
     }
-    scheduleFluidUpdate(nx, y + 1, nz, f.spreadDelay);
+    // Don't schedule the thin layer — it's stable (sustained by source below).
+    // Only schedule the promoted source so it can spread normally.
     scheduleFluidUpdate(nx, y, nz, f.spreadDelay);
     remeshWithNeighbors(cm, bus, nx, nz);
   }
