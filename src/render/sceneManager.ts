@@ -64,8 +64,9 @@ export function updateSceneLighting(
   fog.color.copy(fogColor);
   // Fog adapts to render distance (16 blocks per chunk)
   const maxDist = renderDist * 16;
+  const fogScale = daylight > 0.5 ? 1.0 : daylight > 0.2 ? 0.8 : 0.65;
   fog.near = maxDist * 0.5 + (1 - daylight) * 15;
-  fog.far = maxDist * 0.9 + daylight * maxDist * 0.1;
+  fog.far = (maxDist * 0.9 + daylight * maxDist * 0.1) * fogScale;
   // Ambient stays moderate at night, brighter during day (synced with sky)
   state.ambientLight.intensity = 0.12 + daylight * 0.45;
   // Tint ambient: orange at sunrise/sunset, blue moonlight at night
