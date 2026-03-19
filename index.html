@@ -113,12 +113,14 @@ html, body { width: 100%; height: 100%; overflow: hidden; }
 /* Debug overlay */
 #hud-debug {
   position: fixed; top: 8px; left: 8px;
-  font-family: var(--font); font-size: 18px; line-height: 1.65;
-  color: #fff;
-  text-shadow: 1px 1px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000;
-  background: rgba(0,0,0,.38);
-  padding: 4px 10px 4px 8px;
-  border-left: 2px solid rgba(255,255,255,.10);
+  font-family: 'Courier New', monospace; font-size: 11px; line-height: 1.5;
+  color: rgba(220, 190, 120, 0.6);
+  text-shadow: 0 0 4px rgba(0,0,0,0.8);
+  background: rgba(0,0,0,0.25);
+  padding: 3px 8px;
+  border-left: 1px solid rgba(184,142,74,0.15);
+  border-radius: 0 4px 4px 0;
+  pointer-events: none;
 }
 
 /* Sprint / crouch state badge */
