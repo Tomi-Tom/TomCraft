@@ -234,16 +234,25 @@ function placeDungeons(voxels: Uint8Array, cx: number, cz: number, seed: number)
   if ((hash & 0xffff) / 0xffff >= 0.15) return;
   const centerWx = rx * REGION_SIZE * CHUNK_WIDTH + ((hash >>> 4) & 0x3f);
   const centerWz = rz * REGION_SIZE * CHUNK_DEPTH + ((hash >>> 10) & 0x3f);
-  const dungeonY = 8 + ((hash >>> 16) & 0x7);
+  const dungeonY = 8 + ((hash >>> 16) & 0x1f) % 23;
   const lx = centerWx - cx * CHUNK_WIDTH,
     lz = centerWz - cz * CHUNK_DEPTH;
-  for (const block of buildDungeon(hash, dungeonY))
+  let chestIdx = 0;
+  for (const block of buildDungeon(hash, dungeonY)) {
     setVGlobal(voxels, cx, cz, lx + block.rx, block.ry, lz + block.rz, block.type);
-  const wy = dungeonY + 1;
-  setVGlobal(voxels, cx, cz, lx + 1, wy, lz + 1, BlockType.CHEST);
-  const chestSeed = columnHash(centerWx, centerWz, hash + 5555);
-  pendingChests.push({ wx: centerWx + 1, wy, wz: centerWz + 1, tier: 'B', seed: chestSeed });
-  // Place a mob spawner in the center of the dungeon
-  setVGlobal(voxels, cx, cz, lx, wy, lz, BlockType.SPAWNER);
-  pendingSpawners.push({ wx: centerWx, wy, wz: centerWz, mobType: 'zombie' });
+    if (block.type === BlockType.CHEST) {
+      const wx = centerWx + block.rx,
+        wz = centerWz + block.rz;
+      const chestSeed = columnHash(wx, wz, hash + chestIdx * 1009);
+      pendingChests.push({ wx, wy: block.ry, wz, tier: 'B', seed: chestSeed });
+      chestIdx++;
+    } else if (block.type === BlockType.SPAWNER) {
+      pendingSpawners.push({
+        wx: centerWx + block.rx,
+        wy: block.ry,
+        wz: centerWz + block.rz,
+        mobType: 'zombie',
+      });
+    }
+  }
 }
