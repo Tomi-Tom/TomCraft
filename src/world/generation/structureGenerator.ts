@@ -1,11 +1,12 @@
 import { CHUNK_WIDTH, CHUNK_DEPTH, SEA_LEVEL } from '../../core/utils/constants';
 import { BlockType } from '../block/blockType';
-import { Biome, getBiomeSettings } from './biome';
+import { Biome } from './biome';
 import { columnHash } from './helpers';
 import { setVGlobal } from './pendingDecorations';
 import { buildDungeon } from './structureTemplates';
 import { getBlueprint, getStructureSize } from './structureLookup';
 import { getLastVillageBedPositions } from './structureBlueprintsVillage';
+import { adaptToTerrain } from './terrainAdapter';
 
 export interface ChestPlacement {
   wx: number;
@@ -120,44 +121,6 @@ export function placeStructures(
   placeDungeons(voxels, cx, cz, seed);
 }
 
-function isTerrainEven(
-  info: StructureInfo,
-  originY: number,
-  hx: number,
-  hz: number,
-  surfaceAt: SurfaceFn,
-): boolean {
-  const step = Math.max(1, Math.floor(info.sizeX / 4));
-  for (let dz = -hz; dz < hz; dz += step)
-    for (let dx = -hx; dx < hx; dx += step)
-      if (Math.abs(surfaceAt(info.originWx + dx, info.originWz + dz) - originY) > 8) return false;
-  return true;
-}
-
-function flattenGround(
-  voxels: Uint8Array,
-  cx: number,
-  cz: number,
-  info: StructureInfo,
-  originY: number,
-  hx: number,
-  hz: number,
-  sub: BlockType,
-  surfaceAt: SurfaceFn,
-): void {
-  for (let dz = -hz; dz < hz; dz++)
-    for (let dx = -hx; dx < hx; dx++) {
-      const wx = info.originWx + dx,
-        wz = info.originWz + dz;
-      const lx = wx - cx * CHUNK_WIDTH,
-        lz = wz - cz * CHUNK_DEPTH;
-      const sy = surfaceAt(wx, wz);
-      for (let y = sy + 1; y <= originY; y++) setVGlobal(voxels, cx, cz, lx, y, lz, sub);
-      for (let y = originY + 1; y <= originY + 15; y++)
-        setVGlobal(voxels, cx, cz, lx, y, lz, BlockType.AIR);
-    }
-}
-
 function queueVillagerSpawnsForVillage(info: StructureInfo, originY: number): void {
   for (const bp of getLastVillageBedPositions()) {
     pendingVillagerSpawns.push({
@@ -176,27 +139,55 @@ function placeStructureBlocks(
   info: StructureInfo,
   surfaceAt: SurfaceFn,
 ): void {
-  const originY = surfaceAt(info.originWx, info.originWz);
-  if (originY <= SEA_LEVEL) return;
+  const centerY = surfaceAt(info.originWx, info.originWz);
+  if (centerY <= SEA_LEVEL) return;
+
+  const placement = adaptToTerrain(
+    info.originWx,
+    info.originWz,
+    info.sizeX,
+    info.sizeZ,
+    surfaceAt,
+    info.biome,
+  );
+  if (placement.strategy === 'rejected') return;
+
+  const originY = placement.baseY;
+  const lxBase = info.originWx - cx * CHUNK_WIDTH;
+  const lzBase = info.originWz - cz * CHUNK_DEPTH;
+
+  // Place foundation fill blocks
+  for (const b of placement.fillBlocks) {
+    setVGlobal(voxels, cx, cz, lxBase + b.rx, originY + b.ry, lzBase + b.rz, b.type);
+  }
+  // Place access stairs
+  for (const b of placement.accessStairs) {
+    setVGlobal(voxels, cx, cz, lxBase + b.rx, originY + b.ry, lzBase + b.rz, b.type);
+  }
+  // Place border blend
+  for (const b of placement.borderBlend) {
+    setVGlobal(voxels, cx, cz, lxBase + b.rx, originY + b.ry, lzBase + b.rz, b.type);
+  }
+
+  // Clear air above the foundation for the structure
   const hx = Math.floor(info.sizeX / 2),
     hz = Math.floor(info.sizeZ / 2);
-  if (!isTerrainEven(info, originY, hx, hz, surfaceAt)) return;
+  for (let dz = -hz; dz < hz; dz++)
+    for (let dx = -hx; dx < hx; dx++)
+      for (let y = originY + 1; y <= originY + 15; y++)
+        setVGlobal(voxels, cx, cz, lxBase + dx, y, lzBase + dz, BlockType.AIR);
+
   const hash = columnHash(info.originWx, info.originWz, seed + 777);
-  flattenGround(
-    voxels,
-    cx,
-    cz,
-    info,
-    originY,
-    hx,
-    hz,
-    getBiomeSettings(info.biome).subsurfaceBlock,
-    surfaceAt,
-  );
   for (const block of getBlueprint(info.biome, info.level, hash)) {
-    const lx = info.originWx + block.rx - cx * CHUNK_WIDTH;
-    const lz = info.originWz + block.rz - cz * CHUNK_DEPTH;
-    setVGlobal(voxels, cx, cz, lx, originY + block.ry, lz, block.type);
+    setVGlobal(
+      voxels,
+      cx,
+      cz,
+      lxBase + block.rx,
+      originY + block.ry,
+      lzBase + block.rz,
+      block.type,
+    );
   }
   placeStructureChests(voxels, cx, cz, info, originY, hash);
   if (info.level === 'C') queueVillagerSpawnsForVillage(info, originY);
