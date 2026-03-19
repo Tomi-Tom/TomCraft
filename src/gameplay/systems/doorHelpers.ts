@@ -40,12 +40,17 @@ export function toggleDoor(
 ): void {
   const toggled = toggleDoorType(block);
   writeBlock(x, y, z, toggled, chunks);
-  // Only sync partner block for 2-block-tall doors
   if (isFullDoor(block)) {
     const above = readBlock(x, y + 1, z, chunks);
     const below = readBlock(x, y - 1, z, chunks);
-    if (isFullDoor(above)) writeBlock(x, y + 1, z, toggled, chunks);
-    if (isFullDoor(below)) writeBlock(x, y - 1, z, toggled, chunks);
+    if (isFullDoor(above)) {
+      writeBlock(x, y + 1, z, toggled, chunks);
+      bus.emit('BlockPlaced', { x, y: y + 1, z, blockType: toggled });
+    }
+    if (isFullDoor(below)) {
+      writeBlock(x, y - 1, z, toggled, chunks);
+      bus.emit('BlockPlaced', { x, y: y - 1, z, blockType: toggled });
+    }
   }
   bus.emit('DoorToggled', { open: !isClosedDoor(toggled) });
   bus.emit('BlockPlaced', { x, y, z, blockType: toggled });
