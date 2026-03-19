@@ -23,149 +23,148 @@ export function isCubeNet(s: Source): s is CubeNetSource {
  * - Cube-net PNGs are loaded from `${PACK_ROOT}/${file}.png`
  * - Individual PNGs are loaded from `${PACK_ROOT}/${path}`
  */
-export let PACK_ROOT = '/assets/textures/blocks';
+export let PACK_ROOT = '/assets/textures/pixel-perfection';
 
 export function setPackRoot(root: string): void {
   PACK_ROOT = root;
 }
 
-// ── Helpers for cube-net format ──
-const top = (f: string): CubeNetSource => ({ file: f, col: 1, row: 0 });
-const bot = (f: string): CubeNetSource => ({ file: f, col: 1, row: 2 });
-const front = (f: string): CubeNetSource => ({ file: f, col: 1, row: 1 });
-const all = front; // All faces same = use front face
+// ── Helpers for cube-net format (legacy) ──
+export const cubeTop = (file: string): CubeNetSource => ({ file, col: 1, row: 0 });
+export const cubeBot = (file: string): CubeNetSource => ({ file, col: 1, row: 2 });
+export const cubeFront = (file: string): CubeNetSource => ({ file, col: 1, row: 1 });
 
 // ── Helper for individual PNG format ──
-export const face = (path: string): IndividualSource => ({ path });
+const f = (path: string): IndividualSource => ({ path });
 
 /** Map of face texture name → source */
 export const FACE_SOURCES: Record<string, Source> = {
   // Grass
-  grass_top: top('grass'),
-  dirt: front('dirt'),
-  grass_side: front('grass'),
+  grass_top: f('grass_block_top.png'),
+  dirt: f('dirt.png'),
+  grass_side: f('grass_block_side.png'),
   // Stone/ores
-  stone: all('stone'),
-  sand: all('sand'),
-  water: all('water'),
-  bedrock: all('bedrock'),
-  cobblestone: all('cobblestone'),
-  gravel: all('gravel'),
-  coal_ore: all('coal_ore'),
-  iron_ore: all('iron_ore'),
-  gold_ore: all('gold_ore'),
-  diamond_ore: all('diamond_ore'),
+  stone: f('stone.png'),
+  sand: f('sand.png'),
+  water: f('water_still.png'),
+  bedrock: f('bedrock.png'),
+  cobblestone: f('cobblestone.png'),
+  gravel: f('gravel.png'),
+  coal_ore: f('coal_ore.png'),
+  iron_ore: f('iron_ore.png'),
+  gold_ore: f('gold_ore.png'),
+  diamond_ore: f('diamond_ore.png'),
   // Wood
-  wood_top: top('wood'),
-  wood_side: front('wood'),
-  birch_wood_top: top('birch_wood'),
-  birch_wood_side: front('birch_wood'),
-  spruce_wood_top: top('spruce_wood'),
-  spruce_wood_side: front('spruce_wood'),
+  wood_top: f('oak_log_top.png'),
+  wood_side: f('oak_log.png'),
+  birch_wood_top: f('birch_log_top.png'),
+  birch_wood_side: f('birch_log.png'),
+  spruce_wood_top: f('spruce_log_top.png'),
+  spruce_wood_side: f('spruce_log.png'),
   // Leaves
-  leaves: all('leaves'),
-  birch_leaves: all('birch_leaves'),
-  spruce_leaves: all('spruce_leaves'),
+  leaves: f('oak_leaves.png'),
+  birch_leaves: f('birch_leaves.png'),
+  spruce_leaves: f('spruce_leaves.png'),
   // Snow/podzol
-  snow_grass_top: top('snow_grass'),
-  snow_grass_side: front('snow_grass'),
-  podzol_top: top('podzol'),
-  podzol_side: front('podzol'),
+  snow_grass_top: f('grass_block_snow.png'),
+  snow_grass_side: f('grass_block_snow.png'),
+  podzol_top: f('podzol_top.png'),
+  podzol_side: f('podzol_side.png'),
   // Cactus
-  cactus_top: top('cactus'),
-  cactus_bottom: bot('cactus'),
-  cactus_side: front('cactus'),
+  cactus_top: f('cactus_top.png'),
+  cactus_bottom: f('cactus_bottom.png'),
+  cactus_side: f('cactus_side.png'),
   // Planks
-  oak_planks: all('oak_planks'),
-  spruce_planks: all('spruce_planks'),
-  birch_planks: all('birch_planks'),
+  oak_planks: f('oak_planks.png'),
+  spruce_planks: f('spruce_planks.png'),
+  birch_planks: f('birch_planks.png'),
   // Other blocks
-  red_sand: all('red_sand'),
-  glass: all('glass'),
-  sandstone: all('sandstone'),
-  stone_bricks: all('stone_bricks'),
-  red_sandstone: all('red_sandstone'),
-  snow_block: all('snow_block'),
-  mossy_stone_bricks: all('mossy_stone_bricks'),
-  fence: all('fence'),
-  ladder: all('ladder'),
-  lantern: all('lantern'),
-  wool: all('wool'),
-  lava: all('lava'),
+  red_sand: f('red_sand.png'),
+  glass: f('glass.png'),
+  sandstone: f('sandstone.png'),
+  stone_bricks: f('stone_bricks.png'),
+  red_sandstone: f('red_sandstone.png'),
+  snow_block: f('grass_block_snow.png'),
+  mossy_stone_bricks: f('mossy_stone_bricks.png'),
+  fence: f('acacia_fence.png'),
+  ladder: f('ladder.png'),
+  lantern: f('lantern.png'),
+  wool: f('white_wool.png'),
+  lava: f('lava_still.png'),
   // Crafting table
-  crafting_table_top: top('crafting_table'),
-  crafting_table_front: front('crafting_table'),
+  crafting_table_top: f('crafting_table_top.png'),
+  crafting_table_front: f('crafting_table_front.png'),
   // Farmland
-  farmland_top: top('farmland'),
-  farmland_side: front('farmland'),
-  // Doors
-  door_oak_top: top('door_oak'),
-  door_oak_side: front('door_oak'),
-  door_birch_top: top('door_birch'),
-  door_birch_side: front('door_birch'),
-  door_spruce_top: top('door_spruce'),
-  door_spruce_side: front('door_spruce'),
-  door_oak_open_side: front('door_oak_open'),
-  door_birch_open_side: front('door_birch_open'),
-  door_spruce_open_side: front('door_spruce_open'),
+  farmland_top: f('farmland_moist.png'),
+  farmland_side: f('dirt.png'),
+  // Doors (use top/bottom as available)
+  door_oak_top: f('oak_door_top.png'),
+  door_oak_side: f('oak_door_bottom.png'),
+  door_birch_top: f('birch_door_top.png'),
+  door_birch_side: f('birch_door_bottom.png'),
+  door_spruce_top: f('spruce_door_top.png'),
+  door_spruce_side: f('spruce_door_bottom.png'),
+  door_oak_open_side: f('oak_door_bottom.png'),
+  door_birch_open_side: f('birch_door_bottom.png'),
+  door_spruce_open_side: f('spruce_door_bottom.png'),
   // Torch
-  torch: all('torch'),
-  // Chest
-  chest_top: top('chest'),
-  chest_bottom: bot('chest'),
-  chest_side: front('chest'),
+  torch: f('torch.png'),
+  // Chest (use oak_planks as fallback since no chest texture in pack)
+  chest_top: f('oak_planks.png'),
+  chest_bottom: f('oak_planks.png'),
+  chest_side: f('oak_planks.png'),
   // Furnace
-  furnace_top: top('furnace'),
-  furnace_front: front('furnace'),
-  furnace_lit_front: front('furnace_lit'),
-  // Beds
-  bed_head_top: top('bed_head'),
-  bed_head_bottom: bot('bed_head'),
-  bed_head_side: front('bed_head'),
-  bed_foot_top: top('bed_foot'),
-  bed_foot_bottom: bot('bed_foot'),
-  bed_foot_side: front('bed_foot'),
+  furnace_top: f('furnace_top.png'),
+  furnace_front: f('furnace_front.png'),
+  furnace_lit_front: f('furnace_front_on.png'),
+  // Beds (fallback to planks)
+  bed_head_top: f('oak_planks.png'),
+  bed_head_bottom: f('oak_planks.png'),
+  bed_head_side: f('oak_planks.png'),
+  bed_foot_top: f('oak_planks.png'),
+  bed_foot_bottom: f('oak_planks.png'),
+  bed_foot_side: f('oak_planks.png'),
   // TNT / Spawner
-  tnt_top: top('tnt'),
-  tnt_bottom: bot('tnt'),
-  tnt_side: front('tnt'),
-  spawner: all('spawner'),
+  tnt_top: f('tnt_top.png'),
+  tnt_bottom: f('tnt_bottom.png'),
+  tnt_side: f('tnt_side.png'),
+  spawner: f('spawner.png'),
   // Cross sprites
-  tall_grass: front('tall_grass'),
-  rose: front('rose'),
-  dandelion: front('dandelion'),
-  fern: front('fern'),
-  poppy: front('poppy'),
+  tall_grass: f('grass.png'),
+  rose: f('poppy.png'),
+  dandelion: f('dandelion.png'),
+  fern: f('fern.png'),
+  poppy: f('poppy.png'),
   // Redstone
-  redstone_dust: front('redstone_dust'),
-  redstone_torch: all('redstone_torch'),
-  redstone_torch_off: all('redstone_torch_off'),
-  lever: all('lever'),
-  repeater: all('repeater'),
-  repeater_on: all('repeater_on'),
-  comparator: all('comparator'),
-  comparator_on: all('comparator_on'),
-  redstone_lamp: all('redstone_lamp'),
-  redstone_lamp_on: all('redstone_lamp_on'),
+  redstone_dust: f('redstone_dust.png'),
+  redstone_torch: f('redstone_torch.png'),
+  redstone_torch_off: f('redstone_torch_off.png'),
+  lever: f('lever.png'),
+  repeater: f('repeater.png'),
+  repeater_on: f('repeater.png'),
+  comparator: f('comparator.png'),
+  comparator_on: f('comparator.png'),
+  redstone_lamp: f('redstone_lamp.png'),
+  redstone_lamp_on: f('redstone_lamp_on.png'),
   // Pistons
-  piston_top: top('piston'),
-  piston_side: front('piston'),
-  sticky_piston_top: top('sticky_piston'),
-  piston_head: all('piston_head'),
+  piston_top: f('piston_top.png'),
+  piston_side: f('piston_side.png'),
+  sticky_piston_top: f('sticky_piston_top.png'),
+  piston_head: f('piston_face.png'),
   // Dispenser/dropper
-  dispenser_front: front('dispenser'),
-  dropper_front: front('dropper'),
+  dispenser_front: f('dispenser_front.png'),
+  dropper_front: f('dropper_front.png'),
   // Rails
-  rail: front('rail'),
-  powered_rail: front('powered_rail'),
-  powered_rail_on: front('powered_rail_on'),
+  rail: f('rail.png'),
+  powered_rail: f('powered_rail.png'),
+  powered_rail_on: f('powered_rail_on.png'),
   // Iron door
-  iron_door_top: top('iron_door'),
-  iron_door_side: front('iron_door'),
-  iron_door_open_side: front('iron_door_open'),
+  iron_door_top: f('iron_door_top.png'),
+  iron_door_side: f('iron_door_bottom.png'),
+  iron_door_open_side: f('iron_door_bottom.png'),
   // Trapdoors / fence gates
-  trapdoor_oak: all('trapdoor_oak'),
-  trapdoor_oak_open: all('trapdoor_oak_open'),
-  fence_gate_oak: all('fence_gate_oak'),
-  fence_gate_oak_open: all('fence_gate_oak_open'),
+  trapdoor_oak: f('oak_trapdoor.png'),
+  trapdoor_oak_open: f('oak_trapdoor.png'),
+  fence_gate_oak: f('oak_fence_gate.png'),
+  fence_gate_oak_open: f('oak_fence_gate.png'),
 };
