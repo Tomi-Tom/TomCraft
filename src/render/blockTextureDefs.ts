@@ -21,6 +21,7 @@ function registerNaturalBlocks(r: TexRegistrar): void {
   defBlock(BlockType.STONE, allFaces('stone'));
   defBlock(BlockType.SAND, allFaces('sand'));
   defBlock(BlockType.WATER, allFaces('water'));
+  defBlock(BlockType.FLOWING_WATER, allFaces('water'));
   defBlock(BlockType.WOOD_OAK, topSides('wood_top', 'wood_side'));
   defBlock(BlockType.LEAVES_OAK, allFaces('leaves'));
   defBlock(BlockType.BEDROCK, allFaces('bedrock'));
@@ -70,6 +71,13 @@ function registerBuildingBasic(r: TexRegistrar): void {
   defBlock(BlockType.RED_SANDSTONE, allFaces('red_sandstone'));
   defBlock(BlockType.FARMLAND, topBottomSides('farmland_top', 'dirt', 'farmland_side'));
   defBlock(BlockType.LAVA, allFaces('lava'));
+  defBlock(BlockType.FLOWING_LAVA, allFaces('lava'));
+  defBlock(BlockType.TORCH, allFaces('torch'));
+  registerDoors(r);
+}
+
+function registerDoors(r: TexRegistrar): void {
+  const { topBottomSides, defBlock } = r;
   defBlock(BlockType.DOOR_OAK, topBottomSides('door_oak_top', 'door_oak_top', 'door_oak_side'));
   defBlock(
     BlockType.DOOR_BIRCH,
@@ -91,7 +99,6 @@ function registerBuildingBasic(r: TexRegistrar): void {
     BlockType.DOOR_SPRUCE_OPEN,
     topBottomSides('door_spruce_top', 'door_spruce_top', 'door_spruce_open_side'),
   );
-  defBlock(BlockType.TORCH, allFaces('torch'));
 }
 
 function registerBuildingExtras(r: TexRegistrar): void {
