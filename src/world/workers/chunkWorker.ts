@@ -42,9 +42,10 @@ export function processChunk(req: ChunkWorkerRequest): ChunkWorkerResponse {
   const patches = collectPatches();
   propagateLight(chunk);
   const mesh = buildChunkMesh(chunk);
-  const blocks = chunk.serialize();
-  const light = chunk.serializeLight();
-  const meta = chunk.serializeMeta();
+  // Use raw buffers directly — chunk is not reused after postMessage transfer
+  const blocks = chunk.blocks.buffer as ArrayBuffer;
+  const light = chunk.light.buffer as ArrayBuffer;
+  const meta = chunk.meta.buffer as ArrayBuffer;
   return {
     cx: req.cx,
     cz: req.cz,
