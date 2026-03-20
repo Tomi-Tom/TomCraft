@@ -32,8 +32,9 @@ export function clearFrom(x: number, y: number, z: number, cm: ChunkManager): Po
   const queue: Pos[] = [{ x, y, z }];
   const sources: Pos[] = [];
   let budget = REDSTONE_BUDGET_PER_TICK;
-  while (queue.length > 0 && budget > 0) {
-    const pos = queue.shift() as Pos;
+  let head = 0;
+  while (head < queue.length && budget > 0) {
+    const pos = queue[head++];
     const key = posKey(pos.x, pos.y, pos.z);
     if (visited.has(key)) continue;
     visited.add(key);
@@ -61,6 +62,22 @@ export function propagateFrom(x: number, y: number, z: number, cm: ChunkManager)
   return bfsPropagateWire(x, y, z, srcSignal, cm);
 }
 
+function seedWireNeighbors(
+  sx: number,
+  sy: number,
+  sz: number,
+  signal: number,
+  cm: ChunkManager,
+): Array<{ x: number; y: number; z: number; s: number }> {
+  const queue: Array<{ x: number; y: number; z: number; s: number }> = [];
+  for (const nb of getAdjacentPositions(sx, sy, sz)) {
+    if (isRedstoneWire(readWorldBlock(nb.x, nb.y, nb.z, cm))) {
+      queue.push({ ...nb, s: signal - 1 });
+    }
+  }
+  return queue;
+}
+
 function bfsPropagateWire(
   sx: number,
   sy: number,
@@ -68,16 +85,12 @@ function bfsPropagateWire(
   signal: number,
   cm: ChunkManager,
 ): number {
-  const queue: Array<{ x: number; y: number; z: number; s: number }> = [];
+  const queue = seedWireNeighbors(sx, sy, sz, signal, cm);
   let updates = 0;
-  // Seed neighbors of the source
-  for (const nb of getAdjacentPositions(sx, sy, sz)) {
-    const nbt = readWorldBlock(nb.x, nb.y, nb.z, cm);
-    if (isRedstoneWire(nbt)) queue.push({ ...nb, s: signal - 1 });
-  }
   let budget = REDSTONE_BUDGET_PER_TICK;
-  while (queue.length > 0 && budget > 0) {
-    const { x, y, z, s } = queue.shift() as { x: number; y: number; z: number; s: number };
+  let head = 0;
+  while (head < queue.length && budget > 0) {
+    const { x, y, z, s } = queue[head++];
     if (s <= 0) continue;
     const current = getWorldSignal(x, y, z, cm);
     if (s <= current) continue;
