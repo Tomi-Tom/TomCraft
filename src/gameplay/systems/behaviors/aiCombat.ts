@@ -1,7 +1,7 @@
 import { transforms } from '../../components/transform';
 import { mobTags, type MobTag } from '../../components/mobTag';
 import { type AiStateName } from '../../components/aiState';
-import { queryEntities } from '../../../core/ecs/query';
+import { getNearbyEntities } from '../entitySpatialIndex';
 import {
   type Pos,
   type Pos2,
@@ -93,9 +93,11 @@ export function doDefend(
   let closestDist = Infinity;
   let closestPos: Pos | null = null;
   let closestEntity: number | null = null;
-  for (const [e, m] of mobTags.entries()) {
+  const nearby = getNearbyEntities(tf.x, tf.z, mob.detectionRange);
+  for (const e of nearby) {
     if (e === entity) continue;
-    if (!HOSTILE_MOBS.has(m.mobType)) continue;
+    const m = mobTags.get(e);
+    if (!m || !HOSTILE_MOBS.has(m.mobType)) continue;
     const ot = transforms.get(e);
     if (!ot) continue;
     const d = hDist(tf, ot);
@@ -129,7 +131,8 @@ export function alertPack(hitEntity: number): void {
   mob.retaliating = true;
   const tf = transforms.get(hitEntity);
   if (!tf) return;
-  for (const o of queryEntities([transforms, mobTags])) {
+  const nearby = getNearbyEntities(tf.x, tf.z, PACK_ALERT_RANGE);
+  for (const o of nearby) {
     if (o === hitEntity) continue;
     const om = mobTags.get(o),
       ot = transforms.get(o);
