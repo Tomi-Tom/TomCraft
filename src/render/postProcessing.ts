@@ -63,10 +63,14 @@ export function updatePostProcessingSize(pp: PostProcessingState, w: number, h: 
   pp.godRaysMaterial.uniforms['uResolution'].value.set(w, h);
 }
 
+const _sunPos = new THREE.Vector3();
+const _sunScreen = new THREE.Vector2();
+
 function sunToScreen(sunDir: THREE.Vector3, camera: THREE.PerspectiveCamera): THREE.Vector2 {
-  const sunPos = sunDir.clone().multiplyScalar(500).add(camera.position);
-  const ndc = sunPos.project(camera);
-  return new THREE.Vector2(ndc.x * 0.5 + 0.5, ndc.y * 0.5 + 0.5);
+  _sunPos.copy(sunDir).multiplyScalar(500).add(camera.position);
+  const ndc = _sunPos.project(camera);
+  _sunScreen.set(ndc.x * 0.5 + 0.5, ndc.y * 0.5 + 0.5);
+  return _sunScreen;
 }
 
 function renderSceneToRT(
