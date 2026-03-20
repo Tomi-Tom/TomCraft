@@ -69,23 +69,9 @@ export function createFirstPersonHand(): FirstPersonHandState {
 function buildArm(scene: THREE.Scene): THREE.Group {
   const g = new THREE.Group();
 
-  // Main arm — Minecraft-style single rectangular prism (4x12x4 pixels → 0.16x0.48x0.16)
-  const armGeo = new THREE.BoxGeometry(0.16, 0.55, 0.16);
-  const skinLight = new THREE.MeshLambertMaterial({ color: 0xd4a574 });
-  const skinDark = new THREE.MeshLambertMaterial({ color: 0xc49464 });
-  const sleeve = new THREE.MeshLambertMaterial({ color: 0x3cb0c8 });
-  // Materials: +X, -X, +Y, -Y, +Z, -Z
-  const arm = new THREE.Mesh(armGeo, [skinLight, skinDark, sleeve, skinLight, skinLight, skinDark]);
-  arm.position.y = -0.1;
-  g.add(arm);
+  // No arm mesh — only held items are visible
 
-  // Hand at the bottom — slightly wider and different tone
-  const handGeo = new THREE.BoxGeometry(0.15, 0.14, 0.17);
-  const hand = new THREE.Mesh(handGeo, new THREE.MeshLambertMaterial({ color: 0xdbb08a }));
-  hand.position.set(0, -0.44, 0.01);
-  g.add(hand);
-
-  // Position the whole arm: bottom-right, angled forward
+  // Position the group: bottom-right, angled forward
   g.position.set(REST_X, REST_Y, REST_Z);
   g.rotation.set(REST_RX, REST_RY, REST_RZ);
   scene.add(g);
