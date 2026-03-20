@@ -185,6 +185,8 @@ function sampleAoCorner(
   return (3 - b1 - b2 - bc) / 3;
 }
 
+const _aoBuffer: number[] = [0, 0, 0, 0];
+
 function sampleAo(
   x: number,
   y: number,
@@ -194,9 +196,9 @@ function sampleAo(
   chunk: Chunk,
   neighbors?: NeighborChunks,
 ): number[] {
-  const ao: number[] = [0, 0, 0, 0];
-  for (let i = 0; i < 4; i++) ao[i] = sampleAoCorner(x, y, z, n, offsets[i], chunk, neighbors);
-  return ao;
+  for (let i = 0; i < 4; i++)
+    _aoBuffer[i] = sampleAoCorner(x, y, z, n, offsets[i], chunk, neighbors);
+  return _aoBuffer;
 }
 
 function fluidH(chunk: Chunk, x: number, y: number, z: number): number {
@@ -220,6 +222,13 @@ function getFluidLevelWithNeighbors(
   return chunk.getFluidLevel(x, y, z);
 }
 
+const FLUID_NEIGHBOR_OFFSETS: ReadonlyArray<[number, number]> = [
+  [1, 0],
+  [-1, 0],
+  [0, 1],
+  [0, -1],
+];
+
 /** Average fluid level with horizontal neighbors for smooth top-face height. */
 function smoothFluidH(
   chunk: Chunk,
@@ -232,13 +241,7 @@ function smoothFluidH(
   if (center <= 0 || center >= FLUID_LEVEL_MAX) return fluidH(chunk, x, y, z);
   let sum = center;
   let count = 1;
-  const offsets: [number, number][] = [
-    [1, 0],
-    [-1, 0],
-    [0, 1],
-    [0, -1],
-  ];
-  for (const [dx, dz] of offsets) {
+  for (const [dx, dz] of FLUID_NEIGHBOR_OFFSETS) {
     const nb = getBlockWithNeighbors(chunk, x + dx, y, z + dz, neighbors);
     if (!isFluid(nb)) continue;
     sum += getFluidLevelWithNeighbors(chunk, x + dx, y, z + dz, neighbors);
@@ -247,6 +250,13 @@ function smoothFluidH(
   const avg = sum / count;
   return 0.1 + (avg / FLUID_LEVEL_MAX) * 0.8;
 }
+
+const _fluidVerts: number[][] = [
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, 0, 0],
+];
 
 function emitFace(
   buf: MeshBuffers,
@@ -261,7 +271,16 @@ function emitFace(
   animType = 0,
 ): void {
   const base = FACE_VERTS[face];
-  const verts = h < 1.0 ? base.map((v) => (v[1] === 1 ? [v[0], h, v[2]] : v)) : base;
+  let verts = base;
+  if (h < 1.0) {
+    for (let i = 0; i < 4; i++) {
+      const v = base[i];
+      _fluidVerts[i][0] = v[0];
+      _fluidVerts[i][1] = v[1] === 1 ? h : v[1];
+      _fluidVerts[i][2] = v[2];
+    }
+    verts = _fluidVerts;
+  }
   emitFaceVerts(buf, x, y, z, face, ao, verts, blockLight, animType);
   emitFaceIndices(buf, ao, block, face);
 }
