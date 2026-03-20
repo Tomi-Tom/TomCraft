@@ -141,10 +141,10 @@ function updateHeldItem(s: FirstPersonHandState, blockType: number): void {
   if (s.blockMesh) s.armGroup.add(s.blockMesh);
 }
 
-// Rest position — Minecraft-style: arm visible in bottom-right
-const REST_X = 0.44;
-const REST_Y = -0.58;
-const REST_Z = -0.5;
+// Rest position — held item visible in bottom-right of screen
+const REST_X = 0.55;
+const REST_Y = -0.4;
+const REST_Z = -0.65;
 const REST_RX = -0.1;
 const REST_RY = -0.25;
 const REST_RZ = 0.05;
