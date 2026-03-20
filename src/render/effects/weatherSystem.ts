@@ -140,7 +140,10 @@ function moveDrops(s: WeatherState, dt: number, pp: { x: number; y: number; z: n
       resetDrop(s, i, pp, len);
     }
   }
-  s.rainMesh.geometry.getAttribute('position').needsUpdate = true;
+  const attr = s.rainMesh.geometry.getAttribute('position') as THREE.BufferAttribute;
+  attr.clearUpdateRanges();
+  attr.addUpdateRange(0, RAIN_COUNT * 6);
+  attr.needsUpdate = true;
 }
 
 function outOfRange(
