@@ -7,6 +7,18 @@ import { getLodLevel } from './chunkLod';
 const MAX_DIRTY_PER_FRAME = 8;
 const _chunkCenter = new THREE.Vector3();
 
+const _coordCache = new Map<string, [number, number]>();
+
+export function parseChunkKey(key: string): [number, number] {
+  let coords = _coordCache.get(key);
+  if (!coords) {
+    const sep = key.indexOf(',');
+    coords = [parseInt(key, 10), parseInt(key.substring(sep + 1), 10)];
+    _coordCache.set(key, coords);
+  }
+  return coords;
+}
+
 export interface ChunkMeshEvent {
   cx: number;
   cz: number;
@@ -73,8 +85,8 @@ function sortEntries(
   const px = playerPos?.x ?? 0,
     pz = playerPos?.z ?? 0;
   entries.sort(([keyA], [keyB]) => {
-    const [cxA, czA] = keyA.split(',').map(Number);
-    const [cxB, czB] = keyB.split(',').map(Number);
+    const [cxA, czA] = parseChunkKey(keyA);
+    const [cxB, czB] = parseChunkKey(keyB);
     const [ifA, distA] = chunkSortKey(cxA, czA, frustum, px, pz);
     const [ifB, distB] = chunkSortKey(cxB, czB, frustum, px, pz);
     if (ifA !== ifB) return ifA ? -1 : 1;
@@ -97,7 +109,7 @@ export function processPendingMeshes(
     if (built >= MAX_DIRTY_PER_FRAME) break;
     state.pendingMeshes.delete(key);
     if (playerPos && !state.lodLevels.has(key)) {
-      const [cx, cz] = key.split(',').map(Number);
+      const [cx, cz] = parseChunkKey(key);
       state.lodLevels.set(key, getLodLevel(cx, cz, playerPos));
     }
     rebuildChunkMesh(state, scene, opaqueMaterial, waterMaterial, key, data);
@@ -133,7 +145,7 @@ function rebuildChunkMesh(
   data: SplitMeshData,
 ): void {
   removeChunkMesh(state, scene, key);
-  const [cx, cz] = key.split(',').map(Number);
+  const [cx, cz] = parseChunkKey(key);
   const px = cx * CHUNK_WIDTH,
     pz = cz * CHUNK_DEPTH;
 
@@ -181,6 +193,7 @@ export function removeChunkMesh(
     }
     state.meshes.delete(key);
     state.fadingChunks.delete(key);
+    _coordCache.delete(key);
   }
 }
 
@@ -200,5 +213,6 @@ export function disposeAll(state: ChunkMeshManagerState, scene: THREE.Scene): vo
   state.pendingMeshes.clear();
   state.lodLevels.clear();
   state.fadingChunks.clear();
+  _coordCache.clear();
   state.unsubscribe();
 }

@@ -8,6 +8,18 @@ import type { ChunkMeshManagerState } from './chunkMeshManager';
 const LOD_THRESHOLD = 4; // chunks; <= 4 = LOD 0, > 4 = LOD 1
 const MAX_LOD_UPDATES_PER_FRAME = 4;
 
+const _coordCache = new Map<string, [number, number]>();
+
+function parseChunkKey(key: string): [number, number] {
+  let coords = _coordCache.get(key);
+  if (!coords) {
+    const sep = key.indexOf(',');
+    coords = [parseInt(key, 10), parseInt(key.substring(sep + 1), 10)];
+    _coordCache.set(key, coords);
+  }
+  return coords;
+}
+
 const EMPTY_MESH: MeshData = {
   positions: new Float32Array(0),
   normals: new Float32Array(0),
@@ -56,7 +68,7 @@ export function updateLodLevels(
   let updated = 0;
   for (const [key] of state.meshes) {
     if (updated >= MAX_LOD_UPDATES_PER_FRAME) break;
-    const [cx, cz] = key.split(',').map(Number);
+    const [cx, cz] = parseChunkKey(key);
     const newLod = getLodLevel(cx, cz, playerPos);
     const curLod = state.lodLevels.get(key) ?? 0;
     if (newLod === curLod) continue;
