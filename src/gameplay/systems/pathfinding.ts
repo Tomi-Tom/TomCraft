@@ -10,7 +10,6 @@ export interface PathNode {
 }
 
 const DEFAULT_MAX_LENGTH = 64;
-
 const DIRS: [number, number][] = [
   [1, 0],
   [-1, 0],
@@ -53,15 +52,49 @@ function isWalkable(chunks: ChunkManager, x: number, y: number, z: number): bool
   );
 }
 
-function insertSorted(open: AStarNode[], node: AStarNode): void {
-  let lo = 0;
-  let hi = open.length;
-  while (lo < hi) {
-    const mid = (lo + hi) >> 1;
-    if (open[mid].f < node.f) lo = mid + 1;
-    else hi = mid;
+class MinHeap {
+  private data: AStarNode[] = [];
+  get length(): number {
+    return this.data.length;
   }
-  open.splice(lo, 0, node);
+
+  push(node: AStarNode): void {
+    this.data.push(node);
+    this._bubbleUp(this.data.length - 1);
+  }
+
+  pop(): AStarNode | undefined {
+    const top = this.data[0];
+    const last = this.data.pop();
+    if (this.data.length > 0 && last) {
+      this.data[0] = last;
+      this._sinkDown(0);
+    }
+    return top;
+  }
+
+  private _bubbleUp(i: number): void {
+    while (i > 0) {
+      const parent = (i - 1) >> 1;
+      if (this.data[parent].f <= this.data[i].f) break;
+      [this.data[parent], this.data[i]] = [this.data[i], this.data[parent]];
+      i = parent;
+    }
+  }
+
+  private _sinkDown(i: number): void {
+    const n = this.data.length;
+    while (true) {
+      let smallest = i;
+      const l = 2 * i + 1,
+        r = 2 * i + 2;
+      if (l < n && this.data[l].f < this.data[smallest].f) smallest = l;
+      if (r < n && this.data[r].f < this.data[smallest].f) smallest = r;
+      if (smallest === i) break;
+      [this.data[smallest], this.data[i]] = [this.data[i], this.data[smallest]];
+      i = smallest;
+    }
+  }
 }
 
 function reconstructPath(node: AStarNode): PathNode[] {
@@ -81,7 +114,7 @@ function expandNeighbors(
   chunks: ChunkManager,
   closed: Set<string>,
   best: Map<string, number>,
-  open: AStarNode[],
+  open: MinHeap,
   gx: number,
   gy: number,
   gz: number,
@@ -104,7 +137,7 @@ function expandLevel(
   parent: AStarNode,
   closed: Set<string>,
   best: Map<string, number>,
-  open: AStarNode[],
+  open: MinHeap,
   gx: number,
   gy: number,
   gz: number,
@@ -115,7 +148,7 @@ function expandLevel(
   const prev = best.get(nk);
   if (prev !== undefined && prev <= ng) return;
   best.set(nk, ng);
-  insertSorted(open, {
+  open.push({
     x: nx,
     y: ny,
     z: nz,
@@ -132,7 +165,7 @@ function expandStepUp(
   chunks: ChunkManager,
   closed: Set<string>,
   best: Map<string, number>,
-  open: AStarNode[],
+  open: MinHeap,
   gx: number,
   gy: number,
   gz: number,
@@ -152,7 +185,7 @@ function expandStepDown(
   chunks: ChunkManager,
   closed: Set<string>,
   best: Map<string, number>,
-  open: AStarNode[],
+  open: MinHeap,
   gx: number,
   gy: number,
   gz: number,
@@ -162,6 +195,31 @@ function expandStepDown(
   if (isSolidAt(chunks, nx, cur.y, nz)) return;
   if (!isWalkable(chunks, nx, ny, nz)) return;
   expandLevel(nx, ny, nz, cur, closed, best, open, gx, gy, gz);
+}
+
+function astarLoop(
+  open: MinHeap,
+  closed: Set<string>,
+  best: Map<string, number>,
+  gx: number,
+  gy: number,
+  gz: number,
+  chunks: ChunkManager,
+  maxIter: number,
+  maxLength: number,
+): PathNode[] | null {
+  for (let i = 0; i < maxIter && open.length > 0; i++) {
+    const current = open.pop() as AStarNode;
+    const ck = nodeKey(current.x, current.y, current.z);
+    if (closed.has(ck)) continue;
+    closed.add(ck);
+    if (current.x === gx && current.y === gy && current.z === gz) {
+      const path = reconstructPath(current);
+      return path.length <= maxLength ? path : null;
+    }
+    expandNeighbors(current, chunks, closed, best, open, gx, gy, gz);
+  }
+  return null;
 }
 
 export function findPath(
@@ -175,32 +233,10 @@ export function findPath(
   maxLength: number = DEFAULT_MAX_LENGTH,
 ): PathNode[] | null {
   if (sx === gx && sy === gy && sz === gz) return [];
-
-  const maxIter = maxLength * 10;
   const closed = new Set<string>();
   const best = new Map<string, number>();
-  const open: AStarNode[] = [
-    {
-      x: sx,
-      y: sy,
-      z: sz,
-      g: 0,
-      f: heuristic(sx, sy, sz, gx, gy, gz),
-      parent: null,
-    },
-  ];
+  const open = new MinHeap();
+  open.push({ x: sx, y: sy, z: sz, g: 0, f: heuristic(sx, sy, sz, gx, gy, gz), parent: null });
   best.set(nodeKey(sx, sy, sz), 0);
-
-  for (let i = 0; i < maxIter && open.length > 0; i++) {
-    const current = open.shift() as AStarNode;
-    const ck = nodeKey(current.x, current.y, current.z);
-    if (closed.has(ck)) continue;
-    closed.add(ck);
-    if (current.x === gx && current.y === gy && current.z === gz) {
-      const path = reconstructPath(current);
-      return path.length <= maxLength ? path : null;
-    }
-    expandNeighbors(current, chunks, closed, best, open, gx, gy, gz);
-  }
-  return null;
+  return astarLoop(open, closed, best, gx, gy, gz, chunks, maxLength * 10, maxLength);
 }
