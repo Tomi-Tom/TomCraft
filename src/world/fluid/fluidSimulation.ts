@@ -5,7 +5,8 @@ import { isFluid } from '../block/blockRegistry';
 import { type FluidDef, getFluidForBlock } from './fluidType';
 import { processFluidInteractions } from './fluidInteractions';
 import {
-  remeshWithNeighbors,
+  markChunkForRemesh,
+  flushFluidRemesh,
   getWorldBlock,
   setWorldBlock,
   getFluidLevel,
@@ -31,7 +32,7 @@ function sourceLevel(f: FluidDef): number {
 
 function tryFlowDown(
   cm: ChunkManager,
-  bus: EventBus,
+  _bus: EventBus,
   x: number,
   y: number,
   z: number,
@@ -45,13 +46,13 @@ function tryFlowDown(
   if (!canFlow) return false;
   if (!placeFlowing(cm, x, y - 1, z, f, FLUID_LEVEL_MAX)) return true;
   scheduleFluidUpdate(x, y - 1, z, f.spreadDelay);
-  remeshWithNeighbors(cm, bus, x, z);
+  markChunkForRemesh(cm, x, z);
   return true;
 }
 
 function spreadHorizontally(
   cm: ChunkManager,
-  bus: EventBus,
+  _bus: EventBus,
   x: number,
   y: number,
   z: number,
@@ -69,7 +70,7 @@ function spreadHorizontally(
     if (canFluidReplace(nb) || (getFluidForBlock(nb) === f && neighborLevel < nl)) {
       if (!placeFlowing(cm, nx, y, nz, f, nl)) continue;
       scheduleFluidUpdate(nx, y, nz, f.spreadDelay);
-      remeshWithNeighbors(cm, bus, nx, nz);
+      markChunkForRemesh(cm, nx, nz);
       changed = true;
     }
   }
@@ -110,7 +111,7 @@ function scheduleRetractionNeighbors(
 
 function retractIfNeeded(
   cm: ChunkManager,
-  bus: EventBus,
+  _bus: EventBus,
   x: number,
   y: number,
   z: number,
@@ -121,14 +122,14 @@ function retractIfNeeded(
   if (current <= expected) return;
   if (expected <= 0) removeFluid(cm, x, y, z);
   else placeFlowing(cm, x, y, z, f, expected);
-  remeshWithNeighbors(cm, bus, x, z);
+  markChunkForRemesh(cm, x, z);
   scheduleRetractionNeighbors(cm, x, y, z, f);
 }
 
 /** Spread fluid 1 block onto adjacent water surfaces; promote block below to source. */
 function spreadOntoWaterSurface(
   cm: ChunkManager,
-  bus: EventBus,
+  _bus: EventBus,
   x: number,
   y: number,
   z: number,
@@ -150,7 +151,7 @@ function spreadOntoWaterSurface(
     // Don't schedule the thin layer — it's stable (sustained by source below).
     // Only schedule the promoted source so it can spread normally.
     scheduleFluidUpdate(nx, y, nz, f.spreadDelay);
-    remeshWithNeighbors(cm, bus, nx, nz);
+    markChunkForRemesh(cm, nx, nz);
   }
 }
 
@@ -174,4 +175,5 @@ export { scheduleFluidUpdate, onBlockChangedForFluids } from './fluidTickQueue';
 
 export function tickFluidSimulation(cm: ChunkManager, bus: EventBus): void {
   tickFluidQueue(cm, bus, updateFluidBlock);
+  flushFluidRemesh(cm, bus);
 }
