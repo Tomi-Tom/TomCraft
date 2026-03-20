@@ -154,35 +154,45 @@ function extractLodGeometry(buf: LodBuffers): RawGeometry {
   };
 }
 
+/** Find the majority solid block type in a 2x2x2 group, resetting counts after. */
+function majorityBlock(
+  chunk: Chunk,
+  bx: number,
+  by: number,
+  bz: number,
+  counts: Uint16Array,
+): BlockType {
+  const used: number[] = [];
+  for (let dx = 0; dx < 2; dx++)
+    for (let dy = 0; dy < 2; dy++)
+      for (let dz = 0; dz < 2; dz++) {
+        const bt = chunk.getBlock(bx + dx, by + dy, bz + dz);
+        if (bt === BlockType.AIR || isCrossSprite(bt) || (isTransparent(bt) && !isSolid(bt)))
+          continue;
+        if (counts[bt] === 0) used.push(bt);
+        counts[bt]++;
+      }
+  let best = BlockType.AIR;
+  let bestCount = 0;
+  for (const bt of used) {
+    if (counts[bt] > bestCount) {
+      bestCount = counts[bt];
+      best = bt as BlockType;
+    }
+    counts[bt] = 0;
+  }
+  return best;
+}
+
 /** Downsample a chunk by merging each 2x2x2 group into one super-block. */
 export function downsampleChunk(chunk: Chunk): Uint8Array {
   const ds = new Uint8Array(LOD_VOL);
-  const counts = new Map<number, number>();
+  const counts = new Uint16Array(256);
 
   for (let ly = 0; ly < LOD_H; ly++)
     for (let lz = 0; lz < LOD_D; lz++)
       for (let lx = 0; lx < LOD_W; lx++) {
-        counts.clear();
-        const bx = lx * 2,
-          by = ly * 2,
-          bz = lz * 2;
-        for (let dx = 0; dx < 2; dx++)
-          for (let dy = 0; dy < 2; dy++)
-            for (let dz = 0; dz < 2; dz++) {
-              const bt = chunk.getBlock(bx + dx, by + dy, bz + dz);
-              if (bt === BlockType.AIR || isCrossSprite(bt) || (isTransparent(bt) && !isSolid(bt)))
-                continue;
-              counts.set(bt, (counts.get(bt) ?? 0) + 1);
-            }
-        let best = BlockType.AIR;
-        let bestCount = 0;
-        for (const [bt, c] of counts) {
-          if (c > bestCount) {
-            bestCount = c;
-            best = bt as BlockType;
-          }
-        }
-        ds[lodIndex(lx, ly, lz)] = best;
+        ds[lodIndex(lx, ly, lz)] = majorityBlock(chunk, lx * 2, ly * 2, lz * 2, counts);
       }
   return ds;
 }
