@@ -60,19 +60,27 @@ function createNoiseSet(seed: number): NoiseSet {
   };
 }
 
+function createCachedBiomeFn(ns: NoiseSet): BiomeFn {
+  const cache = new Map<string, Biome>();
+  return (wx, wz) => {
+    const key = `${wx},${wz}`;
+    const cached = cache.get(key);
+    if (cached !== undefined) return cached;
+    const b = sampleBiome(wx, wz, ns.temp, ns.humid, ns.continental);
+    cache.set(key, b);
+    return b;
+  };
+}
+
 /** Main entry: generate all terrain for a chunk. */
 export function generateTerrain(chunk: Chunk, seed: number): TerrainResult {
   const ns = createNoiseSet(seed);
-  const biomeAtFn: BiomeFn = (wx, wz) => sampleBiome(wx, wz, ns.temp, ns.humid, ns.continental);
-  const surfaceAtFn = (wx: number, wz: number): number =>
-    computeSurfaceHeightBlended(
-      wx,
-      wz,
-      getBiomeSettings(biomeAtFn(wx, wz)).heightBase,
-      getBiomeSettings(biomeAtFn(wx, wz)).heightRange,
-      ns.main,
-    );
-  const cols = computeColumns(chunk.cx, chunk.cz, seed, ns);
+  const biomeAtFn = createCachedBiomeFn(ns);
+  const surfaceAtFn = (wx: number, wz: number): number => {
+    const s = getBiomeSettings(biomeAtFn(wx, wz));
+    return computeSurfaceHeightBlended(wx, wz, s.heightBase, s.heightRange, ns.main);
+  };
+  const cols = computeColumns(chunk.cx, chunk.cz, seed, ns, biomeAtFn);
   fillVoxels(chunk, ns.main, ns.cave, cols);
   applyPendingDecorations(chunk.cx, chunk.cz, chunk.blocks);
   dressCaveFloors(chunk, ns.main);
@@ -134,9 +142,14 @@ function fillColumnData(
   cols.structureZone[idx] = isInStructureZone(wx, wz, seed, biomeAt) ? 1 : 0;
 }
 
-function computeColumns(cx: number, cz: number, seed: number, ns: NoiseSet): ColumnData {
+function computeColumns(
+  cx: number,
+  cz: number,
+  seed: number,
+  ns: NoiseSet,
+  biomeAt: BiomeFn,
+): ColumnData {
   const cols = allocColumns(CHUNK_WIDTH * CHUNK_DEPTH);
-  const biomeAt: BiomeFn = (wx, wz) => sampleBiome(wx, wz, ns.temp, ns.humid, ns.continental);
   for (let z = 0; z < CHUNK_DEPTH; z++)
     for (let x = 0; x < CHUNK_WIDTH; x++)
       fillColumnData(
