@@ -77,6 +77,32 @@ export function remeshWithNeighbors(cm: ChunkManager, bus: EventBus, x: number, 
   if (lz === CHUNK_DEPTH - 1) remeshChunkAt(cm, bus, x, z + 1);
 }
 
+// ── Batched remesh system ──
+
+const pendingRemesh = new Set<string>();
+
+export function markChunkForRemesh(_cm: ChunkManager, wx: number, wz: number): void {
+  const cx = worldToChunk(wx),
+    cz = worldToChunk(wz);
+  pendingRemesh.add(`${cx},${cz}`);
+  const lx = worldToLocal(wx),
+    lz = worldToLocal(wz);
+  if (lx === 0) pendingRemesh.add(`${cx - 1},${cz}`);
+  if (lx === CHUNK_WIDTH - 1) pendingRemesh.add(`${cx + 1},${cz}`);
+  if (lz === 0) pendingRemesh.add(`${cx},${cz - 1}`);
+  if (lz === CHUNK_DEPTH - 1) pendingRemesh.add(`${cx},${cz + 1}`);
+}
+
+export function flushFluidRemesh(cm: ChunkManager, bus: EventBus): void {
+  for (const key of pendingRemesh) {
+    const [cx, cz] = key.split(',').map(Number);
+    const chunk = cm.get(cx, cz);
+    if (!chunk) continue;
+    bus.emit('ChunkMeshed', { cx, cz, data: buildChunkMesh(chunk, getNeighbors(cm, cx, cz)) });
+  }
+  pendingRemesh.clear();
+}
+
 // ── Fluid block helpers ──
 
 const REPLACEABLE = new Set<BlockType>([
