@@ -62,68 +62,6 @@ export function isLava(id: BlockType): boolean {
   return id === BlockType.LAVA || id === BlockType.FLOWING_LAVA;
 }
 
-/** True when the block is any door, trapdoor, or fence gate. */
-export function isDoor(id: BlockType): boolean {
-  return (
-    id === BlockType.DOOR_OAK ||
-    id === BlockType.DOOR_OAK_OPEN ||
-    id === BlockType.DOOR_BIRCH ||
-    id === BlockType.DOOR_BIRCH_OPEN ||
-    id === BlockType.DOOR_SPRUCE ||
-    id === BlockType.DOOR_SPRUCE_OPEN ||
-    id === BlockType.IRON_DOOR ||
-    id === BlockType.IRON_DOOR_OPEN ||
-    id === BlockType.TRAPDOOR_OAK ||
-    id === BlockType.TRAPDOOR_OAK_OPEN ||
-    id === BlockType.FENCE_GATE_OAK ||
-    id === BlockType.FENCE_GATE_OAK_OPEN
-  );
-}
-
-/** True when the block is a closed door/trapdoor/fence gate. */
-export function isClosedDoor(id: BlockType): boolean {
-  return (
-    id === BlockType.DOOR_OAK ||
-    id === BlockType.DOOR_BIRCH ||
-    id === BlockType.DOOR_SPRUCE ||
-    id === BlockType.IRON_DOOR ||
-    id === BlockType.TRAPDOOR_OAK ||
-    id === BlockType.FENCE_GATE_OAK
-  );
-}
-
-/** Returns the toggled (open/closed) variant of a door/trapdoor/fence gate. */
-export function toggleDoorType(id: BlockType): BlockType {
-  switch (id) {
-    case BlockType.DOOR_OAK:
-      return BlockType.DOOR_OAK_OPEN;
-    case BlockType.DOOR_BIRCH:
-      return BlockType.DOOR_BIRCH_OPEN;
-    case BlockType.DOOR_SPRUCE:
-      return BlockType.DOOR_SPRUCE_OPEN;
-    case BlockType.DOOR_OAK_OPEN:
-      return BlockType.DOOR_OAK;
-    case BlockType.DOOR_BIRCH_OPEN:
-      return BlockType.DOOR_BIRCH;
-    case BlockType.DOOR_SPRUCE_OPEN:
-      return BlockType.DOOR_SPRUCE;
-    case BlockType.IRON_DOOR:
-      return BlockType.IRON_DOOR_OPEN;
-    case BlockType.IRON_DOOR_OPEN:
-      return BlockType.IRON_DOOR;
-    case BlockType.TRAPDOOR_OAK:
-      return BlockType.TRAPDOOR_OAK_OPEN;
-    case BlockType.TRAPDOOR_OAK_OPEN:
-      return BlockType.TRAPDOOR_OAK;
-    case BlockType.FENCE_GATE_OAK:
-      return BlockType.FENCE_GATE_OAK_OPEN;
-    case BlockType.FENCE_GATE_OAK_OPEN:
-      return BlockType.FENCE_GATE_OAK;
-    default:
-      return id;
-  }
-}
-
 /** True when the block is a bed part. */
 export function isBed(id: BlockType): boolean {
   return id === BlockType.BED_HEAD || id === BlockType.BED_FOOT;
@@ -209,12 +147,6 @@ register(BlockType.SPAWNER, true, true, false, 5.0, 61);
 register(BlockType.ENCHANTING_TABLE, true, false, false, 5.0, 26);
 register(BlockType.TNT, true, false, false, 0, 62);
 for (let i = 0; i < 8; i++) register(BlockType.WHEAT_0 + i, false, true, true, 0.0, 27);
-register(BlockType.DOOR_OAK, true, true, false, 1.5, 43);
-register(BlockType.DOOR_BIRCH, true, true, false, 1.5, 44);
-register(BlockType.DOOR_SPRUCE, true, true, false, 1.5, 45);
-register(BlockType.DOOR_OAK_OPEN, false, true, false, 1.5, 46);
-register(BlockType.DOOR_BIRCH_OPEN, false, true, false, 1.5, 47);
-register(BlockType.DOOR_SPRUCE_OPEN, false, true, false, 1.5, 48);
 register(BlockType.SIGN, false, true, false, 1.0, 63);
 for (const def of REDSTONE_BLOCK_DEFS)
   register(def[0], def[1], def[2], def[3], def[4], def[5], def[6]);

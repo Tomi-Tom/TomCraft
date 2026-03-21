@@ -33,19 +33,6 @@ const COMPONENT_SET = new Set<BlockType>([
   BlockType.DROPPER,
   BlockType.POWERED_RAIL,
   BlockType.POWERED_RAIL_ON,
-  // Doors/trapdoors/gates react to redstone
-  BlockType.DOOR_OAK,
-  BlockType.DOOR_OAK_OPEN,
-  BlockType.DOOR_BIRCH,
-  BlockType.DOOR_BIRCH_OPEN,
-  BlockType.DOOR_SPRUCE,
-  BlockType.DOOR_SPRUCE_OPEN,
-  BlockType.IRON_DOOR,
-  BlockType.IRON_DOOR_OPEN,
-  BlockType.TRAPDOOR_OAK,
-  BlockType.TRAPDOOR_OAK_OPEN,
-  BlockType.FENCE_GATE_OAK,
-  BlockType.FENCE_GATE_OAK_OPEN,
   BlockType.TNT,
 ]);
 

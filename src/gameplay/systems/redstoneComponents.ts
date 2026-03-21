@@ -162,8 +162,6 @@ export function updateLamp(x: number, y: number, z: number, chunks: ChunkManager
   }
 }
 
-export { updateRedstoneDoor } from './redstoneDoor';
-
 /** Activate TNT when it receives redstone power. */
 export function updateRedstoneTNT(x: number, y: number, z: number, chunks: ChunkManager): void {
   const bt = readWorldBlock(x, y, z, chunks);

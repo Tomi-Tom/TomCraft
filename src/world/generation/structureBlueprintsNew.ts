@@ -18,8 +18,8 @@ export function buildWitchHut(_hash: number): StructureBlock[] {
   addHutStilts(b);
   floor(b, -2, 3, -2, 2, 2, BlockType.PLANKS_SPRUCE);
   walls(b, -2, 4, -2, 2, 6, 2, BlockType.WOOD_SPRUCE);
-  b.push({ rx: 0, ry: 4, rz: -2, type: BlockType.DOOR_SPRUCE });
-  b.push({ rx: 0, ry: 5, rz: -2, type: BlockType.DOOR_SPRUCE });
+  b.push({ rx: 0, ry: 4, rz: -2, type: BlockType.AIR });
+  b.push({ rx: 0, ry: 5, rz: -2, type: BlockType.AIR });
   floor(b, -3, 7, -3, 3, 3, BlockType.PLANKS_SPRUCE);
   b.push({ rx: 0, ry: 4, rz: 0, type: BlockType.COBBLESTONE });
   b.push({ rx: 0, ry: 6, rz: 0, type: BlockType.LANTERN });
@@ -98,7 +98,7 @@ function addLighthouseBase(b: StructureBlock[]): void {
     for (let x = -1; x <= 1; x++)
       for (let z = -1; z <= 1; z++) b.push({ rx: x, ry: y, rz: z, type: BlockType.AIR });
   // Door on south side
-  b.push({ rx: 0, ry: 1, rz: -2, type: BlockType.DOOR_OAK });
+  b.push({ rx: 0, ry: 1, rz: -2, type: BlockType.AIR });
   b.push({ rx: 0, ry: 2, rz: -2, type: BlockType.AIR });
   // Ladder inside against north wall
   pillar(b, 0, 1, 3, 1, BlockType.LADDER);

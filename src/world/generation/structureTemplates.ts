@@ -94,7 +94,7 @@ function addOutpostCentralTower(b: StructureBlock[]): void {
     for (let x = -1; x <= 1; x++)
       for (let z = -1; z <= 1; z++) b.push({ rx: x, ry: y, rz: z, type: BlockType.AIR });
   // Door on south side
-  b.push({ rx: 0, ry: 1, rz: -2, type: BlockType.DOOR_OAK });
+  b.push({ rx: 0, ry: 1, rz: -2, type: BlockType.AIR });
   b.push({ rx: 0, ry: 2, rz: -2, type: BlockType.AIR });
   // Ladder inside
   pillar(b, 0, 1, 13, 1, BlockType.LADDER);
@@ -119,7 +119,8 @@ function addOutpostCentralTower(b: StructureBlock[]): void {
 
 /** Armory building (3x4): crafting table + chest, offset to NW */
 function addOutpostArmory(b: StructureBlock[]): void {
-  const ox = -7, oz = 4;
+  const ox = -7,
+    oz = 4;
   floor(b, ox, 0, oz, ox + 2, oz + 3, BlockType.STONE);
   walls(b, ox, 1, oz, ox + 2, 3, oz + 3, BlockType.COBBLESTONE);
   floor(b, ox, 4, oz, ox + 2, oz + 3, BlockType.COBBLESTONE);
@@ -139,7 +140,8 @@ function addOutpostArmory(b: StructureBlock[]): void {
 
 /** Barracks building (3x4): 3 beds, offset to NE */
 function addOutpostBarracks(b: StructureBlock[]): void {
-  const ox = 5, oz = 4;
+  const ox = 5,
+    oz = 4;
   floor(b, ox, 0, oz, ox + 2, oz + 3, BlockType.STONE);
   walls(b, ox, 1, oz, ox + 2, 3, oz + 3, BlockType.COBBLESTONE);
   floor(b, ox, 4, oz, ox + 2, oz + 3, BlockType.COBBLESTONE);
@@ -163,7 +165,8 @@ function addOutpostBarracks(b: StructureBlock[]): void {
 
 /** Storage building (3x4): 2 chests, offset to south */
 function addOutpostStorage(b: StructureBlock[]): void {
-  const ox = -7, oz = -8;
+  const ox = -7,
+    oz = -8;
   floor(b, ox, 0, oz, ox + 2, oz + 3, BlockType.STONE);
   walls(b, ox, 1, oz, ox + 2, 3, oz + 3, BlockType.COBBLESTONE);
   floor(b, ox, 4, oz, ox + 2, oz + 3, BlockType.COBBLESTONE);

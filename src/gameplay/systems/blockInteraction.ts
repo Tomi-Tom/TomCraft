@@ -3,7 +3,6 @@ import type { EventBus } from '../../core/events/eventBus';
 import type { ChunkManager } from '../../world/chunk/chunkManager';
 import { queryEntities } from '../../core/ecs/query';
 import { isBed } from '../../world/block/blockRegistry';
-import { isDoor, isClosedDoor, breakDoorPartner, toggleDoor, tryPlaceDoor } from './doorHelpers';
 import { tryPlaceBed, breakBedPartner, interactBed } from './bedHelpers';
 import {
   overlapsAABB,
@@ -22,7 +21,6 @@ import { inventories } from '../components/inventory';
 import { ddaRaycast, readBlock, writeBlock, writeMeta, type RayHit } from './blockRaycast';
 import { inputState } from '../components/inputState';
 import { isStair } from '../../world/meshing/customBlockMesher';
-import { yawToRotation } from './doorHelpers';
 import {
   tryPlantSeed as plantSeed,
   tryUseBow as useBow,
@@ -127,10 +125,6 @@ function processPlaceQueue(
   }
 }
 
-function isClickableDoor(clicked: BlockType): boolean {
-  return isDoor(clicked) && clicked !== BlockType.IRON_DOOR && clicked !== BlockType.IRON_DOOR_OPEN;
-}
-
 function handleInteract(
   hit: RayHit,
   player: { entity: number; tf: PlayerTf },
@@ -142,10 +136,6 @@ function handleInteract(
   if (handleClickedBlock(clicked, hit, chunks, bus)) return;
   if (isBed(clicked)) {
     interactBed(hit.x, hit.y, hit.z, bus);
-    return;
-  }
-  if (isClickableDoor(clicked)) {
-    toggleDoor(hit.x, hit.y, hit.z, clicked, chunks, bus);
     return;
   }
   if (clicked === BlockType.SIGN) {
@@ -186,7 +176,6 @@ function tickBreaking(dt: number, hit: RayHit | null, chunks: ChunkManager, bus:
 
 function doBreak(hit: RayHit, block: BlockType, chunks: ChunkManager, bus: EventBus): void {
   writeBlock(hit.x, hit.y, hit.z, BlockType.AIR, chunks);
-  if (isDoor(block)) breakDoorPartner(hit.x, hit.y, hit.z, chunks);
   if (isBed(block)) breakBedPartner(hit.x, hit.y, hit.z, block, chunks);
   bus.emit('BlockBroken', { x: hit.x, y: hit.y, z: hit.z, blockType: block });
   breakTarget = null;
@@ -217,6 +206,15 @@ function tryPlace(
   bus.emit('BlockPlaced', { x: px, y: py, z: pz, blockType: slot.type });
 }
 
+/** Convert player yaw (radians) to block rotation (0-3). */
+function yawToRotation(yaw: number): number {
+  const deg = ((((-yaw * 180) / Math.PI) % 360) + 360) % 360;
+  if (deg >= 315 || deg < 45) return 0;
+  if (deg >= 45 && deg < 135) return 1;
+  if (deg >= 135 && deg < 225) return 2;
+  return 3;
+}
+
 function ladderRotFromNormal(nx: number, nz: number): number {
   if (nz > 0) return 0; // placed on -Z face → ladder faces +Z
   if (nx < 0) return 1; // placed on +X face → ladder faces -X
@@ -241,7 +239,6 @@ function placeBlock(
     return true;
   }
   if (type === BlockType.BED_HEAD) return tryPlaceBed(px, py, pz, player, chunks, overlapsAABB);
-  if (isClosedDoor(type)) return tryPlaceDoor(px, py, pz, type, player, chunks, overlapsAABB);
   writeBlock(px, py, pz, type, chunks);
   if (isStair(type)) writeMeta(px, py, pz, yawToRotation(player.tf.ry), chunks);
   return true;

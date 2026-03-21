@@ -75,30 +75,8 @@ function registerRailRecipes(): void {
   });
 }
 
-function registerDoorRedstoneRecipes(): void {
-  registerRecipe({
-    grid: [
-      [II, II],
-      [II, II],
-      [II, II],
-    ],
-    result: { type: BlockType.IRON_DOOR, count: 1 },
-    gridSize: 3,
-  });
-  registerRecipe({
-    grid: [
-      [P, P],
-      [P, P],
-      [P, P],
-    ],
-    result: { type: BlockType.TRAPDOOR_OAK, count: 2 },
-    gridSize: 3,
-  });
-}
-
 export function registerRedstoneRecipes(): void {
   registerSimpleRedstoneRecipes();
   registerComplexRedstoneRecipes();
   registerRailRecipes();
-  registerDoorRedstoneRecipes();
 }
