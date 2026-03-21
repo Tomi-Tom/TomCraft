@@ -17,7 +17,7 @@ export function buildWalls(variant: string, a: ModuleAnchors, _hash: number): St
   }
   // Door opening (front center, 2 blocks tall)
   const dr = a.doorPos;
-  b.push({ rx: dr.rx, ry: a.floorY, rz: -hd, type: doorBlock(variant) });
+  b.push({ rx: dr.rx, ry: a.floorY, rz: -hd, type: BlockType.AIR });
   b.push({ rx: dr.rx, ry: a.floorY + 1, rz: -hd, type: BlockType.AIR });
   // Windows (1 per side at height floorY+2)
   const wy = a.floorY + 2;
@@ -43,16 +43,5 @@ function wallBlock(v: string): BlockType {
       return BlockType.STONE_BRICKS;
     default:
       return BlockType.PLANKS_OAK;
-  }
-}
-
-function doorBlock(v: string): BlockType {
-  switch (v) {
-    case 'birch_walls':
-      return BlockType.DOOR_BIRCH;
-    case 'spruce_walls':
-      return BlockType.DOOR_SPRUCE;
-    default:
-      return BlockType.DOOR_OAK;
   }
 }

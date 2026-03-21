@@ -1,10 +1,9 @@
 import { BlockFace, FACE_LIGHT } from '../block/blockFace';
-import { isClosedDoor } from '../block/blockRegistry';
 import { BlockType } from '../block/blockType';
 import { type MeshBuffers, FACE_UVS, emitFaceIndices } from './meshBuffers';
 import { getBlockRotation } from '../block/blockMeta';
 import type { Chunk } from '../chunk/chunk';
-import { type FaceDef, DOOR_CLOSED, DOOR_OPEN, CACTUS_FACES } from './customBlockGeometry';
+import { type FaceDef, CACTUS_FACES } from './customBlockGeometry';
 import {
   LADDER_FACES,
   LANTERN_FACES,
@@ -21,13 +20,7 @@ import {
   PRESSURE_PLATE_FACES,
   REPEATER_FACES,
 } from './redstoneGeometry';
-import {
-  RAIL_FACES,
-  TRAPDOOR_FACES,
-  TRAPDOOR_OPEN_FACES,
-  FENCE_GATE_FACES,
-  FENCE_GATE_OPEN_FACES,
-} from './railDoorGeometry';
+import { RAIL_FACES } from './railDoorGeometry';
 import { isBed } from '../block/blockRegistry';
 
 // ─── Public API ──────────────────────────────────────────────────────────────
@@ -35,12 +28,9 @@ import { isBed } from '../block/blockRegistry';
 /** Returns true if this block has custom (non-cube) geometry. */
 export function hasCustomGeometry(block: BlockType): boolean {
   return (
-    isFullDoor(block) ||
     isBed(block) ||
     isSlab(block) ||
     isStair(block) ||
-    isTrapdoor(block) ||
-    isFenceGate(block) ||
     isButton(block) ||
     isPressurePlate(block) ||
     isRepeater(block) ||
@@ -72,27 +62,6 @@ export function isStair(block: BlockType): boolean {
     block === BlockType.STAIRS_STONE ||
     block === BlockType.STAIRS_COBBLE
   );
-}
-
-function isFullDoor(block: BlockType): boolean {
-  return (
-    block === BlockType.DOOR_OAK ||
-    block === BlockType.DOOR_OAK_OPEN ||
-    block === BlockType.DOOR_BIRCH ||
-    block === BlockType.DOOR_BIRCH_OPEN ||
-    block === BlockType.DOOR_SPRUCE ||
-    block === BlockType.DOOR_SPRUCE_OPEN ||
-    block === BlockType.IRON_DOOR ||
-    block === BlockType.IRON_DOOR_OPEN
-  );
-}
-
-export function isTrapdoor(block: BlockType): boolean {
-  return block === BlockType.TRAPDOOR_OAK || block === BlockType.TRAPDOOR_OAK_OPEN;
-}
-
-export function isFenceGate(block: BlockType): boolean {
-  return block === BlockType.FENCE_GATE_OAK || block === BlockType.FENCE_GATE_OAK_OPEN;
 }
 
 export function isButton(block: BlockType): boolean {
@@ -130,13 +99,7 @@ export function emitCustomBlock(
   chunk: Chunk,
 ): void {
   const faces = getCustomFaces(block);
-  const needsRot =
-    isFullDoor(block) ||
-    isBed(block) ||
-    isStair(block) ||
-    isTrapdoor(block) ||
-    isFenceGate(block) ||
-    block === BlockType.LADDER;
+  const needsRot = isBed(block) || isStair(block) || block === BlockType.LADDER;
   const rot = needsRot ? getBlockRotation(chunk, x, y, z) : 0;
   for (const [face, baseVerts] of faces) {
     const verts = rot > 0 ? baseVerts.map((v) => rotateVert(v, rot)) : baseVerts;
@@ -146,7 +109,6 @@ export function emitCustomBlock(
 }
 
 function getCustomFaces(block: BlockType): FaceDef[] {
-  if (isFullDoor(block)) return isClosedDoor(block) ? DOOR_CLOSED : DOOR_OPEN;
   if (isBed(block)) return BED_FACES;
   if (isSlab(block)) return SLAB_FACES;
   if (isStair(block)) return STAIR_FACES;
@@ -154,10 +116,6 @@ function getCustomFaces(block: BlockType): FaceDef[] {
   if (isRepeater(block)) return REPEATER_FACES;
   if (isButton(block)) return BUTTON_FACES;
   if (isPressurePlate(block)) return PRESSURE_PLATE_FACES;
-  if (block === BlockType.TRAPDOOR_OAK_OPEN) return TRAPDOOR_OPEN_FACES;
-  if (block === BlockType.TRAPDOOR_OAK) return TRAPDOOR_FACES;
-  if (block === BlockType.FENCE_GATE_OAK_OPEN) return FENCE_GATE_OPEN_FACES;
-  if (block === BlockType.FENCE_GATE_OAK) return FENCE_GATE_FACES;
   if (block === BlockType.CACTUS) return CACTUS_FACES;
   if (block === BlockType.LADDER) return LADDER_FACES;
   if (block === BlockType.LANTERN) return LANTERN_FACES;

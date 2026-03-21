@@ -79,13 +79,6 @@ export enum BlockType {
   IRON_INGOT = 72,
   GOLD_INGOT = 73,
   DIAMOND = 74,
-  // ── Door blocks ──
-  DOOR_OAK = 78,
-  DOOR_BIRCH = 79,
-  DOOR_SPRUCE = 80,
-  DOOR_OAK_OPEN = 81,
-  DOOR_BIRCH_OPEN = 82,
-  DOOR_SPRUCE_OPEN = 83,
   // ── Light-emitting blocks ──
   TORCH = 84,
   // ── Container / functional blocks ──
@@ -180,13 +173,6 @@ export enum BlockType {
   RAIL = 164,
   POWERED_RAIL = 165,
   POWERED_RAIL_ON = 166,
-  // ── Doors/gates ──
-  IRON_DOOR = 167,
-  IRON_DOOR_OPEN = 168,
-  TRAPDOOR_OAK = 169,
-  TRAPDOOR_OAK_OPEN = 170,
-  FENCE_GATE_OAK = 171,
-  FENCE_GATE_OAK_OPEN = 172,
   // ── Villager trading ──
   EMERALD = 173,
 }

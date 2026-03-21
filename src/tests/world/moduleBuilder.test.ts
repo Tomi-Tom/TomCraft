@@ -19,17 +19,6 @@ describe('assembleModularStructure', () => {
     expect(diff).toBeGreaterThan(0);
   });
 
-  it('always includes a door block', () => {
-    const blocks = assembleModularStructure('village_house', 42);
-    const hasDoor = blocks.some(
-      (b) =>
-        b.type === BlockType.DOOR_OAK ||
-        b.type === BlockType.DOOR_BIRCH ||
-        b.type === BlockType.DOOR_SPRUCE,
-    );
-    expect(hasDoor).toBe(true);
-  });
-
   it('produces blocks for all template types', () => {
     const templates = ['village_house', 'cabin', 'watchtower', 'chalet', 'igloo'] as const;
     for (const t of templates) {

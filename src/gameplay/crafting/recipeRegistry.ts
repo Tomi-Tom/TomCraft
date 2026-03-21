@@ -105,37 +105,6 @@ add(
   { type: BlockType.FURNACE, count: 1 },
   3,
 );
-// ── Door recipes (2 columns of 3 planks) ──
-add(
-  [
-    [P, P],
-    [P, P],
-    [P, P],
-  ],
-  { type: BlockType.DOOR_OAK, count: 3 },
-  3,
-);
-const PB = BlockType.PLANKS_BIRCH;
-add(
-  [
-    [PB, PB],
-    [PB, PB],
-    [PB, PB],
-  ],
-  { type: BlockType.DOOR_BIRCH, count: 3 },
-  3,
-);
-const PS = BlockType.PLANKS_SPRUCE;
-add(
-  [
-    [PS, PS],
-    [PS, PS],
-    [PS, PS],
-  ],
-  { type: BlockType.DOOR_SPRUCE, count: 3 },
-  3,
-);
-
 // ── Slab recipes (3 across bottom row) ──
 add([[P, P, P]], { type: BlockType.SLAB_OAK, count: 6 }, 3);
 const ST = BlockType.STONE;

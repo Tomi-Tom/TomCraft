@@ -73,32 +73,6 @@ function registerBuildingBasic(r: TexRegistrar): void {
   defBlock(BlockType.LAVA, allFaces('lava'));
   defBlock(BlockType.FLOWING_LAVA, allFaces('lava'));
   defBlock(BlockType.TORCH, allFaces('torch'));
-  registerDoors(r);
-}
-
-function registerDoors(r: TexRegistrar): void {
-  const { topBottomSides, defBlock } = r;
-  defBlock(BlockType.DOOR_OAK, topBottomSides('door_oak_top', 'door_oak_top', 'door_oak_side'));
-  defBlock(
-    BlockType.DOOR_BIRCH,
-    topBottomSides('door_birch_top', 'door_birch_top', 'door_birch_side'),
-  );
-  defBlock(
-    BlockType.DOOR_SPRUCE,
-    topBottomSides('door_spruce_top', 'door_spruce_top', 'door_spruce_side'),
-  );
-  defBlock(
-    BlockType.DOOR_OAK_OPEN,
-    topBottomSides('door_oak_top', 'door_oak_top', 'door_oak_open_side'),
-  );
-  defBlock(
-    BlockType.DOOR_BIRCH_OPEN,
-    topBottomSides('door_birch_top', 'door_birch_top', 'door_birch_open_side'),
-  );
-  defBlock(
-    BlockType.DOOR_SPRUCE_OPEN,
-    topBottomSides('door_spruce_top', 'door_spruce_top', 'door_spruce_open_side'),
-  );
 }
 
 function registerBuildingExtras(r: TexRegistrar): void {
@@ -150,19 +124,10 @@ function registerRedstone(r: TexRegistrar): void {
 }
 
 function registerMechanical(r: TexRegistrar): void {
-  const { allFaces, topBottomSides, defBlock, defCross } = r;
+  const { defCross } = r;
   defCross(BlockType.RAIL, 'rail');
   defCross(BlockType.POWERED_RAIL, 'powered_rail');
   defCross(BlockType.POWERED_RAIL_ON, 'powered_rail_on');
-  defBlock(BlockType.IRON_DOOR, topBottomSides('iron_door_top', 'iron_door_top', 'iron_door_side'));
-  defBlock(
-    BlockType.IRON_DOOR_OPEN,
-    topBottomSides('iron_door_top', 'iron_door_top', 'iron_door_open_side'),
-  );
-  defBlock(BlockType.TRAPDOOR_OAK, allFaces('trapdoor_oak'));
-  defBlock(BlockType.TRAPDOOR_OAK_OPEN, allFaces('trapdoor_oak_open'));
-  defBlock(BlockType.FENCE_GATE_OAK, allFaces('fence_gate_oak'));
-  defBlock(BlockType.FENCE_GATE_OAK_OPEN, allFaces('fence_gate_oak_open'));
 }
 
 export function registerAllBlockTextures(r: TexRegistrar): void {
