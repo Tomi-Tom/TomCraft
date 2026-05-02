@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { EventBus } from '../core/events/eventBus';
 import type { SplitMeshData, MeshData } from '../world/meshing/meshBuilder';
-import { CHUNK_WIDTH, CHUNK_DEPTH } from '../core/utils/constants';
+import { CHUNK_WIDTH, CHUNK_HEIGHT, CHUNK_DEPTH } from '../core/utils/constants';
 import { getLodLevel } from './chunkLod';
 
 const MAX_DIRTY_PER_FRAME = 8;
@@ -125,8 +125,17 @@ function buildMesh(
   shadow: boolean,
   order: number,
 ): THREE.Mesh {
-  geo.computeBoundingBox();
-  geo.computeBoundingSphere();
+  const hw = CHUNK_WIDTH / 2,
+    hh = CHUNK_HEIGHT / 2,
+    hd = CHUNK_DEPTH / 2;
+  geo.boundingBox = new THREE.Box3(
+    new THREE.Vector3(0, 0, 0),
+    new THREE.Vector3(CHUNK_WIDTH, CHUNK_HEIGHT, CHUNK_DEPTH),
+  );
+  geo.boundingSphere = new THREE.Sphere(
+    new THREE.Vector3(hw, hh, hd),
+    Math.sqrt(hw * hw + hh * hh + hd * hd),
+  );
   const m = new THREE.Mesh(geo, mat);
   m.position.set(x, 0, z);
   m.frustumCulled = true;
