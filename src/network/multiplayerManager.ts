@@ -4,7 +4,7 @@
  */
 
 import { NetworkManager, type ConnectionState } from './peerConnection';
-import { MsgType, type NetMessage } from './protocol';
+import { MsgType, type NetMessage, sanitizeChatText, sanitizePlayerName } from './protocol';
 import {
   handleHostMessage,
   applyGuestInputs,
@@ -181,16 +181,19 @@ async function handleJoin(offerSdp: string): Promise<void> {
 
 function handleSendChat(text: string): void {
   if (!net) return;
+  const cleanText = sanitizeChatText(text);
+  if (!cleanText) return;
+  const cleanName = sanitizePlayerName(playerName);
   const msg = {
     type: MsgType.CHAT_MESSAGE as const,
-    sender: playerName,
-    text,
+    sender: cleanName,
+    text: cleanText,
   };
   if (isHost) {
     net.broadcast(msg);
-    addChatMessage(playerName, text);
+    addChatMessage(cleanName, cleanText);
   } else {
     net.sendTo('host', msg);
-    addChatMessage(playerName, text);
+    addChatMessage(cleanName, cleanText);
   }
 }
