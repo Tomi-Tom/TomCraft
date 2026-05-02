@@ -1,10 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { tryRestorePlayer } from '../gameSave';
+import { tryRestorePlayer, saveGame } from '../gameSave';
 import { transforms } from '../gameplay/components/transform';
 import { velocities } from '../gameplay/components/velocity';
 import { inventories } from '../gameplay/components/inventory';
 import { healths } from '../gameplay/components/health';
 import { hungers } from '../gameplay/components/hunger';
+import * as storage from '../world/storage/worldStorage';
+import type { ChunkManager } from '../world/chunk/chunkManager';
 
 vi.mock('../world/storage/worldStorage', () => ({
   loadPlayerState: vi.fn().mockResolvedValue({
@@ -22,10 +24,13 @@ vi.mock('../world/storage/worldStorage', () => ({
     xp: 0,
     level: 0,
   }),
-  savePlayerState: vi.fn(),
-  saveAllChunks: vi.fn(),
-  saveWorldMeta: vi.fn(),
+  savePlayerState: vi.fn().mockResolvedValue(undefined),
+  saveAllChunks: vi.fn().mockResolvedValue(undefined),
+  saveWorldMeta: vi.fn().mockResolvedValue(undefined),
 }));
+
+vi.mock('../ui/saveIndicator', () => ({ showSaveIndicator: vi.fn() }));
+vi.mock('../world/block/tileEntity', () => ({ serializeTiles: () => null }));
 
 vi.mock('../gameplay/systems/dayNightSystem', () => ({
   getGameTime: () => 0,
@@ -66,5 +71,42 @@ describe('tryRestorePlayer entity-id boundary (regression)', () => {
   it('accepts large positive entity ids', async () => {
     seedEntity(99_999);
     expect(await tryRestorePlayer('w', 99_999)).toBe(true);
+  });
+});
+
+describe('saveGame parallelism', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    transforms.clear();
+    inventories.clear();
+    healths.clear();
+    hungers.clear();
+  });
+
+  it('runs the three save operations in parallel (Promise.all)', async () => {
+    const slow = (label: string, order: string[]) =>
+      new Promise<void>((res) => {
+        setTimeout(() => {
+          order.push(label);
+          res();
+        }, 30);
+      });
+    const order: string[] = [];
+
+    vi.mocked(storage.saveAllChunks).mockImplementation(() => slow('chunks', order));
+    vi.mocked(storage.savePlayerState).mockImplementation(() => slow('player', order));
+    vi.mocked(storage.saveWorldMeta).mockImplementation(() => slow('meta', order));
+
+    seedEntity(7);
+    const fakeChunks = { allChunks: () => [] } as unknown as ChunkManager;
+
+    const start = performance.now();
+    await saveGame('w', 1, null, 7, fakeChunks);
+    const elapsed = performance.now() - start;
+
+    // Parallel: ≈30ms; serial would be ≈90ms. 60ms is a safe upper bound for parallel.
+    expect(elapsed).toBeLessThan(60);
+    // All three should have completed.
+    expect(order).toHaveLength(3);
   });
 });
