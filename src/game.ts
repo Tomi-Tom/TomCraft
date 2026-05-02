@@ -115,6 +115,7 @@ export class Game {
     disposeRenderSystems(this.rs);
     this.chunkManager.clear();
     this.loader.pending.clear();
+    this.eventBus.clear();
     cleanupPlayerEntity(this.ecsWorld, this.playerEntity);
     this.playerEntity = -1;
     this.unsubscribeSettings?.();
