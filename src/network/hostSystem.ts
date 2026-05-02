@@ -11,6 +11,8 @@ import {
   type PlayerInput,
   type PlayerState,
   type BlockChange,
+  sanitizeChatText,
+  sanitizePlayerName,
 } from './protocol';
 import { transforms } from '../gameplay/components/transform';
 import { velocities } from '../gameplay/components/velocity';
@@ -81,9 +83,16 @@ export function handleHostMessage(
     case MsgType.PLAYER_INPUT:
       pendingInputs.set(peerId, msg);
       break;
-    case MsgType.CHAT_MESSAGE:
-      net.broadcast(msg);
+    case MsgType.CHAT_MESSAGE: {
+      const cleanText = sanitizeChatText(msg.text);
+      if (!cleanText) return;
+      net.broadcast({
+        type: MsgType.CHAT_MESSAGE,
+        sender: sanitizePlayerName(msg.sender),
+        text: cleanText,
+      });
       break;
+    }
   }
 }
 

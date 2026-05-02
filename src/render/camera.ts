@@ -1,10 +1,6 @@
 import * as THREE from 'three';
 
-export function createCamera(
-  fov = 75,
-  near = 0.05,
-  far = 500,
-): THREE.PerspectiveCamera {
+export function createCamera(fov = 75, near = 0.05, far = 500): THREE.PerspectiveCamera {
   const aspect = window.innerWidth / window.innerHeight;
   const camera = new THREE.PerspectiveCamera(fov, aspect, near, far);
   camera.rotation.order = 'YXZ';

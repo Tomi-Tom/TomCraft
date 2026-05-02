@@ -39,6 +39,8 @@ function pickMountainB(hash: number): StructureBlock[] {
   return (hash & 0x4) !== 0 ? buildBridge(hash) : buildRefuge(hash);
 }
 
+// Pure dispatch table mapping biome → 3-tier structure blueprints. Long but
+// declarative; splitting per biome would only obscure the mapping.
 function getBiomeBlueprints(
   biome: Biome,
   hash: number,
@@ -49,11 +51,19 @@ function getBiomeBlueprints(
     case Biome.FOREST:
     case Biome.BIRCH_FOREST:
     case Biome.JUNGLE:
-      return [pickForestA(hash, biome), assembleModularStructure('cabin', hash), buildHamlet(hash, biome)];
+      return [
+        pickForestA(hash, biome),
+        assembleModularStructure('cabin', hash),
+        buildHamlet(hash, biome),
+      ];
     case Biome.TAIGA:
       return [buildTotem(hash), assembleModularStructure('watchtower', hash), buildOutpost(hash)];
     case Biome.SNOW:
-      return [assembleModularStructure('igloo', hash), assembleModularStructure('chalet', hash), buildSnowVillage(hash)];
+      return [
+        assembleModularStructure('igloo', hash),
+        assembleModularStructure('chalet', hash),
+        buildSnowVillage(hash),
+      ];
     case Biome.DESERT:
       return [buildGiantCactus(hash), buildDesertTemple(hash), buildOasis(hash)];
     case Biome.MESA:
@@ -61,7 +71,11 @@ function getBiomeBlueprints(
     case Biome.MOUNTAIN:
       return [buildCairn(hash), pickMountainB(hash), buildMonastery(hash)];
     case Biome.SWAMP:
-      return [buildWitchHut(hash), assembleModularStructure('cabin', hash), buildHamlet(hash, biome)];
+      return [
+        buildWitchHut(hash),
+        assembleModularStructure('cabin', hash),
+        buildHamlet(hash, biome),
+      ];
     case Biome.SAVANNA:
       return [buildWell(hash), buildFarm(hash), buildVillage(hash)];
     case Biome.MUSHROOM:

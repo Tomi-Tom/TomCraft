@@ -155,8 +155,8 @@ function buildAccessStairs(
   const stairBlock = BlockType.STAIRS_COBBLE;
   for (let step = 0; step < diff; step++) {
     const ry = -step;
-    let rx = 0,
-      rz = 0;
+    let rx: number;
+    let rz: number;
     if (side === 'north') {
       rz = -hz - 1 - step;
       rx = 0;

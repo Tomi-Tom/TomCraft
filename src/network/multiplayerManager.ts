@@ -4,7 +4,7 @@
  */
 
 import { NetworkManager, type ConnectionState } from './peerConnection';
-import { MsgType, type NetMessage } from './protocol';
+import { MsgType, type NetMessage, sanitizeChatText, sanitizePlayerName } from './protocol';
 import {
   handleHostMessage,
   applyGuestInputs,
@@ -38,6 +38,7 @@ let game: Game | null = null;
 let isMultiplayer = false;
 let isHost = false;
 const playerName = 'Player';
+let pendingAcceptPeer: string | null = null;
 
 /** Initialize the multiplayer system. Call once at startup. */
 export function initMultiplayer(g: Game, menuShowMain: () => void): void {
@@ -47,6 +48,7 @@ export function initMultiplayer(g: Game, menuShowMain: () => void): void {
     onHost: handleHost,
     onJoin: handleJoin,
     onSendChat: handleSendChat,
+    onAcceptAnswer: handleAcceptAnswer,
     onBack: () => {
       hideMultiplayerScreen();
       menuShowMain();
@@ -148,17 +150,20 @@ async function handleHost(): Promise<void> {
     const offer = await net.hostCreateOffer(peerId);
     setOfferSdp(offer);
     setStatus('host', 'En attente de la réponse...');
+    pendingAcceptPeer = peerId;
+  } catch (e) {
+    setStatus('host', `Erreur: ${e}`);
+    pendingAcceptPeer = null;
+  }
+}
 
-    (window as unknown as Record<string, unknown>).__mpAcceptAnswer = async (answer: string) => {
-      if (!net) return;
-      try {
-        await net.hostAcceptAnswer(peerId, answer);
-        setStatus('host', 'Connexion en cours...');
-        showChat(true);
-      } catch (e) {
-        setStatus('host', `Erreur: ${e}`);
-      }
-    };
+async function handleAcceptAnswer(answer: string): Promise<void> {
+  if (!net || !pendingAcceptPeer) return;
+  try {
+    await net.hostAcceptAnswer(pendingAcceptPeer, answer);
+    setStatus('host', 'Connexion en cours...');
+    showChat(true);
+    pendingAcceptPeer = null;
   } catch (e) {
     setStatus('host', `Erreur: ${e}`);
   }
@@ -181,16 +186,19 @@ async function handleJoin(offerSdp: string): Promise<void> {
 
 function handleSendChat(text: string): void {
   if (!net) return;
+  const cleanText = sanitizeChatText(text);
+  if (!cleanText) return;
+  const cleanName = sanitizePlayerName(playerName);
   const msg = {
     type: MsgType.CHAT_MESSAGE as const,
-    sender: playerName,
-    text,
+    sender: cleanName,
+    text: cleanText,
   };
   if (isHost) {
     net.broadcast(msg);
-    addChatMessage(playerName, text);
+    addChatMessage(cleanName, cleanText);
   } else {
     net.sendTo('host', msg);
-    addChatMessage(playerName, text);
+    addChatMessage(cleanName, cleanText);
   }
 }

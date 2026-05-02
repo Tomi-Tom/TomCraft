@@ -28,12 +28,14 @@ export async function saveGame(
   chunks: ChunkManager,
 ): Promise<void> {
   showSaveIndicator();
-  await saveAllChunks(worldId, chunks.allChunks(), (cx, cz) => {
-    const tj = serializeTiles(cx * CHUNK_WIDTH, cz * CHUNK_DEPTH, CHUNK_WIDTH, CHUNK_DEPTH);
-    return tj || undefined;
-  });
-  await savePlayerData(worldId, playerEntity);
-  await saveWorldMeta(buildMeta(worldId, seed, meta));
+  await Promise.all([
+    saveAllChunks(worldId, chunks.allChunks(), (cx, cz) => {
+      const tj = serializeTiles(cx * CHUNK_WIDTH, cz * CHUNK_DEPTH, CHUNK_WIDTH, CHUNK_DEPTH);
+      return tj || undefined;
+    }),
+    savePlayerData(worldId, playerEntity),
+    saveWorldMeta(buildMeta(worldId, seed, meta)),
+  ]);
 }
 
 function buildMeta(worldId: string, seed: number, existing: WorldMeta | null): WorldMeta {

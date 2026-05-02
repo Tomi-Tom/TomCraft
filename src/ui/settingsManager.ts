@@ -61,6 +61,24 @@ const DEFAULTS: GameSettings = {
 
 let current: GameSettings = { ...DEFAULTS };
 
+const listeners = new Set<() => void>();
+
+/** Subscribe to settings changes. Returns an unsubscribe function. */
+export function onSettingsChanged(cb: () => void): () => void {
+  listeners.add(cb);
+  return () => listeners.delete(cb);
+}
+
+function notifyChanged(): void {
+  for (const cb of listeners) {
+    try {
+      cb();
+    } catch (e) {
+      console.warn('[settings] listener threw:', e);
+    }
+  }
+}
+
 export function getSettings(): Readonly<GameSettings> {
   return current;
 }
@@ -72,11 +90,13 @@ export function getDefaults(): Readonly<GameSettings> {
 export function updateSetting<K extends keyof GameSettings>(key: K, value: GameSettings[K]): void {
   current[key] = value;
   saveSettings();
+  notifyChanged();
 }
 
 export function resetToDefaults(): void {
   current = { ...DEFAULTS };
   saveSettings();
+  notifyChanged();
 }
 
 export function loadSettings(): GameSettings {
@@ -89,6 +109,7 @@ export function loadSettings(): GameSettings {
   } catch {
     /* use defaults */
   }
+  notifyChanged();
   return current;
 }
 
