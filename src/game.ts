@@ -144,6 +144,7 @@ export class Game {
     this.unsubscribeSettings = null;
     this.worldLock?.release();
     this.worldLock = null;
+    this.hotbar.dispose();
   }
 
   get ecs(): EcsWorld {

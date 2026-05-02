@@ -11,6 +11,7 @@ import { getAtlasCanvas } from '../render/textureAtlas';
 import { BLOCK_NAMES as ALL_NAMES } from './blockNames';
 import { appendDurabilityBar } from './durabilityBar';
 import { showItemTooltip, hideItemTooltip } from './itemTooltip';
+import { createDisposer, type Disposable } from './utils/disposable';
 
 const BLOCK_NAMES: Partial<Record<number, string>> = {
   ...ALL_NAMES,
@@ -31,6 +32,7 @@ export class HotbarUI {
   private tooltipTimer = 0;
   private lastActive = -1;
   private lastInv: Inventory | undefined;
+  private readonly disposer: Disposable = createDisposer();
 
   constructor() {
     const bar = document.getElementById('hotbar');
@@ -39,6 +41,11 @@ export class HotbarUI {
     this.selectorEl = document.getElementById('hb-selector');
     this.bindKeys();
     this.bindSlotHover();
+  }
+
+  /** Detach the wheel + slot-hover listeners. Call on world exit. */
+  dispose(): void {
+    this.disposer.dispose();
   }
 
   update(dt: number, ecs: EcsWorld): void {
@@ -136,7 +143,7 @@ export class HotbarUI {
   private bindSlotHover(): void {
     const HOTBAR_OFF = 27;
     this.slotEls.forEach((el, i) => {
-      el.addEventListener('mouseenter', () => {
+      this.disposer.listen(el, 'mouseenter', () => {
         const inv = this.lastInv;
         const slot = inv?.slots[HOTBAR_OFF + i];
         if (!slot || !inv) return;
@@ -146,14 +153,16 @@ export class HotbarUI {
         }
         showItemTooltip(slot.type, slot.count, undefined, undefined, total);
       });
-      el.addEventListener('mouseleave', () => hideItemTooltip());
+      this.disposer.listen(el, 'mouseleave', () => hideItemTooltip());
     });
   }
 
   private bindKeys(): void {
-    window.addEventListener(
+    this.disposer.listen(
+      window,
       'wheel',
-      (e) => {
+      (ev) => {
+        const e = ev as WheelEvent;
         const d = e.deltaY > 0 ? 1 : -1;
         inputState.hotbarSlot = (((inputState.hotbarSlot + d) % 9) + 9) % 9;
       },
