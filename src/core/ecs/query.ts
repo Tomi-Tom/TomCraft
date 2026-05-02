@@ -1,9 +1,7 @@
 import type { Entity } from './entity';
 import type { ComponentStore } from './component';
 
-export function queryEntities(
-  stores: ComponentStore<unknown>[],
-): Entity[] {
+export function queryEntities(stores: ComponentStore<unknown>[]): Entity[] {
   if (stores.length === 0) return [];
 
   let smallest = stores[0];

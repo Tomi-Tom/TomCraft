@@ -7,6 +7,7 @@ export interface MultiplayerCallbacks {
   onJoin: (offerSdp: string) => void;
   onSendChat: (text: string) => void;
   onBack: () => void;
+  onAcceptAnswer: (answerSdp: string) => void;
 }
 
 let container: HTMLDivElement | null = null;
@@ -71,12 +72,7 @@ function wireScreenEvents(): void {
   });
   el('btn-mp-accept-answer')?.addEventListener('click', () => {
     const v = (el('mp-answer-input') as HTMLTextAreaElement).value.trim();
-    if (v)
-      (
-        (window as unknown as Record<string, unknown>).__mpAcceptAnswer as
-          | ((a: string) => void)
-          | undefined
-      )?.(v);
+    if (v) callbacks?.onAcceptAnswer(v);
   });
   el('btn-mp-connect')?.addEventListener('click', () => {
     const v = (el('mp-join-offer') as HTMLTextAreaElement).value.trim();

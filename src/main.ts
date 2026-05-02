@@ -22,6 +22,7 @@ import { preloadItemSprites } from './ui/itemIcons';
 import { setupListeners } from './ui/gameListeners';
 import { initSoundSystem } from './audio/soundSystem';
 import { initMultiplayer, showMultiplayerMenu } from './network/multiplayerManager';
+import { showFatalError } from './ui/fatalError';
 
 let currentWorldId = 'default';
 let gameRef: Game;
@@ -189,4 +190,4 @@ async function refreshWorldList(): Promise<void> {
   }
 }
 
-boot().catch(console.error);
+boot().catch(showFatalError);
