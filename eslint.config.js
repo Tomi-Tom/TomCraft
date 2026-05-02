@@ -70,6 +70,14 @@ export default tseslint.config(
     },
   },
   {
+    // game.ts is a known God Object scheduled for split in Phase 2.5
+    // (see docs/superpowers/plans/2026-05-02-phase2-refactors-architecturaux.md).
+    files: ['src/game.ts'],
+    rules: {
+      'max-lines': ['error', { max: 250, skipBlankLines: true, skipComments: true }],
+    },
+  },
+  {
     ignores: ['dist/**', 'node_modules/**', 'coverage/**'],
   },
 );

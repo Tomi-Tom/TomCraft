@@ -26,7 +26,7 @@ import { setCreativeMode } from './ui/hud';
 import { updateSoundSystem } from './audio/soundSystem';
 import { BlockUpdateScheduler } from './world/blockUpdateScheduler';
 import { teleportToSpawn, resetPlayerStats } from './gameHelpers';
-import { getSettings } from './ui/settingsManager';
+import { getSettings, onSettingsChanged } from './ui/settingsManager';
 import { updateMultiplayer, wireBlockEvents } from './network/multiplayerManager';
 import { checkTimeAchievements } from './gameplay/systems/achievementTriggers';
 import { updateTutorial } from './ui/tutorialOverlay';
@@ -51,6 +51,8 @@ export class Game {
   private loader: ChunkLoaderState;
   private worldMeta: WorldMeta | null = null;
   private autoSaveTimer = 0;
+  private cachedSettings = getSettings();
+  private unsubscribeSettings: (() => void) | null = null;
   readonly hotbar: HotbarUI;
 
   constructor(
@@ -71,6 +73,9 @@ export class Game {
     wireBlockEvents(this.eventBus);
     initGameSubsystems(this.rs, this.eventBus);
     initDebugScreen();
+    this.unsubscribeSettings = onSettingsChanged(() => {
+      this.cachedSettings = getSettings();
+    });
   }
 
   setWorldMeta(meta: WorldMeta | null): void {
@@ -112,6 +117,8 @@ export class Game {
     this.loader.pending.clear();
     cleanupPlayerEntity(this.ecsWorld, this.playerEntity);
     this.playerEntity = -1;
+    this.unsubscribeSettings?.();
+    this.unsubscribeSettings = null;
   }
 
   get ecs(): EcsWorld {
@@ -192,7 +199,7 @@ export class Game {
 
   private loop(timestamp: number): void {
     if (!this.running) return;
-    const settings = getSettings();
+    const settings = this.cachedSettings;
     if (settings.fpsLimit > 0) {
       const minFrameTime = 1000 / settings.fpsLimit;
       if (timestamp - this.lastRenderTime < minFrameTime) {
