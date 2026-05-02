@@ -107,15 +107,48 @@ export type NetMessage =
   | WorldInfo
   | ChatMessage;
 
-/** Encode a message to JSON string for DataChannel transmission. */
-export function encodeMessage(msg: NetMessage): string {
-  return JSON.stringify(msg);
+/**
+ * Wire protocol version. Bumped only on incompatible changes (field rename,
+ * MsgType reassignment). Additive changes (new MsgType, new optional field)
+ * stay on the same version.
+ */
+export const PROTOCOL_VERSION = 1;
+
+/** Hard cap on a single DataChannel message payload, in bytes. Larger
+ *  messages are dropped on send and on receive. Protects both sides against
+ *  pathological growth (e.g. a chat blob, a malformed BLOCK_CHANGE batch). */
+export const MAX_MESSAGE_SIZE = 4096;
+
+interface WireEnvelope {
+  v: number;
+  m: NetMessage;
 }
 
-/** Decode a received DataChannel message. */
+/** Encode a message into a versioned envelope JSON string. Returns null if
+ *  the encoded payload would exceed MAX_MESSAGE_SIZE (caller should drop). */
+export function encodeMessage(msg: NetMessage): string | null {
+  const env: WireEnvelope = { v: PROTOCOL_VERSION, m: msg };
+  const s = JSON.stringify(env);
+  if (s.length > MAX_MESSAGE_SIZE) {
+    console.warn('[protocol] dropped outgoing message exceeding MAX_MESSAGE_SIZE');
+    return null;
+  }
+  return s;
+}
+
+/** Decode a received DataChannel message. Rejects on:
+ *   - parse error
+ *   - missing/wrong version (incompatible peer)
+ *   - oversize payload
+ *   - missing inner message */
 export function decodeMessage(data: string): NetMessage | null {
+  if (typeof data !== 'string' || data.length > MAX_MESSAGE_SIZE) return null;
   try {
-    return JSON.parse(data) as NetMessage;
+    const parsed = JSON.parse(data) as Partial<WireEnvelope>;
+    if (!parsed || typeof parsed !== 'object') return null;
+    if (parsed.v !== PROTOCOL_VERSION) return null;
+    if (!parsed.m || typeof parsed.m !== 'object') return null;
+    return parsed.m;
   } catch {
     return null;
   }
