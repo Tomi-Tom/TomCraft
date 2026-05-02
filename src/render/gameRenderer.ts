@@ -32,6 +32,10 @@ import {
   disposeFallingBlockRenderer,
 } from './systems/fallingBlockRenderer';
 import { type FirstPersonHandState, disposeFirstPersonHand } from './systems/firstPersonHand';
+// Phase 2.8 todo: these gameplay imports leak gameplay-state into the render
+// layer. The clean fix is to inject (daylight, time, hotbarSlot, sprint, crouch)
+// into drawFrame as a `RenderInputs` interface, but that means re-typing every
+// path that constructs RenderInputs. Tracked in the Phase 2 plan.
 import { getDaylightFactor, getGameTime } from '../gameplay/systems/dayNightSystem';
 import { inputState } from '../gameplay/components/inputState';
 import { updateHud } from '../ui/hud';
