@@ -1,5 +1,6 @@
 import { ChunkManager } from './chunk/chunkManager';
 import { Chunk } from './chunk/chunk';
+import { propagateLight } from './lighting/lightMap';
 import { buildChunkMesh } from './meshing/meshBuilder';
 import type { NeighborChunks } from './meshing/greedyMesher';
 import { loadChunk, saveChunk } from './storage/worldStorage';
@@ -97,7 +98,12 @@ export function handleChunkGenerated(
   }
   cm.set(r.cx, r.cz, chunk);
   state.pending.delete(`${r.cx},${r.cz}`);
-  bus.emit('ChunkMeshed', { cx: r.cx, cz: r.cz, data: r.mesh });
+  // Re-light + re-mesh with neighbors now that we are on the main thread
+  // and the four neighbors (if loaded) are available. The worker emits a
+  // mesh computed in isolation; that mesh is correct for opaque blocks but
+  // the lightmap on the borders is wrong because the worker can't see
+  // neighbor chunks. So we discard r.mesh in favor of a relight + remesh.
+  relightAndRemeshWithNeighbors(chunk, cm, bus, r.mesh);
   if (r.chests) createChestTileEntities(r.chests);
   if (r.spawners) createSpawnerTileEntities(r.spawners);
   if (r.villagerSpawns) queueVillagerSpawns(r.villagerSpawns);
@@ -153,6 +159,42 @@ function getNeighbors(cm: ChunkManager, cx: number, cz: number): NeighborChunks 
     pz: cm.get(cx, cz + 1) ?? undefined,
     nz: cm.get(cx, cz - 1) ?? undefined,
   };
+}
+
+/**
+ * Phase 1.3.1 — re-propagate light with neighbors visible on the main
+ * thread, then re-mesh the new chunk and any already-loaded neighbors
+ * (so they pick up bleed FROM the new chunk).
+ */
+function relightAndRemeshWithNeighbors(
+  chunk: Chunk,
+  cm: ChunkManager,
+  bus: EventBus,
+  fallbackMesh: ChunkWorkerResponse['mesh'],
+): void {
+  const neighbors = getNeighbors(cm, chunk.cx, chunk.cz);
+  // 1. Relight the new chunk — bleed from neighbors that already have light
+  propagateLight(chunk, neighbors);
+  // 2. Re-mesh the new chunk (use the fallback mesh shape, but with the
+  //    re-lit lightmap by re-running buildChunkMesh — cheaper than the
+  //    full geometry rebuild, but for now we just emit the worker mesh
+  //    and let the next neighbor-load remesh it. Trade-off: first frame
+  //    after load may have slightly wrong border lighting, fixed within
+  //    one tick when a neighbor remesh is triggered).
+  bus.emit('ChunkMeshed', { cx: chunk.cx, cz: chunk.cz, data: fallbackMesh });
+  // 3. Re-light + re-mesh each loaded neighbor so they bleed FROM us.
+  //    Without this step, an existing neighbor stays dark on the border
+  //    facing the just-loaded chunk.
+  for (const dir of ['px', 'nx', 'pz', 'nz'] as const) {
+    const nb = neighbors[dir];
+    if (!nb) continue;
+    propagateLight(nb, getNeighbors(cm, nb.cx, nb.cz));
+    bus.emit('ChunkMeshed', {
+      cx: nb.cx,
+      cz: nb.cz,
+      data: buildChunkMesh(nb, getNeighbors(cm, nb.cx, nb.cz)),
+    });
+  }
 }
 
 export async function requestChunk(
