@@ -5,7 +5,11 @@ import { Chunk } from '../../world/chunk/chunk';
 import { BlockType } from '../../world/block/blockType';
 import { worldToLocal } from '../../world/chunk/chunkCoord';
 import { setBlockRotation } from '../../world/block/blockMeta';
-import { tryExtendPiston, retractPiston } from '../../gameplay/systems/pistonSystem';
+import {
+  tryExtendPiston,
+  retractPiston,
+  onPistonPowerChange,
+} from '../../gameplay/systems/pistonSystem';
 import { CHUNK_HEIGHT } from '../../core/utils/constants';
 
 function createTestWorld() {
@@ -141,5 +145,49 @@ describe('PistonSystem', () => {
     // Try extending again
     const ok = tryExtendPiston(5, 10, 5, cm, bus);
     expect(ok).toBe(false);
+  });
+
+  it('sticky piston with AIR ahead leaves AIR at pull position (no pull)', () => {
+    // No block beyond head, retract should leave gap
+    setBlock(5, 10, 5, BlockType.STICKY_PISTON);
+    setRot(5, 10, 5, 0);
+    tryExtendPiston(5, 10, 5, cm, bus);
+    expect(getBlock(5, 10, 6)).toBe(BlockType.PISTON_HEAD);
+    expect(getBlock(5, 10, 7)).toBe(BlockType.AIR);
+    retractPiston(5, 10, 5, cm, bus);
+    expect(getBlock(5, 10, 6)).toBe(BlockType.AIR);
+    expect(getBlock(5, 10, 7)).toBe(BlockType.AIR);
+  });
+
+  it('sticky piston refuses to pull IMMOVABLE block (BEDROCK)', () => {
+    setBlock(5, 10, 5, BlockType.STICKY_PISTON);
+    setRot(5, 10, 5, 0);
+    // Manually place the head and an immovable block beyond it (simulating
+    // a previously-extended sticky piston with bedrock placed in the pull
+    // position somehow).
+    setBlock(5, 10, 6, BlockType.PISTON_HEAD);
+    setBlock(5, 10, 7, BlockType.BEDROCK);
+    retractPiston(5, 10, 5, cm, bus);
+    // Head removed, but bedrock untouched
+    expect(getBlock(5, 10, 6)).toBe(BlockType.AIR);
+    expect(getBlock(5, 10, 7)).toBe(BlockType.BEDROCK);
+  });
+
+  it('retractPiston with no PISTON_HEAD adjacent is a no-op', () => {
+    setBlock(5, 10, 5, BlockType.PISTON);
+    setRot(5, 10, 5, 0);
+    // No head — already retracted
+    expect(() => retractPiston(5, 10, 5, cm, bus)).not.toThrow();
+    expect(getBlock(5, 10, 5)).toBe(BlockType.PISTON);
+    expect(getBlock(5, 10, 6)).toBe(BlockType.AIR);
+  });
+
+  it('onPistonPowerChange(true) extends, (false) retracts', () => {
+    setBlock(5, 10, 5, BlockType.PISTON);
+    setRot(5, 10, 5, 0);
+    onPistonPowerChange(5, 10, 5, true, cm, bus);
+    expect(getBlock(5, 10, 6)).toBe(BlockType.PISTON_HEAD);
+    onPistonPowerChange(5, 10, 5, false, cm, bus);
+    expect(getBlock(5, 10, 6)).toBe(BlockType.AIR);
   });
 });
