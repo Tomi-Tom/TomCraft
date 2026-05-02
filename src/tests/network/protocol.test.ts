@@ -4,8 +4,12 @@ import {
   sanitizePlayerName,
   validatePlayerInput,
   validateBlockChange,
+  encodeMessage,
+  decodeMessage,
+  PROTOCOL_VERSION,
   MAX_CHAT_LENGTH,
   MAX_PLAYER_NAME_LENGTH,
+  MAX_MESSAGE_SIZE,
   MsgType,
 } from '../../network/protocol';
 
@@ -169,5 +173,47 @@ describe('validateBlockChange', () => {
 
   it('rejects wrong msg type', () => {
     expect(validateBlockChange(bc({ type: MsgType.PLAYER_INPUT }))).toBeNull();
+  });
+});
+
+describe('encode/decode round-trip', () => {
+  it('round-trips a PLAYER_INPUT through the wire envelope', () => {
+    const msg = inp({ jump: true, hotbarSlot: 3 });
+    const wire = encodeMessage(msg as never);
+    expect(wire).not.toBeNull();
+    const decoded = decodeMessage(wire as string);
+    expect(decoded).toEqual(msg);
+  });
+
+  it('encodes with the current PROTOCOL_VERSION', () => {
+    const wire = encodeMessage(bc({}) as never);
+    const parsed = JSON.parse(wire as string);
+    expect(parsed.v).toBe(PROTOCOL_VERSION);
+  });
+
+  it('decode rejects payloads with mismatched version', () => {
+    const stale = JSON.stringify({ v: PROTOCOL_VERSION + 1, m: bc({}) });
+    expect(decodeMessage(stale)).toBeNull();
+  });
+
+  it('decode rejects payloads larger than MAX_MESSAGE_SIZE', () => {
+    const huge = 'x'.repeat(MAX_MESSAGE_SIZE + 10);
+    expect(decodeMessage(huge)).toBeNull();
+  });
+
+  it('encode returns null when serialized payload exceeds MAX_MESSAGE_SIZE', () => {
+    // Build an oversized chat blob that JSON.stringify will balloon past the cap.
+    const big = {
+      type: MsgType.CHAT_MESSAGE,
+      sender: 'a',
+      text: 'x'.repeat(MAX_MESSAGE_SIZE),
+    };
+    expect(encodeMessage(big as never)).toBeNull();
+  });
+
+  it('decode rejects parse errors and missing inner message', () => {
+    expect(decodeMessage('not json')).toBeNull();
+    expect(decodeMessage(JSON.stringify({ v: PROTOCOL_VERSION }))).toBeNull();
+    expect(decodeMessage(JSON.stringify({ m: bc({}) }))).toBeNull();
   });
 });
