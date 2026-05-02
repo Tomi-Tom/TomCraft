@@ -104,6 +104,13 @@ let needsAccum = 0;
 // Tick counter for AI sleep throttling of distant mobs
 let aiTickCount = 0;
 
+/** Drop a creeper from the per-session "already hissed" set. Called from the
+ *  EntityDied bus listener in registerCoreSystems so that respawning a creeper
+ *  with a recycled entity ID does not silently inherit the previous hiss state. */
+export function clearCreeperHissed(entity: number): void {
+  creeperHissed.delete(entity);
+}
+
 export function createAiSystem(cm?: ChunkManager): System {
   if (cm) setAiChunkManager(cm);
   return {
@@ -117,6 +124,11 @@ export function createAiSystem(cm?: ChunkManager): System {
       const pp = getPlayerPos();
       const mobs = queryEntities([transforms, velocities, aiStates, mobTags]);
       for (const e of mobs) updateMobAI(e, dt, pp, runNeeds, aiTickCount);
+    },
+    cleanup(): void {
+      creeperHissed.clear();
+      needsAccum = 0;
+      aiTickCount = 0;
     },
   };
 }
