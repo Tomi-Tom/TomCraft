@@ -13,6 +13,12 @@ import { worldToChunk, worldToLocal } from '../../world/chunk/chunkCoord';
 /** Per-entity ladder state, readable by other systems. */
 export const onLadderMap = new Map<number, boolean>();
 
+/** Drop a player from the ladder map. Called from EntityDied bus listener so
+ *  recycled entity IDs do not silently inherit a stale ladder state. */
+export function clearLadderState(entity: number): void {
+  onLadderMap.delete(entity);
+}
+
 /** Check if a position overlaps a ladder block (feet or body). */
 export function isOnLadder(x: number, y: number, z: number, chunks: ChunkManager): boolean {
   const bx = Math.floor(x),
@@ -52,6 +58,9 @@ export function createPhysicsSystem(chunks: ChunkManager): System {
         applyGravity(entity, dt);
         integrateNoCollision(entity, dt);
       }
+    },
+    cleanup(): void {
+      onLadderMap.clear();
     },
   };
 }
