@@ -44,16 +44,22 @@ function applySettings(): void {
   if (minimap && !s.showMinimap) minimap.style.display = 'none';
 }
 
-function startGame(
+async function startGame(
   menuPano: ReturnType<typeof createMenuPanorama>,
   seed: number,
   creative = false,
   meta: WorldMeta | null = null,
-): void {
+): Promise<void> {
   applySettings();
   stopMenuPanorama(menuPano);
   gameRef.setWorldMeta(meta);
-  gameRef.start(seed, currentWorldId, creative);
+  try {
+    await gameRef.start(seed, currentWorldId, creative);
+  } catch (e) {
+    // Most likely WorldAlreadyOpenError from another tab. Surface it via the
+    // fatal-error overlay (which has a Reload button) and bail out.
+    showFatalError(e);
+  }
 }
 
 async function handlePlay(
@@ -86,7 +92,7 @@ function createMenuCallbacks(
     },
     onContinue(meta) {
       currentWorldId = meta.id;
-      startGame(menuPano, meta.seed, meta.gameMode === 'creative', meta);
+      void startGame(menuPano, meta.seed, meta.gameMode === 'creative', meta);
     },
     async onDeleteWorld(worldId: string) {
       await deleteWorld(worldId);
@@ -175,8 +181,8 @@ function monitorLoading(game: Game, menu: Menu): void {
     requestAnimationFrame(check);
   };
   const origStart = game.start.bind(game);
-  game.start = (seed: number, worldId: string, creative?: boolean) => {
-    origStart(seed, worldId, creative);
+  game.start = async (seed: number, worldId: string, creative?: boolean): Promise<void> => {
+    await origStart(seed, worldId, creative);
     loadingStartMs = 0;
     requestAnimationFrame(check);
   };

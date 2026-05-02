@@ -4,7 +4,21 @@ import type { InventorySlot } from '../../gameplay/components/inventory';
 import { migrateWorldMeta, CURRENT_SAVE_VERSION } from './migrations';
 
 const DB_NAME = 'TomCraftV2';
+
+/**
+ * IndexedDB *schema* version. Bump and add a migration in `onupgradeneeded`
+ * whenever the set of object stores changes. This is INDEPENDENT from
+ * `CURRENT_SAVE_VERSION` (in ./migrations.ts) which versions the *contents*
+ * of saved records.
+ *
+ * Schema history:
+ *   v1: chunks + worlds (initial)
+ *   v2: + players
+ *   v3: + fluids
+ *   v4: + meta + tiles (current)
+ */
 const DB_VERSION = 4;
+
 const CHUNKS_STORE = 'chunks';
 const WORLDS_STORE = 'worlds';
 const PLAYER_STORE = 'players';

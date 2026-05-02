@@ -40,4 +40,16 @@ describe('Save migrations', () => {
     expect(CURRENT_SAVE_VERSION).toBeGreaterThan(0);
     expect(Number.isInteger(CURRENT_SAVE_VERSION)).toBe(true);
   });
+
+  it('rejects future-version saves with a clear error', () => {
+    const futureMeta = {
+      id: 'test',
+      name: 'World',
+      seed: 42,
+      createdAt: 0,
+      lastPlayed: 0,
+      version: CURRENT_SAVE_VERSION + 5,
+    };
+    expect(() => migrateWorldMeta(futureMeta)).toThrow(/newer than supported/);
+  });
 });

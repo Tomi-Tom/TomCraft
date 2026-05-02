@@ -8,7 +8,11 @@ import type { ChestUI } from './chestUI';
 import type { FurnaceUI } from './furnaceUI';
 import type { EnchantUI } from './enchantUI';
 import type { TradeUI } from './tradeUI';
-import { setupPauseMenu, setupInventoryKey } from './pauseMenu';
+import { setupPauseMenu, setupInventoryKey, disposePauseMenu } from './pauseMenu';
+import { createDisposer, type Disposable } from './utils/disposable';
+import { disposeItemTooltip } from './itemTooltip';
+
+let disposer: Disposable | null = null;
 import {
   showDeathScreen,
   hideDeathScreen,
@@ -38,8 +42,8 @@ function anyUIOpen(u: UISet): boolean {
   );
 }
 
-function setupPointerLock(menu: Menu, u: UISet, game: Game): void {
-  document.addEventListener('pointerlockchange', () => {
+function setupPointerLock(menu: Menu, u: UISet, game: Game, d: Disposable): void {
+  d.listen(document, 'pointerlockchange', () => {
     if (!document.pointerLockElement && menu.isPlaying() && !anyUIOpen(u) && !isDeathScreenOpen()) {
       game.setPaused(true);
       menu.showPause();
@@ -136,15 +140,28 @@ export function setupListeners(
   game: Game,
   canvas: HTMLCanvasElement,
 ): void {
+  if (!disposer) disposer = createDisposer();
+  const d = disposer;
   const u: UISet = { inv, craft, chest, furnace, enchant, trade };
-  setupPointerLock(menu, u, game);
+  setupPointerLock(menu, u, game, d);
   const deps = buildDeps(menu, u, game);
   setupPauseMenu({ ...deps, onPause: (): void => game.setPaused(true) });
   setupInventoryKey(deps);
   setupGameEvents(menu, u, game);
-  document.addEventListener('contextmenu', (e) => e.preventDefault());
-  window.addEventListener('resize', () => {
+  d.listen(document, 'contextmenu', (e) => e.preventDefault());
+  d.listen(window, 'resize', () => {
     canvas.width = window.innerWidth;
     canvas.height = window.innerHeight;
   });
+}
+
+/** Detach all document/window listeners installed by setupListeners
+ *  (pointerlockchange, contextmenu, resize) plus the pauseMenu/itemTooltip
+ *  listeners. EventBus subscriptions are cleared separately by Game.stop()
+ *  via eventBus.clear(). */
+export function disposeListeners(): void {
+  disposer?.dispose();
+  disposer = null;
+  disposePauseMenu();
+  disposeItemTooltip();
 }
