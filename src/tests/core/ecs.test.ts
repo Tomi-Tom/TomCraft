@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { createEntityManager } from '../../core/ecs/entity';
 import { ComponentStore } from '../../core/ecs/component';
 import { queryEntities } from '../../core/ecs/query';
@@ -127,5 +127,51 @@ describe('EcsWorld', () => {
     });
     world.update(0.016);
     expect(receivedDt).toBeCloseTo(0.016);
+  });
+
+  it('calls system.init() at registerSystem and cleanup() on world.clear()', () => {
+    const world = new EcsWorld();
+    const initSpy = vi.fn();
+    const cleanupSpy = vi.fn();
+    world.registerSystem({
+      name: 'lifecycle-sys',
+      update: () => {},
+      init: initSpy,
+      cleanup: cleanupSpy,
+    });
+    expect(initSpy).toHaveBeenCalledTimes(1);
+    expect(cleanupSpy).not.toHaveBeenCalled();
+    world.clear();
+    expect(cleanupSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('clear() empties the system list (next update is no-op)', () => {
+    const world = new EcsWorld();
+    const updateSpy = vi.fn();
+    world.registerSystem({ name: 's', update: updateSpy });
+    world.update(0.016);
+    expect(updateSpy).toHaveBeenCalledTimes(1);
+    world.clear();
+    world.update(0.016);
+    expect(updateSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('clear() swallows errors from cleanup hooks (other systems still cleaned)', () => {
+    const world = new EcsWorld();
+    const goodCleanup = vi.fn();
+    world.registerSystem({
+      name: 'bad',
+      update: () => {},
+      cleanup: () => {
+        throw new Error('boom');
+      },
+    });
+    world.registerSystem({
+      name: 'good',
+      update: () => {},
+      cleanup: goodCleanup,
+    });
+    expect(() => world.clear()).not.toThrow();
+    expect(goodCleanup).toHaveBeenCalledTimes(1);
   });
 });
