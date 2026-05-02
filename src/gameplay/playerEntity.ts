@@ -1,4 +1,3 @@
-import { PLAYER_WIDTH, PLAYER_HEIGHT } from '../core/utils/constants';
 import type { EcsWorld } from '../core/ecs/world';
 import { transforms } from './components/transform';
 import { velocities } from './components/velocity';
@@ -9,17 +8,15 @@ import { hungers } from './components/hunger';
 import { playerTags } from './components/playerTag';
 import { armorSlots } from './components/armor';
 import { experiences } from './components/experience';
+import { archetypes } from './archetypes';
 
 export function spawnPlayerEntity(ecs: EcsWorld, creative = false): number {
   const e = ecs.spawn();
-  transforms.set(e, { x: 0, y: 50, z: 0, rx: 0, ry: 0, rz: 0 });
-  velocities.set(e, { dx: 0, dy: 0, dz: 0 });
-  colliders.set(e, { width: PLAYER_WIDTH, height: PLAYER_HEIGHT, depth: PLAYER_WIDTH });
-  healths.set(e, { current: 20, max: 20, iframeCooldown: 0 });
-  inventories.set(e, { slots: new Array(36).fill(null) as null[], size: 36 });
-  hungers.set(e, { food: 20, saturation: 5, exhaustion: 0, tickTimer: 0 });
-  armorSlots.set(e, { helmet: null, chestplate: null, leggings: null, boots: null });
-  experiences.set(e, { xp: 0, level: 0 });
+  // Initialize every Player component to its declared default. The
+  // archetype guarantees nothing is forgotten — adding a future component
+  // means updating one place, not touching every spawn factory.
+  archetypes.spawn(e, 'Player');
+  // Override the parts that depend on call-site arguments.
   playerTags.set(e, { creative });
   return e;
 }
