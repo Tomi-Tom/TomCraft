@@ -120,3 +120,29 @@ export function decodeMessage(data: string): NetMessage | null {
     return null;
   }
 }
+
+// ── Sanitization ─────────────────────────────────────────────────
+// These helpers exist because (a) chat is rebroadcast by the host with
+// no validation, so an oversize/malformed message from a guest would
+// hit every peer; (b) even though the current UI uses textContent, a
+// future refactor may not — defense in depth.
+
+export const MAX_CHAT_LENGTH = 256;
+export const MAX_PLAYER_NAME_LENGTH = 32;
+
+// eslint-disable-next-line no-control-regex -- intentional: stripping ASCII control chars
+const CONTROL_CHARS = /[\x00-\x1f\x7f]/g;
+
+/** Trim, strip control chars, cap length. Returns null if empty after sanitization. */
+export function sanitizeChatText(raw: string): string | null {
+  if (typeof raw !== 'string') return null;
+  const trimmed = raw.trim().replace(CONTROL_CHARS, '');
+  if (trimmed.length === 0) return null;
+  return trimmed.slice(0, MAX_CHAT_LENGTH);
+}
+
+/** Trim, strip control chars, cap length. Falls back to 'Player' if invalid. */
+export function sanitizePlayerName(raw: string): string {
+  if (typeof raw !== 'string') return 'Player';
+  return raw.trim().replace(CONTROL_CHARS, '').slice(0, MAX_PLAYER_NAME_LENGTH) || 'Player';
+}
