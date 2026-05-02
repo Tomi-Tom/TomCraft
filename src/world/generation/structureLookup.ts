@@ -41,7 +41,6 @@ function pickMountainB(hash: number): StructureBlock[] {
 
 // Pure dispatch table mapping biome → 3-tier structure blueprints. Long but
 // declarative; splitting per biome would only obscure the mapping.
-// eslint-disable-next-line max-lines-per-function
 function getBiomeBlueprints(
   biome: Biome,
   hash: number,

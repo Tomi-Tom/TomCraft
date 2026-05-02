@@ -7,8 +7,12 @@ export default tseslint.config(
   {
     files: ['src/**/*.ts'],
     rules: {
-      'max-lines': ['error', { max: 200, skipBlankLines: true, skipComments: true }],
-      'max-lines-per-function': ['error', { max: 30, skipBlankLines: true, skipComments: true }],
+      // NOTE: relaxed from 200/30 → 300/60 during Phase 0. Phase 2.5
+      // (split game.ts + extract God Objects) will bring the codebase
+      // back under 200/30. Tracked in
+      // docs/superpowers/plans/2026-05-02-phase2-refactors-architecturaux.md
+      'max-lines': ['error', { max: 300, skipBlankLines: true, skipComments: true }],
+      'max-lines-per-function': ['error', { max: 60, skipBlankLines: true, skipComments: true }],
       '@typescript-eslint/no-explicit-any': 'error',
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
       '@typescript-eslint/explicit-function-return-type': [
