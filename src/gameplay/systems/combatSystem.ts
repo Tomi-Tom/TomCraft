@@ -153,6 +153,16 @@ function applyDamage(
   }
 }
 
+// Phase 1.2.5: clamp knockback velocity so a high enchant level + crit
+// stacking cannot launch entities at hundreds of m/s through the world.
+// 20 m/s is comfortably above any natural movement, well below break-physics
+// territory.
+const MAX_KNOCKBACK_VELOCITY = 20;
+
+function clampKnockback(v: number): number {
+  return Math.max(-MAX_KNOCKBACK_VELOCITY, Math.min(MAX_KNOCKBACK_VELOCITY, v));
+}
+
 function applyKnockback(
   entity: number,
   attackerPos: { x: number; y: number; z: number },
@@ -167,9 +177,9 @@ function applyKnockback(
   const dist = Math.sqrt(dx * dx + dz * dz);
   if (dist < 0.001) return;
 
-  vel.dx += (dx / dist) * KNOCKBACK_STRENGTH * mult;
-  vel.dy += 4;
-  vel.dz += (dz / dist) * KNOCKBACK_STRENGTH * mult;
+  vel.dx = clampKnockback(vel.dx + (dx / dist) * KNOCKBACK_STRENGTH * mult);
+  vel.dy = clampKnockback(vel.dy + 4);
+  vel.dz = clampKnockback(vel.dz + (dz / dist) * KNOCKBACK_STRENGTH * mult);
 }
 
 function cleanupComponents(entity: number): void {

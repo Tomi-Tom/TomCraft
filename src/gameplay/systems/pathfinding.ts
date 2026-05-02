@@ -9,7 +9,12 @@ export interface PathNode {
   z: number;
 }
 
-const DEFAULT_MAX_LENGTH = 64;
+// Bumped from 64 → 192 in Phase 1.2.4. The previous value capped mob
+// pathfinding to a 64-block radius, leaving distant mobs in infinite wander.
+// 192 is comfortably > render distance (16 chunks × 16 = 256, but mobs only
+// path inside loaded chunks). The astarLoop iteration cap (maxLength * 10) is
+// still the real perf gate.
+const DEFAULT_MAX_LENGTH = 192;
 const DIRS: [number, number][] = [
   [1, 0],
   [-1, 0],
