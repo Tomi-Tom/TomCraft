@@ -11,38 +11,11 @@ import type { ChunkManager } from '../../world/chunk/chunkManager';
 import { isPredator } from '../data/foodChain';
 import { AI_SLEEP_DISTANCE } from '../data/gameplayConstants';
 import { generateNoise, playProceduralBuffer } from '../../audio/audioEngine';
-import {
-  hDist,
-  enterIdle,
-  doIdle,
-  doWander,
-  doChase,
-  doAttack,
-  doFlee,
-  doCurious,
-  doHop,
-  doTeleport,
-  doDefend,
-  doSleep,
-  doEat,
-  doHunt,
-  doReturnHome,
-  doGuardTerritory,
-  doSocialize,
-  doPerch,
-  doSymbiosis,
-  setAiChunkManager,
-} from './aiBehaviors';
+import { hDist, enterIdle, setAiChunkManager } from './aiBehaviors';
 import { getNearbyEntities } from './entitySpatialIndex';
 import { villagerTags } from '../components/villagerTag';
-import {
-  updateVillagerSchedule,
-  doVillagerWork,
-  doGoHomeVillager,
-  doVillagerTrade,
-  doVillagerBreed,
-  updateChildGrowth,
-} from './villagerAI';
+import { updateVillagerSchedule, updateChildGrowth } from './villagerAI';
+import { dispatchBehavior } from './behaviorRegistry';
 
 export { alertPack } from './aiBehaviors';
 
@@ -427,70 +400,5 @@ function execBehavior(
   entity: number,
   dt: number,
 ): void {
-  switch (ai.state) {
-    case 'idle':
-      doIdle(ai, vel, mob);
-      break;
-    case 'wander':
-      doWander(ai, tf, vel, mob, entity, dt);
-      break;
-    case 'chase':
-    case 'retaliate':
-      doChase(tf, vel, mob, pp, dist, ai);
-      break;
-    case 'attack':
-      doAttack(ai, tf, vel, pp, dist);
-      break;
-    case 'flee':
-      doFlee(ai, tf, vel, mob, pp, dist);
-      break;
-    case 'curious':
-      doCurious(tf, vel, mob, pp, dist, ai);
-      break;
-    case 'hop':
-      doHop(ai, tf, vel, mob);
-      break;
-    case 'teleport':
-      doTeleport(ai, tf);
-      break;
-    case 'defend':
-      doDefend(ai, tf, vel, mob, entity);
-      break;
-    case 'sleep':
-      doSleep(ai, vel, mob);
-      break;
-    case 'eat':
-      doEat(ai, vel, mob, dt);
-      break;
-    case 'hunt':
-      doHunt(ai, tf, vel, mob, entity, dt);
-      break;
-    case 'return_home':
-      doReturnHome(ai, tf, vel, mob);
-      break;
-    case 'guard_territory':
-      doGuardTerritory(ai, tf, vel, mob);
-      break;
-    case 'socialize':
-      doSocialize(ai, tf, vel);
-      break;
-    case 'perch':
-      doPerch(ai, vel);
-      break;
-    case 'symbiosis':
-      doSymbiosis(ai, tf, vel, dt);
-      break;
-    case 'work':
-      doVillagerWork(entity, dt);
-      break;
-    case 'go_home':
-      doGoHomeVillager(entity, dt);
-      break;
-    case 'trade':
-      doVillagerTrade(entity, dt);
-      break;
-    case 'breed':
-      doVillagerBreed(entity, ai, dt);
-      break;
-  }
+  dispatchBehavior({ ai, mob, tf, vel, pp, dist, entity, dt });
 }
