@@ -78,4 +78,43 @@ describe('CraftingResolver', () => {
     expect(result?.type).toBe(BlockType.STONE_BRICKS);
     expect(result?.count).toBe(4);
   });
+
+  // Phase 2.2 — wooden tool recipes use { tag: PLANKS } so they accept
+  // any plank type, not just oak. Three identical sword grids with
+  // different plank species should all match WOODEN_SWORD.
+  it('crafts a WOODEN_SWORD from oak / birch / spruce planks (ItemTag)', () => {
+    const S = BlockType.STICK;
+    const swordGridFor = (planks: number): (number | null)[][] => [
+      [null, planks, null],
+      [null, planks, null],
+      [null, S, null],
+    ];
+    for (const planks of [BlockType.PLANKS_OAK, BlockType.PLANKS_BIRCH, BlockType.PLANKS_SPRUCE]) {
+      const result = matchRecipe(swordGridFor(planks), 3);
+      expect(result, `planks=${planks}`).not.toBeNull();
+      expect(result?.type).toBe(BlockType.WOODEN_SWORD);
+    }
+  });
+
+  it('crafts a WOODEN_PICKAXE with mixed planks (oak top / birch in row)', () => {
+    const S = BlockType.STICK;
+    const grid: (number | null)[][] = [
+      [BlockType.PLANKS_OAK, BlockType.PLANKS_BIRCH, BlockType.PLANKS_OAK],
+      [null, S, null],
+      [null, S, null],
+    ];
+    const result = matchRecipe(grid, 3);
+    expect(result).not.toBeNull();
+    expect(result?.type).toBe(BlockType.WOODEN_PICKAXE);
+  });
+
+  it('refuses to craft WOODEN_SWORD if the "plank" cells contain stone', () => {
+    const S = BlockType.STICK;
+    const grid: (number | null)[][] = [
+      [null, BlockType.STONE, null],
+      [null, BlockType.STONE, null],
+      [null, S, null],
+    ];
+    expect(matchRecipe(grid, 3)).toBeNull();
+  });
 });
