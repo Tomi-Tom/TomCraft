@@ -24,6 +24,7 @@ import type { WorldMeta } from './world/storage/worldStorage';
 import { HotbarUI } from './ui/hotbar';
 import { setCreativeMode } from './ui/hud';
 import { updateSoundSystem } from './audio/soundSystem';
+import { pauseAudio, resumeAudio, disposeAllSources } from './audio/audioEngine';
 import { BlockUpdateScheduler } from './world/blockUpdateScheduler';
 import { teleportToSpawn, resetPlayerStats } from './gameHelpers';
 import { getSettings, onSettingsChanged } from './ui/settingsManager';
@@ -117,6 +118,7 @@ export class Game {
     this.loader.pending.clear();
     this.eventBus.clear();
     this.ecsWorld.clear();
+    disposeAllSources();
     cleanupPlayerEntity(this.ecsWorld, this.playerEntity);
     this.playerEntity = -1;
     this.unsubscribeSettings?.();
@@ -156,6 +158,8 @@ export class Game {
   setPaused(p: boolean): void {
     this.paused = p;
     if (!p) this.lastTime = performance.now();
+    if (p) void pauseAudio();
+    else void resumeAudio();
   }
   respawnPlayer(): void {
     if (this.playerEntity < 0) return;

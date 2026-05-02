@@ -83,7 +83,10 @@ export class InventoryUI {
   }
   private _close(): void {
     this._isOpen = false;
-    if (this.previewRaf) cancelAnimationFrame(this.previewRaf);
+    if (this.previewRaf) {
+      cancelAnimationFrame(this.previewRaf);
+      this.previewRaf = 0;
+    }
     this.overlay.classList.add('hidden');
     this.cursor = returnCursor(this.cursor, this.getInv());
     returnGrid(this.craftGrid, this.getInv());
