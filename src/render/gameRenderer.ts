@@ -41,6 +41,7 @@ import {
   type PostProcessingState,
   renderWithPostProcessing,
   updatePostProcessingSize,
+  disposePostProcessing,
 } from './postProcessing';
 import { flushShaderUniforms } from './shaderUniforms';
 import {
@@ -173,4 +174,5 @@ export function disposeRenderSystems(rs: RenderSystems): void {
   disposeFallingBlockRenderer(rs.fbSys);
   disposeFirstPersonHand(rs.hand);
   disposeBlockLights(rs.blockLights);
+  disposePostProcessing(rs.postFx);
 }
