@@ -146,3 +146,82 @@ export function sanitizePlayerName(raw: string): string {
   if (typeof raw !== 'string') return 'Player';
   return raw.trim().replace(CONTROL_CHARS, '').slice(0, MAX_PLAYER_NAME_LENGTH) || 'Player';
 }
+
+// ── Validators ───────────────────────────────────────────────────
+// The host trusts nothing from peers. Every incoming message goes
+// through validateXxx before being applied; invalid payloads return
+// null and the caller drops them (with a warn log).
+
+const WORLD_BOUND = 30_000_000; // Minecraft far-lands threshold; comfortably wider than any real world
+const HOTBAR_SLOTS = 9;
+const MAX_BLOCK_TYPE = 200; // generous upper bound; BlockType enum has ~160 entries
+
+function clamp(v: number, lo: number, hi: number): number {
+  return Math.max(lo, Math.min(hi, v));
+}
+
+function isFiniteNumber(v: unknown): v is number {
+  return typeof v === 'number' && Number.isFinite(v);
+}
+
+/**
+ * Validate and normalize a PlayerInput. Returns null if any field is
+ * missing, wrong type, or wildly out of range. Rotations are clamped
+ * into legal ranges rather than rejected.
+ */
+export function validatePlayerInput(raw: unknown): PlayerInput | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const m = raw as Record<string, unknown>;
+  if (m.type !== MsgType.PLAYER_INPUT) return null;
+  const boolFields = [
+    'forward',
+    'backward',
+    'left',
+    'right',
+    'jump',
+    'sprint',
+    'crouch',
+    'attack',
+  ] as const;
+  for (const k of boolFields) {
+    if (typeof m[k] !== 'boolean') return null;
+  }
+  if (!isFiniteNumber(m.rx) || !isFiniteNumber(m.ry)) return null;
+  if (!Number.isInteger(m.hotbarSlot)) return null;
+  const slot = m.hotbarSlot as number;
+  if (slot < 0 || slot >= HOTBAR_SLOTS) return null;
+  return {
+    type: MsgType.PLAYER_INPUT,
+    forward: m.forward as boolean,
+    backward: m.backward as boolean,
+    left: m.left as boolean,
+    right: m.right as boolean,
+    jump: m.jump as boolean,
+    sprint: m.sprint as boolean,
+    crouch: m.crouch as boolean,
+    attack: m.attack as boolean,
+    rx: clamp(m.rx as number, -Math.PI, Math.PI),
+    ry: clamp(m.ry as number, -Math.PI / 2, Math.PI / 2),
+    hotbarSlot: slot,
+  };
+}
+
+/**
+ * Validate a BlockChange. Coordinates must be finite integers within the
+ * world bounds; blockType must be a non-negative integer below MAX_BLOCK_TYPE.
+ */
+export function validateBlockChange(raw: unknown): BlockChange | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const m = raw as Record<string, unknown>;
+  if (m.type !== MsgType.BLOCK_CHANGE) return null;
+  if (!Number.isInteger(m.x) || !Number.isInteger(m.y) || !Number.isInteger(m.z)) return null;
+  const x = m.x as number;
+  const y = m.y as number;
+  const z = m.z as number;
+  if (Math.abs(x) > WORLD_BOUND || Math.abs(z) > WORLD_BOUND) return null;
+  if (y < 0 || y > 4096) return null; // generous vertical range
+  if (!Number.isInteger(m.blockType)) return null;
+  const bt = m.blockType as number;
+  if (bt < 0 || bt > MAX_BLOCK_TYPE) return null;
+  return { type: MsgType.BLOCK_CHANGE, x, y, z, blockType: bt };
+}

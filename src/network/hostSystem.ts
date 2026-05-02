@@ -13,6 +13,7 @@ import {
   type BlockChange,
   sanitizeChatText,
   sanitizePlayerName,
+  validatePlayerInput,
 } from './protocol';
 import { transforms } from '../gameplay/components/transform';
 import { velocities } from '../gameplay/components/velocity';
@@ -29,6 +30,11 @@ const peerEntities = new Map<string, number>();
 
 /** Pending inputs from guests, applied each tick. */
 const pendingInputs = new Map<string, PlayerInput>();
+
+/** Last time (performance.now()) we honoured a jump from each peer, used to
+ *  rate-limit jump spam to one every 250ms (max ~4/sec). */
+const lastJumpAt = new Map<string, number>();
+const JUMP_COOLDOWN_MS = 250;
 
 export function getPeerEntity(peerId: string): number | undefined {
   return peerEntities.get(peerId);
@@ -80,9 +86,15 @@ export function handleHostMessage(
     case MsgType.JOIN_REQUEST:
       handleJoinRequest(msg, peerId, ecs, net, seed, worldId);
       break;
-    case MsgType.PLAYER_INPUT:
-      pendingInputs.set(peerId, msg);
+    case MsgType.PLAYER_INPUT: {
+      const validated = validatePlayerInput(msg);
+      if (!validated) {
+        console.warn(`[host] dropped invalid PLAYER_INPUT from peer ${peerId}`);
+        return;
+      }
+      pendingInputs.set(peerId, validated);
       break;
+    }
     case MsgType.CHAT_MESSAGE: {
       const cleanText = sanitizeChatText(msg.text);
       if (!cleanText) return;
@@ -139,7 +151,14 @@ export function applyGuestInputs(): void {
       vel.dx = 0;
       vel.dz = 0;
     }
-    if (input.jump) vel.dy = 6.5;
+    if (input.jump) {
+      const now = performance.now();
+      const last = lastJumpAt.get(peerId) ?? 0;
+      if (now - last >= JUMP_COOLDOWN_MS) {
+        vel.dy = 6.5;
+        lastJumpAt.set(peerId, now);
+      }
+    }
   }
   pendingInputs.clear();
 }
@@ -189,6 +208,7 @@ export function handlePeerDisconnect(peerId: string, ecs: EcsWorld, net: Network
     peerEntities.delete(peerId);
   }
   pendingInputs.delete(peerId);
+  lastJumpAt.delete(peerId);
   net.broadcast({
     type: MsgType.PLAYER_LEFT,
     playerId: entity ?? -1,
@@ -211,5 +231,6 @@ export function cleanupHostState(ecs: EcsWorld): void {
   }
   peerEntities.clear();
   pendingInputs.clear();
+  lastJumpAt.clear();
   broadcastTimer = 0;
 }
