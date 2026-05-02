@@ -4,17 +4,16 @@ import { EventBus } from './core/events/eventBus';
 import { ChunkManager } from './world/chunk/chunkManager';
 import { TICK_RATE } from './core/utils/constants';
 import { handleCameraResize } from './render/camera';
-import { drawFrame, disposeRenderSystems, type RenderSystems } from './render/gameRenderer';
+import { drawFrame, type RenderSystems } from './render/gameRenderer';
 import { initRenderSystems } from './render/renderInit';
 import { setBaseFov } from './render/systems/renderSystem';
 import { transforms } from './gameplay/components/transform';
-import { spawnPlayerEntity, cleanupPlayerEntity } from './gameplay/playerEntity';
+import { spawnPlayerEntity } from './gameplay/playerEntity';
 import { registerAllSystems } from './gameplay/registerSystems';
 import { registerBlockEvents, flushBlockUpdates } from './world/blockEvents';
 import {
   createChunkLoader,
   startChunkWorker,
-  terminateChunkWorker,
   handleChunkGenerated,
   type ChunkLoaderState,
 } from './world/chunkLoader';
@@ -23,7 +22,7 @@ import type { WorldMeta } from './world/storage/worldStorage';
 import { claimWorld, type WorldLock } from './world/storage/worldLock';
 import { HotbarUI } from './ui/hotbar';
 import { setCreativeMode } from './ui/hud';
-import { pauseAudio, resumeAudio, disposeAllSources } from './audio/audioEngine';
+import { pauseAudio, resumeAudio } from './audio/audioEngine';
 import { BlockUpdateScheduler } from './world/blockUpdateScheduler';
 import { teleportToSpawn, resetPlayerStats } from './gameHelpers';
 import { getSettings, onSettingsChanged } from './ui/settingsManager';
@@ -33,6 +32,7 @@ import { initGameSubsystems, updateWorldChunks } from './gameInit';
 import { initDebugScreen } from './ui/debugScreen';
 import { createAutoSaveState, tickAutoSave, flushPendingAutoSave } from './game/autoSaveScheduler';
 import { runFrameUpdates } from './game/frameUpdates';
+import { disposeGameSubsystems } from './game/gameLifecycle';
 
 export class Game {
   private ecsWorld: EcsWorld;
@@ -121,21 +121,21 @@ export class Game {
     } catch (e) {
       console.error('[stop] final save failed:', e);
     }
-    this.cleanupResize?.();
-    terminateChunkWorker(this.loader);
-    disposeRenderSystems(this.rs);
-    this.chunkManager.clear();
-    this.loader.pending.clear();
-    this.eventBus.clear();
-    this.ecsWorld.clear();
-    disposeAllSources();
-    cleanupPlayerEntity(this.ecsWorld, this.playerEntity);
+    disposeGameSubsystems({
+      ecsWorld: this.ecsWorld,
+      eventBus: this.eventBus,
+      chunkManager: this.chunkManager,
+      loader: this.loader,
+      rs: this.rs,
+      hotbar: this.hotbar,
+      playerEntity: this.playerEntity,
+      cleanupResize: this.cleanupResize,
+      unsubscribeSettings: this.unsubscribeSettings,
+      worldLock: this.worldLock,
+    });
     this.playerEntity = -1;
-    this.unsubscribeSettings?.();
     this.unsubscribeSettings = null;
-    this.worldLock?.release();
     this.worldLock = null;
-    this.hotbar.dispose();
   }
 
   get ecs(): EcsWorld {
