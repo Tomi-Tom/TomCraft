@@ -141,11 +141,13 @@ export class PeerConnection {
     await this.pc.setRemoteDescription(new RTCSessionDescription(answer));
   }
 
-  /** Send a message to this peer. */
+  /** Send a message to this peer. Drops silently if the encoded payload
+   *  exceeds MAX_MESSAGE_SIZE (encodeMessage already logs). */
   send(msg: NetMessage): void {
-    if (this.dc && this.dc.readyState === 'open') {
-      this.dc.send(encodeMessage(msg));
-    }
+    if (!this.dc || this.dc.readyState !== 'open') return;
+    const encoded = encodeMessage(msg);
+    if (encoded === null) return;
+    this.dc.send(encoded);
   }
 
   /** Close the connection. */
