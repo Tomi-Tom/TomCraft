@@ -11,17 +11,25 @@ export function columnHash(wx: number, wz: number, seed: number): number {
 
 /** Safe voxel write — silently skips out-of-bounds coords. */
 export function setV(
-  voxels: Uint8Array, lx: number, ly: number, lz: number, type: BlockType,
+  voxels: Uint8Array,
+  lx: number,
+  ly: number,
+  lz: number,
+  type: BlockType,
 ): void {
-  if ((lx >>> 0) >= CHUNK_WIDTH || (ly >>> 0) >= CHUNK_HEIGHT || (lz >>> 0) >= CHUNK_DEPTH) return;
+  if (lx >>> 0 >= CHUNK_WIDTH || ly >>> 0 >= CHUNK_HEIGHT || lz >>> 0 >= CHUNK_DEPTH) return;
   voxels[lx + lz * CHUNK_WIDTH + ly * CHUNK_WIDTH * CHUNK_DEPTH] = type;
 }
 
 /** Safe voxel write — only overwrites AIR blocks. */
 export function setVIfAir(
-  voxels: Uint8Array, lx: number, ly: number, lz: number, type: BlockType,
+  voxels: Uint8Array,
+  lx: number,
+  ly: number,
+  lz: number,
+  type: BlockType,
 ): void {
-  if ((lx >>> 0) >= CHUNK_WIDTH || (ly >>> 0) >= CHUNK_HEIGHT || (lz >>> 0) >= CHUNK_DEPTH) return;
+  if (lx >>> 0 >= CHUNK_WIDTH || ly >>> 0 >= CHUNK_HEIGHT || lz >>> 0 >= CHUNK_DEPTH) return;
   const i = lx + lz * CHUNK_WIDTH + ly * CHUNK_WIDTH * CHUNK_DEPTH;
   if (voxels[i] === BlockType.AIR) voxels[i] = type;
 }

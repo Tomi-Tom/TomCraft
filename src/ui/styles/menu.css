@@ -86,7 +86,9 @@
   font-family: var(--sp-font);
   font-size: 22px;
   color: #ffee44;
-  text-shadow: 0 0 12px rgba(255, 238, 68, 0.5), 0 2px 4px rgba(0, 0, 0, 0.8);
+  text-shadow:
+    0 0 12px rgba(255, 238, 68, 0.5),
+    0 2px 4px rgba(0, 0, 0, 0.8);
   transform: rotate(-15deg);
   animation: sp-splash-pulse 1.5s ease-in-out infinite;
   white-space: nowrap;
@@ -571,7 +573,12 @@
   width: 100vw;
   height: 100vh;
   gap: 0;
-  background: linear-gradient(135deg, var(--sp-bg-deep) 0%, var(--sp-bg-mid) 50%, var(--sp-bg-warm) 100%);
+  background: linear-gradient(
+    135deg,
+    var(--sp-bg-deep) 0%,
+    var(--sp-bg-mid) 50%,
+    var(--sp-bg-warm) 100%
+  );
 }
 
 .sp-create-preview {
@@ -674,11 +681,20 @@
   scrollbar-color: var(--sp-brass) rgba(0, 0, 0, 0.2);
 }
 
-.sp-world-list::-webkit-scrollbar { width: 6px; }
-.sp-world-list::-webkit-scrollbar-track { background: rgba(0, 0, 0, 0.2); }
-.sp-world-list::-webkit-scrollbar-thumb { background: var(--sp-brass); border-radius: 3px; }
+.sp-world-list::-webkit-scrollbar {
+  width: 6px;
+}
+.sp-world-list::-webkit-scrollbar-track {
+  background: rgba(0, 0, 0, 0.2);
+}
+.sp-world-list::-webkit-scrollbar-thumb {
+  background: var(--sp-brass);
+  border-radius: 3px;
+}
 
-.sp-world-card { cursor: default; }
+.sp-world-card {
+  cursor: default;
+}
 
 .sp-world-card .sp-world-left {
   display: flex;
@@ -925,7 +941,8 @@
 
 /* ---------- Animations ---------- */
 @keyframes sp-pulse {
-  0%, 100% {
+  0%,
+  100% {
     box-shadow: 0 0 16px rgba(184, 142, 74, 0.15);
   }
   50% {
@@ -954,12 +971,17 @@
 }
 
 @keyframes sp-gear-rotate {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 @keyframes sp-title-glow {
-  0%, 100% {
+  0%,
+  100% {
     text-shadow:
       0 0 40px rgba(184, 142, 74, 0.5),
       0 0 80px rgba(184, 142, 74, 0.2),

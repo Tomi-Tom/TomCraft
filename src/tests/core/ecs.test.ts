@@ -108,7 +108,9 @@ describe('EcsWorld', () => {
     let called = false;
     world.registerSystem({
       name: 'test',
-      update() { called = true; },
+      update() {
+        called = true;
+      },
     });
     world.update(1 / 60);
     expect(called).toBe(true);
@@ -119,7 +121,9 @@ describe('EcsWorld', () => {
     let receivedDt = 0;
     world.registerSystem({
       name: 'dtCheck',
-      update(dt: number) { receivedDt = dt; },
+      update(dt: number) {
+        receivedDt = dt;
+      },
     });
     world.update(0.016);
     expect(receivedDt).toBeCloseTo(0.016);
