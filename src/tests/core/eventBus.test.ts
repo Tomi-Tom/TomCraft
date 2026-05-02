@@ -5,7 +5,9 @@ describe('EventBus', () => {
   it('calls handler on emit', () => {
     const bus = new EventBus();
     let received = '';
-    bus.on<string>('test', (data) => { received = data; });
+    bus.on<string>('test', (data) => {
+      received = data;
+    });
     bus.emit('test', 'hello');
     expect(received).toBe('hello');
   });
@@ -22,7 +24,9 @@ describe('EventBus', () => {
   it('unsubscribes via returned function', () => {
     const bus = new EventBus();
     let count = 0;
-    const unsub = bus.on('tick', () => { count++; });
+    const unsub = bus.on('tick', () => {
+      count++;
+    });
     bus.emit('tick', null);
     expect(count).toBe(1);
     unsub();
@@ -38,8 +42,12 @@ describe('EventBus', () => {
   it('clears all listeners', () => {
     const bus = new EventBus();
     let count = 0;
-    bus.on('a', () => { count++; });
-    bus.on('b', () => { count++; });
+    bus.on('a', () => {
+      count++;
+    });
+    bus.on('b', () => {
+      count++;
+    });
     bus.clear();
     bus.emit('a', null);
     bus.emit('b', null);

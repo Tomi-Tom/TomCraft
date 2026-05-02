@@ -20,19 +20,14 @@ export class NoiseGenerator {
     this.noise3D = createNoise3D(rng);
   }
 
-  fbm2D(
-    x: number, y: number,
-    octaves: number, persistence: number,
-  ): number {
+  fbm2D(x: number, y: number, octaves: number, persistence: number): number {
     let value = 0;
     let amplitude = 1;
     let frequency = 1;
     let maxAmp = 0;
 
     for (let i = 0; i < octaves; i++) {
-      value += this.noise2D(
-        x * frequency, y * frequency,
-      ) * amplitude;
+      value += this.noise2D(x * frequency, y * frequency) * amplitude;
       maxAmp += amplitude;
       amplitude *= persistence;
       frequency *= 2;
@@ -41,19 +36,14 @@ export class NoiseGenerator {
     return value / maxAmp;
   }
 
-  fbm3D(
-    x: number, y: number, z: number,
-    octaves: number, persistence: number,
-  ): number {
+  fbm3D(x: number, y: number, z: number, octaves: number, persistence: number): number {
     let value = 0;
     let amplitude = 1;
     let frequency = 1;
     let maxAmp = 0;
 
     for (let i = 0; i < octaves; i++) {
-      value += this.noise3D(
-        x * frequency, y * frequency, z * frequency,
-      ) * amplitude;
+      value += this.noise3D(x * frequency, y * frequency, z * frequency) * amplitude;
       maxAmp += amplitude;
       amplitude *= persistence;
       frequency *= 2;
