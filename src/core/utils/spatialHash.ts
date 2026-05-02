@@ -60,6 +60,12 @@ export class SpatialHash<T> {
   /**
    * Returns all entities whose cell overlaps the axis-aligned square
    * [cx - radius, cx + radius] x [cz - radius, cz + radius].
+   *
+   * NOTE — this is the original "broad-phase" implementation: it can
+   * return entities up to `cellSize × √2` outside the requested radius
+   * on the corners of the queried square. Callers that need the strict
+   * disk are now expected to use queryRadius(...) (Phase 3.2.4) which
+   * applies a true distance² filter using a position callback.
    */
   query(cx: number, _cy: number, cz: number, radius: number): T[] {
     const minCellX = Math.floor((cx - radius) / this.cellSize);
@@ -80,6 +86,37 @@ export class SpatialHash<T> {
       }
     }
     return result;
+  }
+
+  /**
+   * Strict disk query — Phase 3.2.4. Calls the position callback once per
+   * cell-overlapping candidate and keeps only those within `radius` (XZ
+   * distance). The audit flagged the broad-phase query() above as
+   * surprising for code that wanted "everything within N blocks";
+   * queryRadius answers that question precisely.
+   *
+   * @param getPos  Callback returning the candidate's (x, z). Cheaper than
+   *                making SpatialHash store positions itself, and lets the
+   *                caller use whatever component store it already has.
+   */
+  queryRadius(
+    cx: number,
+    cy: number,
+    cz: number,
+    radius: number,
+    getPos: (entity: T) => { x: number; z: number } | null,
+  ): T[] {
+    const r2 = radius * radius;
+    const candidates = this.query(cx, cy, cz, radius);
+    const out: T[] = [];
+    for (const c of candidates) {
+      const p = getPos(c);
+      if (!p) continue;
+      const dx = p.x - cx;
+      const dz = p.z - cz;
+      if (dx * dx + dz * dz <= r2) out.push(c);
+    }
+    return out;
   }
 
   clear(): void {
