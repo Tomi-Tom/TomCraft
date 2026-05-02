@@ -5,9 +5,9 @@ import type { System } from '../core/ecs/system';
 import type { BlockUpdateScheduler } from '../world/blockUpdateScheduler';
 import { createInputSystem } from './systems/inputSystem';
 import { createBlockInteractionSystem } from './systems/blockInteraction';
-import { createAiSystem } from './systems/aiSystem';
+import { createAiSystem, clearCreeperHissed } from './systems/aiSystem';
 import { createPlayerMovementSystem } from './systems/playerMovement';
-import { createPhysicsSystem } from './systems/physicsSystem';
+import { createPhysicsSystem, clearLadderState } from './systems/physicsSystem';
 import { createCollisionSystem } from './systems/collisionSystem';
 import { createCombatSystem } from './systems/combatSystem';
 import { createItemPickupSystem } from './systems/itemPickupSystem';
@@ -44,6 +44,10 @@ function registerCoreSystems(w: EcsWorld, cm: ChunkManager, bus: EventBus): void
   r(createBlockInteractionSystem(cm, bus));
   r(createEntitySpatialIndexSystem());
   r(createAiSystem(cm));
+  bus.on<{ entity: number }>('EntityDied', (ev) => {
+    clearCreeperHissed(ev.entity);
+    clearLadderState(ev.entity);
+  });
   r(createEcosystemSystem());
   r(createPlayerMovementSystem(bus));
   r(createPhysicsSystem(cm));

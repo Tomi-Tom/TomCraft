@@ -4,6 +4,22 @@ import { localToIndex, isInBounds } from './chunkCoord';
 
 export const FLUID_LEVEL_MAX = 8;
 
+/** Thrown by Chunk.deserialize when a saved buffer has an unexpected size,
+ *  signalling save corruption (truncated write, wrong-version load, etc.).
+ *  Callers should regenerate the chunk rather than silently load garbage. */
+export class ChunkCorruptedError extends Error {
+  constructor(
+    public readonly cx: number,
+    public readonly cz: number,
+    public readonly which: 'blocks' | 'light' | 'meta',
+    public readonly expected: number,
+    public readonly got: number,
+  ) {
+    super(`Chunk(${cx},${cz}) ${which} buffer size mismatch: expected ${expected}, got ${got}`);
+    this.name = 'ChunkCorruptedError';
+  }
+}
+
 export class Chunk {
   readonly cx: number;
   readonly cz: number;
@@ -81,6 +97,15 @@ export class Chunk {
     lightBuf?: ArrayBuffer,
     metaBuf?: ArrayBuffer,
   ): Chunk {
+    if (buffer.byteLength !== CHUNK_VOLUME) {
+      throw new ChunkCorruptedError(cx, cz, 'blocks', CHUNK_VOLUME, buffer.byteLength);
+    }
+    if (lightBuf && lightBuf.byteLength !== CHUNK_VOLUME) {
+      throw new ChunkCorruptedError(cx, cz, 'light', CHUNK_VOLUME, lightBuf.byteLength);
+    }
+    if (metaBuf && metaBuf.byteLength !== CHUNK_VOLUME) {
+      throw new ChunkCorruptedError(cx, cz, 'meta', CHUNK_VOLUME, metaBuf.byteLength);
+    }
     const chunk = new Chunk(cx, cz);
     chunk.blocks.set(new Uint8Array(buffer));
     if (lightBuf) chunk.light.set(new Uint8Array(lightBuf));

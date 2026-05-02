@@ -47,6 +47,9 @@ export async function loadBuffer(path: string): Promise<AudioBuffer | null> {
 /** Tracks when each channel will be free (audioContext time). */
 const channelBusy = new Map<string, number>();
 
+/** Active source nodes — tracked so they can be stopped on game shutdown. */
+const activeSources = new Set<AudioBufferSourceNode>();
+
 function playBuffer(
   buf: AudioBuffer,
   volume: number,
@@ -67,7 +70,37 @@ function playBuffer(
   const gain = c.createGain();
   gain.gain.value = volume * sfxVolume * masterVolume;
   src.connect(gain).connect(c.destination);
+  activeSources.add(src);
+  src.onended = (): void => {
+    activeSources.delete(src);
+    src.disconnect();
+    gain.disconnect();
+  };
   src.start();
+}
+
+/** Suspend the audio context (e.g. on pause menu). Safe to call repeatedly. */
+export async function pauseAudio(): Promise<void> {
+  if (ctx && ctx.state === 'running') await ctx.suspend();
+}
+
+/** Resume the audio context (e.g. when leaving pause menu). */
+export async function resumeAudio(): Promise<void> {
+  if (ctx && ctx.state === 'suspended') await ctx.resume();
+}
+
+/** Stop and disconnect every active source — used on Game.stop() to release sources cleanly. */
+export function disposeAllSources(): void {
+  for (const src of activeSources) {
+    try {
+      src.stop();
+    } catch {
+      /* already stopped */
+    }
+    src.disconnect();
+  }
+  activeSources.clear();
+  channelBusy.clear();
 }
 
 export async function playSound(

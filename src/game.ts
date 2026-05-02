@@ -24,6 +24,7 @@ import type { WorldMeta } from './world/storage/worldStorage';
 import { HotbarUI } from './ui/hotbar';
 import { setCreativeMode } from './ui/hud';
 import { updateSoundSystem } from './audio/soundSystem';
+import { pauseAudio, resumeAudio, disposeAllSources } from './audio/audioEngine';
 import { BlockUpdateScheduler } from './world/blockUpdateScheduler';
 import { teleportToSpawn, resetPlayerStats } from './gameHelpers';
 import { getSettings, onSettingsChanged } from './ui/settingsManager';
@@ -51,6 +52,7 @@ export class Game {
   private loader: ChunkLoaderState;
   private worldMeta: WorldMeta | null = null;
   private autoSaveTimer = 0;
+  private currentAutoSave: Promise<void> | null = null;
   private cachedSettings = getSettings();
   private unsubscribeSettings: (() => void) | null = null;
   readonly hotbar: HotbarUI;
@@ -103,13 +105,26 @@ export class Game {
     this.running = false;
     if (this.frameId) cancelAnimationFrame(this.frameId);
     this.frameId = 0;
-    await saveGame(
-      this.loader.worldId,
-      this.loader.seed,
-      this.worldMeta,
-      this.playerEntity,
-      this.chunkManager,
-    );
+    // Wait for any in-flight auto-save before issuing the final save, so the
+    // two transactions don't race on the same IndexedDB stores.
+    if (this.currentAutoSave) {
+      try {
+        await this.currentAutoSave;
+      } catch {
+        /* already logged inside the auto-save chain */
+      }
+    }
+    try {
+      await saveGame(
+        this.loader.worldId,
+        this.loader.seed,
+        this.worldMeta,
+        this.playerEntity,
+        this.chunkManager,
+      );
+    } catch (e) {
+      console.error('[stop] final save failed:', e);
+    }
     this.cleanupResize?.();
     terminateChunkWorker(this.loader);
     disposeRenderSystems(this.rs);
@@ -117,6 +132,7 @@ export class Game {
     this.loader.pending.clear();
     this.eventBus.clear();
     this.ecsWorld.clear();
+    disposeAllSources();
     cleanupPlayerEntity(this.ecsWorld, this.playerEntity);
     this.playerEntity = -1;
     this.unsubscribeSettings?.();
@@ -156,6 +172,8 @@ export class Game {
   setPaused(p: boolean): void {
     this.paused = p;
     if (!p) this.lastTime = performance.now();
+    if (p) void pauseAudio();
+    else void resumeAudio();
   }
   respawnPlayer(): void {
     if (this.playerEntity < 0) return;
@@ -184,15 +202,25 @@ export class Game {
     this.rs.material.uniforms['uTime'].value += dt;
     this.rs.waterMaterial.uniforms['uTime'].value += dt;
     this.autoSaveTimer += dt;
-    if (this.autoSaveTimer >= 120 && !playerTags.get(this.playerEntity)?.creative) {
+    if (
+      this.autoSaveTimer >= 120 &&
+      !this.currentAutoSave &&
+      !playerTags.get(this.playerEntity)?.creative
+    ) {
       this.autoSaveTimer = 0;
-      saveGame(
+      this.currentAutoSave = saveGame(
         this.loader.worldId,
         this.loader.seed,
         this.worldMeta,
         this.playerEntity,
         this.chunkManager,
-      );
+      )
+        .catch((e) => {
+          console.error('[autosave] failed:', e);
+        })
+        .finally(() => {
+          this.currentAutoSave = null;
+        });
     }
     this.chunkFrameCounter++;
     if (this.chunkFrameCounter % 3 === 0)

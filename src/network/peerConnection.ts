@@ -19,6 +19,28 @@ const ICE_SERVERS: RTCIceServer[] = [
   { urls: 'stun:stun1.l.google.com:19302' },
 ];
 
+// Token-bucket rate limiter applied to incoming messages per peer. Caps how
+// many messages a peer can dump on us per second; spillover is dropped with a
+// warn. Tuned to ~50/sec which is well above legitimate input (20Hz) and
+// chat traffic combined.
+const RATE_LIMIT_TOKENS_PER_SEC = 50;
+const RATE_LIMIT_BURST = 100;
+
+interface RateBucket {
+  tokens: number;
+  lastRefillMs: number;
+}
+
+function takeToken(bucket: RateBucket): boolean {
+  const now = performance.now();
+  const elapsed = (now - bucket.lastRefillMs) / 1000;
+  bucket.tokens = Math.min(RATE_LIMIT_BURST, bucket.tokens + elapsed * RATE_LIMIT_TOKENS_PER_SEC);
+  bucket.lastRefillMs = now;
+  if (bucket.tokens < 1) return false;
+  bucket.tokens -= 1;
+  return true;
+}
+
 /** A single peer connection with a DataChannel. */
 export class PeerConnection {
   readonly peerId: string;
@@ -28,6 +50,8 @@ export class PeerConnection {
   private _state: ConnectionState = 'new';
   private iceCandidates: RTCIceCandidate[] = [];
   private iceComplete = false;
+  private rateBucket: RateBucket = { tokens: RATE_LIMIT_BURST, lastRefillMs: performance.now() };
+  private droppedSinceLastWarn = 0;
 
   constructor(peerId: string, events: PeerEvents) {
     this.peerId = peerId;
@@ -68,6 +92,15 @@ export class PeerConnection {
     dc.onopen = () => this.setState('connected');
     dc.onclose = () => this.setState('disconnected');
     dc.onmessage = (e) => {
+      if (!takeToken(this.rateBucket)) {
+        this.droppedSinceLastWarn++;
+        if (this.droppedSinceLastWarn === 1 || this.droppedSinceLastWarn % 100 === 0) {
+          console.warn(
+            `[peer ${this.peerId}] rate-limited: dropped ${this.droppedSinceLastWarn} msg(s)`,
+          );
+        }
+        return;
+      }
       const msg = decodeMessage(e.data as string);
       if (msg) this.events.onMessage(msg, this.peerId);
     };

@@ -85,7 +85,16 @@ export function handleChunkGenerated(
   cm: ChunkManager,
   bus: EventBus,
 ): void {
-  const chunk = Chunk.deserialize(r.cx, r.cz, r.blocks, r.light, r.meta);
+  let chunk: Chunk;
+  try {
+    chunk = Chunk.deserialize(r.cx, r.cz, r.blocks, r.light, r.meta);
+  } catch (e) {
+    // ChunkCorruptedError or similar — drop the response, don't insert
+    // garbage. The chunk will be re-requested next pass.
+    console.warn(`[chunkLoader] dropped corrupt response for (${r.cx},${r.cz}):`, e);
+    state.pending.delete(`${r.cx},${r.cz}`);
+    return;
+  }
   cm.set(r.cx, r.cz, chunk);
   state.pending.delete(`${r.cx},${r.cz}`);
   bus.emit('ChunkMeshed', { cx: r.cx, cz: r.cz, data: r.mesh });
@@ -96,7 +105,15 @@ export function handleChunkGenerated(
     wz = r.cz * CHUNK_DEPTH;
   const tj = serializeTiles(wx, wz, CHUNK_WIDTH, CHUNK_DEPTH);
   saveChunk(state.worldId, chunk, tj || undefined).catch(() => {});
-  applyPatches(r.patches, cm, bus);
+  // applyPatches can reference chunks not yet loaded (cross-chunk fluid
+  // patches etc.) and may throw if a target chunk was unloaded between
+  // worker response and handler. Wrap defensively so a bad patch cannot
+  // crash the whole load pipeline.
+  try {
+    applyPatches(r.patches, cm, bus);
+  } catch (e) {
+    console.warn(`[chunkLoader] applyPatches failed for (${r.cx},${r.cz}):`, e);
+  }
   if (r.cx === 0 && r.cz === 0) state.onSpawnChunkReady?.();
 }
 
