@@ -2,6 +2,7 @@
 #include <packing>
 #include <lights_pars_begin>
 #include <shadowmap_pars_fragment>
+#include "_lighting_common.glsl"
 
 uniform sampler2D uAtlas;
 uniform float uDaylight;
@@ -30,41 +31,9 @@ void main() {
   float dayNight = mix(0.55, 1.0, uDaylight);
   float aoFactor = mix(0.4, 1.0, vAo);
 
-  // Shadow
-  float shadow = 1.0;
-  #if NUM_DIR_LIGHT_SHADOWS > 0
-    DirectionalLightShadow dls = directionalLightShadows[0];
-    shadow = getShadow(
-      directionalShadowMap[0],
-      dls.shadowMapSize,
-      dls.shadowIntensity,
-      dls.shadowBias,
-      dls.shadowRadius,
-      vDirectionalShadowCoord[0]
-    );
-  #endif
-
-  float shadowStrength = smoothstep(0.0, 0.4, uDaylight);
-  float shadowFactor = mix(1.0, shadow, shadowStrength);
-
-  // Point lights
-  float pointLight = 0.0;
-  vec3 pointTint = vec3(0.0);
-  #if NUM_POINT_LIGHTS > 0
-    for (int i = 0; i < NUM_POINT_LIGHTS; i++) {
-      vec3 lDir = pointLights[i].position - vWorldPos;
-      float d = length(lDir);
-      float dist = pointLights[i].distance;
-      if (d < dist) {
-        float att = clamp(1.0 - d / dist, 0.0, 1.0);
-        att *= att;
-        float contrib = att * pointLights[i].color.r;
-        pointLight += contrib;
-        pointTint += pointLights[i].color * att * 0.3;
-      }
-    }
-    pointLight = min(pointLight, 1.2);
-  #endif
+  float shadowFactor = computeDirectionalShadowFactor(uDaylight);
+  vec3 pointTint;
+  float pointLight = accumulatePointLights(vWorldPos, pointTint);
 
   // Flat atlas UV computation
   float ti = floor(vTileIndex + 0.5);

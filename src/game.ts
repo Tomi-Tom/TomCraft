@@ -8,7 +8,6 @@ import { drawFrame, disposeRenderSystems, type RenderSystems } from './render/ga
 import { initRenderSystems } from './render/renderInit';
 import { setBaseFov } from './render/systems/renderSystem';
 import { transforms } from './gameplay/components/transform';
-import { playerTags } from './gameplay/components/playerTag';
 import { spawnPlayerEntity, cleanupPlayerEntity } from './gameplay/playerEntity';
 import { registerAllSystems } from './gameplay/registerSystems';
 import { registerBlockEvents, flushBlockUpdates } from './world/blockEvents';
@@ -24,17 +23,16 @@ import type { WorldMeta } from './world/storage/worldStorage';
 import { claimWorld, type WorldLock } from './world/storage/worldLock';
 import { HotbarUI } from './ui/hotbar';
 import { setCreativeMode } from './ui/hud';
-import { updateSoundSystem } from './audio/soundSystem';
 import { pauseAudio, resumeAudio, disposeAllSources } from './audio/audioEngine';
 import { BlockUpdateScheduler } from './world/blockUpdateScheduler';
 import { teleportToSpawn, resetPlayerStats } from './gameHelpers';
 import { getSettings, onSettingsChanged } from './ui/settingsManager';
-import { updateMultiplayer, wireBlockEvents } from './network/multiplayerManager';
+import { wireBlockEvents } from './network/multiplayerManager';
 import { checkTimeAchievements } from './gameplay/systems/achievementTriggers';
-import { updateTutorial } from './ui/tutorialOverlay';
-import { updateRemotePlayerRenderer } from './render/systems/remotePlayerRenderer';
 import { initGameSubsystems, updateWorldChunks } from './gameInit';
-import { initDebugScreen, updateDebugScreen } from './ui/debugScreen';
+import { initDebugScreen } from './ui/debugScreen';
+import { createAutoSaveState, tickAutoSave, flushPendingAutoSave } from './game/autoSaveScheduler';
+import { runFrameUpdates } from './game/frameUpdates';
 
 export class Game {
   private ecsWorld: EcsWorld;
@@ -52,8 +50,7 @@ export class Game {
   private cleanupResize: (() => void) | null = null;
   private loader: ChunkLoaderState;
   private worldMeta: WorldMeta | null = null;
-  private autoSaveTimer = 0;
-  private currentAutoSave: Promise<void> | null = null;
+  private autoSave = createAutoSaveState();
   private worldLock: WorldLock | null = null;
   private cachedSettings = getSettings();
   private unsubscribeSettings: (() => void) | null = null;
@@ -112,13 +109,7 @@ export class Game {
     this.frameId = 0;
     // Wait for any in-flight auto-save before issuing the final save, so the
     // two transactions don't race on the same IndexedDB stores.
-    if (this.currentAutoSave) {
-      try {
-        await this.currentAutoSave;
-      } catch {
-        /* already logged inside the auto-save chain */
-      }
-    }
+    await flushPendingAutoSave(this.autoSave);
     try {
       await saveGame(
         this.loader.worldId,
@@ -202,34 +193,14 @@ export class Game {
       checkTimeAchievements();
       this.accumulator -= TICK_RATE;
     }
-    updateSoundSystem(dt);
-    updateMultiplayer(dt);
-    updateRemotePlayerRenderer(dt);
-    updateTutorial(dt);
-    updateDebugScreen(dt, this.ecsWorld, this.chunkManager, this.playerEntity);
-    this.rs.material.uniforms['uTime'].value += dt;
-    this.rs.waterMaterial.uniforms['uTime'].value += dt;
-    this.autoSaveTimer += dt;
-    if (
-      this.autoSaveTimer >= 120 &&
-      !this.currentAutoSave &&
-      !playerTags.get(this.playerEntity)?.creative
-    ) {
-      this.autoSaveTimer = 0;
-      this.currentAutoSave = saveGame(
-        this.loader.worldId,
-        this.loader.seed,
-        this.worldMeta,
-        this.playerEntity,
-        this.chunkManager,
-      )
-        .catch((e) => {
-          console.error('[autosave] failed:', e);
-        })
-        .finally(() => {
-          this.currentAutoSave = null;
-        });
-    }
+    runFrameUpdates(dt, this.rs, this.ecsWorld, this.chunkManager, this.playerEntity);
+    tickAutoSave(this.autoSave, dt, {
+      worldId: this.loader.worldId,
+      seed: this.loader.seed,
+      meta: this.worldMeta,
+      playerEntity: this.playerEntity,
+      chunks: this.chunkManager,
+    });
     this.chunkFrameCounter++;
     if (this.chunkFrameCounter % 3 === 0)
       updateWorldChunks(this.playerEntity, this.loader, this.chunkManager, this.eventBus, this.rs);
