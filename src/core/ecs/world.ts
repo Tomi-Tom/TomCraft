@@ -33,4 +33,12 @@ export class EcsWorld {
   update(dt: number): void {
     this.scheduler.update(dt);
   }
+
+  /**
+   * Run cleanup() on every registered system and remove them. Does NOT despawn
+   * entities — call despawn() per entity if needed.
+   */
+  clear(): void {
+    this.scheduler.clear();
+  }
 }
