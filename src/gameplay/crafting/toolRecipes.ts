@@ -1,14 +1,16 @@
 import { registerRecipe } from './recipeRegistry';
+import type { RecipeCell } from './recipe';
 import { BlockType } from '../../world/block/blockType';
+import { ItemTag } from '../data/itemTags';
 
 const S = BlockType.STICK;
 const _ = null;
 
-function add(grid: (number | null)[][], type: number): void {
+function add(grid: RecipeCell[][], type: number): void {
   registerRecipe({ grid, result: { type, count: 1 }, gridSize: 3 });
 }
 
-function addPickaxe(m: number, id: number): void {
+function addPickaxe(m: RecipeCell, id: number): void {
   add(
     [
       [m, m, m],
@@ -18,7 +20,7 @@ function addPickaxe(m: number, id: number): void {
     id,
   );
 }
-function addAxe(m: number, id: number): void {
+function addAxe(m: RecipeCell, id: number): void {
   add(
     [
       [m, m, _],
@@ -28,7 +30,7 @@ function addAxe(m: number, id: number): void {
     id,
   );
 }
-function addShovel(m: number, id: number): void {
+function addShovel(m: RecipeCell, id: number): void {
   add(
     [
       [_, m, _],
@@ -38,7 +40,7 @@ function addShovel(m: number, id: number): void {
     id,
   );
 }
-function addSword(m: number, id: number): void {
+function addSword(m: RecipeCell, id: number): void {
   add(
     [
       [_, m, _],
@@ -49,7 +51,7 @@ function addSword(m: number, id: number): void {
   );
 }
 
-function addToolSet(mat: number, baseId: number): void {
+function addToolSet(mat: RecipeCell, baseId: number): void {
   addPickaxe(mat, baseId);
   addAxe(mat, baseId + 1);
   addShovel(mat, baseId + 2);
@@ -57,10 +59,11 @@ function addToolSet(mat: number, baseId: number): void {
 }
 
 export function registerToolRecipes(): void {
-  const P = BlockType.PLANKS_OAK;
-  const CB = BlockType.COBBLESTONE;
-  addToolSet(P, BlockType.WOODEN_PICKAXE);
-  addToolSet(CB, BlockType.STONE_PICKAXE);
+  // Phase 2.2 adoption: wooden tools accept ANY plank (oak/birch/spruce).
+  // The other tiers stay on a single material — there's no INGOT vs INGOT
+  // distinction to factor.
+  addToolSet({ tag: ItemTag.PLANKS }, BlockType.WOODEN_PICKAXE);
+  addToolSet(BlockType.COBBLESTONE, BlockType.STONE_PICKAXE);
   addToolSet(BlockType.IRON_INGOT, BlockType.IRON_PICKAXE);
   addToolSet(BlockType.GOLD_INGOT, BlockType.GOLD_PICKAXE);
   addToolSet(BlockType.DIAMOND, BlockType.DIAMOND_PICKAXE);
