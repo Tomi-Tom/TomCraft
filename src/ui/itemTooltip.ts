@@ -3,8 +3,10 @@
  */
 
 import { BlockType } from '../world/block/blockType';
+import { createDisposer, type Disposable } from './utils/disposable';
 
 let tooltip: HTMLDivElement | null = null;
+let disposer: Disposable | null = null;
 
 /** Block name mapping for tooltips */
 const ITEM_NAMES: Partial<Record<number, string>> = {
@@ -39,6 +41,7 @@ const TOOL_DAMAGE: Partial<Record<number, number>> = {
 };
 
 export function initItemTooltip(): void {
+  if (tooltip) return; // already initialised
   tooltip = document.createElement('div');
   tooltip.id = 'item-tooltip';
   tooltip.style.cssText =
@@ -48,13 +51,24 @@ export function initItemTooltip(): void {
     'box-shadow:0 2px 8px rgba(0,0,0,0.6);max-width:220px;';
   document.body.appendChild(tooltip);
 
-  // Track mouse for positioning
-  document.addEventListener('mousemove', (e) => {
+  // Track mouse for positioning. Wrapped in Disposable so disposeItemTooltip
+  // can detach it on world exit (was a leak across in/out cycles).
+  disposer = createDisposer();
+  disposer.listen(document, 'mousemove', (ev) => {
+    const e = ev as MouseEvent;
     if (tooltip && tooltip.style.display !== 'none') {
       tooltip.style.left = `${e.clientX + 14}px`;
       tooltip.style.top = `${e.clientY + 14}px`;
     }
   });
+}
+
+/** Detach the tooltip and its listener. Call on world exit. */
+export function disposeItemTooltip(): void {
+  disposer?.dispose();
+  disposer = null;
+  tooltip?.remove();
+  tooltip = null;
 }
 
 /** Show tooltip for a given item. Call on slot hover. */

@@ -21,6 +21,7 @@ import {
 } from './world/chunkLoader';
 import { saveGame, tryRestorePlayer } from './gameSave';
 import type { WorldMeta } from './world/storage/worldStorage';
+import { claimWorld, type WorldLock } from './world/storage/worldLock';
 import { HotbarUI } from './ui/hotbar';
 import { setCreativeMode } from './ui/hud';
 import { updateSoundSystem } from './audio/soundSystem';
@@ -53,6 +54,7 @@ export class Game {
   private worldMeta: WorldMeta | null = null;
   private autoSaveTimer = 0;
   private currentAutoSave: Promise<void> | null = null;
+  private worldLock: WorldLock | null = null;
   private cachedSettings = getSettings();
   private unsubscribeSettings: (() => void) | null = null;
   readonly hotbar: HotbarUI;
@@ -84,7 +86,10 @@ export class Game {
     this.worldMeta = meta;
   }
 
-  start(seed: number, worldId: string, creative = false): void {
+  async start(seed: number, worldId: string, creative = false): Promise<void> {
+    // Refuse if another tab already owns this world (prevents IndexedDB
+    // last-writer-wins corruption between concurrent tabs).
+    this.worldLock = await claimWorld(worldId);
     this.loader.seed = seed;
     this.loader.worldId = worldId;
     this.running = true;
@@ -137,6 +142,9 @@ export class Game {
     this.playerEntity = -1;
     this.unsubscribeSettings?.();
     this.unsubscribeSettings = null;
+    this.worldLock?.release();
+    this.worldLock = null;
+    this.hotbar.dispose();
   }
 
   get ecs(): EcsWorld {
