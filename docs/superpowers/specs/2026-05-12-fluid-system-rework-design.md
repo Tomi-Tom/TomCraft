@@ -351,7 +351,15 @@ export class Chunk {
   setFluidFlow(x, y, z, flow): void; // NEW, préserve les bits level
 
   serializeFluidState(): ArrayBuffer;
-  // deserialize étend l'API existante
+  /** Étend la signature `deserialize` existante avec un buffer fluidState
+   *  optionnel ; rejette si byteLength !== CHUNK_VOLUME. */
+  static deserialize(
+    cx: number,
+    cz: number,
+    blocksBuf: ArrayBuffer,
+    fluidStateBuf?: ArrayBuffer,
+    metaBuf?: ArrayBuffer,
+  ): Chunk;
 }
 ```
 
@@ -455,12 +463,35 @@ export function computeFlowDir(cm, x, y, z, fluid): number {
 }
 
 function quantize8(dx: number, dz: number): number {
+  // Convention : on utilise atan2(dz, dx) car FLOW_VECTORS encode (dx, dz)
+  // avec z croissant vers le sud (cohérent avec world coords). L'angle 0
+  // pointe vers l'est (+X), π/2 vers le sud (+Z), -π/2 vers le nord (-Z).
   const TWO_PI = Math.PI * 2;
   const angle = Math.atan2(dz, dx);
-  const normalized = (angle + TWO_PI) % TWO_PI;
+  const normalized = (angle + TWO_PI) % TWO_PI; // [0, 2π)
   const sector = Math.round(normalized / (Math.PI / 4)) % 8;
-  return SECTOR_TO_FLOW[sector]; // mapping sector → FLOW_E, FLOW_SE, …
+  return SECTOR_TO_FLOW[sector];
 }
+
+// Mapping sector → FLOW_* (à enumérer, doit rester aligné avec FLOW_VECTORS) :
+//   sector 0 (angle ≈ 0)        → FLOW_E    (+X)
+//   sector 1 (angle ≈ π/4)      → FLOW_SE   (+X, +Z)
+//   sector 2 (angle ≈ π/2)      → FLOW_S    (+Z)
+//   sector 3 (angle ≈ 3π/4)     → FLOW_SW   (-X, +Z)
+//   sector 4 (angle ≈ π)        → FLOW_W    (-X)
+//   sector 5 (angle ≈ 5π/4)     → FLOW_NW   (-X, -Z)
+//   sector 6 (angle ≈ 3π/2)     → FLOW_N    (-Z)
+//   sector 7 (angle ≈ 7π/4)     → FLOW_NE   (+X, -Z)
+const SECTOR_TO_FLOW: ReadonlyArray<number> = [
+  FLOW_E,
+  FLOW_SE,
+  FLOW_S,
+  FLOW_SW,
+  FLOW_W,
+  FLOW_NW,
+  FLOW_N,
+  FLOW_NE,
+];
 
 export function recomputeFlowAround(cm, x, y, z, fluid): void {
   recomputeFlow(cm, x, y, z, fluid);
@@ -576,11 +607,14 @@ export function emitFluidCell(buf, cm, cx, cz, x, y, z, fluid) {
   const levelNorm = effectiveLevel(cm, wx, y, wz, fluid) / FLUID_LEVEL_MAX;
   const foamMask = foamMaskAt(cm, wx, y, wz); // 0..1
 
-  // Top face avec 4 hauteurs aux coins
+  // Top face avec 4 hauteurs aux coins.
+  // Convention de nommage : hAB où A = offset X (0 ou 1), B = offset Z (0 ou 1).
+  // localHeights est le tuple [h00, h10, h01, h11] passé aux émetteurs latéraux.
   const h00 = cornerHeight(cm, wx, y, wz, fluid);
   const h10 = cornerHeight(cm, wx + 1, y, wz, fluid);
   const h01 = cornerHeight(cm, wx, y, wz + 1, fluid);
   const h11 = cornerHeight(cm, wx + 1, y, wz + 1, fluid);
+  const localHeights = [h00, h10, h01, h11] as const;
 
   const aboveSame = getFluidForBlock(getWorldBlock(cm, wx, y + 1, wz)) === fluid;
   if (!aboveSame && h00 + h10 + h01 + h11 > 0) {
@@ -1014,17 +1048,17 @@ src/tests/render/
 
 8 phases courtes, chacune doit **builder en green** avant la suivante.
 
-| Phase                     | Contenu                                                                                                                                            | Risque | Critère de fin                                                             |
-| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | -------------------------------------------------------------------------- |
-| **0. Prep**               | Bump `DB_VERSION = 5`, modale "incompatible worlds" dans le menu monde, wipe chunks stores au onUpgradeNeeded                                      | bas    | tsc + tests passent, anciens mondes détectés outdated                      |
-| **1. Refactor structure** | Move pur : créer `core/sim/mesh/` sous-dossiers, déplacer les fichiers existants, mettre à jour imports                                            | bas    | tsc + tests passent, jeu identique à avant                                 |
-| **2. FluidDef étendu**    | Étendre l'interface avec `spread/effects/flow/visual` sous-objets, mettre à jour enregistrements water/lava, adapter callers                       | bas    | tsc + tests passent, sim fonctionne avec nouveau modèle                    |
-| **3. State encoding**     | Renommer `chunk.light → fluidState`, passer à 16 niveaux, ajouter `getFluidFlow/setFluidFlow`, helpers `core/fluidState.ts`                        | moyen  | tsc + tests passent, sim fonctionne avec niveaux 0–15                      |
-| **4. flowDirection**      | Implémenter `computeFlowDir + quantize8`, hook dans `flowRules.applyFlowRules`, scan initial chunk load                                            | moyen  | tests `flowDirection.test.ts` passent, debug screen affiche flow par cell  |
-| **5. Mesh fluide**        | Créer `mesh/cornerHeight.ts`, `faceEmitter.ts`, `fluidMesher.ts`. Retirer faces water du greedy mesher. ChunkMeshManager gère `Map<fluidId, Mesh>` | élevé  | tests mesh passent, eau visible avec hauteur partielle (placeholder color) |
-| **6. Shader générique**   | Créer `fluid.vert/frag.glsl`, factory `fluidMaterial.ts`, supprimer `water.vert/frag.glsl`, connecter au mesh manager                              | moyen  | eau et lave visibles avec palette respective et vagues                     |
-| **7. Courants**           | Étendre `fluidSystem.applyFlowPush`, tests entité dérive dans courant                                                                              | bas    | tests passent, joueur dérive dans une rivière                              |
-| **8. Cleanup + docs**     | Supprimer code legacy résiduel, update `docs/world.md` et `docs/render.md`, ajouter `docs/fluid.md`                                                | bas    | aucun import vers anciens chemins, docs reflètent l'architecture           |
+| Phase                     | Contenu                                                                                                                                                             | Risque | Critère de fin                                                             |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | -------------------------------------------------------------------------- |
+| **0. Prep**               | Bump `DB_VERSION = 5`, modale "incompatible worlds" dans le menu monde, wipe chunks stores au onUpgradeNeeded                                                       | bas    | tsc + tests passent, anciens mondes détectés outdated                      |
+| **1. Refactor structure** | Move pur : créer `core/sim/mesh/` sous-dossiers, déplacer les fichiers existants, mettre à jour imports                                                             | bas    | tsc + tests passent, jeu identique à avant                                 |
+| **2. FluidDef étendu**    | Étendre l'interface avec `spread/effects/flow/visual` sous-objets, mettre à jour enregistrements water/lava, adapter callers                                        | bas    | tsc + tests passent, sim fonctionne avec nouveau modèle                    |
+| **3. State encoding**     | Renommer `chunk.light → fluidState`, passer à 16 niveaux, ajouter `getFluidFlow/setFluidFlow`, helpers `core/fluidState.ts`                                         | moyen  | tsc + tests passent, sim fonctionne avec niveaux 0–15                      |
+| **4. flowDirection**      | Implémenter `computeFlowDir + quantize8`, hook dans `flowRules.applyFlowRules`, scan initial **côté main thread** post-chargement (cf. §3.3, jamais dans le worker) | moyen  | tests `flowDirection.test.ts` passent, debug screen affiche flow par cell  |
+| **5. Mesh fluide**        | Créer `mesh/cornerHeight.ts`, `faceEmitter.ts`, `fluidMesher.ts`. Retirer faces water du greedy mesher. ChunkMeshManager gère `Map<fluidId, Mesh>`                  | élevé  | tests mesh passent, eau visible avec hauteur partielle (placeholder color) |
+| **6. Shader générique**   | Créer `fluid.vert/frag.glsl`, factory `fluidMaterial.ts`, supprimer `water.vert/frag.glsl`, connecter au mesh manager                                               | moyen  | eau et lave visibles avec palette respective et vagues                     |
+| **7. Courants**           | Étendre `fluidSystem.applyFlowPush`, tests entité dérive dans courant                                                                                               | bas    | tests passent, joueur dérive dans une rivière                              |
+| **8. Cleanup + docs**     | Supprimer code legacy résiduel, update `docs/world.md` et `docs/render.md`, ajouter `docs/fluid.md`                                                                 | bas    | aucun import vers anciens chemins, docs reflètent l'architecture           |
 
 Estimation totale : ~1500–2000 LOC modifiées, ~1000 nouvelles, ~500 supprimées. Phases 5 et 6 ≈ 30–40 % du temps total.
 
