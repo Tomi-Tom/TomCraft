@@ -36,6 +36,7 @@ export const BLOCK_NAMES: Partial<Record<number, string>> = {
   [BlockType.WHITE_TERRACOTTA]: 'White Terracotta',
   [BlockType.ORANGE_TERRACOTTA]: 'Orange Terracotta',
   [BlockType.PINK_TERRACOTTA]: 'Pink Terracotta',
+  [BlockType.RED_WOOL]: 'Red Wool',
   [BlockType.SAND]: 'Sand',
   [BlockType.COBBLESTONE]: 'Cobblestone',
   [BlockType.WOOD_OAK]: 'Oak Wood',

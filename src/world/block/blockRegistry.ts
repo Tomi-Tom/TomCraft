@@ -177,6 +177,7 @@ register(BlockType.PURPUR_BLOCK, true, false, false, 1.5, 2);
 register(BlockType.WHITE_TERRACOTTA, true, false, false, 1.25, 2);
 register(BlockType.ORANGE_TERRACOTTA, true, false, false, 1.25, 2);
 register(BlockType.PINK_TERRACOTTA, true, false, false, 1.25, 2);
+register(BlockType.RED_WOOL, true, false, false, 0.8, 2);
 for (let i = 0; i < 8; i++) register(BlockType.WHEAT_0 + i, false, true, true, 0.0, 27);
 register(BlockType.SIGN, false, true, false, 1.0, 63);
 for (const def of REDSTONE_BLOCK_DEFS)
