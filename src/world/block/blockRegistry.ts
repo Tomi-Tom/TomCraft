@@ -150,6 +150,7 @@ register(BlockType.GRANITE, true, false, false, 1.5, 2);
 register(BlockType.DIORITE, true, false, false, 1.5, 2);
 register(BlockType.ANDESITE, true, false, false, 1.5, 2);
 register(BlockType.REDSTONE_ORE, true, false, false, 3, 2);
+register(BlockType.LAPIS_ORE, true, false, false, 3, 2);
 for (let i = 0; i < 8; i++) register(BlockType.WHEAT_0 + i, false, true, true, 0.0, 27);
 register(BlockType.SIGN, false, true, false, 1.0, 63);
 for (const def of REDSTONE_BLOCK_DEFS)

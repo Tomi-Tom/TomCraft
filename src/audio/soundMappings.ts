@@ -26,6 +26,7 @@ const MATERIAL_MAP: Partial<Record<BlockType, SoundMaterial>> = {
   [BlockType.DIORITE]: 'stone',
   [BlockType.ANDESITE]: 'stone',
   [BlockType.REDSTONE_ORE]: 'stone',
+  [BlockType.LAPIS_ORE]: 'stone',
   [BlockType.COBBLESTONE]: 'stone',
   [BlockType.STONE_BRICKS]: 'stone',
   [BlockType.MOSSY_STONE_BRICKS]: 'stone',
