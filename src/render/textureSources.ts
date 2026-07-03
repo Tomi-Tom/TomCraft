@@ -80,6 +80,7 @@ export const FACE_SOURCES: Record<string, Source> = {
   nether_bricks: f('nether_bricks.png'),
   red_nether_bricks: f('red_nether_bricks.png'),
   netherrack: f('netherrack.png'),
+  end_stone: f('end_stone.png'),
   // Wood
   wood_top: f('oak_log_top.png'),
   wood_side: f('oak_log.png'),
