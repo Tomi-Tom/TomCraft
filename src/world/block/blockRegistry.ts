@@ -161,6 +161,7 @@ register(BlockType.LAPIS_BLOCK, true, false, false, 3, 2);
 register(BlockType.COAL_BLOCK, true, false, false, 5, 2);
 register(BlockType.NETHERITE_BLOCK, true, false, false, 50, 2);
 register(BlockType.WHITE_CONCRETE, true, false, false, 1.8, 2);
+register(BlockType.RED_CONCRETE, true, false, false, 1.8, 2);
 for (let i = 0; i < 8; i++) register(BlockType.WHEAT_0 + i, false, true, true, 0.0, 27);
 register(BlockType.SIGN, false, true, false, 1.0, 63);
 for (const def of REDSTONE_BLOCK_DEFS)

@@ -200,6 +200,17 @@ describe('lookups for registered blocks', () => {
     expect(getLightLevel(BlockType.WHITE_CONCRETE)).toBe(0);
   });
 
+  it('RED_CONCRETE is solid, opaque, non-cross, hardness > 0', () => {
+    const def = getBlockDef(BlockType.RED_CONCRETE);
+    expect(def).toBeDefined();
+    if (!def) return;
+    expect(def.solid).toBe(true);
+    expect(def.transparent).toBe(false);
+    expect(def.crossSprite).toBe(false);
+    expect(def.hardness).toBeGreaterThan(0);
+    expect(getLightLevel(BlockType.RED_CONCRETE)).toBe(0);
+  });
+
   it('LANTERN is solid + transparent + emits light 14', () => {
     expect(isSolid(BlockType.LANTERN)).toBe(true);
     expect(isTransparent(BlockType.LANTERN)).toBe(true);
