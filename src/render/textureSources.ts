@@ -70,6 +70,7 @@ export const FACE_SOURCES: Record<string, Source> = {
   netherite_block: f('netherite_block.png'),
   white_concrete: f('white_concrete.png'),
   red_concrete: f('red_concrete.png'),
+  blue_concrete: f('blue_concrete.png'),
   // Wood
   wood_top: f('oak_log_top.png'),
   wood_side: f('oak_log.png'),
