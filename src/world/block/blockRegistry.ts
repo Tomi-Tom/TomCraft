@@ -170,6 +170,7 @@ register(BlockType.BRICKS, true, false, false, 2, 2);
 register(BlockType.CRACKED_STONE_BRICKS, true, false, false, 1.5, 2);
 register(BlockType.CHISELED_STONE_BRICKS, true, false, false, 1.5, 2);
 register(BlockType.NETHER_BRICKS, true, false, false, 2, 2);
+register(BlockType.RED_NETHER_BRICKS, true, false, false, 2, 2);
 for (let i = 0; i < 8; i++) register(BlockType.WHEAT_0 + i, false, true, true, 0.0, 27);
 register(BlockType.SIGN, false, true, false, 1.0, 63);
 for (const def of REDSTONE_BLOCK_DEFS)

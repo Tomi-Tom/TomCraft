@@ -46,6 +46,7 @@ const MATERIAL_MAP: Partial<Record<BlockType, SoundMaterial>> = {
   [BlockType.CRACKED_STONE_BRICKS]: 'stone',
   [BlockType.CHISELED_STONE_BRICKS]: 'stone',
   [BlockType.NETHER_BRICKS]: 'stone',
+  [BlockType.RED_NETHER_BRICKS]: 'stone',
   [BlockType.COBBLESTONE]: 'stone',
   [BlockType.STONE_BRICKS]: 'stone',
   [BlockType.MOSSY_STONE_BRICKS]: 'stone',
