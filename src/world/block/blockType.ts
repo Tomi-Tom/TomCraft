@@ -37,6 +37,7 @@ export enum BlockType {
   YELLOW_WOOL = 202,
   BLACK_WOOL = 203,
   PINK_WOOL = 204,
+  CYAN_WOOL = 205,
   CRAFTING_TABLE = 22,
   WOOD_BIRCH = 23,
   LEAVES_BIRCH = 24,
