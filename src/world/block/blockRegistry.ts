@@ -190,6 +190,7 @@ register(BlockType.PACKED_ICE, true, false, false, 0.5, 2);
 register(BlockType.BLUE_ICE, true, false, false, 2.8, 2);
 register(BlockType.HONEYCOMB_BLOCK, true, false, false, 0.6, 2);
 register(BlockType.SOUL_SAND, true, false, false, 0.5, 2);
+register(BlockType.SOUL_SOIL, true, false, false, 0.5, 2);
 for (let i = 0; i < 8; i++) register(BlockType.WHEAT_0 + i, false, true, true, 0.0, 27);
 register(BlockType.SIGN, false, true, false, 1.0, 63);
 for (const def of REDSTONE_BLOCK_DEFS)

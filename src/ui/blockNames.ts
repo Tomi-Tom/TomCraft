@@ -49,6 +49,7 @@ export const BLOCK_NAMES: Partial<Record<number, string>> = {
   [BlockType.BLUE_ICE]: 'Blue Ice',
   [BlockType.HONEYCOMB_BLOCK]: 'Honeycomb Block',
   [BlockType.SOUL_SAND]: 'Soul Sand',
+  [BlockType.SOUL_SOIL]: 'Soul Soil',
   [BlockType.SAND]: 'Sand',
   [BlockType.COBBLESTONE]: 'Cobblestone',
   [BlockType.WOOD_OAK]: 'Oak Wood',
