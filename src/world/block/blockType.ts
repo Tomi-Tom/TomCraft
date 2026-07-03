@@ -191,6 +191,7 @@ export enum BlockType {
   WHITE_CONCRETE = 182,
   RED_CONCRETE = 183,
   BLUE_CONCRETE = 184,
+  GREEN_CONCRETE = 185,
   // ── Villager trading ──
   EMERALD = 173,
 }
