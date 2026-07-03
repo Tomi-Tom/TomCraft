@@ -130,6 +130,60 @@ function registerMechanical(r: TexRegistrar): void {
   defCross(BlockType.POWERED_RAIL_ON, 'powered_rail_on');
 }
 
+// Roadmap blocks with a single all-faces texture. Data table kept at module
+// scope so registerRoadmapBlocks stays tiny as the roster grows.
+const ROADMAP_ALLFACES_BLOCKS: readonly [BlockType, string][] = [
+  [BlockType.GRANITE, 'granite'],
+  [BlockType.DIORITE, 'diorite'],
+  [BlockType.ANDESITE, 'andesite'],
+  [BlockType.REDSTONE_ORE, 'redstone_ore'],
+  [BlockType.LAPIS_ORE, 'lapis_ore'],
+  [BlockType.EMERALD_ORE, 'emerald_ore'],
+  [BlockType.IRON_BLOCK, 'iron_block'],
+  [BlockType.GOLD_BLOCK, 'gold_block'],
+  [BlockType.DIAMOND_BLOCK, 'diamond_block'],
+  [BlockType.EMERALD_BLOCK, 'emerald_block'],
+  [BlockType.REDSTONE_BLOCK, 'redstone_block'],
+  [BlockType.LAPIS_BLOCK, 'lapis_block'],
+  [BlockType.COAL_BLOCK, 'coal_block'],
+  [BlockType.NETHERITE_BLOCK, 'netherite_block'],
+  [BlockType.WHITE_CONCRETE, 'white_concrete'],
+  [BlockType.RED_CONCRETE, 'red_concrete'],
+  [BlockType.BLUE_CONCRETE, 'blue_concrete'],
+  [BlockType.GREEN_CONCRETE, 'green_concrete'],
+  [BlockType.YELLOW_CONCRETE, 'yellow_concrete'],
+  [BlockType.BLACK_CONCRETE, 'black_concrete'],
+  [BlockType.BRICKS, 'bricks'],
+  [BlockType.CRACKED_STONE_BRICKS, 'cracked_stone_bricks'],
+  [BlockType.CHISELED_STONE_BRICKS, 'chiseled_stone_bricks'],
+  [BlockType.NETHER_BRICKS, 'nether_bricks'],
+  [BlockType.RED_NETHER_BRICKS, 'red_nether_bricks'],
+  [BlockType.NETHERRACK, 'netherrack'],
+  [BlockType.END_STONE, 'end_stone'],
+  [BlockType.PURPUR_BLOCK, 'purpur_block'],
+  [BlockType.WHITE_TERRACOTTA, 'white_terracotta'],
+  [BlockType.ORANGE_TERRACOTTA, 'orange_terracotta'],
+  [BlockType.PINK_TERRACOTTA, 'pink_terracotta'],
+  [BlockType.RED_WOOL, 'red_wool'],
+  [BlockType.BLUE_WOOL, 'blue_wool'],
+  [BlockType.GREEN_WOOL, 'green_wool'],
+  [BlockType.YELLOW_WOOL, 'yellow_wool'],
+  [BlockType.BLACK_WOOL, 'black_wool'],
+  [BlockType.PINK_WOOL, 'pink_wool'],
+  [BlockType.CYAN_WOOL, 'cyan_wool'],
+  [BlockType.NETHER_QUARTZ_ORE, 'nether_quartz_ore'],
+  [BlockType.QUARTZ_BLOCK, 'quartz_block_side'],
+  [BlockType.PACKED_ICE, 'packed_ice'],
+  [BlockType.BLUE_ICE, 'blue_ice'],
+  [BlockType.HONEYCOMB_BLOCK, 'honeycomb_block'],
+  [BlockType.SOUL_SAND, 'soul_sand'],
+  [BlockType.SOUL_SOIL, 'soul_soil'],
+];
+
+function registerRoadmapBlocks(r: TexRegistrar): void {
+  for (const [bt, name] of ROADMAP_ALLFACES_BLOCKS) r.defBlock(bt, r.allFaces(name));
+}
+
 export function registerAllBlockTextures(r: TexRegistrar): void {
   registerNaturalBlocks(r);
   registerNaturalExtras(r);
@@ -137,4 +191,5 @@ export function registerAllBlockTextures(r: TexRegistrar): void {
   registerBuildingExtras(r);
   registerRedstone(r);
   registerMechanical(r);
+  registerRoadmapBlocks(r);
 }

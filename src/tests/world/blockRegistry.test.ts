@@ -140,3 +140,66 @@ describe('redstone block defs registered alongside vanilla', () => {
     expect(isTransparent(BlockType.PISTON_HEAD)).toBe(true);
   });
 });
+
+// Roadmap blocks: standard opaque, non-cross cubes with a positive mining
+// hardness and no light emission. Parametrized to stay compact as the roster grows.
+const STANDARD_OPAQUE_CUBES: readonly BlockType[] = [
+  BlockType.GRANITE,
+  BlockType.DIORITE,
+  BlockType.ANDESITE,
+  BlockType.REDSTONE_ORE,
+  BlockType.LAPIS_ORE,
+  BlockType.EMERALD_ORE,
+  BlockType.IRON_BLOCK,
+  BlockType.GOLD_BLOCK,
+  BlockType.DIAMOND_BLOCK,
+  BlockType.EMERALD_BLOCK,
+  BlockType.REDSTONE_BLOCK,
+  BlockType.LAPIS_BLOCK,
+  BlockType.COAL_BLOCK,
+  BlockType.NETHERITE_BLOCK,
+  BlockType.WHITE_CONCRETE,
+  BlockType.RED_CONCRETE,
+  BlockType.BLUE_CONCRETE,
+  BlockType.GREEN_CONCRETE,
+  BlockType.YELLOW_CONCRETE,
+  BlockType.BLACK_CONCRETE,
+  BlockType.BRICKS,
+  BlockType.CRACKED_STONE_BRICKS,
+  BlockType.CHISELED_STONE_BRICKS,
+  BlockType.NETHER_BRICKS,
+  BlockType.RED_NETHER_BRICKS,
+  BlockType.NETHERRACK,
+  BlockType.END_STONE,
+  BlockType.PURPUR_BLOCK,
+  BlockType.WHITE_TERRACOTTA,
+  BlockType.ORANGE_TERRACOTTA,
+  BlockType.PINK_TERRACOTTA,
+  BlockType.RED_WOOL,
+  BlockType.BLUE_WOOL,
+  BlockType.GREEN_WOOL,
+  BlockType.YELLOW_WOOL,
+  BlockType.BLACK_WOOL,
+  BlockType.PINK_WOOL,
+  BlockType.CYAN_WOOL,
+  BlockType.NETHER_QUARTZ_ORE,
+  BlockType.QUARTZ_BLOCK,
+  BlockType.PACKED_ICE,
+  BlockType.BLUE_ICE,
+  BlockType.HONEYCOMB_BLOCK,
+  BlockType.SOUL_SAND,
+  BlockType.SOUL_SOIL,
+];
+
+describe('roadmap standard opaque cube blocks', () => {
+  it.each(STANDARD_OPAQUE_CUBES)('%s is solid, opaque, non-cross, hardness > 0, no light', (bt) => {
+    const def = getBlockDef(bt);
+    expect(def).toBeDefined();
+    if (!def) return;
+    expect(def.solid).toBe(true);
+    expect(def.transparent).toBe(false);
+    expect(def.crossSprite).toBe(false);
+    expect(def.hardness).toBeGreaterThan(0);
+    expect(getLightLevel(bt)).toBe(0);
+  });
+});
