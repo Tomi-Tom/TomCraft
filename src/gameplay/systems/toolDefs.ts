@@ -81,6 +81,7 @@ export function isToolItem(itemType: number): boolean {
 const PICKAXE_BLOCKS = new Set<number>([
   BlockType.STONE,
   BlockType.GRANITE,
+  BlockType.DIORITE,
   BlockType.COBBLESTONE,
   BlockType.SANDSTONE,
   BlockType.STONE_BRICKS,
