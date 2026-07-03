@@ -23,6 +23,7 @@ export const BLOCK_NAMES: Partial<Record<number, string>> = {
   [BlockType.RED_CONCRETE]: 'Red Concrete',
   [BlockType.BLUE_CONCRETE]: 'Blue Concrete',
   [BlockType.GREEN_CONCRETE]: 'Green Concrete',
+  [BlockType.YELLOW_CONCRETE]: 'Yellow Concrete',
   [BlockType.SAND]: 'Sand',
   [BlockType.COBBLESTONE]: 'Cobblestone',
   [BlockType.WOOD_OAK]: 'Oak Wood',
