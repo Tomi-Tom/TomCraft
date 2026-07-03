@@ -51,44 +51,6 @@ function registerNaturalExtras(r: TexRegistrar): void {
   );
   defBlock(BlockType.GOLD_ORE, allFaces('gold_ore'));
   defBlock(BlockType.DIAMOND_ORE, allFaces('diamond_ore'));
-  defBlock(BlockType.GRANITE, allFaces('granite'));
-  defBlock(BlockType.DIORITE, allFaces('diorite'));
-  defBlock(BlockType.ANDESITE, allFaces('andesite'));
-  defBlock(BlockType.REDSTONE_ORE, allFaces('redstone_ore'));
-  defBlock(BlockType.LAPIS_ORE, allFaces('lapis_ore'));
-  defBlock(BlockType.EMERALD_ORE, allFaces('emerald_ore'));
-  defBlock(BlockType.IRON_BLOCK, allFaces('iron_block'));
-  defBlock(BlockType.GOLD_BLOCK, allFaces('gold_block'));
-  defBlock(BlockType.DIAMOND_BLOCK, allFaces('diamond_block'));
-  defBlock(BlockType.EMERALD_BLOCK, allFaces('emerald_block'));
-  defBlock(BlockType.REDSTONE_BLOCK, allFaces('redstone_block'));
-  defBlock(BlockType.LAPIS_BLOCK, allFaces('lapis_block'));
-  defBlock(BlockType.COAL_BLOCK, allFaces('coal_block'));
-  defBlock(BlockType.NETHERITE_BLOCK, allFaces('netherite_block'));
-  defBlock(BlockType.WHITE_CONCRETE, allFaces('white_concrete'));
-  defBlock(BlockType.RED_CONCRETE, allFaces('red_concrete'));
-  defBlock(BlockType.BLUE_CONCRETE, allFaces('blue_concrete'));
-  defBlock(BlockType.GREEN_CONCRETE, allFaces('green_concrete'));
-  defBlock(BlockType.YELLOW_CONCRETE, allFaces('yellow_concrete'));
-  defBlock(BlockType.BLACK_CONCRETE, allFaces('black_concrete'));
-  defBlock(BlockType.BRICKS, allFaces('bricks'));
-  defBlock(BlockType.CRACKED_STONE_BRICKS, allFaces('cracked_stone_bricks'));
-  defBlock(BlockType.CHISELED_STONE_BRICKS, allFaces('chiseled_stone_bricks'));
-  defBlock(BlockType.NETHER_BRICKS, allFaces('nether_bricks'));
-  defBlock(BlockType.RED_NETHER_BRICKS, allFaces('red_nether_bricks'));
-  defBlock(BlockType.NETHERRACK, allFaces('netherrack'));
-  defBlock(BlockType.END_STONE, allFaces('end_stone'));
-  defBlock(BlockType.PURPUR_BLOCK, allFaces('purpur_block'));
-  defBlock(BlockType.WHITE_TERRACOTTA, allFaces('white_terracotta'));
-  defBlock(BlockType.ORANGE_TERRACOTTA, allFaces('orange_terracotta'));
-  defBlock(BlockType.PINK_TERRACOTTA, allFaces('pink_terracotta'));
-  defBlock(BlockType.RED_WOOL, allFaces('red_wool'));
-  defBlock(BlockType.BLUE_WOOL, allFaces('blue_wool'));
-  defBlock(BlockType.GREEN_WOOL, allFaces('green_wool'));
-  defBlock(BlockType.YELLOW_WOOL, allFaces('yellow_wool'));
-  defBlock(BlockType.BLACK_WOOL, allFaces('black_wool'));
-  defBlock(BlockType.PINK_WOOL, allFaces('pink_wool'));
-  defBlock(BlockType.CYAN_WOOL, allFaces('cyan_wool'));
   defCross(BlockType.TALL_GRASS, 'tall_grass');
   defCross(BlockType.FLOWER_RED, 'rose');
   defCross(BlockType.DANDELION, 'dandelion');
@@ -168,6 +130,53 @@ function registerMechanical(r: TexRegistrar): void {
   defCross(BlockType.POWERED_RAIL_ON, 'powered_rail_on');
 }
 
+// Roadmap blocks with a single all-faces texture. Data table kept at module
+// scope so registerRoadmapBlocks stays tiny as the roster grows.
+const ROADMAP_ALLFACES_BLOCKS: readonly [BlockType, string][] = [
+  [BlockType.GRANITE, 'granite'],
+  [BlockType.DIORITE, 'diorite'],
+  [BlockType.ANDESITE, 'andesite'],
+  [BlockType.REDSTONE_ORE, 'redstone_ore'],
+  [BlockType.LAPIS_ORE, 'lapis_ore'],
+  [BlockType.EMERALD_ORE, 'emerald_ore'],
+  [BlockType.IRON_BLOCK, 'iron_block'],
+  [BlockType.GOLD_BLOCK, 'gold_block'],
+  [BlockType.DIAMOND_BLOCK, 'diamond_block'],
+  [BlockType.EMERALD_BLOCK, 'emerald_block'],
+  [BlockType.REDSTONE_BLOCK, 'redstone_block'],
+  [BlockType.LAPIS_BLOCK, 'lapis_block'],
+  [BlockType.COAL_BLOCK, 'coal_block'],
+  [BlockType.NETHERITE_BLOCK, 'netherite_block'],
+  [BlockType.WHITE_CONCRETE, 'white_concrete'],
+  [BlockType.RED_CONCRETE, 'red_concrete'],
+  [BlockType.BLUE_CONCRETE, 'blue_concrete'],
+  [BlockType.GREEN_CONCRETE, 'green_concrete'],
+  [BlockType.YELLOW_CONCRETE, 'yellow_concrete'],
+  [BlockType.BLACK_CONCRETE, 'black_concrete'],
+  [BlockType.BRICKS, 'bricks'],
+  [BlockType.CRACKED_STONE_BRICKS, 'cracked_stone_bricks'],
+  [BlockType.CHISELED_STONE_BRICKS, 'chiseled_stone_bricks'],
+  [BlockType.NETHER_BRICKS, 'nether_bricks'],
+  [BlockType.RED_NETHER_BRICKS, 'red_nether_bricks'],
+  [BlockType.NETHERRACK, 'netherrack'],
+  [BlockType.END_STONE, 'end_stone'],
+  [BlockType.PURPUR_BLOCK, 'purpur_block'],
+  [BlockType.WHITE_TERRACOTTA, 'white_terracotta'],
+  [BlockType.ORANGE_TERRACOTTA, 'orange_terracotta'],
+  [BlockType.PINK_TERRACOTTA, 'pink_terracotta'],
+  [BlockType.RED_WOOL, 'red_wool'],
+  [BlockType.BLUE_WOOL, 'blue_wool'],
+  [BlockType.GREEN_WOOL, 'green_wool'],
+  [BlockType.YELLOW_WOOL, 'yellow_wool'],
+  [BlockType.BLACK_WOOL, 'black_wool'],
+  [BlockType.PINK_WOOL, 'pink_wool'],
+  [BlockType.CYAN_WOOL, 'cyan_wool'],
+];
+
+function registerRoadmapBlocks(r: TexRegistrar): void {
+  for (const [bt, name] of ROADMAP_ALLFACES_BLOCKS) r.defBlock(bt, r.allFaces(name));
+}
+
 export function registerAllBlockTextures(r: TexRegistrar): void {
   registerNaturalBlocks(r);
   registerNaturalExtras(r);
@@ -175,4 +184,5 @@ export function registerAllBlockTextures(r: TexRegistrar): void {
   registerBuildingExtras(r);
   registerRedstone(r);
   registerMechanical(r);
+  registerRoadmapBlocks(r);
 }
