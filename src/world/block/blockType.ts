@@ -176,6 +176,7 @@ export enum BlockType {
   // ── Stone variants ──
   GRANITE = 167,
   DIORITE = 168,
+  ANDESITE = 169,
   // ── Villager trading ──
   EMERALD = 173,
 }
