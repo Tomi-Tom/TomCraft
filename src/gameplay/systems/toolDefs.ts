@@ -136,6 +136,7 @@ const AXE_BLOCKS = new Set<number>([
 
 const SHOVEL_BLOCKS = new Set<number>([
   BlockType.DIRT,
+  BlockType.SOUL_SAND,
   BlockType.GRASS,
   BlockType.SAND,
   BlockType.RED_SAND,

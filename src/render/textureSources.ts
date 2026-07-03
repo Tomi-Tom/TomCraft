@@ -97,6 +97,7 @@ export const FACE_SOURCES: Record<string, Source> = {
   packed_ice: f('packed_ice.png'),
   blue_ice: f('blue_ice.png'),
   honeycomb_block: f('honeycomb_block.png'),
+  soul_sand: f('soul_sand.png'),
   // Wood
   wood_top: f('oak_log_top.png'),
   wood_side: f('oak_log.png'),

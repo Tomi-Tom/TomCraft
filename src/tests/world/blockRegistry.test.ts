@@ -187,6 +187,7 @@ const STANDARD_OPAQUE_CUBES: readonly BlockType[] = [
   BlockType.PACKED_ICE,
   BlockType.BLUE_ICE,
   BlockType.HONEYCOMB_BLOCK,
+  BlockType.SOUL_SAND,
 ];
 
 describe('roadmap standard opaque cube blocks', () => {
