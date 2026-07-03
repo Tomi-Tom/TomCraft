@@ -66,6 +66,7 @@ export const FACE_SOURCES: Record<string, Source> = {
   emerald_block: f('emerald_block.png'),
   redstone_block: f('redstone_block.png'),
   lapis_block: f('lapis_block.png'),
+  coal_block: f('coal_block.png'),
   // Wood
   wood_top: f('oak_log_top.png'),
   wood_side: f('oak_log.png'),
