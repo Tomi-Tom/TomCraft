@@ -185,6 +185,7 @@ const STANDARD_OPAQUE_CUBES: readonly BlockType[] = [
   BlockType.NETHER_QUARTZ_ORE,
   BlockType.QUARTZ_BLOCK,
   BlockType.PACKED_ICE,
+  BlockType.BLUE_ICE,
 ];
 
 describe('roadmap standard opaque cube blocks', () => {
