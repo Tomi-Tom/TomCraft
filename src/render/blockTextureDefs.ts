@@ -171,6 +171,7 @@ const ROADMAP_ALLFACES_BLOCKS: readonly [BlockType, string][] = [
   [BlockType.BLACK_WOOL, 'black_wool'],
   [BlockType.PINK_WOOL, 'pink_wool'],
   [BlockType.CYAN_WOOL, 'cyan_wool'],
+  [BlockType.NETHER_QUARTZ_ORE, 'nether_quartz_ore'],
 ];
 
 function registerRoadmapBlocks(r: TexRegistrar): void {
