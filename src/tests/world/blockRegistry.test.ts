@@ -178,6 +178,7 @@ const STANDARD_OPAQUE_CUBES: readonly BlockType[] = [
   BlockType.RED_WOOL,
   BlockType.BLUE_WOOL,
   BlockType.GREEN_WOOL,
+  BlockType.YELLOW_WOOL,
 ];
 
 describe('roadmap standard opaque cube blocks', () => {
