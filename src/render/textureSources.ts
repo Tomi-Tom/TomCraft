@@ -74,6 +74,7 @@ export const FACE_SOURCES: Record<string, Source> = {
   green_concrete: f('green_concrete.png'),
   yellow_concrete: f('yellow_concrete.png'),
   black_concrete: f('black_concrete.png'),
+  bricks: f('bricks.png'),
   // Wood
   wood_top: f('oak_log_top.png'),
   wood_side: f('oak_log.png'),
