@@ -82,6 +82,7 @@ export const FACE_SOURCES: Record<string, Source> = {
   netherrack: f('netherrack.png'),
   end_stone: f('end_stone.png'),
   purpur_block: f('purpur_block.png'),
+  white_terracotta: f('white_terracotta.png'),
   // Wood
   wood_top: f('oak_log_top.png'),
   wood_side: f('oak_log.png'),
