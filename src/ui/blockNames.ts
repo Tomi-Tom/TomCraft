@@ -8,6 +8,7 @@ export const BLOCK_NAMES: Partial<Record<number, string>> = {
   [BlockType.GRANITE]: 'Granite',
   [BlockType.DIORITE]: 'Diorite',
   [BlockType.ANDESITE]: 'Andesite',
+  [BlockType.REDSTONE_ORE]: 'Redstone Ore',
   [BlockType.SAND]: 'Sand',
   [BlockType.COBBLESTONE]: 'Cobblestone',
   [BlockType.WOOD_OAK]: 'Oak Wood',

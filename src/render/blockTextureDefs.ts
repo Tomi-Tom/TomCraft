@@ -54,6 +54,7 @@ function registerNaturalExtras(r: TexRegistrar): void {
   defBlock(BlockType.GRANITE, allFaces('granite'));
   defBlock(BlockType.DIORITE, allFaces('diorite'));
   defBlock(BlockType.ANDESITE, allFaces('andesite'));
+  defBlock(BlockType.REDSTONE_ORE, allFaces('redstone_ore'));
   defCross(BlockType.TALL_GRASS, 'tall_grass');
   defCross(BlockType.FLOWER_RED, 'rose');
   defCross(BlockType.DANDELION, 'dandelion');
