@@ -90,6 +90,7 @@ const PICKAXE_BLOCKS = new Set<number>([
   BlockType.GOLD_BLOCK,
   BlockType.DIAMOND_BLOCK,
   BlockType.EMERALD_BLOCK,
+  BlockType.REDSTONE_BLOCK,
   BlockType.COBBLESTONE,
   BlockType.SANDSTONE,
   BlockType.STONE_BRICKS,
