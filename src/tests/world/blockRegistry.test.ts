@@ -35,314 +35,6 @@ describe('lookups for registered blocks', () => {
     expect(def.hardness).toBeGreaterThan(0);
   });
 
-  it('GRANITE is solid, opaque, non-cross, hardness > 0', () => {
-    const def = getBlockDef(BlockType.GRANITE);
-    expect(def).toBeDefined();
-    if (!def) return;
-    expect(def.solid).toBe(true);
-    expect(def.transparent).toBe(false);
-    expect(def.crossSprite).toBe(false);
-    expect(def.hardness).toBeGreaterThan(0);
-    expect(getLightLevel(BlockType.GRANITE)).toBe(0);
-  });
-
-  it('DIORITE is solid, opaque, non-cross, hardness > 0', () => {
-    const def = getBlockDef(BlockType.DIORITE);
-    expect(def).toBeDefined();
-    if (!def) return;
-    expect(def.solid).toBe(true);
-    expect(def.transparent).toBe(false);
-    expect(def.crossSprite).toBe(false);
-    expect(def.hardness).toBeGreaterThan(0);
-    expect(getLightLevel(BlockType.DIORITE)).toBe(0);
-  });
-
-  it('ANDESITE is solid, opaque, non-cross, hardness > 0', () => {
-    const def = getBlockDef(BlockType.ANDESITE);
-    expect(def).toBeDefined();
-    if (!def) return;
-    expect(def.solid).toBe(true);
-    expect(def.transparent).toBe(false);
-    expect(def.crossSprite).toBe(false);
-    expect(def.hardness).toBeGreaterThan(0);
-    expect(getLightLevel(BlockType.ANDESITE)).toBe(0);
-  });
-
-  it('REDSTONE_ORE is solid, opaque, non-cross, hardness > 0', () => {
-    const def = getBlockDef(BlockType.REDSTONE_ORE);
-    expect(def).toBeDefined();
-    if (!def) return;
-    expect(def.solid).toBe(true);
-    expect(def.transparent).toBe(false);
-    expect(def.crossSprite).toBe(false);
-    expect(def.hardness).toBeGreaterThan(0);
-    expect(getLightLevel(BlockType.REDSTONE_ORE)).toBe(0);
-  });
-
-  it('LAPIS_ORE is solid, opaque, non-cross, hardness > 0', () => {
-    const def = getBlockDef(BlockType.LAPIS_ORE);
-    expect(def).toBeDefined();
-    if (!def) return;
-    expect(def.solid).toBe(true);
-    expect(def.transparent).toBe(false);
-    expect(def.crossSprite).toBe(false);
-    expect(def.hardness).toBeGreaterThan(0);
-    expect(getLightLevel(BlockType.LAPIS_ORE)).toBe(0);
-  });
-
-  it('EMERALD_ORE is solid, opaque, non-cross, hardness > 0', () => {
-    const def = getBlockDef(BlockType.EMERALD_ORE);
-    expect(def).toBeDefined();
-    if (!def) return;
-    expect(def.solid).toBe(true);
-    expect(def.transparent).toBe(false);
-    expect(def.crossSprite).toBe(false);
-    expect(def.hardness).toBeGreaterThan(0);
-    expect(getLightLevel(BlockType.EMERALD_ORE)).toBe(0);
-  });
-
-  it('IRON_BLOCK is solid, opaque, non-cross, hardness > 0', () => {
-    const def = getBlockDef(BlockType.IRON_BLOCK);
-    expect(def).toBeDefined();
-    if (!def) return;
-    expect(def.solid).toBe(true);
-    expect(def.transparent).toBe(false);
-    expect(def.crossSprite).toBe(false);
-    expect(def.hardness).toBeGreaterThan(0);
-    expect(getLightLevel(BlockType.IRON_BLOCK)).toBe(0);
-  });
-
-  it('GOLD_BLOCK is solid, opaque, non-cross, hardness > 0', () => {
-    const def = getBlockDef(BlockType.GOLD_BLOCK);
-    expect(def).toBeDefined();
-    if (!def) return;
-    expect(def.solid).toBe(true);
-    expect(def.transparent).toBe(false);
-    expect(def.crossSprite).toBe(false);
-    expect(def.hardness).toBeGreaterThan(0);
-    expect(getLightLevel(BlockType.GOLD_BLOCK)).toBe(0);
-  });
-
-  it('DIAMOND_BLOCK is solid, opaque, non-cross, hardness > 0', () => {
-    const def = getBlockDef(BlockType.DIAMOND_BLOCK);
-    expect(def).toBeDefined();
-    if (!def) return;
-    expect(def.solid).toBe(true);
-    expect(def.transparent).toBe(false);
-    expect(def.crossSprite).toBe(false);
-    expect(def.hardness).toBeGreaterThan(0);
-    expect(getLightLevel(BlockType.DIAMOND_BLOCK)).toBe(0);
-  });
-
-  it('EMERALD_BLOCK is solid, opaque, non-cross, hardness > 0', () => {
-    const def = getBlockDef(BlockType.EMERALD_BLOCK);
-    expect(def).toBeDefined();
-    if (!def) return;
-    expect(def.solid).toBe(true);
-    expect(def.transparent).toBe(false);
-    expect(def.crossSprite).toBe(false);
-    expect(def.hardness).toBeGreaterThan(0);
-    expect(getLightLevel(BlockType.EMERALD_BLOCK)).toBe(0);
-  });
-
-  it('REDSTONE_BLOCK is solid, opaque, non-cross, hardness > 0', () => {
-    const def = getBlockDef(BlockType.REDSTONE_BLOCK);
-    expect(def).toBeDefined();
-    if (!def) return;
-    expect(def.solid).toBe(true);
-    expect(def.transparent).toBe(false);
-    expect(def.crossSprite).toBe(false);
-    expect(def.hardness).toBeGreaterThan(0);
-    expect(getLightLevel(BlockType.REDSTONE_BLOCK)).toBe(0);
-  });
-
-  it('LAPIS_BLOCK is solid, opaque, non-cross, hardness > 0', () => {
-    const def = getBlockDef(BlockType.LAPIS_BLOCK);
-    expect(def).toBeDefined();
-    if (!def) return;
-    expect(def.solid).toBe(true);
-    expect(def.transparent).toBe(false);
-    expect(def.crossSprite).toBe(false);
-    expect(def.hardness).toBeGreaterThan(0);
-    expect(getLightLevel(BlockType.LAPIS_BLOCK)).toBe(0);
-  });
-
-  it('COAL_BLOCK is solid, opaque, non-cross, hardness > 0', () => {
-    const def = getBlockDef(BlockType.COAL_BLOCK);
-    expect(def).toBeDefined();
-    if (!def) return;
-    expect(def.solid).toBe(true);
-    expect(def.transparent).toBe(false);
-    expect(def.crossSprite).toBe(false);
-    expect(def.hardness).toBeGreaterThan(0);
-    expect(getLightLevel(BlockType.COAL_BLOCK)).toBe(0);
-  });
-
-  it('NETHERITE_BLOCK is solid, opaque, non-cross, hardness > 0', () => {
-    const def = getBlockDef(BlockType.NETHERITE_BLOCK);
-    expect(def).toBeDefined();
-    if (!def) return;
-    expect(def.solid).toBe(true);
-    expect(def.transparent).toBe(false);
-    expect(def.crossSprite).toBe(false);
-    expect(def.hardness).toBeGreaterThan(0);
-    expect(getLightLevel(BlockType.NETHERITE_BLOCK)).toBe(0);
-  });
-
-  it('WHITE_CONCRETE is solid, opaque, non-cross, hardness > 0', () => {
-    const def = getBlockDef(BlockType.WHITE_CONCRETE);
-    expect(def).toBeDefined();
-    if (!def) return;
-    expect(def.solid).toBe(true);
-    expect(def.transparent).toBe(false);
-    expect(def.crossSprite).toBe(false);
-    expect(def.hardness).toBeGreaterThan(0);
-    expect(getLightLevel(BlockType.WHITE_CONCRETE)).toBe(0);
-  });
-
-  it('RED_CONCRETE is solid, opaque, non-cross, hardness > 0', () => {
-    const def = getBlockDef(BlockType.RED_CONCRETE);
-    expect(def).toBeDefined();
-    if (!def) return;
-    expect(def.solid).toBe(true);
-    expect(def.transparent).toBe(false);
-    expect(def.crossSprite).toBe(false);
-    expect(def.hardness).toBeGreaterThan(0);
-    expect(getLightLevel(BlockType.RED_CONCRETE)).toBe(0);
-  });
-
-  it('BLUE_CONCRETE is solid, opaque, non-cross, hardness > 0', () => {
-    const def = getBlockDef(BlockType.BLUE_CONCRETE);
-    expect(def).toBeDefined();
-    if (!def) return;
-    expect(def.solid).toBe(true);
-    expect(def.transparent).toBe(false);
-    expect(def.crossSprite).toBe(false);
-    expect(def.hardness).toBeGreaterThan(0);
-    expect(getLightLevel(BlockType.BLUE_CONCRETE)).toBe(0);
-  });
-
-  it('GREEN_CONCRETE is solid, opaque, non-cross, hardness > 0', () => {
-    const def = getBlockDef(BlockType.GREEN_CONCRETE);
-    expect(def).toBeDefined();
-    if (!def) return;
-    expect(def.solid).toBe(true);
-    expect(def.transparent).toBe(false);
-    expect(def.crossSprite).toBe(false);
-    expect(def.hardness).toBeGreaterThan(0);
-    expect(getLightLevel(BlockType.GREEN_CONCRETE)).toBe(0);
-  });
-
-  it('YELLOW_CONCRETE is solid, opaque, non-cross, hardness > 0', () => {
-    const def = getBlockDef(BlockType.YELLOW_CONCRETE);
-    expect(def).toBeDefined();
-    if (!def) return;
-    expect(def.solid).toBe(true);
-    expect(def.transparent).toBe(false);
-    expect(def.crossSprite).toBe(false);
-    expect(def.hardness).toBeGreaterThan(0);
-    expect(getLightLevel(BlockType.YELLOW_CONCRETE)).toBe(0);
-  });
-
-  it('BLACK_CONCRETE is solid, opaque, non-cross, hardness > 0', () => {
-    const def = getBlockDef(BlockType.BLACK_CONCRETE);
-    expect(def).toBeDefined();
-    if (!def) return;
-    expect(def.solid).toBe(true);
-    expect(def.transparent).toBe(false);
-    expect(def.crossSprite).toBe(false);
-    expect(def.hardness).toBeGreaterThan(0);
-    expect(getLightLevel(BlockType.BLACK_CONCRETE)).toBe(0);
-  });
-
-  it('BRICKS is solid, opaque, non-cross, hardness > 0', () => {
-    const def = getBlockDef(BlockType.BRICKS);
-    expect(def).toBeDefined();
-    if (!def) return;
-    expect(def.solid).toBe(true);
-    expect(def.transparent).toBe(false);
-    expect(def.crossSprite).toBe(false);
-    expect(def.hardness).toBeGreaterThan(0);
-    expect(getLightLevel(BlockType.BRICKS)).toBe(0);
-  });
-
-  it('CRACKED_STONE_BRICKS is solid, opaque, non-cross, hardness > 0', () => {
-    const def = getBlockDef(BlockType.CRACKED_STONE_BRICKS);
-    expect(def).toBeDefined();
-    if (!def) return;
-    expect(def.solid).toBe(true);
-    expect(def.transparent).toBe(false);
-    expect(def.crossSprite).toBe(false);
-    expect(def.hardness).toBeGreaterThan(0);
-    expect(getLightLevel(BlockType.CRACKED_STONE_BRICKS)).toBe(0);
-  });
-
-  it('CHISELED_STONE_BRICKS is solid, opaque, non-cross, hardness > 0', () => {
-    const def = getBlockDef(BlockType.CHISELED_STONE_BRICKS);
-    expect(def).toBeDefined();
-    if (!def) return;
-    expect(def.solid).toBe(true);
-    expect(def.transparent).toBe(false);
-    expect(def.crossSprite).toBe(false);
-    expect(def.hardness).toBeGreaterThan(0);
-    expect(getLightLevel(BlockType.CHISELED_STONE_BRICKS)).toBe(0);
-  });
-
-  it('NETHER_BRICKS is solid, opaque, non-cross, hardness > 0', () => {
-    const def = getBlockDef(BlockType.NETHER_BRICKS);
-    expect(def).toBeDefined();
-    if (!def) return;
-    expect(def.solid).toBe(true);
-    expect(def.transparent).toBe(false);
-    expect(def.crossSprite).toBe(false);
-    expect(def.hardness).toBeGreaterThan(0);
-    expect(getLightLevel(BlockType.NETHER_BRICKS)).toBe(0);
-  });
-
-  it('RED_NETHER_BRICKS is solid, opaque, non-cross, hardness > 0', () => {
-    const def = getBlockDef(BlockType.RED_NETHER_BRICKS);
-    expect(def).toBeDefined();
-    if (!def) return;
-    expect(def.solid).toBe(true);
-    expect(def.transparent).toBe(false);
-    expect(def.crossSprite).toBe(false);
-    expect(def.hardness).toBeGreaterThan(0);
-    expect(getLightLevel(BlockType.RED_NETHER_BRICKS)).toBe(0);
-  });
-
-  it('NETHERRACK is solid, opaque, non-cross, hardness > 0', () => {
-    const def = getBlockDef(BlockType.NETHERRACK);
-    expect(def).toBeDefined();
-    if (!def) return;
-    expect(def.solid).toBe(true);
-    expect(def.transparent).toBe(false);
-    expect(def.crossSprite).toBe(false);
-    expect(def.hardness).toBeGreaterThan(0);
-    expect(getLightLevel(BlockType.NETHERRACK)).toBe(0);
-  });
-
-  it('END_STONE is solid, opaque, non-cross, hardness > 0', () => {
-    const def = getBlockDef(BlockType.END_STONE);
-    expect(def).toBeDefined();
-    if (!def) return;
-    expect(def.solid).toBe(true);
-    expect(def.transparent).toBe(false);
-    expect(def.crossSprite).toBe(false);
-    expect(def.hardness).toBeGreaterThan(0);
-    expect(getLightLevel(BlockType.END_STONE)).toBe(0);
-  });
-
-  it('PURPUR_BLOCK is solid, opaque, non-cross, hardness > 0', () => {
-    const def = getBlockDef(BlockType.PURPUR_BLOCK);
-    expect(def).toBeDefined();
-    if (!def) return;
-    expect(def.solid).toBe(true);
-    expect(def.transparent).toBe(false);
-    expect(def.crossSprite).toBe(false);
-    expect(def.hardness).toBeGreaterThan(0);
-    expect(getLightLevel(BlockType.PURPUR_BLOCK)).toBe(0);
-  });
-
   it('LANTERN is solid + transparent + emits light 14', () => {
     expect(isSolid(BlockType.LANTERN)).toBe(true);
     expect(isTransparent(BlockType.LANTERN)).toBe(true);
@@ -446,5 +138,51 @@ describe('redstone block defs registered alongside vanilla', () => {
     expect(isTransparent(BlockType.PISTON)).toBe(false);
     expect(isSolid(BlockType.PISTON_HEAD)).toBe(true);
     expect(isTransparent(BlockType.PISTON_HEAD)).toBe(true);
+  });
+});
+
+// Roadmap blocks: standard opaque, non-cross cubes with a positive mining
+// hardness and no light emission. Parametrized to stay compact as the roster grows.
+const STANDARD_OPAQUE_CUBES: readonly BlockType[] = [
+  BlockType.GRANITE,
+  BlockType.DIORITE,
+  BlockType.ANDESITE,
+  BlockType.REDSTONE_ORE,
+  BlockType.LAPIS_ORE,
+  BlockType.EMERALD_ORE,
+  BlockType.IRON_BLOCK,
+  BlockType.GOLD_BLOCK,
+  BlockType.DIAMOND_BLOCK,
+  BlockType.EMERALD_BLOCK,
+  BlockType.REDSTONE_BLOCK,
+  BlockType.LAPIS_BLOCK,
+  BlockType.COAL_BLOCK,
+  BlockType.NETHERITE_BLOCK,
+  BlockType.WHITE_CONCRETE,
+  BlockType.RED_CONCRETE,
+  BlockType.BLUE_CONCRETE,
+  BlockType.GREEN_CONCRETE,
+  BlockType.YELLOW_CONCRETE,
+  BlockType.BLACK_CONCRETE,
+  BlockType.BRICKS,
+  BlockType.CRACKED_STONE_BRICKS,
+  BlockType.CHISELED_STONE_BRICKS,
+  BlockType.NETHER_BRICKS,
+  BlockType.RED_NETHER_BRICKS,
+  BlockType.NETHERRACK,
+  BlockType.END_STONE,
+  BlockType.PURPUR_BLOCK,
+];
+
+describe('roadmap standard opaque cube blocks', () => {
+  it.each(STANDARD_OPAQUE_CUBES)('%s is solid, opaque, non-cross, hardness > 0, no light', (bt) => {
+    const def = getBlockDef(bt);
+    expect(def).toBeDefined();
+    if (!def) return;
+    expect(def.solid).toBe(true);
+    expect(def.transparent).toBe(false);
+    expect(def.crossSprite).toBe(false);
+    expect(def.hardness).toBeGreaterThan(0);
+    expect(getLightLevel(bt)).toBe(0);
   });
 });
