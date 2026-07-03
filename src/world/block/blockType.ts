@@ -44,6 +44,7 @@ export enum BlockType {
   BLUE_ICE = 209,
   HONEYCOMB_BLOCK = 210,
   SOUL_SAND = 211,
+  SOUL_SOIL = 212,
   CRAFTING_TABLE = 22,
   WOOD_BIRCH = 23,
   LEAVES_BIRCH = 24,

@@ -177,6 +177,7 @@ const ROADMAP_ALLFACES_BLOCKS: readonly [BlockType, string][] = [
   [BlockType.BLUE_ICE, 'blue_ice'],
   [BlockType.HONEYCOMB_BLOCK, 'honeycomb_block'],
   [BlockType.SOUL_SAND, 'soul_sand'],
+  [BlockType.SOUL_SOIL, 'soul_soil'],
 ];
 
 function registerRoadmapBlocks(r: TexRegistrar): void {
