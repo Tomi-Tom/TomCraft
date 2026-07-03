@@ -182,6 +182,7 @@ export enum BlockType {
   EMERALD_ORE = 172,
   IRON_BLOCK = 174,
   GOLD_BLOCK = 175,
+  DIAMOND_BLOCK = 176,
   // ── Villager trading ──
   EMERALD = 173,
 }
