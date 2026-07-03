@@ -63,6 +63,7 @@ function registerNaturalExtras(r: TexRegistrar): void {
   defBlock(BlockType.EMERALD_BLOCK, allFaces('emerald_block'));
   defBlock(BlockType.REDSTONE_BLOCK, allFaces('redstone_block'));
   defBlock(BlockType.LAPIS_BLOCK, allFaces('lapis_block'));
+  defBlock(BlockType.COAL_BLOCK, allFaces('coal_block'));
   defCross(BlockType.TALL_GRASS, 'tall_grass');
   defCross(BlockType.FLOWER_RED, 'rose');
   defCross(BlockType.DANDELION, 'dandelion');
