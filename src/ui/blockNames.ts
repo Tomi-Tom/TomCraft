@@ -5,6 +5,7 @@ export const BLOCK_NAMES: Partial<Record<number, string>> = {
   [BlockType.GRASS]: 'Grass',
   [BlockType.DIRT]: 'Dirt',
   [BlockType.STONE]: 'Stone',
+  [BlockType.GRANITE]: 'Granite',
   [BlockType.SAND]: 'Sand',
   [BlockType.COBBLESTONE]: 'Cobblestone',
   [BlockType.WOOD_OAK]: 'Oak Wood',
