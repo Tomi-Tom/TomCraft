@@ -94,6 +94,7 @@ export const FACE_SOURCES: Record<string, Source> = {
   cyan_wool: f('cyan_wool.png'),
   nether_quartz_ore: f('nether_quartz_ore.png'),
   quartz_block_side: f('quartz_block_side.png'),
+  packed_ice: f('packed_ice.png'),
   // Wood
   wood_top: f('oak_log_top.png'),
   wood_side: f('oak_log.png'),
