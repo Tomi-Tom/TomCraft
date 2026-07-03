@@ -32,6 +32,7 @@ export const BLOCK_NAMES: Partial<Record<number, string>> = {
   [BlockType.RED_NETHER_BRICKS]: 'Red Nether Bricks',
   [BlockType.NETHERRACK]: 'Netherrack',
   [BlockType.END_STONE]: 'End Stone',
+  [BlockType.PURPUR_BLOCK]: 'Purpur Block',
   [BlockType.SAND]: 'Sand',
   [BlockType.COBBLESTONE]: 'Cobblestone',
   [BlockType.WOOD_OAK]: 'Oak Wood',
