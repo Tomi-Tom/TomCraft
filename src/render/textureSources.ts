@@ -87,6 +87,7 @@ export const FACE_SOURCES: Record<string, Source> = {
   pink_terracotta: f('pink_terracotta.png'),
   red_wool: f('red_wool.png'),
   blue_wool: f('blue_wool.png'),
+  green_wool: f('green_wool.png'),
   // Wood
   wood_top: f('oak_log_top.png'),
   wood_side: f('oak_log.png'),

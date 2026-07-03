@@ -33,6 +33,7 @@ export enum BlockType {
   PINK_TERRACOTTA = 198,
   RED_WOOL = 199,
   BLUE_WOOL = 200,
+  GREEN_WOOL = 201,
   CRAFTING_TABLE = 22,
   WOOD_BIRCH = 23,
   LEAVES_BIRCH = 24,
