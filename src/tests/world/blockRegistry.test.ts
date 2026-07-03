@@ -46,6 +46,17 @@ describe('lookups for registered blocks', () => {
     expect(getLightLevel(BlockType.GRANITE)).toBe(0);
   });
 
+  it('DIORITE is solid, opaque, non-cross, hardness > 0', () => {
+    const def = getBlockDef(BlockType.DIORITE);
+    expect(def).toBeDefined();
+    if (!def) return;
+    expect(def.solid).toBe(true);
+    expect(def.transparent).toBe(false);
+    expect(def.crossSprite).toBe(false);
+    expect(def.hardness).toBeGreaterThan(0);
+    expect(getLightLevel(BlockType.DIORITE)).toBe(0);
+  });
+
   it('LANTERN is solid + transparent + emits light 14', () => {
     expect(isSolid(BlockType.LANTERN)).toBe(true);
     expect(isTransparent(BlockType.LANTERN)).toBe(true);

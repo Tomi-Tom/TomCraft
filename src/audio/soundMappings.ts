@@ -23,6 +23,7 @@ const MATERIAL_MAP: Partial<Record<BlockType, SoundMaterial>> = {
   [BlockType.SNOW_GRASS]: 'grass',
   [BlockType.STONE]: 'stone',
   [BlockType.GRANITE]: 'stone',
+  [BlockType.DIORITE]: 'stone',
   [BlockType.COBBLESTONE]: 'stone',
   [BlockType.STONE_BRICKS]: 'stone',
   [BlockType.MOSSY_STONE_BRICKS]: 'stone',

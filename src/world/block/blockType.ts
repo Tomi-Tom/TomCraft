@@ -175,6 +175,7 @@ export enum BlockType {
   POWERED_RAIL_ON = 166,
   // ── Stone variants ──
   GRANITE = 167,
+  DIORITE = 168,
   // ── Villager trading ──
   EMERALD = 173,
 }
