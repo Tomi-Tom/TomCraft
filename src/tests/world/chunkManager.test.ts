@@ -14,6 +14,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { EventBus } from '../../core/events/eventBus';
 import { Chunk } from '../../world/chunk/chunk';
 import { ChunkManager } from '../../world/chunk/chunkManager';
+import { DimensionId } from '../../world/dimension/dimensionId';
 
 function makeBus() {
   return new EventBus();
@@ -73,7 +74,7 @@ describe('storage and lookup', () => {
 });
 
 describe('events', () => {
-  it('set() emits ChunkLoaded with cx, cz, chunk', () => {
+  it('set() emits ChunkLoaded with cx, cz, chunk, dimension', () => {
     const bus = makeBus();
     const handler = vi.fn();
     bus.on('ChunkLoaded', handler);
@@ -81,7 +82,12 @@ describe('events', () => {
     const c = new Chunk(7, 8);
     cm.set(7, 8, c);
     expect(handler).toHaveBeenCalledTimes(1);
-    expect(handler).toHaveBeenCalledWith({ cx: 7, cz: 8, chunk: c });
+    expect(handler).toHaveBeenCalledWith({
+      cx: 7,
+      cz: 8,
+      chunk: c,
+      dimension: DimensionId.OVERWORLD,
+    });
   });
 });
 

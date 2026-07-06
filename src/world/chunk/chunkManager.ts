@@ -1,6 +1,7 @@
 import { EventBus } from '../../core/events/eventBus';
 import { Chunk } from './chunk';
-import { chunkKey } from './chunkCoord';
+import { chunkKeyDim } from './chunkCoord';
+import { DimensionId } from '../dimension/dimensionId';
 
 export class ChunkManager {
   private chunks = new Map<string, Chunk>();
@@ -10,21 +11,21 @@ export class ChunkManager {
     this.bus = bus;
   }
 
-  get(cx: number, cz: number): Chunk | undefined {
-    return this.chunks.get(chunkKey(cx, cz));
+  get(cx: number, cz: number, dimension: DimensionId = DimensionId.OVERWORLD): Chunk | undefined {
+    return this.chunks.get(chunkKeyDim(dimension, cx, cz));
   }
 
-  set(cx: number, cz: number, chunk: Chunk): void {
-    this.chunks.set(chunkKey(cx, cz), chunk);
-    this.bus.emit('ChunkLoaded', { cx, cz, chunk });
+  set(cx: number, cz: number, chunk: Chunk, dimension: DimensionId = DimensionId.OVERWORLD): void {
+    this.chunks.set(chunkKeyDim(dimension, cx, cz), chunk);
+    this.bus.emit('ChunkLoaded', { cx, cz, chunk, dimension });
   }
 
-  remove(cx: number, cz: number): boolean {
-    return this.chunks.delete(chunkKey(cx, cz));
+  remove(cx: number, cz: number, dimension: DimensionId = DimensionId.OVERWORLD): boolean {
+    return this.chunks.delete(chunkKeyDim(dimension, cx, cz));
   }
 
-  has(cx: number, cz: number): boolean {
-    return this.chunks.has(chunkKey(cx, cz));
+  has(cx: number, cz: number, dimension: DimensionId = DimensionId.OVERWORLD): boolean {
+    return this.chunks.has(chunkKeyDim(dimension, cx, cz));
   }
 
   allChunks(): IterableIterator<Chunk> {

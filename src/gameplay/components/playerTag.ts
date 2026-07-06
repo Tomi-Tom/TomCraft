@@ -1,4 +1,5 @@
 import { ComponentStore } from '../../core/ecs/component';
+import { DimensionId } from '../../world/dimension/dimensionId';
 
 export interface PlayerTag {
   creative: boolean;
@@ -8,6 +9,12 @@ export interface PlayerTag {
   peerId?: string;
   /** Display name for nametag. */
   displayName?: string;
+  /**
+   * Dimension courante du joueur. Defaults to Overworld. Le dimension travel
+   * (P0b) bascule cette valeur ; le `ChunkLoader` et le système de rendu
+   * s'y synchronisent.
+   */
+  dimension?: DimensionId;
 }
 
 export const playerTags = new ComponentStore<PlayerTag>();
