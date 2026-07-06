@@ -70,4 +70,17 @@ describe('Nether terrain generation', () => {
     expect(gen.id).toBe(DimensionId.NETHER);
     expect(gen.name).toBe('Nether');
   });
+
+  it('places a fortress (obsidian) in at least one of 16 chunks', () => {
+    let foundObsidian = false;
+    for (let i = 0; i < 16; i++) {
+      const chunk = new Chunk(i, 0);
+      generateNether(chunk, i * 1000 + 1);
+      if (chunk.blocks.includes(BlockType.OBSIDIAN)) {
+        foundObsidian = true;
+        break;
+      }
+    }
+    expect(foundObsidian).toBe(true);
+  });
 });

@@ -36,6 +36,7 @@ import {
   dimensionSeed,
   type DimensionGenerator,
 } from '../../dimension/dimensionId';
+import { buildNetherFortressRoom } from './netherStructures';
 
 // Seuils et fréquences du bruit. Constantes plutôt que magic numbers pour
 // faciliter le tuning.
@@ -59,6 +60,17 @@ const SOUL_SAND_FREQ = 0.04;
 const SOUL_SAND_OCTAVES = 2;
 const SOUL_SAND_PERSISTENCE = 0.5;
 const SOUL_SAND_THRESHOLD = 0.4;
+
+// Structures Nether : forteresse. ~1 chunk sur 16 (bruit raw2D > seuil) à
+// l'altitude Y=30. Coords de bruit multipliées par ~9.7 pour décorréler d'un
+// chunk à l'autre. Note : raw2D (simplex) a une distribution pincée autour de
+// 0, donc un seuil à 0.75 donne environ 3-6% de chunks avec structure, soit
+// ~1/16 à 1/32 — conforme à la rareté visée (la spec initiale mentionnait
+// 0.85 mais ce seuil ne produisait quasiment aucun hit en pratique).
+const FORTRESS_THRESHOLD = 0.75;
+const FORTRESS_NOISE_SCALE = 9.7;
+const FORTRESS_BASE_Y = 30;
+const FORTRESS_CHUNK_OFFSET = 4; // 16/2 - 7/2, recentrage de la salle 7x7
 
 // Bornes verticales du Nether compressé.
 const FLOOR_BEDROCK_Y = 0;
@@ -170,12 +182,39 @@ function placeSoulSand(
 }
 
 /**
+ * Pose une salle de forteresse Nether (~1 chunk sur 16) centrée sur le chunk,
+ * base à Y=30. N'émet que les blocs solides (NETHERRACK/OBSIDIAN) ; l'air de la
+ * pièce est laissé tel quel (carving déjà fait).
+ */
+function placeNetherStructures(chunk: Chunk, noise: NoiseGenerator): void {
+  if (
+    noise.raw2D(chunk.cx * FORTRESS_NOISE_SCALE, chunk.cz * FORTRESS_NOISE_SCALE) <=
+    FORTRESS_THRESHOLD
+  ) {
+    return;
+  }
+  const ox = FORTRESS_CHUNK_OFFSET;
+  const oz = FORTRESS_CHUNK_OFFSET;
+  const blocks = buildNetherFortressRoom(0);
+  for (const s of blocks) {
+    if (s.type === BlockType.AIR) continue;
+    const x = ox + s.rx + 3;
+    const z = oz + s.rz + 3;
+    const y = FORTRESS_BASE_Y + s.ry;
+    if (x < 0 || x >= CHUNK_WIDTH || z < 0 || z >= CHUNK_DEPTH) continue;
+    if (y < 0 || y >= 64) continue;
+    chunk.setBlock(x, y, z, s.type);
+  }
+}
+
+/**
  * Remplit un chunk Nether. Déterministe : même (chunk, seed) → même résultat.
  *
  * @param chunk chunk vide à remplir (coords locales x,z ∈ [0,16), y ∈ [0,64)).
  * @param seed  seed global du monde. On dérive un seed Nether distinct via
  *              `dimensionSeed` pour décorréler le Nether de l'Overworld.
- * @returns un `TerrainResult` vide (MVP sans structures).
+ * @returns un `TerrainResult` vide (pas de coffres/spawners dans ce MVP ;
+ *          les structures forteresse sont posées mais ne génèrent pas de loots).
  */
 export function generateNether(chunk: Chunk, seed: number): TerrainResult {
   const nSeed = dimensionSeed(seed, DimensionId.NETHER);
@@ -195,6 +234,8 @@ export function generateNether(chunk: Chunk, seed: number): TerrainResult {
       placeSoulSand(chunk, noise, x, z, wx, wz);
     }
   }
+
+  placeNetherStructures(chunk, noise);
 
   return { chests: [], spawners: [], villagerSpawns: [] };
 }
