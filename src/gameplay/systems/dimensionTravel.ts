@@ -8,14 +8,25 @@ import { DimensionId } from '../../world/dimension/dimensionId';
 import { CHUNK_HEIGHT } from '../../core/utils/constants';
 
 /**
- * Scaling Nether↔Overworld (vanilla): 1 block in the Nether = 8 blocks in the
+ * Dimension coordinate remapping.
+ *
+ * Nether↔Overworld (vanilla): 1 block in the Nether = 8 blocks in the
  * Overworld. Traveling Overworld→Nether divides the player's X/Z by 8, the
- * reverse multiplies by 8. Y is remapped to a safe altitude in the target
- * dimension (cavern mid-height in the Nether, surface-ish in the Overworld).
+ * reverse multiplies by 8.
+ *
+ * End: vanilla does not scale. The End is a single fixed arena; we always
+ * arrive at the central island (world 0,0) and return to the Overworld
+ * spawn (also 0,0 here — there is no separate Overworld spawn coord store
+ * yet, so MVP returns to origin). Y is remapped to a safe altitude per
+ * target dimension (cavern mid-height in the Nether, surface-ish in the
+ * Overworld, central-island altitude in the End).
  */
 const NETHER_SCALE = 8;
 const NETHER_SPAWN_Y = 32;
 const OVERWORLD_SPAWN_Y = 64;
+const END_SPAWN_Y = 50;
+/** Central-island spawn (world coords) for Overworld→End travel. */
+const END_SPAWN_XZ = 0;
 
 export interface DimensionTravelContext {
   chunkManager: ChunkManager;
@@ -24,10 +35,13 @@ export interface DimensionTravelContext {
 }
 
 function targetY(dimension: DimensionId): number {
-  return dimension === DimensionId.NETHER ? NETHER_SPAWN_Y : OVERWORLD_SPAWN_Y;
+  if (dimension === DimensionId.NETHER) return NETHER_SPAWN_Y;
+  if (dimension === DimensionId.END) return END_SPAWN_Y;
+  return OVERWORLD_SPAWN_Y;
 }
 
-/** Remap XZ coordinates between dimensions using the 1:8 Nether scale. */
+/** Remap XZ coordinates between dimensions. Nether uses 1:8 scaling; End uses
+ *  a fixed central-island spawn (no scaling). Same-dimension is identity. */
 export function remapXZ(
   from: DimensionId,
   to: DimensionId,
@@ -40,6 +54,10 @@ export function remapXZ(
   if (from === DimensionId.NETHER && to === DimensionId.OVERWORLD) {
     return { x: x * NETHER_SCALE, z: z * NETHER_SCALE };
   }
+  // End travel is unscaled: always arrive at the central island (0,0), and
+  // return to Overworld origin (MVP — no separate Overworld spawn store yet).
+  if (to === DimensionId.END) return { x: END_SPAWN_XZ, z: END_SPAWN_XZ };
+  if (from === DimensionId.END) return { x: END_SPAWN_XZ, z: END_SPAWN_XZ };
   return { x, z };
 }
 
