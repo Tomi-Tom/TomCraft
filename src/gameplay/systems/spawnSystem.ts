@@ -283,6 +283,14 @@ export function spawnMob(
     territoryIntruder: null,
     symbiosisTarget: null,
     symbiosisTimer: 0,
+    flightTarget: { x: 0, y: 0, z: 0 },
+    homeY: 0,
+    orbitCenter: { x: 0, z: 0 },
+    orbitRadius: 0,
+    orbitAngle: 0,
+    orbitDir: 1,
+    chargeCooldown: 0,
+    perchTimer: 0,
   });
   const personality = pickPersonality();
   mobTags.set(entity, {
@@ -327,14 +335,14 @@ export function spawnEnderDragon(world: EcsWorld, x: number, y: number, z: numbe
   colliders.set(entity, { width: p.width, height: p.height, depth: p.width });
   healths.set(entity, { current: p.hp, max: p.hp });
   aiStates.set(entity, {
-    state: 'idle',
+    state: 'circle',
     target: Math.random() * Math.PI * 2,
     targetEntity: null,
-    timer: 1 + Math.random() * 3,
+    timer: 0,
     stuckTimer: 0,
-    wanderChangeTimer: 2 + Math.random() * 4,
+    wanderChangeTimer: 0,
     headYaw: 0,
-    lookTimer: 1 + Math.random() * 3,
+    lookTimer: 0,
     lastX: x,
     lastZ: z,
     headPitch: 0,
@@ -347,6 +355,14 @@ export function spawnEnderDragon(world: EcsWorld, x: number, y: number, z: numbe
     territoryIntruder: null,
     symbiosisTarget: null,
     symbiosisTimer: 0,
+    flightTarget: { x, y, z },
+    homeY: 55,
+    orbitCenter: { x: 0, z: 0 },
+    orbitRadius: 32,
+    orbitAngle: Math.random() * Math.PI * 2,
+    orbitDir: 1,
+    chargeCooldown: 0,
+    perchTimer: 0,
   });
   const personality = pickPersonality();
   mobTags.set(entity, {

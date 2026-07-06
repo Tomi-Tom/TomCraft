@@ -45,6 +45,7 @@ import type { Entity } from '../../core/ecs/entity';
 import { transforms } from '../../gameplay/components/transform';
 import { mobTags, type MobTag, type MobType } from '../../gameplay/components/mobTag';
 import { aiStates, type AiStateName } from '../../gameplay/components/aiState';
+import { makeAiState } from './helpers/aiStateFactory';
 import { createEcosystemSystem } from '../../gameplay/systems/ecosystemSystem';
 import { setIsNight } from '../../gameplay/systems/spawnSystem';
 import { updateSpatialIndex } from '../../gameplay/systems/entitySpatialIndex';
@@ -88,28 +89,7 @@ function placeMob(
   const e = world.spawn();
   transforms.set(e, { x, y: 64, z, rx: 0, ry: 0, rz: 0 });
   mobTags.set(e, defaultMob(mobOverrides));
-  aiStates.set(e, {
-    state: aiState,
-    target: 0,
-    targetEntity: null,
-    timer: 0,
-    stuckTimer: 0,
-    wanderChangeTimer: 0,
-    headYaw: 0,
-    lookTimer: 0,
-    lastX: x,
-    lastZ: z,
-    headPitch: 0,
-    lookTarget: null,
-    targetRy: 0,
-    avoidSide: null,
-    avoidTimer: 0,
-    nearestPrey: null,
-    nearestPredator: null,
-    territoryIntruder: null,
-    symbiosisTarget: null,
-    symbiosisTimer: 0,
-  });
+  aiStates.set(e, makeAiState({ state: aiState, lastX: x, lastZ: z }));
   return e;
 }
 

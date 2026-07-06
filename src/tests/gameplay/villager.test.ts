@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { transforms } from '../../gameplay/components/transform';
 import { velocities } from '../../gameplay/components/velocity';
-import { aiStates, type AiState } from '../../gameplay/components/aiState';
+import { aiStates } from '../../gameplay/components/aiState';
 import { mobTags } from '../../gameplay/components/mobTag';
 import { villagerTags, type VillagerTag } from '../../gameplay/components/villagerTag';
 import {
@@ -9,32 +9,7 @@ import {
   doVillagerWork,
   updateChildGrowth,
 } from '../../gameplay/systems/villagerAI';
-
-function makeAiState(overrides: Partial<AiState> = {}): AiState {
-  return {
-    state: 'idle',
-    target: 0,
-    targetEntity: null,
-    timer: 5,
-    stuckTimer: 0,
-    wanderChangeTimer: 0,
-    headYaw: 0,
-    lookTimer: 0,
-    lastX: 0,
-    lastZ: 0,
-    headPitch: 0,
-    lookTarget: null,
-    targetRy: 0,
-    avoidSide: null,
-    avoidTimer: 0,
-    nearestPrey: null,
-    nearestPredator: null,
-    territoryIntruder: null,
-    symbiosisTarget: null,
-    symbiosisTimer: 0,
-    ...overrides,
-  };
-}
+import { makeAiState } from './helpers/aiStateFactory';
 
 function makeVillagerTag(overrides: Partial<VillagerTag> = {}): VillagerTag {
   return {

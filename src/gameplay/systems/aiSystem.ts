@@ -69,6 +69,13 @@ const PRIORITY: Record<AiStateName, number> = {
   curious: 15,
   wander: 10,
   idle: 0,
+  // Dragon flight states (P3-5) — the dragon is filtered out of updateMobAI
+  // before tryTransition runs, so these priorities are never consulted; the
+  // Record<AiStateName, number> just needs to be exhaustive for tsc.
+  circle: 0,
+  charge: 80,
+  perch_dragon: 0,
+  land: 0,
 };
 
 // Counter for evaluateNeeds throttle (0.5s interval)
@@ -106,7 +113,7 @@ export function createAiSystem(cm?: ChunkManager): System {
   };
 }
 
-function getPlayerPos(): Pos | null {
+export function getPlayerPos(): Pos | null {
   const p = queryEntities([transforms, playerTags]);
   return p.length ? (transforms.get(p[0]) ?? null) : null;
 }
@@ -332,6 +339,10 @@ function updateMobAI(
   const tf = transforms.get(entity),
     vel = velocities.get(entity);
   if (!ai || !mob || !tf || !vel) return;
+  // Boss dragon is driven exclusively by dragonBossSystem (P3-5) — skip generic
+  // AI to avoid double-update (terrestrial transitions + checkStuck would
+  // corrupt the 3D flight). The dragon keeps its AiState for the boss system.
+  if (mob.isBoss && mob.mobType === 'ender_dragon') return;
   ai.timer = Math.max(0, ai.timer - dt);
   const dist = pp ? hDist(tf, pp) : Infinity;
 
