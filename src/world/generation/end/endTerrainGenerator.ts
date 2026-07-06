@@ -15,7 +15,7 @@
  * inter-chunks.
  */
 
-import { CHUNK_WIDTH, CHUNK_DEPTH } from '../../../core/utils/constants';
+import { CHUNK_WIDTH, CHUNK_DEPTH, CHUNK_HEIGHT } from '../../../core/utils/constants';
 import { NoiseGenerator } from '../../../core/math/noise';
 import { BlockType } from '../../block/blockType';
 import type { Chunk } from '../../chunk/chunk';
@@ -26,6 +26,14 @@ import {
   dimensionSeed,
   type DimensionGenerator,
 } from '../../dimension/dimensionId';
+import {
+  buildEndPillars,
+  buildEndCrystals,
+  END_CENTER_X,
+  END_CENTER_Z,
+  PILLAR_BASE_Y,
+} from './endStructures';
+import type { StructureBlock } from '../structureBlueprints';
 
 // Bornes verticales des îles End (compressé à CHUNK_HEIGHT=64).
 const ISLAND_MIN_Y = 40;
@@ -127,6 +135,40 @@ function placeSecondaryIslands(
   }
 }
 
+// Les structures (piliers + cristaux) ne se placent que sur l'île centrale,
+// donc uniquement sur les chunks proches de (0,0). Au-delà, rien (sinon les
+// piliers flotteraient dans le vide autour des îles flottantes aléatoires).
+const STRUCTURES_CHUNK_RANGE = 1;
+
+/**
+ * Pose les piliers d'obsidienne et cristaux End sur l'île centrale.
+ *
+ * Ne s'active que pour les chunks proches de (0,0) (|cx|, |cz| <=
+ * `STRUCTURES_CHUNK_RANGE`). Les piliers sont générés en coords relatives
+ * (rx,rz centrés sur le centre de l'île, ry=0 = base ~y=48), puis traduits
+ * en coords monde ; seuls les blocs tombant dans le chunk courant sont posés.
+ * Les blocs hors-bornes (y >= CHUNK_HEIGHT) sont ignorés.
+ */
+function placeEndStructures(chunk: Chunk, seed: number): void {
+  const { cx, cz } = chunk;
+  if (Math.abs(cx) > STRUCTURES_CHUNK_RANGE || Math.abs(cz) > STRUCTURES_CHUNK_RANGE) return;
+
+  const baseX = cx * CHUNK_WIDTH;
+  const baseZ = cz * CHUNK_DEPTH;
+  const allBlocks: StructureBlock[] = [...buildEndPillars(seed), ...buildEndCrystals(seed)];
+
+  for (const s of allBlocks) {
+    const wx = END_CENTER_X + s.rx;
+    const wz = END_CENTER_Z + s.rz;
+    const wy = PILLAR_BASE_Y + s.ry;
+    const x = wx - baseX;
+    const z = wz - baseZ;
+    if (x < 0 || x >= CHUNK_WIDTH || z < 0 || z >= CHUNK_DEPTH) continue;
+    if (wy < 0 || wy >= CHUNK_HEIGHT) continue;
+    chunk.setBlock(x, wy, z, s.type);
+  }
+}
+
 /**
  * Remplit un chunk End. Déterministe : même (chunk, seed) -> même résultat.
  *
@@ -150,6 +192,8 @@ export function generateEnd(chunk: Chunk, seed: number): TerrainResult {
       placeSecondaryIslands(chunk, noise, x, z, wx, wz);
     }
   }
+
+  placeEndStructures(chunk, eSeed);
   return EMPTY_RESULT;
 }
 
