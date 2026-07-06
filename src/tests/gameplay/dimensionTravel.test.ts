@@ -46,6 +46,20 @@ describe('remapXZ', () => {
     const back = remapXZ(DimensionId.NETHER, DimensionId.OVERWORLD, nether.x, nether.z);
     expect(back).toEqual({ x: 80, z: 80 });
   });
+
+  it('Overworld→End snaps to the central-island spawn (0,0), no scaling', () => {
+    expect(remapXZ(DimensionId.OVERWORLD, DimensionId.END, 123, -456)).toEqual({
+      x: 0,
+      z: 0,
+    });
+  });
+
+  it('End→Overworld returns to origin (0,0) for MVP', () => {
+    expect(remapXZ(DimensionId.END, DimensionId.OVERWORLD, 42, 7)).toEqual({
+      x: 0,
+      z: 0,
+    });
+  });
 });
 
 function makeCtx(playerEntity: number): {
