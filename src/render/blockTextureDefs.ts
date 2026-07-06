@@ -178,6 +178,12 @@ const ROADMAP_ALLFACES_BLOCKS: readonly [BlockType, string][] = [
   [BlockType.HONEYCOMB_BLOCK, 'honeycomb_block'],
   [BlockType.SOUL_SAND, 'soul_sand'],
   [BlockType.SOUL_SOIL, 'soul_soil'],
+  // ── End dimension blocks (P3-1) ── temporary textures reusing end_stone
+  // until dedicated End textures ship.
+  [BlockType.END_PORTAL_FRAME, 'end_stone'],
+  [BlockType.DRAGON_EGG, 'end_stone'],
+  [BlockType.END_CRYSTAL, 'end_stone'],
+  [BlockType.END_PORTAL, 'end_stone'],
 ];
 
 function registerRoadmapBlocks(r: TexRegistrar): void {

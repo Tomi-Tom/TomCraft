@@ -49,6 +49,10 @@ const NEUTRAL_TYPES: MobType[] = ['wolf', 'bear', 'bee', 'golem', 'snake'];
 export const NETHER_HOSTILE: MobType[] = ['blaze', 'ghast', 'wither_skeleton', 'magma_cube'];
 export const NETHER_NEUTRAL: MobType[] = ['zombified_piglin', 'piglin'];
 
+// End mob list (P3-1). Only enderman for now — endermite/shulker arrive
+// avec les meshes End. No passive/neutral mobs in the End vanilla.
+export const END_HOSTILE: MobType[] = ['enderman'];
+
 const FLYING_TYPES = new Set<MobType>(['bat', 'bird', 'bee', 'ghost', 'blaze', 'ghast']);
 const VARIANT_TYPES = new Set<MobType>(['fish', 'bird']);
 
@@ -142,10 +146,8 @@ export function pickCategory(): MobType[] {
     if (r < 0.7) return NETHER_HOSTILE;
     return NETHER_NEUTRAL;
   }
-  // TODO(end): once the End dimension is implemented, give it a dedicated
-  // mob list (enderman, shulker, endermite, ...). For now, default to the
-  // Overworld hostile list as a placeholder.
-  if (dim === DimensionId.END) return HOSTILE_TYPES;
+  // End: enderman only for now (endermite/shulker à venir avec les meshes).
+  if (dim === DimensionId.END) return END_HOSTILE;
   // Overworld: existing behavior (preserved for test compatibility).
   const r = Math.random();
   if (isNightTime) {
