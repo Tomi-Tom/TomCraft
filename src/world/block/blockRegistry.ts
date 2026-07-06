@@ -191,6 +191,10 @@ register(BlockType.BLUE_ICE, true, false, false, 2.8, 2);
 register(BlockType.HONEYCOMB_BLOCK, true, false, false, 0.6, 2);
 register(BlockType.SOUL_SAND, true, false, false, 0.5, 2);
 register(BlockType.SOUL_SOIL, true, false, false, 0.5, 2);
+// Portal frame: non-solid, transparent, emits dim light. Indestructible
+// (-1 hardness). Reuses the obsidian atlas slot for now; a dedicated portal
+// texture will be wired in a follow-up.
+register(BlockType.PORTAL, false, true, false, -1, 18, 11);
 for (let i = 0; i < 8; i++) register(BlockType.WHEAT_0 + i, false, true, true, 0.0, 27);
 register(BlockType.SIGN, false, true, false, 1.0, 63);
 for (const def of REDSTONE_BLOCK_DEFS)

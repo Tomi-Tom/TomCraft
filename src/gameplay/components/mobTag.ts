@@ -26,7 +26,14 @@ export type MobType =
   | 'golem'
   | 'snake'
   | 'villager'
-  | 'iron_golem';
+  | 'iron_golem'
+  // Nether mobs (Phase 7.C)
+  | 'blaze'
+  | 'ghast'
+  | 'zombified_piglin'
+  | 'wither_skeleton'
+  | 'piglin'
+  | 'magma_cube';
 
 export type Personality = 'curious' | 'timid' | 'aggressive' | 'lazy' | 'social';
 

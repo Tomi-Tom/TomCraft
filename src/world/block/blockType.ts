@@ -221,4 +221,6 @@ export enum BlockType {
   BRICKS = 188,
   // ── Villager trading ──
   EMERALD = 173,
+  // ── Dimension portals ──
+  PORTAL = 213,
 }
