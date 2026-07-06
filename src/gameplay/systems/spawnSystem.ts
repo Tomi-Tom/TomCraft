@@ -15,6 +15,7 @@ import { rollAccessories } from '../../render/systems/accessoryBuilder';
 import { getTerritoryRadius } from '../data/foodChain';
 import type { EventBus } from '../../core/events/eventBus';
 import { MIN_SPAWN_DIST, MAX_SPAWN_DIST } from '../data/gameplayConstants';
+import { DimensionId } from '../../world/dimension/dimensionId';
 
 const MAX_MOBS = 50;
 const SPAWN_INTERVAL = 3.0;
@@ -44,7 +45,11 @@ const PASSIVE_TYPES: MobType[] = [
 ];
 const NEUTRAL_TYPES: MobType[] = ['wolf', 'bear', 'bee', 'golem', 'snake'];
 
-const FLYING_TYPES = new Set<MobType>(['bat', 'bird', 'bee', 'ghost']);
+// Nether mob lists (Phase 7.C). No passive mobs in the Nether for MVP.
+export const NETHER_HOSTILE: MobType[] = ['blaze', 'ghast', 'wither_skeleton', 'magma_cube'];
+export const NETHER_NEUTRAL: MobType[] = ['zombified_piglin', 'piglin'];
+
+const FLYING_TYPES = new Set<MobType>(['bat', 'bird', 'bee', 'ghost', 'blaze', 'ghast']);
 const VARIANT_TYPES = new Set<MobType>(['fish', 'bird']);
 
 interface MobPreset {
@@ -56,6 +61,8 @@ interface MobPreset {
   speed: number;
 }
 
+// TODO(mesh): Nether mob meshes (blaze/ghast/zombified_piglin/wither_skeleton/piglin/magma_cube).
+// Until then, Nether mobs fall back to the default mesh in mobMeshBuilder.
 const PRESETS: Record<MobType, MobPreset> = {
   zombie: { hp: 20, width: 0.6, height: 1.9, damage: 3, detection: 16, speed: 2.1 },
   skeleton: { hp: 20, width: 0.6, height: 1.9, damage: 2, detection: 16, speed: 2.1 },
@@ -83,6 +90,13 @@ const PRESETS: Record<MobType, MobPreset> = {
   snake: { hp: 10, width: 0.3, height: 0.25, damage: 3, detection: 12, speed: 2.4 },
   villager: { hp: 20, width: 0.6, height: 1.9, damage: 0, detection: 8, speed: 1.2 },
   iron_golem: { hp: 100, width: 1.4, height: 2.7, damage: 7, detection: 16, speed: 1.0 },
+  // Nether mobs (Phase 7.C)
+  blaze: { hp: 20, width: 0.6, height: 1.8, damage: 6, detection: 16, speed: 1.0 },
+  ghast: { hp: 10, width: 4.0, height: 4.0, damage: 17, detection: 28, speed: 1.0 },
+  zombified_piglin: { hp: 20, width: 0.6, height: 1.95, damage: 5, detection: 16, speed: 2.1 },
+  wither_skeleton: { hp: 20, width: 0.7, height: 2.4, damage: 4, detection: 16, speed: 2.4 },
+  piglin: { hp: 16, width: 0.6, height: 1.95, damage: 5, detection: 16, speed: 2.1 },
+  magma_cube: { hp: 16, width: 0.8, height: 0.8, damage: 4, detection: 12, speed: 1.2 },
 };
 
 const PERSONALITY_WEIGHTS: [Personality, number][] = [
@@ -120,7 +134,19 @@ export function createSpawnSystem(world: EcsWorld, cm?: ChunkManager, bus?: Even
   };
 }
 
-function pickCategory(): MobType[] {
+export function pickCategory(): MobType[] {
+  const dim = getPlayerDimension();
+  if (dim === DimensionId.NETHER) {
+    // No day/night cycle in the Nether — ignore isNightTime.
+    const r = Math.random();
+    if (r < 0.7) return NETHER_HOSTILE;
+    return NETHER_NEUTRAL;
+  }
+  // TODO(end): once the End dimension is implemented, give it a dedicated
+  // mob list (enderman, shulker, endermite, ...). For now, default to the
+  // Overworld hostile list as a placeholder.
+  if (dim === DimensionId.END) return HOSTILE_TYPES;
+  // Overworld: existing behavior (preserved for test compatibility).
   const r = Math.random();
   if (isNightTime) {
     if (r < 0.5) return HOSTILE_TYPES;
@@ -180,6 +206,17 @@ function getPlayerPos(): { x: number; y: number; z: number } | null {
   const players = queryEntities([transforms, playerTags]);
   if (players.length === 0) return null;
   return transforms.get(players[0]) ?? null;
+}
+
+/**
+ * Returns the current dimension of the local player, defaulting to Overworld
+ * when no player entity exists or the playerTag has no `dimension` set.
+ * Used by `pickCategory` to select the dimension-appropriate mob list.
+ */
+export function getPlayerDimension(): DimensionId {
+  const players = queryEntities([transforms, playerTags]);
+  if (players.length === 0) return DimensionId.OVERWORLD;
+  return playerTags.get(players[0])?.dimension ?? DimensionId.OVERWORLD;
 }
 
 function findSpawnPos(center: {

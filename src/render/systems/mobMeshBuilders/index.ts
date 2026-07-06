@@ -53,6 +53,13 @@ export const MOB_COLORS: Record<MobType, number> = {
   snake: 0x4a8844,
   villager: 0x7a5230,
   iron_golem: 0xaaaaaa,
+  // Nether mobs (Phase 7.C) — placeholder colors until dedicated meshes land.
+  blaze: 0xfff2a8,
+  ghast: 0xf0f0f0,
+  zombified_piglin: 0x9c6b4a,
+  wither_skeleton: 0x1a1a1a,
+  piglin: 0xd4a373,
+  magma_cube: 0x8b0000,
 };
 
 export const MOB_HEIGHT: Record<MobType, number> = {
@@ -82,6 +89,13 @@ export const MOB_HEIGHT: Record<MobType, number> = {
   snake: 0.25,
   villager: 1.8,
   iron_golem: 2.5,
+  // Nether mobs (Phase 7.C) — placeholder heights matching PRESETS.
+  blaze: 1.8,
+  ghast: 4.0,
+  zombified_piglin: 1.95,
+  wither_skeleton: 2.4,
+  piglin: 1.95,
+  magma_cube: 0.8,
 };
 
 const QUADRUPEDS = new Set<MobType>([
@@ -104,7 +118,7 @@ const HUMANOIDS = new Set<MobType>([
   'villager',
   'iron_golem',
 ]);
-const FLYERS = new Set<MobType>(['bat', 'bird', 'bee', 'ghost']);
+const FLYERS = new Set<MobType>(['bat', 'bird', 'bee', 'ghost', 'blaze', 'ghast']);
 
 export function isQuadruped(t: MobType): boolean {
   return QUADRUPEDS.has(t);
@@ -118,6 +132,9 @@ export function isFlyer(t: MobType): boolean {
   return FLYERS.has(t);
 }
 
+// TODO(mesh): Nether mob meshes (blaze/ghast/zombified_piglin/wither_skeleton/
+// piglin/magma_cube). Until dedicated builders land, each Nether mob maps to a
+// best-effort fallback builder so the entity still renders in-world.
 const BUILDERS: Record<MobType, (variant?: number) => THREE.Group> = {
   zombie: buildZombie,
   skeleton: buildSkeleton,
@@ -145,6 +162,14 @@ const BUILDERS: Record<MobType, (variant?: number) => THREE.Group> = {
   snake: buildSnake,
   villager: buildVillager,
   iron_golem: buildIronGolem,
+  // Nether mobs (Phase 7.C) — placeholder builders, replaced by dedicated
+  // meshes in a later task.
+  blaze: buildGhost,
+  ghast: buildGhost,
+  zombified_piglin: buildZombie,
+  wither_skeleton: buildSkeleton,
+  piglin: buildZombie,
+  magma_cube: buildSlime,
 };
 
 export function buildMobMesh(mt: MobType, variant?: number): THREE.Group {
