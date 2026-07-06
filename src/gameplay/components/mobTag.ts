@@ -33,7 +33,9 @@ export type MobType =
   | 'zombified_piglin'
   | 'wither_skeleton'
   | 'piglin'
-  | 'magma_cube';
+  | 'magma_cube'
+  // End boss (P3-4)
+  | 'ender_dragon';
 
 export type Personality = 'curious' | 'timid' | 'aggressive' | 'lazy' | 'social';
 
@@ -53,6 +55,12 @@ export interface MobTag {
   homeZ: number;
   territoryRadius: number;
   packId: number;
+  /**
+   * Boss flag reserved for P3-5/P3-6 (boss health bar, special loot, fight
+   * phasing). Not consumed by combat/AI yet — kept optional so existing mobs
+   * keep their plain MobTag shape.
+   */
+  isBoss?: boolean;
 }
 
 export const mobTags = new ComponentStore<MobTag>();

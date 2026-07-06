@@ -25,6 +25,7 @@ import {
 } from './passiveMeshes';
 import { buildWolf, buildBear, buildBee, buildGolem, buildSnake } from './neutralMeshes';
 import { buildVillager, buildIronGolem } from './villagerMeshes';
+import { buildEnderDragon } from './enderDragonMesh';
 
 export const MOB_COLORS: Record<MobType, number> = {
   zombie: 0x6fbf5e,
@@ -60,6 +61,8 @@ export const MOB_COLORS: Record<MobType, number> = {
   wither_skeleton: 0x1a1a1a,
   piglin: 0xd4a373,
   magma_cube: 0x8b0000,
+  // End boss (P3-4) — noir violacé.
+  ender_dragon: 0x1a0a2a,
 };
 
 export const MOB_HEIGHT: Record<MobType, number> = {
@@ -96,6 +99,8 @@ export const MOB_HEIGHT: Record<MobType, number> = {
   wither_skeleton: 2.4,
   piglin: 1.95,
   magma_cube: 0.8,
+  // End boss (P3-4) — hauteur du preset (8).
+  ender_dragon: 8,
 };
 
 const QUADRUPEDS = new Set<MobType>([
@@ -118,7 +123,7 @@ const HUMANOIDS = new Set<MobType>([
   'villager',
   'iron_golem',
 ]);
-const FLYERS = new Set<MobType>(['bat', 'bird', 'bee', 'ghost', 'blaze', 'ghast']);
+const FLYERS = new Set<MobType>(['bat', 'bird', 'bee', 'ghost', 'blaze', 'ghast', 'ender_dragon']);
 
 export function isQuadruped(t: MobType): boolean {
   return QUADRUPEDS.has(t);
@@ -170,6 +175,8 @@ const BUILDERS: Record<MobType, (variant?: number) => THREE.Group> = {
   wither_skeleton: buildSkeleton,
   piglin: buildZombie,
   magma_cube: buildSlime,
+  // End boss (P3-4) — dedicated mesh.
+  ender_dragon: buildEnderDragon,
 };
 
 export function buildMobMesh(mt: MobType, variant?: number): THREE.Group {
