@@ -10,11 +10,13 @@ import type {
 import { propagateLight } from '../lighting/lightMap';
 import { DimensionId, getDimension, dimensionSeed } from '../dimension/dimensionId';
 import { registerOverworldDimension } from '../dimension/overworldDimension';
+import { registerNetherDimension } from '../generation/nether/netherTerrainGenerator';
 
-// Ensure the Overworld generator is available in the worker thread before any
-// chunk request is processed. Other dimensions register their own generators
-// alongside this call (see netherDimension.ts / endDimension.ts).
+// Ensure every dimension generator is available in the worker thread before
+// any chunk request is processed. The main thread dispatches by DimensionId;
+// the worker resolves the generator from the same registry.
 registerOverworldDimension();
+registerNetherDimension();
 
 export interface ChunkWorkerRequest {
   cx: number;
