@@ -39,7 +39,7 @@ import { Chunk } from '../../world/chunk/chunk';
 import { BlockType } from '../../world/block/blockType';
 import { EcsWorld } from '../../core/ecs/world';
 import { transforms } from '../../gameplay/components/transform';
-import { healths, IFRAME_DURATION } from '../../gameplay/components/health';
+import { healths } from '../../gameplay/components/health';
 import { playerTags } from '../../gameplay/components/playerTag';
 import { activateTNT, createTNTSystem } from '../../gameplay/systems/tntSystem';
 
@@ -215,19 +215,19 @@ describe('radial damage to entities with health', () => {
     return e;
   }
 
-  it('a mob at the epicentre takes the full 20 damage', () => {
+  it('a mob at the epicentre takes the full 20 damage and dies', () => {
     const e = spawnMob(8, 30, 8);
+    let died = 0;
+    bus.on<{ entity: number }>('EntityDied', () => {
+      died++;
+    });
     activateTNT(8, 30, 8, 0);
     const sys = createTNTSystem(ecs, cm, bus);
     sys.update(0.016);
 
-    const hp = healths.get(e);
-    expect(hp).toBeDefined();
-    if (!hp) return;
-    expect(hp.current).toBe(0);
-    // Iframes are stamped on hit so the same blast doesn't tick twice
-    // through some other code path; pin the stamp.
-    expect(hp.iframeCooldown).toBe(IFRAME_DURATION);
+    // Full 20 damage on a 20-HP mob → death: despawned, EntityDied emitted once.
+    expect(healths.has(e)).toBe(false);
+    expect(died).toBe(1);
   });
 
   it('falls off with distance: a mob at d=2 takes (1-2/4)*20 = 10 damage', () => {

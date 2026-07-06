@@ -7,8 +7,13 @@ import { worldToChunk, worldToLocal } from '../../world/chunk/chunkCoord';
 import { CHUNK_HEIGHT } from '../../core/utils/constants';
 import { queryEntities } from '../../core/ecs/query';
 import { transforms } from '../components/transform';
+import { velocities } from '../components/velocity';
+import { colliders } from '../components/collider';
 import { playerTags } from '../components/playerTag';
 import { healths, IFRAME_DURATION } from '../components/health';
+import { mobTags } from '../components/mobTag';
+import { aiStates } from '../components/aiState';
+import { accessoryTags } from '../components/accessoryTag';
 import type { ParticleSystemState } from '../../render/effects/particles';
 import { spawnBlockBreak } from '../../render/effects/particles';
 
@@ -42,7 +47,12 @@ function setBlock(cm: ChunkManager, wx: number, wy: number, wz: number, bt: Bloc
   if (chunk) chunk.setBlock(worldToLocal(wx), wy, worldToLocal(wz), bt);
 }
 
-function explode(
+/** Detonate an explosion at a world position: destroy blocks, apply area
+ *  damage, spawn particles, and emit an `Explosion` event for the camera
+ *  shake. Exported so `projectileSystem` fireballs can reuse it (P3-6).
+ *  `shooter` (default -1 = none) is excluded from the area damage so a mob
+ *  never blows itself up with its own fireball. */
+export function explodeAt(
   cm: ChunkManager,
   bus: EventBus,
   ecs: EcsWorld,
@@ -50,9 +60,17 @@ function explode(
   wy: number,
   wz: number,
   radius = 4,
+  shooter = -1,
 ): void {
-  destroyBlocks(cm, bus, wx, wy, wz, radius);
-  damageEntities(ecs, wx, wy, wz, radius);
+  // Snap to the containing block cell so block destruction (which indexes the
+  // chunk array by integer coords) always hits real blocks, even when the
+  // caller passes a floating-point impact position (e.g. a fireball's mid-air
+  // collision point).
+  const bx = Math.floor(wx);
+  const by = Math.floor(wy);
+  const bz = Math.floor(wz);
+  destroyBlocks(cm, bus, bx, by, bz, radius);
+  damageEntities(ecs, bus, wx, wy, wz, radius, shooter);
   spawnExplosionParticles(wx, wy, wz);
   const shakeIntensity = computeShakeIntensity(wx, wy, wz, radius);
   bus.emit('Explosion', { x: wx, y: wy, z: wz, shakeIntensity });
@@ -83,20 +101,53 @@ function destroyBlocks(
       }
 }
 
-function damageEntities(_ecs: EcsWorld, wx: number, wy: number, wz: number, radius: number): void {
+/** Apply falloff area damage to every entity in range (except the shooter).
+ *  Emits `MobHurt` + `EntityDied`, despawns and cleans up a mob whose HP hit 0
+ *  — explosions are the dragon fireball's primary kill path, so without this a
+ *  mob reduced to 0 HP would linger as a zero-HP "zombie" entity (still
+ *  rendered, still queried by AI/collisions) with no death event. Mirrors the
+ *  death handling in `combatSystem.applyDamage`. */
+function damageEntities(
+  ecs: EcsWorld,
+  bus: EventBus,
+  wx: number,
+  wy: number,
+  wz: number,
+  radius: number,
+  shooter: number,
+): void {
   const targets = queryEntities([transforms, healths]);
   for (const e of targets) {
+    if (e === shooter) continue; // anti self-damage (P3-6 fireball shooter)
     const tf = transforms.get(e);
     if (!tf) continue;
     const dist = Math.sqrt((tf.x - wx) ** 2 + (tf.y - wy) ** 2 + (tf.z - wz) ** 2);
     if (dist > radius) continue;
     const hp = healths.get(e);
     if (!hp) continue;
+    if ((hp.iframeCooldown ?? 0) > 0) continue; // respect i-frames, like melee/arrow
     const dmg = Math.round((1 - dist / radius) * 20);
     if (dmg <= 0) continue;
     hp.current = Math.max(0, hp.current - dmg);
     hp.iframeCooldown = IFRAME_DURATION;
+    const mob = mobTags.get(e);
+    if (mob) bus.emit('MobHurt', { entity: e, mobType: mob.mobType });
+    if (hp.current <= 0) {
+      bus.emit('EntityDied', { entity: e });
+      ecs.despawn(e);
+      cleanupExplosionVictim(e);
+    }
   }
+}
+
+function cleanupExplosionVictim(entity: number): void {
+  transforms.remove(entity);
+  velocities.remove(entity);
+  healths.remove(entity);
+  mobTags.remove(entity);
+  aiStates.remove(entity);
+  colliders.remove(entity);
+  accessoryTags.remove(entity);
 }
 
 function spawnExplosionParticles(wx: number, wy: number, wz: number): void {
@@ -129,7 +180,7 @@ export function createTNTSystem(ecs: EcsWorld, cm: ChunkManager, bus: EventBus):
         activeTNTs[i].timer -= dt;
         if (activeTNTs[i].timer <= 0) {
           const t = activeTNTs.splice(i, 1)[0];
-          explode(cm, bus, ecs, t.x, t.y, t.z);
+          explodeAt(cm, bus, ecs, t.x, t.y, t.z);
         }
       }
     },

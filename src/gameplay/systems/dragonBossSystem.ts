@@ -1,17 +1,19 @@
 /**
- * Dedicated driver for the Ender Dragon boss (P3-5).
+ * Dedicated driver for the Ender Dragon boss (P3-5, P3-6).
  *
  * The generic `aiSystem` filters the dragon out of its terrestrial loop
  * (`mob.isBoss && mobType === 'ender_dragon'` guard in `updateMobAI`); this
  * system is the sole owner of the dragon's flight state machine
- * (circle ↔ charge ↔ land → perch_dragon → circle).
+ * (circle ↔ charge ↔ fireball ↔ land → perch_dragon → circle).
  *
  * Behaviors live in `aiDragon.ts` (three-free). Ground detection for
- * perch/land goes through `heightAt`, injected from the ChunkManager so the
- * behavior module imports neither Three.js nor the chunk layer.
+ * perch/land goes through `heightAt`, and fireball launching through `shoot`,
+ * both injected here so the behavior module imports neither Three.js, the
+ * chunk layer, nor the projectile layer.
  */
 
 import type { System } from '../../core/ecs/system';
+import type { EcsWorld } from '../../core/ecs/world';
 import { queryEntities } from '../../core/ecs/query';
 import { transforms } from '../components/transform';
 import { velocities } from '../components/velocity';
@@ -22,13 +24,17 @@ import { isSolid } from '../../world/block/blockRegistry';
 import { worldToChunk, worldToLocal } from '../../world/chunk/chunkCoord';
 import { CHUNK_HEIGHT } from '../../core/utils/constants';
 import type { ChunkManager } from '../../world/chunk/chunkManager';
+import { shootFireball } from './projectileSystem';
 import {
   doCircle,
   doCharge,
   doPerchDragon,
   doLand,
+  doFireball,
   DRAGON_CHARGE_DURATION,
   DRAGON_CHARGE_COOLDOWN,
+  DRAGON_FIREBALL_RANGE,
+  DRAGON_FIREBALL_MIN_RANGE,
   type DragonCtx,
   type DragonPos,
   type DragonTf,
@@ -37,7 +43,7 @@ import {
 
 type Pos = DragonPos;
 
-export function createDragonBossSystem(cm?: ChunkManager): System {
+export function createDragonBossSystem(ecs: EcsWorld, cm?: ChunkManager): System {
   const heightAt = makeHeightAt(cm);
   return {
     name: 'dragon_boss',
@@ -45,9 +51,7 @@ export function createDragonBossSystem(cm?: ChunkManager): System {
       const dragons = queryEntities([transforms, velocities, aiStates, mobTags]);
       if (dragons.length === 0) return;
       const pp = getPlayerPos();
-      for (const e of dragons) {
-        stepDragon(e, dt, pp, heightAt);
-      }
+      for (const e of dragons) stepDragon(e, ecs, dt, pp, heightAt);
     },
   };
 }
@@ -55,6 +59,7 @@ export function createDragonBossSystem(cm?: ChunkManager): System {
 /** Update one dragon entity: cooldowns, state transitions, then behavior. */
 function stepDragon(
   entity: number,
+  ecs: EcsWorld,
   dt: number,
   pp: Pos | null,
   heightAt: (x: number, z: number) => number | null,
@@ -67,7 +72,16 @@ function stepDragon(
   if (!(mob.isBoss && mob.mobType === 'ender_dragon')) return;
   tickCooldowns(ai, dt);
   transitionDragon(ai, mob, tf as DragonTf, pp);
-  runBehavior({ ai, mob, tf: tf as DragonTf, vel: vel as DragonVel, pp, dt, heightAt });
+  runBehavior({
+    ai,
+    mob,
+    tf: tf as DragonTf,
+    vel: vel as DragonVel,
+    pp,
+    dt,
+    heightAt,
+    shoot: (x, y, z, dx, dy, dz) => shootFireball(ecs, x, y, z, dx, dy, dz, entity),
+  });
 }
 
 /** Decrement the dragon's timers each frame. */
@@ -75,9 +89,10 @@ function tickCooldowns(ai: AiState, dt: number): void {
   ai.timer = Math.max(0, ai.timer - dt);
   ai.chargeCooldown = Math.max(0, ai.chargeCooldown - dt);
   ai.perchTimer = Math.max(0, ai.perchTimer - dt);
+  ai.fireballCooldown = Math.max(0, ai.fireballCooldown - dt);
 }
 
-/** State machine: circle → charge → circle/land → perch_dragon → circle. */
+/** State machine: circle → charge/fireball → circle/land → perch_dragon → circle. */
 function transitionDragon(ai: AiState, mob: MobTag, tf: DragonTf, pp: Pos | null): void {
   if (ai.state === 'circle') {
     fromCircle(ai, mob, tf, pp);
@@ -86,18 +101,31 @@ function transitionDragon(ai: AiState, mob: MobTag, tf: DragonTf, pp: Pos | null
   } else if (ai.state === 'perch_dragon') {
     fromPerch(ai);
   }
+  // 'fireball' and 'land' self-terminate inside their behavior.
 }
 
-/** circle → charge when the player is in range and the cooldown is ready;
- *  occasionally → land to perch. */
+/** circle → fireball (ranged) or charge (melee) when the player is in range;
+ *  occasionally → land to perch. Fireball is preferred at range, charge up close. */
 function fromCircle(ai: AiState, mob: MobTag, tf: DragonTf, pp: Pos | null): void {
   const dist = pp ? Math.hypot(pp.x - tf.x, pp.y - tf.y, pp.z - tf.z) : Infinity;
+  if (canFireball(ai, dist)) {
+    ai.state = 'fireball';
+    return;
+  }
   if (dist < mob.detectionRange && ai.chargeCooldown <= 0) {
     ai.state = 'charge';
     ai.timer = DRAGON_CHARGE_DURATION;
   } else if (Math.random() < 0.01 && ai.perchTimer <= 0) {
     ai.state = 'land';
   }
+}
+
+/** Fireball is ready when the cooldown is down and the player is within the
+ *  ranged band (far enough to not charge, close enough to hit). */
+function canFireball(ai: AiState, dist: number): boolean {
+  return (
+    ai.fireballCooldown <= 0 && dist <= DRAGON_FIREBALL_RANGE && dist > DRAGON_FIREBALL_MIN_RANGE
+  );
 }
 
 /** charge → circle when the charge timer expires; 25% chance to perch. */
@@ -124,6 +152,9 @@ function runBehavior(ctx: DragonCtx): void {
       break;
     case 'charge':
       doCharge(ctx);
+      break;
+    case 'fireball':
+      doFireball(ctx);
       break;
     case 'perch_dragon':
       doPerchDragon(ctx);

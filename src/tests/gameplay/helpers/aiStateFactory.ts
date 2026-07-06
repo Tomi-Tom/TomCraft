@@ -39,6 +39,7 @@ export function makeAiState(overrides: Partial<AiState> = {}): AiState {
     orbitDir: 1,
     chargeCooldown: 0,
     perchTimer: 0,
+    fireballCooldown: 0,
     ...overrides,
   };
 }

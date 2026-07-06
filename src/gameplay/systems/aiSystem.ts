@@ -76,6 +76,7 @@ const PRIORITY: Record<AiStateName, number> = {
   charge: 80,
   perch_dragon: 0,
   land: 0,
+  fireball: 80,
 };
 
 // Counter for evaluateNeeds throttle (0.5s interval)
