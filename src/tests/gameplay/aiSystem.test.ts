@@ -1,8 +1,7 @@
-/* eslint-disable max-lines */
 import { describe, it, expect, beforeEach } from 'vitest';
 import { transforms } from '../../gameplay/components/transform';
 import { velocities } from '../../gameplay/components/velocity';
-import { aiStates, type AiState } from '../../gameplay/components/aiState';
+import { aiStates } from '../../gameplay/components/aiState';
 import { mobTags, type MobTag } from '../../gameplay/components/mobTag';
 import { playerTags } from '../../gameplay/components/playerTag';
 import { villagerTags } from '../../gameplay/components/villagerTag';
@@ -11,34 +10,9 @@ import { setIsNight } from '../../gameplay/systems/spawnSystem';
 import { groundedMap } from '../../gameplay/systems/collisionSystem';
 import { updateSpatialIndex } from '../../gameplay/systems/entitySpatialIndex';
 import { EcsWorld } from '../../core/ecs/world';
+import { makeAiState } from './helpers/aiStateFactory';
 
 // ── Helpers ─────────────────────────────────────────────────────────────────
-
-function makeAiState(overrides: Partial<AiState> = {}): AiState {
-  return {
-    state: 'idle',
-    target: 0,
-    targetEntity: null,
-    timer: 5,
-    stuckTimer: 0,
-    wanderChangeTimer: 0,
-    headYaw: 0,
-    lookTimer: 0,
-    lastX: 0,
-    lastZ: 0,
-    headPitch: 0,
-    lookTarget: null,
-    targetRy: 0,
-    avoidSide: null,
-    avoidTimer: 0,
-    nearestPrey: null,
-    nearestPredator: null,
-    territoryIntruder: null,
-    symbiosisTarget: null,
-    symbiosisTimer: 0,
-    ...overrides,
-  };
-}
 
 function makeMobTag(overrides: Partial<MobTag> = {}): MobTag {
   return {
