@@ -95,8 +95,9 @@ function makeDragonAi(overrides: Partial<AiState> = {}): AiState {
     orbitRadius: 32,
     orbitAngle: 0,
     orbitDir: 1,
-    chargeCooldown: 0,
-    perchTimer: 0,
+    chargeCooldown: 100,
+    perchTimer: 100,
+    fireballCooldown: 100,
     ...overrides,
   };
 }
@@ -147,7 +148,7 @@ afterEach(() => {
 describe('dragonBossSystem - circle math', () => {
   it('advances the orbit angle by DRAGON_ORBIT_SPEED * dt each tick', () => {
     const e = spawnDragon(world, 32, 55, 0, { orbitAngle: 0, orbitDir: 1 });
-    const sys = createDragonBossSystem(cm);
+    const sys = createDragonBossSystem(world, cm);
     sys.update(1);
     const ai = aiStates.get(e);
     expect(ai).toBeDefined();
@@ -156,7 +157,7 @@ describe('dragonBossSystem - circle math', () => {
 
   it('sets tangential velocity (-sin*r*speed*dir, cos*r*speed*dir)', () => {
     const e = spawnDragon(world, 32, 55, 0, { orbitAngle: 0, orbitDir: 1, orbitRadius: 32 });
-    const sys = createDragonBossSystem(cm);
+    const sys = createDragonBossSystem(world, cm);
     const dt = 0.1;
     sys.update(dt);
     const vel = velocities.get(e);
@@ -169,7 +170,7 @@ describe('dragonBossSystem - circle math', () => {
 
   it('reverses direction when orbitDir is -1', () => {
     const e = spawnDragon(world, 32, 55, 0, { orbitAngle: 0, orbitDir: -1, orbitRadius: 32 });
-    const sys = createDragonBossSystem(cm);
+    const sys = createDragonBossSystem(world, cm);
     const dt = 0.1;
     sys.update(dt);
     const vel = velocities.get(e);
@@ -191,7 +192,7 @@ describe('dragonBossSystem - charge steering', () => {
       orbitRadius: 32,
     });
     spawnPlayer(world, 10, 55, 0); // player at +X → charge steers +X
-    const sys = createDragonBossSystem(cm);
+    const sys = createDragonBossSystem(world, cm);
     sys.update(0.016);
     const vel = velocities.get(e);
     expect(vel).toBeDefined();
@@ -202,8 +203,11 @@ describe('dragonBossSystem - charge steering', () => {
 
   it('returns to circle when no player is present', () => {
     const e = spawnDragon(world, 0, 55, 0, { state: 'charge' });
-    const sys = createDragonBossSystem(cm);
+    // fromCharge rolls 25% → land; force the circle branch deterministically.
+    const rand = vi.spyOn(Math, 'random').mockReturnValue(0.5);
+    const sys = createDragonBossSystem(world, cm);
     sys.update(0.016);
+    rand.mockRestore();
     expect(aiStates.get(e)?.state).toBe('circle');
   });
 
@@ -215,7 +219,7 @@ describe('dragonBossSystem - charge steering', () => {
       orbitRadius: 32,
     });
     spawnPlayer(world, 110, 55, 0);
-    const sys = createDragonBossSystem(cm);
+    const sys = createDragonBossSystem(world, cm);
     sys.update(0.016);
     const ai = aiStates.get(e);
     expect(ai?.state).toBe('circle');
@@ -225,9 +229,13 @@ describe('dragonBossSystem - charge steering', () => {
 
 describe('dragonBossSystem - state transitions', () => {
   it('circle → charge when the player is in detectionRange and cooldown is 0', () => {
-    const e = spawnDragon(world, 0, 55, 0, { state: 'circle', orbitRadius: 32 });
-    spawnPlayer(world, 5, 55, 0);
-    const sys = createDragonBossSystem(cm);
+    const e = spawnDragon(world, 0, 55, 0, {
+      state: 'circle',
+      orbitRadius: 32,
+      chargeCooldown: 0,
+    });
+    spawnPlayer(world, 5, 55, 0); // within 8 blocks → charge, not fireball
+    const sys = createDragonBossSystem(world, cm);
     sys.update(0.016);
     const ai = aiStates.get(e);
     expect(ai?.state).toBe('charge');
@@ -237,7 +245,7 @@ describe('dragonBossSystem - state transitions', () => {
   it('circle stays circle when the player is out of detectionRange', () => {
     const e = spawnDragon(world, 0, 55, 0, { state: 'circle', orbitRadius: 32 });
     spawnPlayer(world, 200, 55, 0);
-    const sys = createDragonBossSystem(cm);
+    const sys = createDragonBossSystem(world, cm);
     sys.update(0.016);
     expect(aiStates.get(e)?.state).toBe('circle');
   });
@@ -247,7 +255,7 @@ describe('dragonBossSystem - state transitions', () => {
     spawnPlayer(world, 5, 55, 0);
     // fromCharge rolls 25% → land; force the circle branch deterministically.
     const rand = vi.spyOn(Math, 'random').mockReturnValue(0.5);
-    const sys = createDragonBossSystem(cm);
+    const sys = createDragonBossSystem(world, cm);
     sys.update(0.016);
     rand.mockRestore();
     const ai = aiStates.get(e);
@@ -257,7 +265,7 @@ describe('dragonBossSystem - state transitions', () => {
 
   it('perch_dragon → circle when the perch timer expires', () => {
     const e = spawnDragon(world, 0, 57, 0, { state: 'perch_dragon', perchTimer: 0.001 });
-    const sys = createDragonBossSystem(cm);
+    const sys = createDragonBossSystem(world, cm);
     sys.update(0.016);
     expect(aiStates.get(e)?.state).toBe('circle');
   });
@@ -269,7 +277,7 @@ describe('dragonBossSystem - state transitions', () => {
     expect(chunk).toBeDefined();
     chunk?.setBlock(0, 50, 0, BlockType.STONE);
     const e = spawnDragon(world, 0.5, 51.5, 0.5, { state: 'land' });
-    const sys = createDragonBossSystem(cm);
+    const sys = createDragonBossSystem(world, cm);
     sys.update(0.016);
     const ai = aiStates.get(e);
     expect(ai?.state).toBe('perch_dragon');
@@ -279,13 +287,13 @@ describe('dragonBossSystem - state transitions', () => {
 
 describe('dragonBossSystem - robustness', () => {
   it('does not crash with no dragon entities', () => {
-    const sys = createDragonBossSystem(cm);
+    const sys = createDragonBossSystem(world, cm);
     expect(() => sys.update(0.016)).not.toThrow();
   });
 
   it('does not crash with no player (pp = null)', () => {
     const e = spawnDragon(world, 32, 55, 0, { state: 'circle', orbitRadius: 32 });
-    const sys = createDragonBossSystem(cm);
+    const sys = createDragonBossSystem(world, cm);
     expect(() => sys.update(0.016)).not.toThrow();
     expect(aiStates.get(e)?.state).toBe('circle');
   });
@@ -304,7 +312,7 @@ describe('dragonBossSystem - robustness', () => {
         perchTimer: 100,
         chargeCooldown: 100,
       });
-      const sys = createDragonBossSystem(cm);
+      const sys = createDragonBossSystem(world, cm);
       for (let i = 0; i < 100; i++) sys.update(0.016);
       return aiStates.get(e)?.orbitAngle ?? -1;
     }

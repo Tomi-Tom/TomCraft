@@ -291,6 +291,7 @@ export function spawnMob(
     orbitDir: 1,
     chargeCooldown: 0,
     perchTimer: 0,
+    fireballCooldown: 0,
   });
   const personality = pickPersonality();
   mobTags.set(entity, {
@@ -363,6 +364,7 @@ export function spawnEnderDragon(world: EcsWorld, x: number, y: number, z: numbe
     orbitDir: 1,
     chargeCooldown: 0,
     perchTimer: 0,
+    fireballCooldown: 3,
   });
   const personality = pickPersonality();
   mobTags.set(entity, {

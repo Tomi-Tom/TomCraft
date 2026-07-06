@@ -108,8 +108,22 @@ describe('gameplay components — store invariants', () => {
   });
 
   it('projectile store: keeps shooter/damage/lifetime independent per entity', () => {
-    const p1: Projectile = { damage: 4, lifetime: 2, shooter: 100 };
-    const p2: Projectile = { damage: 7, lifetime: 0.5, shooter: 200 };
+    const p1: Projectile = {
+      damage: 4,
+      lifetime: 2,
+      shooter: 100,
+      kind: 'arrow',
+      explosionRadius: 0,
+      gravity: true,
+    };
+    const p2: Projectile = {
+      damage: 7,
+      lifetime: 0.5,
+      shooter: 200,
+      kind: 'arrow',
+      explosionRadius: 0,
+      gravity: true,
+    };
     projectiles.set(1, p1);
     projectiles.set(2, p2);
     expect(projectiles.get(1)?.shooter).toBe(100);
