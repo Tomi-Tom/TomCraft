@@ -7,8 +7,13 @@ import { worldToChunk, worldToLocal } from '../../world/chunk/chunkCoord';
 import { CHUNK_HEIGHT } from '../../core/utils/constants';
 import { queryEntities } from '../../core/ecs/query';
 import { transforms } from '../components/transform';
+import { velocities } from '../components/velocity';
+import { colliders } from '../components/collider';
 import { playerTags } from '../components/playerTag';
 import { healths, IFRAME_DURATION } from '../components/health';
+import { mobTags } from '../components/mobTag';
+import { aiStates } from '../components/aiState';
+import { accessoryTags } from '../components/accessoryTag';
 import type { ParticleSystemState } from '../../render/effects/particles';
 import { spawnBlockBreak } from '../../render/effects/particles';
 
@@ -65,7 +70,7 @@ export function explodeAt(
   const by = Math.floor(wy);
   const bz = Math.floor(wz);
   destroyBlocks(cm, bus, bx, by, bz, radius);
-  damageEntities(ecs, wx, wy, wz, radius, shooter);
+  damageEntities(ecs, bus, wx, wy, wz, radius, shooter);
   spawnExplosionParticles(wx, wy, wz);
   const shakeIntensity = computeShakeIntensity(wx, wy, wz, radius);
   bus.emit('Explosion', { x: wx, y: wy, z: wz, shakeIntensity });
@@ -96,8 +101,15 @@ function destroyBlocks(
       }
 }
 
+/** Apply falloff area damage to every entity in range (except the shooter).
+ *  Emits `MobHurt` + `EntityDied`, despawns and cleans up a mob whose HP hit 0
+ *  — explosions are the dragon fireball's primary kill path, so without this a
+ *  mob reduced to 0 HP would linger as a zero-HP "zombie" entity (still
+ *  rendered, still queried by AI/collisions) with no death event. Mirrors the
+ *  death handling in `combatSystem.applyDamage`. */
 function damageEntities(
-  _ecs: EcsWorld,
+  ecs: EcsWorld,
+  bus: EventBus,
   wx: number,
   wy: number,
   wz: number,
@@ -113,11 +125,29 @@ function damageEntities(
     if (dist > radius) continue;
     const hp = healths.get(e);
     if (!hp) continue;
+    if ((hp.iframeCooldown ?? 0) > 0) continue; // respect i-frames, like melee/arrow
     const dmg = Math.round((1 - dist / radius) * 20);
     if (dmg <= 0) continue;
     hp.current = Math.max(0, hp.current - dmg);
     hp.iframeCooldown = IFRAME_DURATION;
+    const mob = mobTags.get(e);
+    if (mob) bus.emit('MobHurt', { entity: e, mobType: mob.mobType });
+    if (hp.current <= 0) {
+      bus.emit('EntityDied', { entity: e });
+      ecs.despawn(e);
+      cleanupExplosionVictim(e);
+    }
   }
+}
+
+function cleanupExplosionVictim(entity: number): void {
+  transforms.remove(entity);
+  velocities.remove(entity);
+  healths.remove(entity);
+  mobTags.remove(entity);
+  aiStates.remove(entity);
+  colliders.remove(entity);
+  accessoryTags.remove(entity);
 }
 
 function spawnExplosionParticles(wx: number, wy: number, wz: number): void {

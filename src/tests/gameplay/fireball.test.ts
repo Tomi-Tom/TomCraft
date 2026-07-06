@@ -140,11 +140,11 @@ describe('shootFireball - block impact explodes', () => {
 });
 
 describe('shootFireball - mob impact area damage', () => {
-  function spawnMob(x: number, y: number, z: number): number {
+  function spawnMob(x: number, y: number, z: number, hp = 20): number {
     const m = ecs.spawn();
     transforms.set(m, { x, y, z, rx: 0, ry: 0, rz: 0 });
     colliders.set(m, { width: 0.6, height: 1.8, depth: 0.6 });
-    healths.set(m, { current: 20, max: 20 });
+    healths.set(m, { current: hp, max: hp });
     const tag: MobTag = {
       mobType: 'zombie',
       attackCooldown: 0,
@@ -175,6 +175,20 @@ describe('shootFireball - mob impact area damage', () => {
     const hp = healths.get(target);
     expect(hp).toBeDefined();
     expect(hp?.current).toBeLessThan(20);
+  });
+
+  it('kills a low-HP mob: despawns it and emits EntityDied once', () => {
+    // Mob with 1 HP at the impact point → explosion kills it outright.
+    const target = spawnMob(12, 29.5, 8, 1);
+    let died = 0;
+    bus.on<{ entity: number }>('EntityDied', () => {
+      died++;
+    });
+    shootFireball(ecs, 8, 30, 8, 1, 0, 0, 999, 6, 3);
+    const sys = createProjectileSystem(ecs, cm, bus);
+    tickUntilGone(sys);
+    expect(healths.has(target)).toBe(false);
+    expect(died).toBe(1);
   });
 
   it('excludes the shooter from area damage (no self-damage)', () => {
