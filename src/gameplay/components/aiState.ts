@@ -22,7 +22,13 @@ export type AiStateName =
   | 'work'
   | 'go_home'
   | 'trade'
-  | 'breed';
+  | 'breed'
+  // === Dragon flight (P3-5) — driven by dragonBossSystem, ignored by
+  //  the terrestrial aiSystem (filter in updateMobAI). ===
+  | 'circle'
+  | 'charge'
+  | 'perch_dragon'
+  | 'land';
 
 export interface AiState {
   state: AiStateName;
@@ -49,6 +55,16 @@ export interface AiState {
     block: { x: number; y: number; z: number } | null;
   } | null;
   symbiosisTimer: number;
+  // === Dragon flight (P3-5) — ignored by terrestrial mobs; initialized to
+  //  neutral defaults in spawnMob, set meaningfully by spawnEnderDragon. ===
+  flightTarget: { x: number; y: number; z: number };
+  homeY: number;
+  orbitCenter: { x: number; z: number };
+  orbitRadius: number;
+  orbitAngle: number;
+  orbitDir: number;
+  chargeCooldown: number;
+  perchTimer: number;
 }
 
 export const aiStates = new ComponentStore<AiState>();

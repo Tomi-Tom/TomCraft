@@ -6,6 +6,7 @@ import { mobTags } from '../../gameplay/components/mobTag';
 import { playerTags } from '../../gameplay/components/playerTag';
 import { colliders } from '../../gameplay/components/collider';
 import { aiStates } from '../../gameplay/components/aiState';
+import { makeAiState } from './helpers/aiStateFactory';
 import { inputState } from '../../gameplay/components/inputState';
 import { createCombatSystem } from '../../gameplay/systems/combatSystem';
 import { updateSpatialIndex } from '../../gameplay/systems/entitySpatialIndex';
@@ -125,28 +126,10 @@ describe('CombatSystem', () => {
     const mob = world.spawn();
     transforms.set(mob, { x: 1, y: 50, z: 0, rx: 0, ry: 0, rz: 0 });
     mobTags.set(mob, { ...ZOMBIE_TAG });
-    aiStates.set(mob, {
-      state: 'attack',
-      target: player,
-      targetEntity: player,
-      timer: 0,
-      stuckTimer: 0,
-      wanderChangeTimer: 0,
-      headYaw: 0,
-      lookTimer: 0,
-      lastX: 0,
-      lastZ: 0,
-      headPitch: 0,
-      lookTarget: null,
-      targetRy: 0,
-      avoidSide: null,
-      avoidTimer: 0,
-      nearestPrey: null,
-      nearestPredator: null,
-      territoryIntruder: null,
-      symbiosisTarget: null,
-      symbiosisTimer: 0,
-    });
+    aiStates.set(
+      mob,
+      makeAiState({ state: 'attack', target: player, targetEntity: player, timer: 0 }),
+    );
 
     updateSpatialIndex();
     system.update(1 / 60);

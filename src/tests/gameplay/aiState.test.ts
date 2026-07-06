@@ -6,35 +6,8 @@ import { mobTags } from '../../gameplay/components/mobTag';
 import { playerTags } from '../../gameplay/components/playerTag';
 import { createAiSystem } from '../../gameplay/systems/aiSystem';
 import { EcsWorld } from '../../core/ecs/world';
-import type { AiState } from '../../gameplay/components/aiState';
 import type { MobTag } from '../../gameplay/components/mobTag';
-
-// Helper: build a complete default AiState
-function makeAiState(overrides: Partial<AiState> = {}): AiState {
-  return {
-    state: 'idle',
-    target: 0,
-    targetEntity: null,
-    timer: 5,
-    stuckTimer: 0,
-    wanderChangeTimer: 0,
-    headYaw: 0,
-    lookTimer: 0,
-    lastX: 0,
-    lastZ: 0,
-    headPitch: 0,
-    lookTarget: null,
-    targetRy: 0,
-    avoidSide: null,
-    avoidTimer: 0,
-    nearestPrey: null,
-    nearestPredator: null,
-    territoryIntruder: null,
-    symbiosisTarget: null,
-    symbiosisTimer: 0,
-    ...overrides,
-  };
-}
+import { makeAiState } from './helpers/aiStateFactory';
 
 // Helper: build a complete default MobTag
 function makeMobTag(overrides: Partial<MobTag> = {}): MobTag {

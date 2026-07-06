@@ -6,6 +6,7 @@ import type { BlockUpdateScheduler } from '../world/blockUpdateScheduler';
 import { createInputSystem } from './systems/inputSystem';
 import { createBlockInteractionSystem } from './systems/blockInteraction';
 import { createAiSystem, clearCreeperHissed } from './systems/aiSystem';
+import { createDragonBossSystem } from './systems/dragonBossSystem';
 import { createPlayerMovementSystem } from './systems/playerMovement';
 import { createPhysicsSystem, clearLadderState } from './systems/physicsSystem';
 import { createCollisionSystem } from './systems/collisionSystem';
@@ -44,6 +45,9 @@ function registerCoreSystems(w: EcsWorld, cm: ChunkManager, bus: EventBus): void
   r(createBlockInteractionSystem(cm, bus));
   r(createEntitySpatialIndexSystem());
   r(createAiSystem(cm));
+  // Dragon boss flight AI (P3-5) — runs in the core phase right after the
+  // generic AI so velocities are ready for the physics/collision pass.
+  r(createDragonBossSystem(cm));
   bus.on<{ entity: number }>('EntityDied', (ev) => {
     clearCreeperHissed(ev.entity);
     clearLadderState(ev.entity);
