@@ -223,4 +223,9 @@ export enum BlockType {
   EMERALD = 173,
   // ── Dimension portals ──
   PORTAL = 213,
+  // ── End dimension blocks (P3-1) ──
+  END_PORTAL_FRAME = 214,
+  END_PORTAL = 215,
+  DRAGON_EGG = 216,
+  END_CRYSTAL = 217,
 }
