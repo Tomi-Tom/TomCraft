@@ -1,5 +1,6 @@
 import { Chunk } from '../chunk/chunk';
-import { chunkKey } from '../chunk/chunkCoord';
+import { chunkKeyDim } from '../chunk/chunkCoord';
+import { DimensionId } from '../dimension/dimensionId';
 import type { InventorySlot } from '../../gameplay/components/inventory';
 import { migrateWorldMeta, CURRENT_SAVE_VERSION } from './migrations';
 
@@ -49,6 +50,9 @@ export interface PlayerState {
   saturation: number;
   gameTime: number;
   spawnPoint?: { x: number; y: number; z: number };
+  /** Dimension courante du joueur. Defaults to Overworld for legacy saves. */
+  dimension?: DimensionId;
+  spawnDimension?: DimensionId;
   armor?: {
     helmet: InventorySlot | null;
     chestplate: InventorySlot | null;
@@ -88,9 +92,14 @@ function reqToPromise<T>(req: IDBRequest<T>): Promise<T> {
   });
 }
 
-export async function saveChunk(worldId: string, chunk: Chunk, tileJson?: string): Promise<void> {
+export async function saveChunk(
+  worldId: string,
+  chunk: Chunk,
+  tileJson?: string,
+  dimension: DimensionId = DimensionId.OVERWORLD,
+): Promise<void> {
   const db = await openDB();
-  const key = `${worldId}:${chunkKey(chunk.cx, chunk.cz)}`;
+  const key = `${worldId}:${chunkKeyDim(dimension, chunk.cx, chunk.cz)}`;
   const stores = [CHUNKS_STORE, FLUID_STORE, META_STORE, TILE_STORE];
   const t = db.transaction(stores, 'readwrite');
   t.objectStore(CHUNKS_STORE).put(chunk.serialize(), key);
@@ -112,6 +121,7 @@ export async function saveAllChunks(
   worldId: string,
   chunks: Iterable<Chunk>,
   getTileJson?: (cx: number, cz: number) => string | undefined,
+  dimensionFor?: (chunk: Chunk) => DimensionId,
 ): Promise<void> {
   const db = await openDB();
   const t = db.transaction([CHUNKS_STORE, FLUID_STORE, META_STORE, TILE_STORE], 'readwrite');
@@ -120,7 +130,8 @@ export async function saveAllChunks(
   const ms = t.objectStore(META_STORE);
   const ts = t.objectStore(TILE_STORE);
   for (const chunk of chunks) {
-    const key = `${worldId}:${chunkKey(chunk.cx, chunk.cz)}`;
+    const dimension = dimensionFor ? dimensionFor(chunk) : DimensionId.OVERWORLD;
+    const key = `${worldId}:${chunkKeyDim(dimension, chunk.cx, chunk.cz)}`;
     bs.put(chunk.serialize(), key);
     fs.put(chunk.serializeLight(), key);
     ms.put(chunk.serializeMeta(), key);
@@ -140,9 +151,10 @@ export async function loadChunk(
   worldId: string,
   cx: number,
   cz: number,
+  dimension: DimensionId = DimensionId.OVERWORLD,
 ): Promise<LoadedChunk | null> {
   const db = await openDB();
-  const key = `${worldId}:${chunkKey(cx, cz)}`;
+  const key = `${worldId}:${chunkKeyDim(dimension, cx, cz)}`;
   const t = db.transaction([CHUNKS_STORE, FLUID_STORE, META_STORE, TILE_STORE], 'readonly');
   const buf = await reqToPromise(t.objectStore(CHUNKS_STORE).get(key));
   const fluidBuf = await reqToPromise(t.objectStore(FLUID_STORE).get(key));

@@ -8,11 +8,20 @@ import type {
   VillagerSpawn,
 } from '../generation/structureGenerator';
 import { propagateLight } from '../lighting/lightMap';
+import { DimensionId, getDimension, dimensionSeed } from '../dimension/dimensionId';
+import { registerOverworldDimension } from '../dimension/overworldDimension';
+
+// Ensure the Overworld generator is available in the worker thread before any
+// chunk request is processed. Other dimensions register their own generators
+// alongside this call (see netherDimension.ts / endDimension.ts).
+registerOverworldDimension();
 
 export interface ChunkWorkerRequest {
   cx: number;
   cz: number;
   seed: number;
+  /** Dimension to generate. Defaults to Overworld for backward compat. */
+  dimension?: DimensionId;
 }
 
 export interface ChunkPatch {
@@ -24,6 +33,7 @@ export interface ChunkPatch {
 export interface ChunkWorkerResponse {
   cx: number;
   cz: number;
+  dimension?: DimensionId;
   blocks: ArrayBuffer;
   light: ArrayBuffer;
   meta: ArrayBuffer;
@@ -37,7 +47,12 @@ export interface ChunkWorkerResponse {
 /** Process a chunk generation request and return the result. */
 export function processChunk(req: ChunkWorkerRequest): ChunkWorkerResponse {
   const chunk = new Chunk(req.cx, req.cz);
-  const result = generateTerrain(chunk, req.seed);
+  const dimension = req.dimension ?? DimensionId.OVERWORLD;
+  const dimSeed = dimensionSeed(req.seed, dimension);
+  const result =
+    dimension === DimensionId.OVERWORLD
+      ? generateTerrain(chunk, req.seed)
+      : getDimension(dimension).generateTerrain(chunk, dimSeed);
   markGenerated(req.cx, req.cz);
   const patches = collectPatches();
   propagateLight(chunk);
@@ -49,6 +64,7 @@ export function processChunk(req: ChunkWorkerRequest): ChunkWorkerResponse {
   return {
     cx: req.cx,
     cz: req.cz,
+    dimension,
     blocks,
     light,
     meta,

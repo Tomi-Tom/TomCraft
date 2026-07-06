@@ -14,9 +14,12 @@
  *    generation).
  */
 
+import { DimensionId } from '../dimension/dimensionId';
+
 export interface WorkerResponse {
   cx: number;
   cz: number;
+  dimension?: DimensionId;
   [key: string]: unknown;
 }
 
@@ -45,9 +48,16 @@ export class WorkerPool {
   }
 
   /** Send a chunk generation request, returning a promise for the response.
-   *  If the queue is full, the oldest pending request is rejected first. */
-  post(cx: number, cz: number, seed: number): Promise<WorkerResponse> {
-    const key = `${cx},${cz}`;
+   *  If the queue is full, the oldest pending request is rejected first.
+   *  `dimension` partitions the de-dup key so two dimensions can generate the
+   *  same chunk coords concurrently without colliding. Defaults to Overworld. */
+  post(
+    cx: number,
+    cz: number,
+    seed: number,
+    dimension: DimensionId = DimensionId.OVERWORLD,
+  ): Promise<WorkerResponse> {
+    const key = `${dimension},${cx},${cz}`;
     // De-dup: if the same chunk is already pending, return its promise.
     const existing = this.pending.get(key);
     if (existing) {
@@ -71,7 +81,7 @@ export class WorkerPool {
     return new Promise((resolve, reject) => {
       this.pending.set(key, { workerIndex, resolve, reject });
       this.inflightPerWorker[workerIndex]++;
-      this.workers[workerIndex].postMessage({ cx, cz, seed });
+      this.workers[workerIndex].postMessage({ cx, cz, seed, dimension });
     });
   }
 
@@ -107,7 +117,8 @@ export class WorkerPool {
   }
 
   private handleMessage(data: WorkerResponse): void {
-    const key = `${data.cx},${data.cz}`;
+    const dim = data.dimension ?? DimensionId.OVERWORLD;
+    const key = `${dim},${data.cx},${data.cz}`;
     const entry = this.pending.get(key);
     if (entry) {
       this.pending.delete(key);

@@ -17,6 +17,8 @@ import type {
 } from './generation/structureGenerator';
 import { registerSpawner } from '../gameplay/systems/spawnerSystem';
 import { queueVillagerSpawn } from '../gameplay/systems/villagerSystem';
+import { DimensionId } from './dimension/dimensionId';
+import { chunkKeyDim } from './chunk/chunkCoord';
 
 export interface ChunkLoaderState {
   pending: Set<string>;
@@ -24,11 +26,22 @@ export interface ChunkLoaderState {
   seed: number;
   worldId: string;
   renderDist: number;
+  /** Dimension courante du joueur. Les chunks chargés appartiennent à cette
+   *  dimension. Le dimension travel (P0b) bascule cette valeur et purge le
+   *  `pending` + le `ChunkManager`. */
+  currentDimension: DimensionId;
   onSpawnChunkReady?: () => void;
 }
 
 export function createChunkLoader(): ChunkLoaderState {
-  return { pending: new Set(), pool: null, seed: 0, worldId: 'default', renderDist: 6 };
+  return {
+    pending: new Set(),
+    pool: null,
+    seed: 0,
+    worldId: 'default',
+    renderDist: 6,
+    currentDimension: DimensionId.OVERWORLD,
+  };
 }
 
 const WORKER_COUNT = Math.min(
@@ -86,6 +99,8 @@ export function handleChunkGenerated(
   cm: ChunkManager,
   bus: EventBus,
 ): void {
+  const dimension = r.dimension ?? DimensionId.OVERWORLD;
+  const pendingKey = chunkKeyDim(dimension, r.cx, r.cz);
   let chunk: Chunk;
   try {
     chunk = Chunk.deserialize(r.cx, r.cz, r.blocks, r.light, r.meta);
@@ -93,11 +108,11 @@ export function handleChunkGenerated(
     // ChunkCorruptedError or similar — drop the response, don't insert
     // garbage. The chunk will be re-requested next pass.
     console.warn(`[chunkLoader] dropped corrupt response for (${r.cx},${r.cz}):`, e);
-    state.pending.delete(`${r.cx},${r.cz}`);
+    state.pending.delete(pendingKey);
     return;
   }
-  cm.set(r.cx, r.cz, chunk);
-  state.pending.delete(`${r.cx},${r.cz}`);
+  cm.set(r.cx, r.cz, chunk, dimension);
+  state.pending.delete(pendingKey);
   // Re-light + re-mesh with neighbors now that we are on the main thread
   // and the four neighbors (if loaded) are available. The worker emits a
   // mesh computed in isolation; that mesh is correct for opaque blocks but
@@ -110,7 +125,7 @@ export function handleChunkGenerated(
   const wx = r.cx * CHUNK_WIDTH,
     wz = r.cz * CHUNK_DEPTH;
   const tj = serializeTiles(wx, wz, CHUNK_WIDTH, CHUNK_DEPTH);
-  saveChunk(state.worldId, chunk, tj || undefined).catch(() => {});
+  saveChunk(state.worldId, chunk, tj || undefined, dimension).catch(() => {});
   // applyPatches can reference chunks not yet loaded (cross-chunk fluid
   // patches etc.) and may throw if a target chunk was unloaded between
   // worker response and handler. Wrap defensively so a bad patch cannot
@@ -204,14 +219,15 @@ export async function requestChunk(
   cm: ChunkManager,
   bus: EventBus,
 ): Promise<void> {
+  const dimension = state.currentDimension;
   try {
-    const loaded = await loadChunk(state.worldId, cx, cz);
+    const loaded = await loadChunk(state.worldId, cx, cz, dimension);
     if (loaded) {
-      cm.set(cx, cz, loaded.chunk);
+      cm.set(cx, cz, loaded.chunk, dimension);
       if (loaded.tileJson) deserializeTiles(loaded.tileJson);
       const neighbors = getNeighbors(cm, cx, cz);
       bus.emit('ChunkMeshed', { cx, cz, data: buildChunkMesh(loaded.chunk, neighbors) });
-      state.pending.delete(`${cx},${cz}`);
+      state.pending.delete(chunkKeyDim(dimension, cx, cz));
       if (cx === 0 && cz === 0) state.onSpawnChunkReady?.();
       return;
     }
@@ -221,7 +237,7 @@ export async function requestChunk(
   const onGenerated = (state as ChunkLoaderStateInternal)._onGenerated;
   if (state.pool && onGenerated) {
     state.pool
-      .post(cx, cz, state.seed)
+      .post(cx, cz, state.seed, dimension)
       .then((data) => onGenerated(data as unknown as ChunkWorkerResponse));
   }
 }
@@ -233,12 +249,13 @@ export function saveAndUnloadChunk(
   cx: number,
   cz: number,
 ): void {
-  const chunk = cm.get(cx, cz);
+  const dimension = state.currentDimension;
+  const chunk = cm.get(cx, cz, dimension);
   if (!chunk) return;
   const wx = cx * CHUNK_WIDTH,
     wz = cz * CHUNK_DEPTH;
   const tj = serializeTiles(wx, wz, CHUNK_WIDTH, CHUNK_DEPTH);
-  saveChunk(state.worldId, chunk, tj || undefined).catch(() => {});
+  saveChunk(state.worldId, chunk, tj || undefined, dimension).catch(() => {});
 }
 
 const LOAD_PER_FRAME = 2;
@@ -250,11 +267,12 @@ export function updateChunkLoading(
   pcx: number,
   pcz: number,
 ): void {
+  const dimension = state.currentDimension;
   let loaded = 0;
   for (const [cx, cz] of cm.spiralOrder(pcx, pcz, state.renderDist)) {
     if (loaded >= LOAD_PER_FRAME) break;
-    if (cm.has(cx, cz)) continue;
-    const key = `${cx},${cz}`;
+    if (cm.has(cx, cz, dimension)) continue;
+    const key = chunkKeyDim(dimension, cx, cz);
     if (state.pending.has(key)) continue;
     state.pending.add(key);
     requestChunk(state, cx, cz, cm, bus);
