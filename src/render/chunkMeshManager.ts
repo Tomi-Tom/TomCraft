@@ -225,3 +225,17 @@ export function disposeAll(state: ChunkMeshManagerState, scene: THREE.Scene): vo
   _coordCache.clear();
   state.unsubscribe();
 }
+
+/**
+ * Remove every chunk mesh from the scene WITHOUT unsubscribing the manager
+ * (unlike disposeAll). Used when switching dimensions: the old dimension's
+ * chunks are already unloaded, so their meshes must be torn down before the
+ * new dimension streams in, but the manager itself stays alive.
+ */
+export function clearAllChunkMeshes(state: ChunkMeshManagerState, scene: THREE.Scene): void {
+  for (const [key] of state.meshes) removeChunkMesh(state, scene, key);
+  state.pendingMeshes.clear();
+  state.lodLevels.clear();
+  state.fadingChunks.clear();
+  _coordCache.clear();
+}

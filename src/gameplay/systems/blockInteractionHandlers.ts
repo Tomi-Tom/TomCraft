@@ -16,6 +16,8 @@ import {
 } from '../../world/block/tileEntity';
 import { tryPlaceBoat, tryInteractBoat } from './boatSystem';
 import { toggleLever, activateButton } from './redstoneComponents';
+import { tryIgniteAt } from './portalSystem';
+import { DimensionId } from '../../world/dimension/dimensionId';
 
 let _scheduler: BlockUpdateScheduler | null = null;
 export function setRedstoneScheduler(s: BlockUpdateScheduler): void {
@@ -115,6 +117,13 @@ export function handleHeldItem(
       if (heldSlot.count <= 0 && inv) inv.slots[HOTBAR_OFFSET + activeHotbarSlot] = null;
     }
     return true;
+  }
+  // Flint acts as a flint-and-steel stand-in: right-clicking a block adjacent
+  // to a valid obsidian portal frame ignites the interior into PORTAL blocks.
+  if (heldSlot?.type === BlockType.FLINT) {
+    const dimension = playerTags.get(player.entity)?.dimension ?? DimensionId.OVERWORLD;
+    const target = { x: hit.x + hit.nx, y: hit.y + hit.ny, z: hit.z + hit.nz };
+    if (tryIgniteAt(chunks, target.x, target.y, target.z, dimension)) return true;
   }
   return false;
 }
