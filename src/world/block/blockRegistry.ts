@@ -195,6 +195,13 @@ register(BlockType.SOUL_SOIL, true, false, false, 0.5, 2);
 // (-1 hardness). Reuses the obsidian atlas slot for now; a dedicated portal
 // texture will be wired in a follow-up.
 register(BlockType.PORTAL, false, true, false, -1, 18, 11);
+// ── End dimension blocks (P3-1) ──
+// Reuses existing atlas slots (END_STONE=2, PORTAL=18) until dedicated
+// textures ship; the goal here is valid, compilable, non-crashing blocks.
+register(BlockType.END_PORTAL_FRAME, true, false, false, 3, 2, 0);
+register(BlockType.END_PORTAL, false, true, false, -1, 18, 15);
+register(BlockType.DRAGON_EGG, false, true, false, 3, 2, 0);
+register(BlockType.END_CRYSTAL, false, true, false, 1, 2, 14);
 for (let i = 0; i < 8; i++) register(BlockType.WHEAT_0 + i, false, true, true, 0.0, 27);
 register(BlockType.SIGN, false, true, false, 1.0, 63);
 for (const def of REDSTONE_BLOCK_DEFS)

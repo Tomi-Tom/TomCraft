@@ -195,4 +195,9 @@ export const BLOCK_NAMES: Partial<Record<number, string>> = {
   [BlockType.POWERED_RAIL]: 'Powered Rail',
   [BlockType.POWERED_RAIL_ON]: 'Powered Rail',
   [BlockType.EMERALD]: 'Emerald',
+  [BlockType.PORTAL]: 'Nether Portal',
+  [BlockType.END_PORTAL_FRAME]: 'End Portal Frame',
+  [BlockType.END_PORTAL]: 'End Portal',
+  [BlockType.DRAGON_EGG]: 'Dragon Egg',
+  [BlockType.END_CRYSTAL]: 'End Crystal',
 };
