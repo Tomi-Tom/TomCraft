@@ -10,6 +10,10 @@ import { setBaseFov } from './render/systems/renderSystem';
 import { transforms } from './gameplay/components/transform';
 import { spawnPlayerEntity } from './gameplay/playerEntity';
 import { registerAllSystems } from './gameplay/registerSystems';
+import {
+  setPortalTravelDeps,
+  createPortalTravelSystem,
+} from './gameplay/systems/portalTravelSystem';
 import { registerBlockEvents, flushBlockUpdates } from './world/blockEvents';
 import {
   createChunkLoader,
@@ -18,6 +22,7 @@ import {
   type ChunkLoaderState,
 } from './world/chunkLoader';
 import { saveGame, tryRestorePlayer } from './gameSave';
+import { clearAllChunkMeshes } from './render/chunkMeshManager';
 import type { WorldMeta } from './world/storage/worldStorage';
 import { claimWorld, type WorldLock } from './world/storage/worldLock';
 import { HotbarUI } from './ui/hotbar';
@@ -91,6 +96,18 @@ export class Game {
     this.loader.worldId = worldId;
     this.running = true;
     this.playerEntity = spawnPlayerEntity(this.ecsWorld, creative);
+    setPortalTravelDeps({
+      playerEntity: this.playerEntity,
+      chunkManager: this.chunkManager,
+      loader: this.loader,
+      travelCtx: {
+        chunkManager: this.chunkManager,
+        loader: this.loader,
+        playerEntity: this.playerEntity,
+      },
+      onAfterTravel: () => clearAllChunkMeshes(this.rs.cmm, this.rs.scenes.worldScene),
+    });
+    this.ecsWorld.registerSystem(createPortalTravelSystem());
     setCreativeMode(creative);
     tryRestorePlayer(worldId, this.playerEntity).then((restored) => {
       if (restored) this.loader.onSpawnChunkReady = undefined;
