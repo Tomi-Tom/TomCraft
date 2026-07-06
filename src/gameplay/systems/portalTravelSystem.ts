@@ -44,10 +44,27 @@ function blockAtPlayer(cm: ChunkManager, x: number, y: number, z: number): Block
   return c ? c.getBlock(worldToLocal(x), Math.floor(y), worldToLocal(z)) : BlockType.AIR;
 }
 
-function opposite(dimension: DimensionId): DimensionId {
-  if (dimension === DimensionId.OVERWORLD) return DimensionId.NETHER;
-  if (dimension === DimensionId.NETHER) return DimensionId.OVERWORLD;
-  return DimensionId.OVERWORLD;
+/** Portal block types that trigger dimension travel. */
+const PORTAL_BLOCKS: ReadonlySet<BlockType> = new Set([BlockType.PORTAL, BlockType.END_PORTAL]);
+
+/**
+ * Resolve the destination dimension for a portal block, given the player's
+ * current dimension. PORTAL links Overworld↔Nether (each side returns to the
+ * other). END_PORTAL links Overworld↔End the same way (the return portal is
+ * generated in the End). Returns null if the block isn't a travel portal.
+ */
+function portalDestination(block: BlockType, current: DimensionId): DimensionId | null {
+  if (block === BlockType.PORTAL) {
+    if (current === DimensionId.OVERWORLD) return DimensionId.NETHER;
+    if (current === DimensionId.NETHER) return DimensionId.OVERWORLD;
+    return null;
+  }
+  if (block === BlockType.END_PORTAL) {
+    if (current === DimensionId.OVERWORLD) return DimensionId.END;
+    if (current === DimensionId.END) return DimensionId.OVERWORLD;
+    return null;
+  }
+  return null;
 }
 
 export function createPortalTravelSystem(): System {
@@ -62,8 +79,14 @@ export function createPortalTravelSystem(): System {
       const tf = transforms.get(deps.playerEntity);
       const pt = playerTags.get(deps.playerEntity);
       if (!tf || !pt) return;
-      const inside = blockAtPlayer(deps.chunkManager, tf.x, tf.y, tf.z) === BlockType.PORTAL;
-      if (!inside) {
+      const block = blockAtPlayer(deps.chunkManager, tf.x, tf.y, tf.z);
+      if (!PORTAL_BLOCKS.has(block)) {
+        portalTimer = 0;
+        return;
+      }
+      const current = pt.dimension ?? DimensionId.OVERWORLD;
+      const target = portalDestination(block, current);
+      if (target === null || target === current) {
         portalTimer = 0;
         return;
       }
@@ -71,7 +94,6 @@ export function createPortalTravelSystem(): System {
       if (portalTimer >= PORTAL_TRAVEL_DELAY) {
         portalTimer = 0;
         cooldown = TRAVEL_COOLDOWN;
-        const target = opposite(pt.dimension ?? DimensionId.OVERWORLD);
         if (travelToDimension(deps.travelCtx, target)) {
           deps.onAfterTravel?.();
         }

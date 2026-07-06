@@ -17,6 +17,7 @@ import {
 import { tryPlaceBoat, tryInteractBoat } from './boatSystem';
 import { toggleLever, activateButton } from './redstoneComponents';
 import { tryIgniteAt } from './portalSystem';
+import { tryIgniteEndPortalAt } from './endPortalSystem';
 import { DimensionId } from '../../world/dimension/dimensionId';
 
 let _scheduler: BlockUpdateScheduler | null = null;
@@ -119,11 +120,13 @@ export function handleHeldItem(
     return true;
   }
   // Flint acts as a flint-and-steel stand-in: right-clicking a block adjacent
-  // to a valid obsidian portal frame ignites the interior into PORTAL blocks.
+  // to a valid portal frame ignites the interior. Nether portal = obsidian
+  // frame; End portal = End Portal Frame ring at ground level.
   if (heldSlot?.type === BlockType.FLINT) {
     const dimension = playerTags.get(player.entity)?.dimension ?? DimensionId.OVERWORLD;
     const target = { x: hit.x + hit.nx, y: hit.y + hit.ny, z: hit.z + hit.nz };
     if (tryIgniteAt(chunks, target.x, target.y, target.z, dimension)) return true;
+    if (tryIgniteEndPortalAt(chunks, target.x, target.y, target.z, dimension)) return true;
   }
   return false;
 }
