@@ -53,7 +53,15 @@ export const NETHER_NEUTRAL: MobType[] = ['zombified_piglin', 'piglin'];
 // avec les meshes End. No passive/neutral mobs in the End vanilla.
 export const END_HOSTILE: MobType[] = ['enderman'];
 
-const FLYING_TYPES = new Set<MobType>(['bat', 'bird', 'bee', 'ghost', 'blaze', 'ghast']);
+const FLYING_TYPES = new Set<MobType>([
+  'bat',
+  'bird',
+  'bee',
+  'ghost',
+  'blaze',
+  'ghast',
+  'ender_dragon',
+]);
 const VARIANT_TYPES = new Set<MobType>(['fish', 'bird']);
 
 interface MobPreset {
@@ -67,7 +75,7 @@ interface MobPreset {
 
 // TODO(mesh): Nether mob meshes (blaze/ghast/zombified_piglin/wither_skeleton/piglin/magma_cube).
 // Until then, Nether mobs fall back to the default mesh in mobMeshBuilder.
-const PRESETS: Record<MobType, MobPreset> = {
+export const PRESETS: Record<MobType, MobPreset> = {
   zombie: { hp: 20, width: 0.6, height: 1.9, damage: 3, detection: 16, speed: 2.1 },
   skeleton: { hp: 20, width: 0.6, height: 1.9, damage: 2, detection: 16, speed: 2.1 },
   creeper: { hp: 20, width: 0.6, height: 1.7, damage: 8, detection: 12, speed: 1.8 },
@@ -101,6 +109,8 @@ const PRESETS: Record<MobType, MobPreset> = {
   wither_skeleton: { hp: 20, width: 0.7, height: 2.4, damage: 4, detection: 16, speed: 2.4 },
   piglin: { hp: 16, width: 0.6, height: 1.95, damage: 5, detection: 16, speed: 2.1 },
   magma_cube: { hp: 16, width: 0.8, height: 0.8, damage: 4, detection: 12, speed: 1.2 },
+  // End boss (P3-4)
+  ender_dragon: { hp: 200, width: 16, height: 8, damage: 10, detection: 64, speed: 1.5 },
 };
 
 const PERSONALITY_WEIGHTS: [Personality, number][] = [
@@ -295,4 +305,70 @@ export function spawnMob(
   const acc = rollAccessories(mobType, personality);
   accessoryTags.set(entity, { hat: acc.hat, heldItem: acc.heldItem });
   if (spawnBus) spawnBus.emit('MobSpawned', { x, y, z });
+}
+
+/**
+ * End boss territory radius — larger than the default 20 from `getTerritoryRadius`
+ * so the dragon roams a wide area around its spawn anchor (P3-4).
+ */
+const DRAGON_TERRITORY_RADIUS = 64;
+
+/**
+ * Manually spawn the Ender Dragon boss. Intended for scripted encounters
+ * (e.g. when the player enters the End fight arena) — NOT for ambient spawn
+ * loops. The dragon never appears in HOSTILE_TYPES/END_HOSTILE, so the
+ * periodic spawn system will never create one. Returns the new entity id.
+ */
+export function spawnEnderDragon(world: EcsWorld, x: number, y: number, z: number): number {
+  const entity = world.spawn();
+  const p = PRESETS.ender_dragon;
+  transforms.set(entity, { x, y, z, rx: 0, ry: Math.random() * Math.PI * 2, rz: 0 });
+  velocities.set(entity, { dx: 0, dy: 0, dz: 0 });
+  colliders.set(entity, { width: p.width, height: p.height, depth: p.width });
+  healths.set(entity, { current: p.hp, max: p.hp });
+  aiStates.set(entity, {
+    state: 'idle',
+    target: Math.random() * Math.PI * 2,
+    targetEntity: null,
+    timer: 1 + Math.random() * 3,
+    stuckTimer: 0,
+    wanderChangeTimer: 2 + Math.random() * 4,
+    headYaw: 0,
+    lookTimer: 1 + Math.random() * 3,
+    lastX: x,
+    lastZ: z,
+    headPitch: 0,
+    lookTarget: null,
+    targetRy: Math.random() * Math.PI * 2,
+    avoidSide: null,
+    avoidTimer: 0,
+    nearestPrey: null,
+    nearestPredator: null,
+    territoryIntruder: null,
+    symbiosisTarget: null,
+    symbiosisTimer: 0,
+  });
+  const personality = pickPersonality();
+  mobTags.set(entity, {
+    mobType: 'ender_dragon',
+    attackCooldown: 0,
+    detectionRange: p.detection,
+    attackDamage: p.damage,
+    moveSpeed: p.speed,
+    personality,
+    retaliating: false,
+    isFlying: true,
+    variant: 0,
+    hunger: Math.random() * 20,
+    fatigue: Math.random() * 20,
+    homeX: x,
+    homeZ: z,
+    territoryRadius: DRAGON_TERRITORY_RADIUS,
+    packId: 0,
+    isBoss: true,
+  });
+  const acc = rollAccessories('ender_dragon', personality);
+  accessoryTags.set(entity, { hat: acc.hat, heldItem: acc.heldItem });
+  if (spawnBus) spawnBus.emit('MobSpawned', { x, y, z });
+  return entity;
 }
