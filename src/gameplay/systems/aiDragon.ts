@@ -29,6 +29,9 @@ export const DRAGON_PERCH_DURATION = 12;
 export const DRAGON_PERCH_Y_OFFSET = 2; // hover 2 blocks above pillar top
 export const DRAGON_DESCENT_SPEED = 4;
 export const DRAGON_LAND_Y_OFFSET = 2;
+export const DRAGON_FIREBALL_COOLDOWN = 5; // seconds between ranged attacks
+export const DRAGON_FIREBALL_RANGE = 48; // max distance to fire from
+export const DRAGON_FIREBALL_MIN_RANGE = 8; // too close → charge instead
 
 /** Central-island spawn (world coords) — the orbit anchor. */
 export const DRAGON_END_CENTER = { x: 0, z: 0 };
@@ -44,6 +47,9 @@ export interface DragonCtx {
    *  unknown (chunk not loaded). Injected by `dragonBossSystem` from the
    *  ChunkManager so this module imports neither. */
   heightAt: (x: number, z: number) => number | null;
+  /** Fireball launch hook. Injected by `dragonBossSystem` so this module
+   *  does not import the EcsWorld/projectile layer. */
+  shoot?: (x: number, y: number, z: number, dx: number, dy: number, dz: number) => void;
 }
 
 /** Circle the central island at cruise altitude. Sets a tangential velocity
@@ -143,6 +149,30 @@ export function doLand(ctx: DragonCtx): void {
     ai.perchTimer = DRAGON_PERCH_DURATION;
     ai.flightTarget = { x: tf.x, y: targetY, z: tf.z };
   }
+}
+
+/** Hover, aim at the player, and launch a fireball, then return to circle.
+ *  Bails to circle immediately if there is no player, no shoot hook, or the
+ *  cooldown isn't ready (the transition guard in `dragonBossSystem` should
+ *  prevent these, but the behavior stays defensive). */
+export function doFireball(ctx: DragonCtx): void {
+  const { ai, tf, vel, pp, dt } = ctx;
+  if (!pp || !ctx.shoot || ai.fireballCooldown > 0) {
+    ai.state = 'circle';
+    return;
+  }
+  const dx = pp.x - tf.x;
+  const dy = pp.y - tf.y;
+  const dz = pp.z - tf.z;
+  // Hover: bleed horizontal speed, hold cruise altitude.
+  vel.dx *= 0.85;
+  vel.dz *= 0.85;
+  vel.dy = (ai.homeY - tf.y) * 0.5;
+  ai.targetRy = Math.atan2(dx, dz);
+  tf.ry = lerpAngle(tf.ry, ai.targetRy, Math.min(10 * dt, 1));
+  ctx.shoot(tf.x, tf.y, tf.z, dx, dy, dz);
+  ai.fireballCooldown = DRAGON_FIREBALL_COOLDOWN;
+  ai.state = 'circle';
 }
 
 function lerpAngle(a: number, b: number, t: number): number {

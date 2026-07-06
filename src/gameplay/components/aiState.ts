@@ -28,7 +28,8 @@ export type AiStateName =
   | 'circle'
   | 'charge'
   | 'perch_dragon'
-  | 'land';
+  | 'land'
+  | 'fireball';
 
 export interface AiState {
   state: AiStateName;
@@ -65,6 +66,7 @@ export interface AiState {
   orbitDir: number;
   chargeCooldown: number;
   perchTimer: number;
+  fireballCooldown: number;
 }
 
 export const aiStates = new ComponentStore<AiState>();
