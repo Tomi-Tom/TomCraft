@@ -198,6 +198,19 @@ const STANDARD_OPAQUE_CUBES: readonly BlockType[] = [
   BlockType.PLANKS_CHERRY,
   BlockType.COPPER_ORE,
   BlockType.SMOOTH_SANDSTONE,
+  // ── Natural & construction blocks wave (issues #147,#175,#193,#213,#215,#217,#219,#245,#233,#235,#237,#239) ──
+  BlockType.WHITE_WOOL,
+  BlockType.WHITE_CONCRETE_POWDER,
+  BlockType.CRYING_OBSIDIAN,
+  BlockType.CALCITE,
+  BlockType.TUFF,
+  BlockType.AMETHYST_BLOCK,
+  BlockType.AMETHYST_GEODE,
+  BlockType.PEAT,
+  BlockType.PUMPKIN,
+  BlockType.CARVED_PUMPKIN,
+  BlockType.MELON,
+  BlockType.BEEHIVE,
 ];
 
 describe('roadmap standard opaque cube blocks', () => {
@@ -269,5 +282,31 @@ describe('light-emitting blocks', () => {
     expect(def.crossSprite).toBe(false);
     expect(def.hardness).toBeGreaterThan(0);
     expect(def.lightLevel).toBeGreaterThan(0);
+  });
+});
+
+// Special-case blocks from the natural & construction wave: non-solid,
+// transparent (powder snow falls through; cobweb is a cross-sprite).
+describe('natural wave special blocks (issues #229,#243)', () => {
+  it('POWDER_SNOW is non-solid + transparent + positive hardness + no light', () => {
+    const def = getBlockDef(BlockType.POWDER_SNOW);
+    expect(def).toBeDefined();
+    if (!def) return;
+    expect(def.solid).toBe(false);
+    expect(def.transparent).toBe(true);
+    expect(def.crossSprite).toBe(false);
+    expect(def.hardness).toBeGreaterThan(0);
+    expect(getLightLevel(BlockType.POWDER_SNOW)).toBe(0);
+  });
+
+  it('COBWEB is non-solid + transparent + cross-sprite + positive hardness', () => {
+    const def = getBlockDef(BlockType.COBWEB);
+    expect(def).toBeDefined();
+    if (!def) return;
+    expect(def.solid).toBe(false);
+    expect(def.transparent).toBe(true);
+    expect(def.crossSprite).toBe(true);
+    expect(def.hardness).toBeGreaterThan(0);
+    expect(getLightLevel(BlockType.COBWEB)).toBe(0);
   });
 });
