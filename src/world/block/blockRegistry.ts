@@ -256,3 +256,22 @@ register(BlockType.MELON, true, false, false, 1.0, 2);
 register(BlockType.COBWEB, false, true, true, 4.0, 2);
 // Beehive: opaque wooden block mined with an axe.
 register(BlockType.BEEHIVE, true, false, false, 0.6, 2);
+// ── Block wave 4: copper, deepslate ores, mycelium, cherry, bamboo (issues #15,#53,#55,#57,#59,#97,#99,#101,#103,#109,#125,#127,#129) ──
+// Copper blocks: pickaxe, hardness 3.0, atlasIndex=2 placeholder.
+register(BlockType.COPPER_BLOCK, true, false, false, 3.0, 2);
+register(BlockType.OXIDIZED_COPPER, true, false, false, 3.0, 2);
+register(BlockType.WAXED_COPPER, true, false, false, 3.0, 2);
+register(BlockType.CUT_COPPER, true, false, false, 3.0, 2);
+// Deepslate ores: pickaxe, hardness 4.5 (ancient debris very hard at 30.0).
+register(BlockType.ANCIENT_DEBRIS, true, false, false, 30.0, 2);
+register(BlockType.DEEPSLATE_IRON_ORE, true, false, false, 4.5, 2);
+register(BlockType.DEEPSLATE_GOLD_ORE, true, false, false, 4.5, 2);
+register(BlockType.DEEPSLATE_DIAMOND_ORE, true, false, false, 4.5, 2);
+// Natural blocks: mycelium (shovel), cherry wood (axe), bamboo (axe).
+register(BlockType.MYCELIUM, true, false, false, 0.6, 2);
+register(BlockType.CHERRY_WOOD, true, false, false, 1.2, 2);
+register(BlockType.BAMBOO, true, false, false, 1.0, 2);
+// Scarlet: cross-sprite plant, non-solid, transparent, very soft.
+register(BlockType.SCARLET, false, true, true, 0.2, 2);
+// Biotorche: opaque cube, very soft (0.0 hardness placeholder).
+register(BlockType.BIOTORCHE, true, false, false, 0.0, 2);

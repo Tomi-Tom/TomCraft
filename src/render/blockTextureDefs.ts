@@ -140,13 +140,17 @@ function registerMechanical(r: TexRegistrar): void {
 }
 
 function registerNaturalWave3(r: TexRegistrar): void {
-  const { defBlock, topSides, defCross } = r;
+  const { defBlock, topSides, topBottomSides, defCross } = r;
   // ── Natural blocks with distinct top/side (issues #233,#235,#237) ──
   defBlock(BlockType.PUMPKIN, topSides('pumpkin_top', 'pumpkin_side'));
   defBlock(BlockType.CARVED_PUMPKIN, topSides('pumpkin_front', 'pumpkin_side'));
   defBlock(BlockType.MELON, topSides('melon_top', 'melon_side'));
   // ── Cobweb: cross-sprite, transparent (issue #243) ──
   defCross(BlockType.COBWEB, 'cobweb');
+  // ── Block wave 4 natural blocks (issues #15,#53,#57) ──
+  defBlock(BlockType.MYCELIUM, topBottomSides('mycelium_top', 'dirt', 'mycelium_side'));
+  defBlock(BlockType.CHERRY_WOOD, topSides('cherry_wood_top', 'cherry_wood_side'));
+  defCross(BlockType.SCARLET, 'scarlet');
 }
 
 // Roadmap blocks with a single all-faces texture. Data table kept at module
@@ -233,6 +237,17 @@ const ROADMAP_ALLFACES_BLOCKS: readonly [BlockType, string][] = [
   [BlockType.PEAT, 'peat'],
   [BlockType.POWDER_SNOW, 'powder_snow'],
   [BlockType.BEEHIVE, 'beehive_side'],
+  // ── Block wave 4: copper, deepslate ores, bamboo, biotorche (issues #55,#59,#97,#99,#101,#103,#109,#125,#127,#129) ──
+  [BlockType.COPPER_BLOCK, 'copper_block'],
+  [BlockType.OXIDIZED_COPPER, 'oxidized_copper'],
+  [BlockType.WAXED_COPPER, 'waxed_copper'],
+  [BlockType.CUT_COPPER, 'cut_copper'],
+  [BlockType.ANCIENT_DEBRIS, 'ancient_debris'],
+  [BlockType.DEEPSLATE_IRON_ORE, 'deepslate_iron_ore'],
+  [BlockType.DEEPSLATE_GOLD_ORE, 'deepslate_gold_ore'],
+  [BlockType.DEEPSLATE_DIAMOND_ORE, 'deepslate_diamond_ore'],
+  [BlockType.BAMBOO, 'bamboo'],
+  [BlockType.BIOTORCHE, 'biotorche'],
 ];
 
 function registerRoadmapBlocks(r: TexRegistrar): void {
