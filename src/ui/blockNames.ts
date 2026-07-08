@@ -284,4 +284,13 @@ export const BLOCK_NAMES: Partial<Record<number, string>> = {
   [BlockType.BLUE_STAINED_GLASS]: 'Blue Stained Glass',
   [BlockType.GREEN_STAINED_GLASS]: 'Green Stained Glass',
   [BlockType.BLACK_STAINED_GLASS]: 'Black Stained Glass',
+  // ── Light-emitting blocks (issues #197,#199,#311,#313,#315,#317) ──
+  [BlockType.GLOWSTONE]: 'Glowstone',
+  [BlockType.MAGMA_BLOCK]: 'Magma Block',
+  [BlockType.SOUL_LANTERN]: 'Soul Lantern',
+  [BlockType.CAMPFIRE]: 'Campfire',
+  [BlockType.SOUL_CAMPFIRE]: 'Soul Campfire',
+  [BlockType.CANDLE]: 'Candle',
+  [BlockType.SEA_LANTERN]: 'Sea Lantern',
+  [BlockType.SHROOMLIGHT]: 'Shroomlight',
 };
