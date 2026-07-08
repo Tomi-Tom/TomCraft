@@ -75,7 +75,10 @@ export function isWheatCrop(id: BlockType): boolean {
 /** True when the block is a leaf type. */
 export function isLeaves(id: BlockType): boolean {
   return (
-    id === BlockType.LEAVES_OAK || id === BlockType.LEAVES_BIRCH || id === BlockType.LEAVES_SPRUCE
+    id === BlockType.LEAVES_OAK ||
+    id === BlockType.LEAVES_BIRCH ||
+    id === BlockType.LEAVES_SPRUCE ||
+    id === BlockType.LEAVES_CHERRY
   );
 }
 
@@ -206,3 +209,20 @@ for (let i = 0; i < 8; i++) register(BlockType.WHEAT_0 + i, false, true, true, 0
 register(BlockType.SIGN, false, true, false, 1.0, 63);
 for (const def of REDSTONE_BLOCK_DEFS)
   register(def[0], def[1], def[2], def[3], def[4], def[5], def[6]);
+// ── Simple blocks wave (issues #27,#45,#47,#49,#51,#67,#69,#77,#83,#133-#145) ──
+register(BlockType.WOOD_JUNGLE, true, false, false, 1.2, 2);
+register(BlockType.WOOD_ACACIA, true, false, false, 1.2, 2);
+register(BlockType.WOOD_DARK_OAK, true, false, false, 1.2, 2);
+register(BlockType.WOOD_MANGROVE, true, false, false, 1.2, 2);
+register(BlockType.PLANKS_JUNGLE, true, false, false, 1.0, 2);
+register(BlockType.PLANKS_CHERRY, true, false, false, 1.0, 2);
+register(BlockType.LEAVES_CHERRY, true, true, false, 0.2, 2);
+register(BlockType.COPPER_ORE, true, false, false, 1.8, 2);
+register(BlockType.SMOOTH_SANDSTONE, true, false, false, 0.8, 2);
+register(BlockType.TINTED_GLASS, true, true, false, 0.3, 2);
+register(BlockType.GLASS_PANE, true, true, false, 0.3, 2);
+register(BlockType.WHITE_STAINED_GLASS, true, true, false, 0.3, 2);
+register(BlockType.RED_STAINED_GLASS, true, true, false, 0.3, 2);
+register(BlockType.BLUE_STAINED_GLASS, true, true, false, 0.3, 2);
+register(BlockType.GREEN_STAINED_GLASS, true, true, false, 0.3, 2);
+register(BlockType.BLACK_STAINED_GLASS, true, true, false, 0.3, 2);
