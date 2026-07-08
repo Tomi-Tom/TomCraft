@@ -189,6 +189,15 @@ const STANDARD_OPAQUE_CUBES: readonly BlockType[] = [
   BlockType.HONEYCOMB_BLOCK,
   BlockType.SOUL_SAND,
   BlockType.SOUL_SOIL,
+  // ── Simple blocks wave (issues #45,#47,#49,#51,#67,#69,#83,#27) ──
+  BlockType.WOOD_JUNGLE,
+  BlockType.WOOD_ACACIA,
+  BlockType.WOOD_DARK_OAK,
+  BlockType.WOOD_MANGROVE,
+  BlockType.PLANKS_JUNGLE,
+  BlockType.PLANKS_CHERRY,
+  BlockType.COPPER_ORE,
+  BlockType.SMOOTH_SANDSTONE,
 ];
 
 describe('roadmap standard opaque cube blocks', () => {
@@ -202,4 +211,33 @@ describe('roadmap standard opaque cube blocks', () => {
     expect(def.hardness).toBeGreaterThan(0);
     expect(getLightLevel(bt)).toBe(0);
   });
+});
+
+// Transparent cubes from the simple-blocks wave (leaves + glasses): solid,
+// transparent, non-cross, positive hardness, no light.
+const TRANSPARENT_BLOCKS: readonly BlockType[] = [
+  BlockType.LEAVES_CHERRY,
+  BlockType.TINTED_GLASS,
+  BlockType.GLASS_PANE,
+  BlockType.WHITE_STAINED_GLASS,
+  BlockType.RED_STAINED_GLASS,
+  BlockType.BLUE_STAINED_GLASS,
+  BlockType.GREEN_STAINED_GLASS,
+  BlockType.BLACK_STAINED_GLASS,
+];
+
+describe('roadmap transparent cube blocks', () => {
+  it.each(TRANSPARENT_BLOCKS)(
+    '%s is solid, transparent, non-cross, hardness > 0, no light',
+    (bt) => {
+      const def = getBlockDef(bt);
+      expect(def).toBeDefined();
+      if (!def) return;
+      expect(def.solid).toBe(true);
+      expect(def.transparent).toBe(true);
+      expect(def.crossSprite).toBe(false);
+      expect(def.hardness).toBeGreaterThan(0);
+      expect(getLightLevel(bt)).toBe(0);
+    },
+  );
 });

@@ -32,6 +32,12 @@ function registerNaturalBlocks(r: TexRegistrar): void {
   defBlock(BlockType.SNOW_GRASS, topBottomSides('snow_grass_top', 'dirt', 'snow_grass_side'));
   defBlock(BlockType.WOOD_BIRCH, topSides('birch_wood_top', 'birch_wood_side'));
   defBlock(BlockType.LEAVES_BIRCH, allFaces('birch_leaves'));
+  // ── Simple blocks wave (issues #45,#47,#49,#51,#77) ──
+  defBlock(BlockType.WOOD_JUNGLE, topSides('jungle_wood_top', 'jungle_wood_side'));
+  defBlock(BlockType.WOOD_ACACIA, topSides('acacia_wood_top', 'acacia_wood_side'));
+  defBlock(BlockType.WOOD_DARK_OAK, topSides('dark_oak_wood_top', 'dark_oak_wood_side'));
+  defBlock(BlockType.WOOD_MANGROVE, topSides('mangrove_wood_top', 'mangrove_wood_side'));
+  defBlock(BlockType.LEAVES_CHERRY, allFaces('cherry_leaves'));
 }
 
 function registerNaturalExtras(r: TexRegistrar): void {
@@ -64,6 +70,9 @@ function registerBuildingBasic(r: TexRegistrar): void {
   defBlock(BlockType.MOSSY_STONE_BRICKS, allFaces('mossy_stone_bricks'));
   defBlock(BlockType.PLANKS_SPRUCE, allFaces('spruce_planks'));
   defBlock(BlockType.PLANKS_BIRCH, allFaces('birch_planks'));
+  // ── Simple blocks wave (issues #67,#69) ──
+  defBlock(BlockType.PLANKS_JUNGLE, allFaces('jungle_planks'));
+  defBlock(BlockType.PLANKS_CHERRY, allFaces('cherry_planks'));
   defBlock(BlockType.FENCE, allFaces('fence'));
   defBlock(BlockType.LADDER, allFaces('ladder'));
   defBlock(BlockType.LANTERN, allFaces('lantern'));
@@ -184,6 +193,16 @@ const ROADMAP_ALLFACES_BLOCKS: readonly [BlockType, string][] = [
   [BlockType.DRAGON_EGG, 'end_stone'],
   [BlockType.END_CRYSTAL, 'end_stone'],
   [BlockType.END_PORTAL, 'end_stone'],
+  // ── Simple blocks wave (issues #27,#83,#133,#135,#137,#139,#141,#143,#145) ──
+  [BlockType.COPPER_ORE, 'copper_ore'],
+  [BlockType.SMOOTH_SANDSTONE, 'smooth_sandstone'],
+  [BlockType.TINTED_GLASS, 'tinted_glass'],
+  [BlockType.GLASS_PANE, 'glass_pane'],
+  [BlockType.WHITE_STAINED_GLASS, 'white_stained_glass'],
+  [BlockType.RED_STAINED_GLASS, 'red_stained_glass'],
+  [BlockType.BLUE_STAINED_GLASS, 'blue_stained_glass'],
+  [BlockType.GREEN_STAINED_GLASS, 'green_stained_glass'],
+  [BlockType.BLACK_STAINED_GLASS, 'black_stained_glass'],
 ];
 
 function registerRoadmapBlocks(r: TexRegistrar): void {
