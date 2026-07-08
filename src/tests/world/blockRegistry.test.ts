@@ -211,6 +211,18 @@ const STANDARD_OPAQUE_CUBES: readonly BlockType[] = [
   BlockType.CARVED_PUMPKIN,
   BlockType.MELON,
   BlockType.BEEHIVE,
+  // ── Block wave 4: copper, deepslate, mycelium, cherry, bamboo (issues #15,#53,#55,#97,#99,#101,#103,#109,#125,#127,#129) ──
+  BlockType.COPPER_BLOCK,
+  BlockType.OXIDIZED_COPPER,
+  BlockType.WAXED_COPPER,
+  BlockType.CUT_COPPER,
+  BlockType.ANCIENT_DEBRIS,
+  BlockType.DEEPSLATE_IRON_ORE,
+  BlockType.DEEPSLATE_GOLD_ORE,
+  BlockType.DEEPSLATE_DIAMOND_ORE,
+  BlockType.MYCELIUM,
+  BlockType.CHERRY_WOOD,
+  BlockType.BAMBOO,
 ];
 
 describe('roadmap standard opaque cube blocks', () => {
@@ -308,5 +320,31 @@ describe('natural wave special blocks (issues #229,#243)', () => {
     expect(def.crossSprite).toBe(true);
     expect(def.hardness).toBeGreaterThan(0);
     expect(getLightLevel(BlockType.COBWEB)).toBe(0);
+  });
+});
+
+// Block wave 4 special cases (issues #57,#59): SCARLET is a cross-sprite plant
+// (non-solid, transparent); BIOTORCHE is an opaque cube with zero hardness.
+describe('block wave 4 special blocks (issues #57,#59)', () => {
+  it('SCARLET is non-solid + transparent + cross-sprite + soft + no light', () => {
+    const def = getBlockDef(BlockType.SCARLET);
+    expect(def).toBeDefined();
+    if (!def) return;
+    expect(def.solid).toBe(false);
+    expect(def.transparent).toBe(true);
+    expect(def.crossSprite).toBe(true);
+    expect(def.hardness).toBeLessThanOrEqual(1);
+    expect(getLightLevel(BlockType.SCARLET)).toBe(0);
+  });
+
+  it('BIOTORCHE is solid + opaque + non-cross + zero hardness + no light', () => {
+    const def = getBlockDef(BlockType.BIOTORCHE);
+    expect(def).toBeDefined();
+    if (!def) return;
+    expect(def.solid).toBe(true);
+    expect(def.transparent).toBe(false);
+    expect(def.crossSprite).toBe(false);
+    expect(def.hardness).toBe(0);
+    expect(getLightLevel(BlockType.BIOTORCHE)).toBe(0);
   });
 });

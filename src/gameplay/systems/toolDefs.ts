@@ -181,6 +181,15 @@ const PICKAXE_BLOCKS = new Set<number>([
   BlockType.TUFF,
   BlockType.AMETHYST_BLOCK,
   BlockType.AMETHYST_GEODE,
+  // ── Block wave 4: copper blocks + deepslate ores (issues #97,#99,#101,#103,#109,#125,#127,#129) ──
+  BlockType.COPPER_BLOCK,
+  BlockType.OXIDIZED_COPPER,
+  BlockType.WAXED_COPPER,
+  BlockType.CUT_COPPER,
+  BlockType.ANCIENT_DEBRIS,
+  BlockType.DEEPSLATE_IRON_ORE,
+  BlockType.DEEPSLATE_GOLD_ORE,
+  BlockType.DEEPSLATE_DIAMOND_ORE,
 ]);
 
 const AXE_BLOCKS = new Set<number>([
@@ -206,6 +215,9 @@ const AXE_BLOCKS = new Set<number>([
   BlockType.CARVED_PUMPKIN,
   BlockType.MELON,
   BlockType.BEEHIVE,
+  // ── Block wave 4: cherry wood + bamboo (issues #53,#55) ──
+  BlockType.CHERRY_WOOD,
+  BlockType.BAMBOO,
 ]);
 
 const SHOVEL_BLOCKS = new Set<number>([
@@ -223,6 +235,8 @@ const SHOVEL_BLOCKS = new Set<number>([
   // ── Natural blocks wave (issues #229,#245) ──
   BlockType.PEAT,
   BlockType.POWDER_SNOW,
+  // ── Block wave 4: mycelium (issue #15) ──
+  BlockType.MYCELIUM,
 ]);
 
 export function getEffectiveCategory(blockType: number): ToolCategory {
