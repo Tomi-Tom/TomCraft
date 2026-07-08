@@ -139,6 +139,16 @@ function registerMechanical(r: TexRegistrar): void {
   defCross(BlockType.POWERED_RAIL_ON, 'powered_rail_on');
 }
 
+function registerNaturalWave3(r: TexRegistrar): void {
+  const { defBlock, topSides, defCross } = r;
+  // ── Natural blocks with distinct top/side (issues #233,#235,#237) ──
+  defBlock(BlockType.PUMPKIN, topSides('pumpkin_top', 'pumpkin_side'));
+  defBlock(BlockType.CARVED_PUMPKIN, topSides('pumpkin_front', 'pumpkin_side'));
+  defBlock(BlockType.MELON, topSides('melon_top', 'melon_side'));
+  // ── Cobweb: cross-sprite, transparent (issue #243) ──
+  defCross(BlockType.COBWEB, 'cobweb');
+}
+
 // Roadmap blocks with a single all-faces texture. Data table kept at module
 // scope so registerRoadmapBlocks stays tiny as the roster grows.
 const ROADMAP_ALLFACES_BLOCKS: readonly [BlockType, string][] = [
@@ -212,6 +222,17 @@ const ROADMAP_ALLFACES_BLOCKS: readonly [BlockType, string][] = [
   [BlockType.CANDLE, 'candle'],
   [BlockType.SEA_LANTERN, 'sea_lantern'],
   [BlockType.SHROOMLIGHT, 'shroomlight'],
+  // ── Natural & construction blocks wave (issues #147,#175,#193,#213,#215,#217,#219,#229,#245) ──
+  [BlockType.WHITE_WOOL, 'white_wool'],
+  [BlockType.WHITE_CONCRETE_POWDER, 'white_concrete_powder'],
+  [BlockType.CRYING_OBSIDIAN, 'crying_obsidian'],
+  [BlockType.CALCITE, 'calcite'],
+  [BlockType.TUFF, 'tuff'],
+  [BlockType.AMETHYST_BLOCK, 'amethyst_block'],
+  [BlockType.AMETHYST_GEODE, 'amethyst_block'],
+  [BlockType.PEAT, 'peat'],
+  [BlockType.POWDER_SNOW, 'powder_snow'],
+  [BlockType.BEEHIVE, 'beehive_side'],
 ];
 
 function registerRoadmapBlocks(r: TexRegistrar): void {
@@ -225,5 +246,6 @@ export function registerAllBlockTextures(r: TexRegistrar): void {
   registerBuildingExtras(r);
   registerRedstone(r);
   registerMechanical(r);
+  registerNaturalWave3(r);
   registerRoadmapBlocks(r);
 }

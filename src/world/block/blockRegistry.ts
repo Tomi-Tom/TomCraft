@@ -236,3 +236,23 @@ register(BlockType.SOUL_CAMPFIRE, true, false, false, 2, 2, 10);
 register(BlockType.CANDLE, true, false, false, 0.1, 2, 3);
 register(BlockType.SEA_LANTERN, true, false, false, 0.3, 2, 15);
 register(BlockType.SHROOMLIGHT, true, false, false, 1, 2, 15);
+// ── Natural & construction blocks wave (issues #147,#175,#193,#213,#215,#217,#219,#229,#233,#235,#237,#239,#243,#245) ──
+// Opaque construction blocks (pickaxe/mined-by-hand), atlasIndex=2 placeholder.
+register(BlockType.WHITE_WOOL, true, false, false, 0.8, 2);
+register(BlockType.WHITE_CONCRETE_POWDER, true, false, false, 1.5, 2);
+register(BlockType.CRYING_OBSIDIAN, true, false, false, 50, 2);
+register(BlockType.CALCITE, true, false, false, 0.75, 2);
+register(BlockType.TUFF, true, false, false, 1.5, 2);
+register(BlockType.AMETHYST_BLOCK, true, false, false, 1.5, 2);
+register(BlockType.AMETHYST_GEODE, true, false, false, 1.5, 2);
+register(BlockType.PEAT, true, false, false, 0.6, 2);
+// Powdery snow: non-solid + transparent (fall-through like snow layer), shovel.
+register(BlockType.POWDER_SNOW, false, true, false, 0.2, 2);
+// Natural pumpkin/melon family: opaque cubes mined with an axe.
+register(BlockType.PUMPKIN, true, false, false, 1.0, 2);
+register(BlockType.CARVED_PUMPKIN, true, false, false, 1.0, 2);
+register(BlockType.MELON, true, false, false, 1.0, 2);
+// Cobweb: non-solid, transparent, cross-sprite, shears/none.
+register(BlockType.COBWEB, false, true, true, 4.0, 2);
+// Beehive: opaque wooden block mined with an axe.
+register(BlockType.BEEHIVE, true, false, false, 0.6, 2);
