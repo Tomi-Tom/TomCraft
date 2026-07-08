@@ -28,6 +28,10 @@ export const SPECIES_HAT_POOLS: Partial<Record<MobType, HatType[]>> = {
   snake: ['cobra_hood', 'fez'],
   bird: ['mini_beret', 'bow'],
   mushroom: ['extra_mushroom', 'flower_crown'],
+  // Passive animals (P4-1: #448-#499)
+  horse: ['cowboy_hat', 'straw_hat', 'flower_band'],
+  llama: ['sombrero', 'beret', 'scarf'],
+  cat: ['mini_top_hat', 'flower_crown', 'bow', 'flower'],
 };
 
 export const PERSONALITY_HAT_POOLS: Record<Personality, HatType[]> = {

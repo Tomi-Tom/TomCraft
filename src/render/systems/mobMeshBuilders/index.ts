@@ -54,6 +54,12 @@ export const MOB_COLORS: Record<MobType, number> = {
   snake: 0x4a8844,
   villager: 0x7a5230,
   iron_golem: 0xaaaaaa,
+  // Passive animals (P4-1) — placeholder colors until dedicated meshes land.
+  horse: 0x8b5a2b,
+  donkey: 0x7a6348,
+  mule: 0x5a4a3a,
+  llama: 0xc9b89a,
+  cat: 0xd4a574,
   // Nether mobs (Phase 7.C) — placeholder colors until dedicated meshes land.
   blaze: 0xfff2a8,
   ghast: 0xf0f0f0,
@@ -92,6 +98,12 @@ export const MOB_HEIGHT: Record<MobType, number> = {
   snake: 0.25,
   villager: 1.8,
   iron_golem: 2.5,
+  // Passive animals (P4-1) — heights matching PRESETS.
+  horse: 1.6,
+  donkey: 1.4,
+  mule: 1.5,
+  llama: 1.6,
+  cat: 0.6,
   // Nether mobs (Phase 7.C) — placeholder heights matching PRESETS.
   blaze: 1.8,
   ghast: 4.0,
@@ -114,6 +126,12 @@ const QUADRUPEDS = new Set<MobType>([
   'creeper',
   'turtle',
   'frog',
+  // Passive animals (P4-1)
+  'horse',
+  'donkey',
+  'mule',
+  'llama',
+  'cat',
 ]);
 const HUMANOIDS = new Set<MobType>([
   'zombie',
@@ -140,7 +158,7 @@ export function isFlyer(t: MobType): boolean {
 // TODO(mesh): Nether mob meshes (blaze/ghast/zombified_piglin/wither_skeleton/
 // piglin/magma_cube). Until dedicated builders land, each Nether mob maps to a
 // best-effort fallback builder so the entity still renders in-world.
-const BUILDERS: Record<MobType, (variant?: number) => THREE.Group> = {
+export const BUILDERS: Record<MobType, (variant?: number) => THREE.Group> = {
   zombie: buildZombie,
   skeleton: buildSkeleton,
   creeper: buildCreeper,
@@ -167,6 +185,13 @@ const BUILDERS: Record<MobType, (variant?: number) => THREE.Group> = {
   snake: buildSnake,
   villager: buildVillager,
   iron_golem: buildIronGolem,
+  // Passive animals (P4-1) — placeholder builders (reuse quadruped/small
+  // templates) until dedicated horse/donkey/mule/llama/cat meshes land.
+  horse: buildCow,
+  donkey: buildCow,
+  mule: buildCow,
+  llama: buildCow,
+  cat: buildFox,
   // Nether mobs (Phase 7.C) — placeholder builders, replaced by dedicated
   // meshes in a later task.
   blaze: buildGhost,

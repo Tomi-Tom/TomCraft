@@ -189,4 +189,31 @@ export const MOB_SOUND_MAP: Partial<Record<MobType, MobSounds>> = {
     hurt: [`${BASE}/mob/frog/hurt1.ogg`, `${BASE}/mob/frog/hurt2.ogg`],
     death: [`${BASE}/mob/frog/death.ogg`],
   },
+  // Passive animals (P4-1: #448-#499) — vanilla-like paths; the audio engine
+  // falls back gracefully when the .ogg files are absent.
+  horse: {
+    idle: range(1, 3).map((i) => `${BASE}/mob/horse/idle${i}.ogg`),
+    hurt: range(1, 3).map((i) => `${BASE}/mob/horse/hurt${i}.ogg`),
+    death: [`${BASE}/mob/horse/death.ogg`],
+  },
+  donkey: {
+    idle: range(1, 3).map((i) => `${BASE}/mob/horse/donkey/idle${i}.ogg`),
+    hurt: range(1, 3).map((i) => `${BASE}/mob/horse/donkey/hurt${i}.ogg`),
+    death: [`${BASE}/mob/horse/donkey/death.ogg`],
+  },
+  mule: {
+    idle: range(1, 3).map((i) => `${BASE}/mob/horse/mule/idle${i}.ogg`),
+    hurt: range(1, 3).map((i) => `${BASE}/mob/horse/mule/hurt${i}.ogg`),
+    death: [`${BASE}/mob/horse/mule/death.ogg`],
+  },
+  llama: {
+    idle: range(1, 3).map((i) => `${BASE}/mob/llama/idle${i}.ogg`),
+    hurt: range(1, 3).map((i) => `${BASE}/mob/llama/hurt${i}.ogg`),
+    death: [`${BASE}/mob/llama/death.ogg`],
+  },
+  cat: {
+    idle: range(1, 3).map((i) => `${BASE}/mob/cat/meow${i}.ogg`),
+    hurt: [`${BASE}/mob/cat/hitt1.ogg`, `${BASE}/mob/cat/hitt2.ogg`],
+    death: [`${BASE}/mob/cat/death.ogg`],
+  },
 };
