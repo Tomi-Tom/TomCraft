@@ -32,6 +32,9 @@ addSmelt(BlockType.NETHERITE_BLOCK, BlockType.NETHERITE_INGOT, 1, 10);
 // implemented as a minable block). It will be obtainable once copper ore
 // mining is added in a later roadmap step.
 
+// ── Roadmap food smelting (#387-#447) ──────────────────────────────────────
+addSmelt(BlockType.POTATO, BlockType.BAKED_POTATO, 1, 10);
+
 export function getSmeltingRecipe(input: number): SmeltingRecipe | undefined {
   return smeltingMap.get(input);
 }
