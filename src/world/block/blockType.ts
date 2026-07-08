@@ -228,4 +228,17 @@ export enum BlockType {
   END_PORTAL = 215,
   DRAGON_EGG = 216,
   END_CRYSTAL = 217,
+  // ── Copper & netherite tools (incl. hoe category) ──
+  // IDs 70-79 (originally suggested) are occupied by STICK/COAL/ingots/LAVA,
+  // so copper/netherite tools take the next free block of 10 IDs (218-227).
+  COPPER_PICKAXE = 218,
+  COPPER_AXE = 219,
+  COPPER_SHOVEL = 220,
+  COPPER_HOE = 221,
+  COPPER_SWORD = 222,
+  NETHERITE_PICKAXE = 223,
+  NETHERITE_AXE = 224,
+  NETHERITE_SHOVEL = 225,
+  NETHERITE_HOE = 226,
+  NETHERITE_SWORD = 227,
 }
