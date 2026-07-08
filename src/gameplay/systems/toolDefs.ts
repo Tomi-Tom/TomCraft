@@ -166,6 +166,9 @@ const PICKAXE_BLOCKS = new Set<number>([
   BlockType.IRON_ORE,
   BlockType.GOLD_ORE,
   BlockType.DIAMOND_ORE,
+  // ── Simple blocks wave (issues #27,#83) ──
+  BlockType.COPPER_ORE,
+  BlockType.SMOOTH_SANDSTONE,
 ]);
 
 const AXE_BLOCKS = new Set<number>([
@@ -174,6 +177,13 @@ const AXE_BLOCKS = new Set<number>([
   BlockType.WOOD_SPRUCE,
   BlockType.PLANKS_OAK,
   BlockType.CRAFTING_TABLE,
+  // ── Simple blocks wave (issues #45,#47,#49,#51,#67,#69) ──
+  BlockType.WOOD_JUNGLE,
+  BlockType.WOOD_ACACIA,
+  BlockType.WOOD_DARK_OAK,
+  BlockType.WOOD_MANGROVE,
+  BlockType.PLANKS_JUNGLE,
+  BlockType.PLANKS_CHERRY,
 ]);
 
 const SHOVEL_BLOCKS = new Set<number>([
