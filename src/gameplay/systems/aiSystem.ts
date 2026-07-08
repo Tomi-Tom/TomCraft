@@ -35,6 +35,12 @@ const PASSIVE_MOBS = new Set([
   'bird',
   'mushroom',
   'villager',
+  // Passive animals (P4-1: #448-#499)
+  'horse',
+  'donkey',
+  'mule',
+  'llama',
+  'cat',
 ]);
 const NEUTRAL_MOBS = new Set(['wolf', 'bear', 'bee', 'golem', 'snake', 'iron_golem']);
 
