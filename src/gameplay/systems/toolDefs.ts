@@ -174,6 +174,13 @@ const PICKAXE_BLOCKS = new Set<number>([
   BlockType.SEA_LANTERN,
   BlockType.MAGMA_BLOCK,
   BlockType.SOUL_LANTERN,
+  // ── Natural & construction blocks wave (issues #175,#193,#213,#215,#217,#219) ──
+  BlockType.WHITE_CONCRETE_POWDER,
+  BlockType.CRYING_OBSIDIAN,
+  BlockType.CALCITE,
+  BlockType.TUFF,
+  BlockType.AMETHYST_BLOCK,
+  BlockType.AMETHYST_GEODE,
 ]);
 
 const AXE_BLOCKS = new Set<number>([
@@ -194,6 +201,11 @@ const AXE_BLOCKS = new Set<number>([
   BlockType.SOUL_CAMPFIRE,
   BlockType.CANDLE,
   BlockType.SHROOMLIGHT,
+  // ── Natural blocks wave (issues #233,#235,#237,#239) ──
+  BlockType.PUMPKIN,
+  BlockType.CARVED_PUMPKIN,
+  BlockType.MELON,
+  BlockType.BEEHIVE,
 ]);
 
 const SHOVEL_BLOCKS = new Set<number>([
@@ -208,6 +220,9 @@ const SHOVEL_BLOCKS = new Set<number>([
   BlockType.CLAY,
   BlockType.SNOW_GRASS,
   BlockType.PODZOL,
+  // ── Natural blocks wave (issues #229,#245) ──
+  BlockType.PEAT,
+  BlockType.POWDER_SNOW,
 ]);
 
 export function getEffectiveCategory(blockType: number): ToolCategory {
