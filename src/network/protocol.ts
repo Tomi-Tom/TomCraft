@@ -187,7 +187,7 @@ export function sanitizePlayerName(raw: string): string {
 
 const WORLD_BOUND = 30_000_000; // Minecraft far-lands threshold; comfortably wider than any real world
 const HOTBAR_SLOTS = 9;
-const MAX_BLOCK_TYPE = 200; // generous upper bound; BlockType enum has ~160 entries
+const MAX_BLOCK_TYPE = 256; // generous upper bound; BlockType enum has ~220 entries
 
 function clamp(v: number, lo: number, hi: number): number {
   return Math.max(lo, Math.min(hi, v));
