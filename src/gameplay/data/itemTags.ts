@@ -31,6 +31,7 @@ export const enum ItemTag {
   AXE = 'axe',
   SHOVEL = 'shovel',
   SWORD = 'sword',
+  HOE = 'hoe',
   ARMOR_HELMET = 'armor_helmet',
   ARMOR_CHEST = 'armor_chest',
   ARMOR_LEGS = 'armor_legs',
@@ -83,6 +84,19 @@ tag(BlockType.STONE_SWORD, ItemTag.TOOL, ItemTag.SWORD);
 tag(BlockType.IRON_SWORD, ItemTag.TOOL, ItemTag.SWORD);
 tag(BlockType.GOLD_SWORD, ItemTag.TOOL, ItemTag.SWORD);
 tag(BlockType.DIAMOND_SWORD, ItemTag.TOOL, ItemTag.SWORD);
+
+// Copper & netherite tools (incl. hoe category)
+tag(BlockType.COPPER_PICKAXE, ItemTag.TOOL, ItemTag.PICKAXE);
+tag(BlockType.COPPER_AXE, ItemTag.TOOL, ItemTag.AXE);
+tag(BlockType.COPPER_SHOVEL, ItemTag.TOOL, ItemTag.SHOVEL);
+tag(BlockType.COPPER_HOE, ItemTag.TOOL, ItemTag.HOE);
+tag(BlockType.COPPER_SWORD, ItemTag.TOOL, ItemTag.SWORD);
+
+tag(BlockType.NETHERITE_PICKAXE, ItemTag.TOOL, ItemTag.PICKAXE);
+tag(BlockType.NETHERITE_AXE, ItemTag.TOOL, ItemTag.AXE);
+tag(BlockType.NETHERITE_SHOVEL, ItemTag.TOOL, ItemTag.SHOVEL);
+tag(BlockType.NETHERITE_HOE, ItemTag.TOOL, ItemTag.HOE);
+tag(BlockType.NETHERITE_SWORD, ItemTag.TOOL, ItemTag.SWORD);
 
 // Stone family
 tag(BlockType.STONE, ItemTag.STONE);

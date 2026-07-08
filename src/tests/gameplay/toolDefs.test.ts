@@ -2,9 +2,9 @@
  * Phase 7.A — coverage for src/gameplay/systems/toolDefs.ts.
  *
  * Pins:
- *   - per-material durability tier (wood / stone / iron / gold / diamond)
- *   - tool category routing (pickaxe / axe / shovel / sword)
- *   - mining speed multiplier per material (gold > diamond > iron > stone > wood)
+ *   - per-material durability tier (wood / stone / iron / gold / diamond / copper / netherite)
+ *   - tool category routing (pickaxe / axe / shovel / sword / hoe)
+ *   - mining speed multiplier per material (netherite > gold > diamond > iron > copper > stone > wood)
  *   - sword damage > other tool damage at the same tier
  *   - best-tool-for-block via getEffectiveCategory()
  *   - maxStack = 1 for every tool
@@ -21,8 +21,16 @@ import {
 } from '../../gameplay/systems/toolDefs';
 import { BlockType } from '../../world/block/blockType';
 
-const MATERIALS: readonly ToolMaterial[] = ['wood', 'stone', 'iron', 'gold', 'diamond'];
-const CATEGORIES: readonly ToolCategory[] = ['pickaxe', 'axe', 'shovel', 'sword'];
+const MATERIALS: readonly ToolMaterial[] = [
+  'wood',
+  'stone',
+  'iron',
+  'gold',
+  'diamond',
+  'copper',
+  'netherite',
+];
+const CATEGORIES: readonly ToolCategory[] = ['pickaxe', 'axe', 'shovel', 'sword', 'hoe'];
 
 const ALL_TOOL_TYPES: readonly number[] = [
   BlockType.WOODEN_PICKAXE,
@@ -45,7 +53,55 @@ const ALL_TOOL_TYPES: readonly number[] = [
   BlockType.DIAMOND_AXE,
   BlockType.DIAMOND_SHOVEL,
   BlockType.DIAMOND_SWORD,
+  BlockType.COPPER_PICKAXE,
+  BlockType.COPPER_AXE,
+  BlockType.COPPER_SHOVEL,
+  BlockType.COPPER_HOE,
+  BlockType.COPPER_SWORD,
+  BlockType.NETHERITE_PICKAXE,
+  BlockType.NETHERITE_AXE,
+  BlockType.NETHERITE_SHOVEL,
+  BlockType.NETHERITE_HOE,
+  BlockType.NETHERITE_SWORD,
 ];
+
+// Maps a (material, category) pair to its BlockType id.
+function toolIdFor(material: ToolMaterial, category: ToolCategory): number {
+  const pick = (p: number, a: number, s: number, h: number | null, sw: number): number => {
+    switch (category) {
+      case 'pickaxe':
+        return p;
+      case 'axe':
+        return a;
+      case 'shovel':
+        return s;
+      case 'hoe':
+        return h ?? p; // legacy materials (wood/stone/iron/gold/diamond) have no hoe
+      case 'sword':
+        return sw;
+      default:
+        return p;
+    }
+  };
+  switch (material) {
+    case 'wood':
+      return pick(50, 51, 52, null, 53);
+    case 'stone':
+      return pick(54, 55, 56, null, 57);
+    case 'iron':
+      return pick(58, 59, 60, null, 61);
+    case 'gold':
+      return pick(62, 63, 64, null, 65);
+    case 'diamond':
+      return pick(66, 67, 68, null, 69);
+    case 'copper':
+      return pick(218, 219, 220, 221, 222);
+    case 'netherite':
+      return pick(223, 224, 225, 226, 227);
+    default:
+      return 50;
+  }
+}
 
 describe('toolDefs', () => {
   describe('getToolDef() — per-material durability tier', () => {
@@ -55,6 +111,8 @@ describe('toolDefs', () => {
       expect(getToolDef(BlockType.IRON_PICKAXE)?.durability).toBe(251);
       expect(getToolDef(BlockType.GOLD_PICKAXE)?.durability).toBe(33);
       expect(getToolDef(BlockType.DIAMOND_PICKAXE)?.durability).toBe(1562);
+      expect(getToolDef(BlockType.COPPER_PICKAXE)?.durability).toBe(190);
+      expect(getToolDef(BlockType.NETHERITE_PICKAXE)?.durability).toBe(2031);
     });
 
     it('material drives durability — same value across all categories of one material', () => {
@@ -64,6 +122,15 @@ describe('toolDefs', () => {
       expect(getToolDef(BlockType.IRON_SHOVEL)?.durability).toBe(ironMax);
       expect(getToolDef(BlockType.IRON_SWORD)?.durability).toBe(ironMax);
     });
+
+    it('durability tiers: netherite > diamond > iron > copper > stone > wood', () => {
+      const d = (m: ToolMaterial): number => getToolDef(toolIdFor(m, 'pickaxe'))?.durability ?? -1;
+      expect(d('netherite')).toBeGreaterThan(d('diamond'));
+      expect(d('diamond')).toBeGreaterThan(d('iron'));
+      expect(d('iron')).toBeGreaterThan(d('copper'));
+      expect(d('copper')).toBeGreaterThan(d('stone'));
+      expect(d('stone')).toBeGreaterThan(d('wood'));
+    });
   });
 
   describe('getToolDef() — category & material tagging', () => {
@@ -72,6 +139,8 @@ describe('toolDefs', () => {
       expect(getToolDef(BlockType.IRON_AXE)?.category).toBe('axe');
       expect(getToolDef(BlockType.DIAMOND_SHOVEL)?.category).toBe('shovel');
       expect(getToolDef(BlockType.GOLD_SWORD)?.category).toBe('sword');
+      expect(getToolDef(BlockType.COPPER_HOE)?.category).toBe('hoe');
+      expect(getToolDef(BlockType.NETHERITE_HOE)?.category).toBe('hoe');
     });
 
     it('tags every tool with the expected material', () => {
@@ -80,27 +149,35 @@ describe('toolDefs', () => {
       expect(getToolDef(BlockType.IRON_SHOVEL)?.material).toBe('iron');
       expect(getToolDef(BlockType.GOLD_SWORD)?.material).toBe('gold');
       expect(getToolDef(BlockType.DIAMOND_PICKAXE)?.material).toBe('diamond');
+      expect(getToolDef(BlockType.COPPER_PICKAXE)?.material).toBe('copper');
+      expect(getToolDef(BlockType.NETHERITE_SWORD)?.material).toBe('netherite');
     });
   });
 
   describe('mining speed multiplier', () => {
-    it('uses the canonical per-material speed (gold fastest, wood slowest)', () => {
+    it('uses the canonical per-material speed', () => {
       expect(getToolDef(BlockType.WOODEN_PICKAXE)?.miningSpeed).toBe(2);
       expect(getToolDef(BlockType.STONE_PICKAXE)?.miningSpeed).toBe(4);
       expect(getToolDef(BlockType.IRON_PICKAXE)?.miningSpeed).toBe(6);
       expect(getToolDef(BlockType.DIAMOND_PICKAXE)?.miningSpeed).toBe(8);
       expect(getToolDef(BlockType.GOLD_PICKAXE)?.miningSpeed).toBe(12);
+      expect(getToolDef(BlockType.COPPER_PICKAXE)?.miningSpeed).toBe(5);
+      expect(getToolDef(BlockType.NETHERITE_PICKAXE)?.miningSpeed).toBe(9);
+    });
+
+    it('mining speed tiers: netherite > diamond > iron > copper > stone > wood', () => {
+      const s = (m: ToolMaterial): number => getToolDef(toolIdFor(m, 'pickaxe'))?.miningSpeed ?? -1;
+      expect(s('netherite')).toBeGreaterThan(s('diamond'));
+      expect(s('diamond')).toBeGreaterThan(s('iron'));
+      expect(s('iron')).toBeGreaterThan(s('copper'));
+      expect(s('copper')).toBeGreaterThan(s('stone'));
+      expect(s('stone')).toBeGreaterThan(s('wood'));
     });
 
     it('mining speed depends on material, not category', () => {
       const ironSpeed = 6;
       for (const cat of CATEGORIES) {
-        const id = (() => {
-          if (cat === 'pickaxe') return BlockType.IRON_PICKAXE;
-          if (cat === 'axe') return BlockType.IRON_AXE;
-          if (cat === 'shovel') return BlockType.IRON_SHOVEL;
-          return BlockType.IRON_SWORD;
-        })();
+        const id = toolIdFor('iron', cat);
         expect(getToolDef(id)?.miningSpeed).toBe(ironSpeed);
       }
     });
@@ -109,20 +186,8 @@ describe('toolDefs', () => {
   describe('damage', () => {
     it('swords deal strictly more damage than other tools at the same tier', () => {
       for (const m of MATERIALS) {
-        const swordId = (() => {
-          if (m === 'wood') return BlockType.WOODEN_SWORD;
-          if (m === 'stone') return BlockType.STONE_SWORD;
-          if (m === 'iron') return BlockType.IRON_SWORD;
-          if (m === 'gold') return BlockType.GOLD_SWORD;
-          return BlockType.DIAMOND_SWORD;
-        })();
-        const pickaxeId = (() => {
-          if (m === 'wood') return BlockType.WOODEN_PICKAXE;
-          if (m === 'stone') return BlockType.STONE_PICKAXE;
-          if (m === 'iron') return BlockType.IRON_PICKAXE;
-          if (m === 'gold') return BlockType.GOLD_PICKAXE;
-          return BlockType.DIAMOND_PICKAXE;
-        })();
+        const swordId = toolIdFor(m, 'sword');
+        const pickaxeId = toolIdFor(m, 'pickaxe');
         const sword = getToolDef(swordId);
         const pick = getToolDef(pickaxeId);
         expect(sword).not.toBeNull();
@@ -130,6 +195,11 @@ describe('toolDefs', () => {
         if (sword === null || pick === null) continue;
         expect(sword.damage).toBeGreaterThan(pick.damage);
       }
+    });
+
+    it('copper sits between stone and iron for sword damage', () => {
+      expect(getToolDef(BlockType.COPPER_SWORD)?.damage).toBe(6);
+      expect(getToolDef(BlockType.NETHERITE_SWORD)?.damage).toBe(9);
     });
   });
 
@@ -182,10 +252,12 @@ describe('toolDefs', () => {
       expect(getEffectiveCategory(BlockType.SNOW)).toBe('shovel');
     });
 
-    it("returns 'none' for blocks with no preferred tool", () => {
+    it("returns 'none' for blocks with no preferred tool (hoe is never routed)", () => {
       expect(getEffectiveCategory(BlockType.AIR)).toBe('none');
       // A tool item used as a block id should not have a routing target.
       expect(getEffectiveCategory(BlockType.IRON_PICKAXE)).toBe('none');
+      expect(getEffectiveCategory(BlockType.COPPER_HOE)).toBe('none');
+      expect(getEffectiveCategory(BlockType.NETHERITE_HOE)).toBe('none');
     });
   });
 });

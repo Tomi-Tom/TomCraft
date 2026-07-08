@@ -1,7 +1,7 @@
 import { BlockType } from '../../world/block/blockType';
 
-export type ToolCategory = 'pickaxe' | 'axe' | 'shovel' | 'sword' | 'none';
-export type ToolMaterial = 'wood' | 'stone' | 'iron' | 'gold' | 'diamond';
+export type ToolCategory = 'pickaxe' | 'axe' | 'shovel' | 'sword' | 'hoe' | 'none';
+export type ToolMaterial = 'wood' | 'stone' | 'iron' | 'gold' | 'diamond' | 'copper' | 'netherite';
 
 export interface ToolDef {
   category: ToolCategory;
@@ -20,6 +20,8 @@ const SPEED: Record<ToolMaterial, number> = {
   iron: 6,
   gold: 12,
   diamond: 8,
+  copper: 5,
+  netherite: 9,
 };
 
 const DURABILITY: Record<ToolMaterial, number> = {
@@ -28,6 +30,8 @@ const DURABILITY: Record<ToolMaterial, number> = {
   iron: 251,
   gold: 33,
   diamond: 1562,
+  copper: 190,
+  netherite: 2031,
 };
 
 const SWORD_DAMAGE: Record<ToolMaterial, number> = {
@@ -36,6 +40,8 @@ const SWORD_DAMAGE: Record<ToolMaterial, number> = {
   iron: 6,
   gold: 7,
   diamond: 8,
+  copper: 6,
+  netherite: 9,
 };
 
 const OTHER_DAMAGE: Record<ToolMaterial, number> = {
@@ -44,6 +50,8 @@ const OTHER_DAMAGE: Record<ToolMaterial, number> = {
   iron: 3,
   gold: 2,
   diamond: 4,
+  copper: 2,
+  netherite: 5,
 };
 
 function reg(id: number, category: ToolCategory, material: ToolMaterial): void {
@@ -58,12 +66,35 @@ function reg(id: number, category: ToolCategory, material: ToolMaterial): void {
   });
 }
 
+// Legacy tool materials keep their stable IDs 50-69 (5 materials x 4 categories).
+// 'hoe' is not a mining tool and is only registered for copper/netherite below.
 function registerAll(): void {
   const materials: ToolMaterial[] = ['wood', 'stone', 'iron', 'gold', 'diamond'];
   const categories: ToolCategory[] = ['pickaxe', 'axe', 'shovel', 'sword'];
   for (let m = 0; m < materials.length; m++) {
     for (let c = 0; c < categories.length; c++) {
       reg(50 + m * 4 + c, categories[c], materials[m]);
+    }
+  }
+
+  // Copper & netherite tools, including the new 'hoe' category.
+  // IDs 70-79 (originally suggested) are occupied (STICK/COAL/ingots/LAVA),
+  // so copper/netherite take the next free block of 10 IDs (218-227).
+  const extendedMaterials: ToolMaterial[] = ['copper', 'netherite'];
+  const extendedCategories: ToolCategory[] = ['pickaxe', 'axe', 'shovel', 'hoe', 'sword'];
+  const baseIds: Record<ToolMaterial, number> = {
+    wood: 50,
+    stone: 54,
+    iron: 58,
+    gold: 62,
+    diamond: 66,
+    copper: 218,
+    netherite: 223,
+  };
+  for (const material of extendedMaterials) {
+    const base = baseIds[material];
+    for (let c = 0; c < extendedCategories.length; c++) {
+      reg(base + c, extendedCategories[c], material);
     }
   }
 }
