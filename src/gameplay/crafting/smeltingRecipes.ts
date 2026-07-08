@@ -24,6 +24,9 @@ addSmelt(BlockType.RAW_BEEF, BlockType.COOKED_BEEF, 1, 10);
 addSmelt(BlockType.RAW_PORK, BlockType.COOKED_PORK, 1, 10);
 addSmelt(BlockType.RAW_CHICKEN, BlockType.COOKED_CHICKEN, 1, 10);
 
+// ── Roadmap food smelting (#387-#447) ──────────────────────────────────────
+addSmelt(BlockType.POTATO, BlockType.BAKED_POTATO, 1, 10);
+
 export function getSmeltingRecipe(input: number): SmeltingRecipe | undefined {
   return smeltingMap.get(input);
 }
