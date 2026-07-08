@@ -6,6 +6,8 @@ export const PREY_MAP: Partial<Record<MobType, MobType[]>> = {
   fox: ['chicken', 'rabbit', 'frog'],
   snake: ['frog', 'rabbit'],
   spider: ['bee', 'bird'],
+  // Passive animals (P4-1) — cats prey on small animals, vanilla-like.
+  cat: ['chicken', 'rabbit'],
 };
 
 export const PREDATOR_MAP: Partial<Record<MobType, MobType[]>> = {};
@@ -25,6 +27,7 @@ export const HUNT_STYLES: Partial<Record<MobType, HuntStyle>> = {
   fox: 'stealth',
   snake: 'ambush',
   spider: 'standard',
+  cat: 'stealth',
 };
 
 export const NOCTURNAL = new Set<MobType>([
