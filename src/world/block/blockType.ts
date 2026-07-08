@@ -289,4 +289,13 @@ export enum BlockType {
   EGG = 272,
   SUGAR = 273,
   MELON_SEEDS = 274,
+  // ── Ingots for copper/netherite tool recipes (roadmap #380-#385) ──
+  COPPER_INGOT = 275,
+  NETHERITE_INGOT = 276,
+  // ── Hoe tools for legacy materials (roadmap #380-#385) ──
+  WOODEN_HOE = 277,
+  STONE_HOE = 278,
+  IRON_HOE = 279,
+  GOLD_HOE = 280,
+  DIAMOND_HOE = 281,
 }

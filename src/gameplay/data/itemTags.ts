@@ -85,6 +85,13 @@ tag(BlockType.IRON_SWORD, ItemTag.TOOL, ItemTag.SWORD);
 tag(BlockType.GOLD_SWORD, ItemTag.TOOL, ItemTag.SWORD);
 tag(BlockType.DIAMOND_SWORD, ItemTag.TOOL, ItemTag.SWORD);
 
+// Hoes for the legacy tiers (roadmap #380-#385)
+tag(BlockType.WOODEN_HOE, ItemTag.TOOL, ItemTag.HOE);
+tag(BlockType.STONE_HOE, ItemTag.TOOL, ItemTag.HOE);
+tag(BlockType.IRON_HOE, ItemTag.TOOL, ItemTag.HOE);
+tag(BlockType.GOLD_HOE, ItemTag.TOOL, ItemTag.HOE);
+tag(BlockType.DIAMOND_HOE, ItemTag.TOOL, ItemTag.HOE);
+
 // Copper & netherite tools (incl. hoe category)
 tag(BlockType.COPPER_PICKAXE, ItemTag.TOOL, ItemTag.PICKAXE);
 tag(BlockType.COPPER_AXE, ItemTag.TOOL, ItemTag.AXE);
@@ -109,6 +116,8 @@ tag(BlockType.COAL_ORE, ItemTag.ORE);
 tag(BlockType.DIAMOND_ORE, ItemTag.ORE);
 tag(BlockType.IRON_INGOT, ItemTag.INGOT);
 tag(BlockType.GOLD_INGOT, ItemTag.INGOT);
+tag(BlockType.COPPER_INGOT, ItemTag.INGOT);
+tag(BlockType.NETHERITE_INGOT, ItemTag.INGOT);
 tag(BlockType.DIAMOND, ItemTag.GEM);
 tag(BlockType.COAL, ItemTag.FUEL);
 
