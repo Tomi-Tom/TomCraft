@@ -67,14 +67,25 @@ function reg(id: number, category: ToolCategory, material: ToolMaterial): void {
 }
 
 // Legacy tool materials keep their stable IDs 50-69 (5 materials x 4 categories).
-// 'hoe' is not a mining tool and is only registered for copper/netherite below.
+// Hoes for the legacy tiers live in a separate id range (277-281) and are
+// registered alongside their pickaxe/axe/shovel/sword siblings below.
 function registerAll(): void {
   const materials: ToolMaterial[] = ['wood', 'stone', 'iron', 'gold', 'diamond'];
   const categories: ToolCategory[] = ['pickaxe', 'axe', 'shovel', 'sword'];
+  const hoeIds = new Map<ToolMaterial, number>([
+    ['wood', BlockType.WOODEN_HOE],
+    ['stone', BlockType.STONE_HOE],
+    ['iron', BlockType.IRON_HOE],
+    ['gold', BlockType.GOLD_HOE],
+    ['diamond', BlockType.DIAMOND_HOE],
+  ]);
   for (let m = 0; m < materials.length; m++) {
+    const material = materials[m];
     for (let c = 0; c < categories.length; c++) {
-      reg(50 + m * 4 + c, categories[c], materials[m]);
+      reg(50 + m * 4 + c, categories[c], material);
     }
+    const hoeId = hoeIds.get(material);
+    if (hoeId !== undefined) reg(hoeId, 'hoe', material);
   }
 
   // Copper & netherite tools, including the new 'hoe' category.
