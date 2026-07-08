@@ -169,6 +169,11 @@ const PICKAXE_BLOCKS = new Set<number>([
   // ── Simple blocks wave (issues #27,#83) ──
   BlockType.COPPER_ORE,
   BlockType.SMOOTH_SANDSTONE,
+  // ── Light-emitting blocks (issues #197,#199,#311) ──
+  BlockType.GLOWSTONE,
+  BlockType.SEA_LANTERN,
+  BlockType.MAGMA_BLOCK,
+  BlockType.SOUL_LANTERN,
 ]);
 
 const AXE_BLOCKS = new Set<number>([
@@ -184,6 +189,11 @@ const AXE_BLOCKS = new Set<number>([
   BlockType.WOOD_MANGROVE,
   BlockType.PLANKS_JUNGLE,
   BlockType.PLANKS_CHERRY,
+  // ── Light-emitting blocks (issues #313,#315,#317 + bonus) ──
+  BlockType.CAMPFIRE,
+  BlockType.SOUL_CAMPFIRE,
+  BlockType.CANDLE,
+  BlockType.SHROOMLIGHT,
 ]);
 
 const SHOVEL_BLOCKS = new Set<number>([

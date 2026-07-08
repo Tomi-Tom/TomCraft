@@ -241,3 +241,33 @@ describe('roadmap transparent cube blocks', () => {
     },
   );
 });
+
+// Light-emitting blocks (issues #197,#199,#311,#313,#315,#317 + bonus).
+// Each entry pairs the BlockType with its expected lightLevel (1-15).
+const LIGHT_BLOCKS: readonly [BlockType, number][] = [
+  [BlockType.GLOWSTONE, 15],
+  [BlockType.MAGMA_BLOCK, 3],
+  [BlockType.SOUL_LANTERN, 15],
+  [BlockType.CAMPFIRE, 15],
+  [BlockType.SOUL_CAMPFIRE, 10],
+  [BlockType.CANDLE, 3],
+  [BlockType.SEA_LANTERN, 15],
+  [BlockType.SHROOMLIGHT, 15],
+];
+
+describe('light-emitting blocks', () => {
+  it.each(LIGHT_BLOCKS)('%s emits the expected light level', (bt, expected) => {
+    expect(getLightLevel(bt)).toBe(expected);
+  });
+
+  it.each(LIGHT_BLOCKS)('%s is a registered solid opaque cube with positive hardness', (bt) => {
+    const def = getBlockDef(bt);
+    expect(def).toBeDefined();
+    if (!def) return;
+    expect(def.solid).toBe(true);
+    expect(def.transparent).toBe(false);
+    expect(def.crossSprite).toBe(false);
+    expect(def.hardness).toBeGreaterThan(0);
+    expect(def.lightLevel).toBeGreaterThan(0);
+  });
+});
