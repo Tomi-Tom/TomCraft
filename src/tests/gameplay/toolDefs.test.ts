@@ -36,22 +36,27 @@ const ALL_TOOL_TYPES: readonly number[] = [
   BlockType.WOODEN_PICKAXE,
   BlockType.WOODEN_AXE,
   BlockType.WOODEN_SHOVEL,
+  BlockType.WOODEN_HOE,
   BlockType.WOODEN_SWORD,
   BlockType.STONE_PICKAXE,
   BlockType.STONE_AXE,
   BlockType.STONE_SHOVEL,
+  BlockType.STONE_HOE,
   BlockType.STONE_SWORD,
   BlockType.IRON_PICKAXE,
   BlockType.IRON_AXE,
   BlockType.IRON_SHOVEL,
+  BlockType.IRON_HOE,
   BlockType.IRON_SWORD,
   BlockType.GOLD_PICKAXE,
   BlockType.GOLD_AXE,
   BlockType.GOLD_SHOVEL,
+  BlockType.GOLD_HOE,
   BlockType.GOLD_SWORD,
   BlockType.DIAMOND_PICKAXE,
   BlockType.DIAMOND_AXE,
   BlockType.DIAMOND_SHOVEL,
+  BlockType.DIAMOND_HOE,
   BlockType.DIAMOND_SWORD,
   BlockType.COPPER_PICKAXE,
   BlockType.COPPER_AXE,
@@ -67,7 +72,7 @@ const ALL_TOOL_TYPES: readonly number[] = [
 
 // Maps a (material, category) pair to its BlockType id.
 function toolIdFor(material: ToolMaterial, category: ToolCategory): number {
-  const pick = (p: number, a: number, s: number, h: number | null, sw: number): number => {
+  const pick = (p: number, a: number, s: number, h: number, sw: number): number => {
     switch (category) {
       case 'pickaxe':
         return p;
@@ -76,7 +81,7 @@ function toolIdFor(material: ToolMaterial, category: ToolCategory): number {
       case 'shovel':
         return s;
       case 'hoe':
-        return h ?? p; // legacy materials (wood/stone/iron/gold/diamond) have no hoe
+        return h;
       case 'sword':
         return sw;
       default:
@@ -85,15 +90,15 @@ function toolIdFor(material: ToolMaterial, category: ToolCategory): number {
   };
   switch (material) {
     case 'wood':
-      return pick(50, 51, 52, null, 53);
+      return pick(50, 51, 52, BlockType.WOODEN_HOE, 53);
     case 'stone':
-      return pick(54, 55, 56, null, 57);
+      return pick(54, 55, 56, BlockType.STONE_HOE, 57);
     case 'iron':
-      return pick(58, 59, 60, null, 61);
+      return pick(58, 59, 60, BlockType.IRON_HOE, 61);
     case 'gold':
-      return pick(62, 63, 64, null, 65);
+      return pick(62, 63, 64, BlockType.GOLD_HOE, 65);
     case 'diamond':
-      return pick(66, 67, 68, null, 69);
+      return pick(66, 67, 68, BlockType.DIAMOND_HOE, 69);
     case 'copper':
       return pick(218, 219, 220, 221, 222);
     case 'netherite':
@@ -139,6 +144,11 @@ describe('toolDefs', () => {
       expect(getToolDef(BlockType.IRON_AXE)?.category).toBe('axe');
       expect(getToolDef(BlockType.DIAMOND_SHOVEL)?.category).toBe('shovel');
       expect(getToolDef(BlockType.GOLD_SWORD)?.category).toBe('sword');
+      expect(getToolDef(BlockType.WOODEN_HOE)?.category).toBe('hoe');
+      expect(getToolDef(BlockType.STONE_HOE)?.category).toBe('hoe');
+      expect(getToolDef(BlockType.IRON_HOE)?.category).toBe('hoe');
+      expect(getToolDef(BlockType.GOLD_HOE)?.category).toBe('hoe');
+      expect(getToolDef(BlockType.DIAMOND_HOE)?.category).toBe('hoe');
       expect(getToolDef(BlockType.COPPER_HOE)?.category).toBe('hoe');
       expect(getToolDef(BlockType.NETHERITE_HOE)?.category).toBe('hoe');
     });

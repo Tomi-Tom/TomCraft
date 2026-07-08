@@ -23,6 +23,14 @@ addSmelt(BlockType.WOOD_SPRUCE, BlockType.COAL, 1, 10);
 addSmelt(BlockType.RAW_BEEF, BlockType.COOKED_BEEF, 1, 10);
 addSmelt(BlockType.RAW_PORK, BlockType.COOKED_PORK, 1, 10);
 addSmelt(BlockType.RAW_CHICKEN, BlockType.COOKED_CHICKEN, 1, 10);
+// NETHERITE_INGOT substitute (#380-#385): vanilla smelts 4 netherite_scrap +
+// 4 gold_ingot in a crafting grid. This engine has no netherite_scrap, so
+// smelting a NETHERITE_BLOCK (BlockType.NETHERITE_BLOCK=181) yields one
+// NETHERITE_INGOT. Non-vanilla but self-consistent for this engine.
+addSmelt(BlockType.NETHERITE_BLOCK, BlockType.NETHERITE_INGOT, 1, 10);
+// Note: COPPER_INGOT has no smelting source yet (copper_ore block is not
+// implemented as a minable block). It will be obtainable once copper ore
+// mining is added in a later roadmap step.
 
 export function getSmeltingRecipe(input: number): SmeltingRecipe | undefined {
   return smeltingMap.get(input);
