@@ -29,7 +29,7 @@ const HOSTILE_TYPES: MobType[] = [
   'slime',
   'ghost',
 ];
-const PASSIVE_TYPES: MobType[] = [
+export const PASSIVE_TYPES: MobType[] = [
   'cow',
   'pig',
   'sheep',
@@ -42,6 +42,12 @@ const PASSIVE_TYPES: MobType[] = [
   'fish',
   'bird',
   'mushroom',
+  // Passive animals (P4-1: #448-#499)
+  'horse',
+  'donkey',
+  'mule',
+  'llama',
+  'cat',
 ];
 const NEUTRAL_TYPES: MobType[] = ['wolf', 'bear', 'bee', 'golem', 'snake'];
 
@@ -102,6 +108,12 @@ export const PRESETS: Record<MobType, MobPreset> = {
   snake: { hp: 10, width: 0.3, height: 0.25, damage: 3, detection: 12, speed: 2.4 },
   villager: { hp: 20, width: 0.6, height: 1.9, damage: 0, detection: 8, speed: 1.2 },
   iron_golem: { hp: 100, width: 1.4, height: 2.7, damage: 7, detection: 16, speed: 1.0 },
+  // Passive animals (P4-1: #448-#499) — vanilla-like stats
+  horse: { hp: 22, width: 1.0, height: 1.6, damage: 0, detection: 8, speed: 2.6 },
+  donkey: { hp: 22, width: 1.0, height: 1.4, damage: 0, detection: 8, speed: 1.8 },
+  mule: { hp: 24, width: 1.0, height: 1.5, damage: 0, detection: 8, speed: 2.0 },
+  llama: { hp: 22, width: 0.9, height: 1.6, damage: 1, detection: 8, speed: 1.8 },
+  cat: { hp: 10, width: 0.6, height: 0.6, damage: 0, detection: 12, speed: 2.4 },
   // Nether mobs (Phase 7.C)
   blaze: { hp: 20, width: 0.6, height: 1.8, damage: 6, detection: 16, speed: 1.0 },
   ghast: { hp: 10, width: 4.0, height: 4.0, damage: 17, detection: 28, speed: 1.0 },

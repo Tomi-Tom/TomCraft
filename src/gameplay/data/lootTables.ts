@@ -21,6 +21,13 @@ const MOB_LOOT: Partial<Record<string, LootEntry[]>> = {
     { type: BlockType.FEATHER, min: 0, max: 2 },
   ],
   sheep: [{ type: BlockType.WOOL, min: 1, max: 1 }],
+  // Passive animals (P4-1: #448-#499)
+  rabbit: [{ type: BlockType.LEATHER, min: 0, max: 1 }],
+  horse: [{ type: BlockType.LEATHER, min: 0, max: 2 }],
+  donkey: [{ type: BlockType.LEATHER, min: 0, max: 2 }],
+  mule: [{ type: BlockType.LEATHER, min: 0, max: 2 }],
+  llama: [{ type: BlockType.LEATHER, min: 0, max: 2 }],
+  cat: [],
   zombie: [{ type: BlockType.ROTTEN_FLESH, min: 0, max: 2 }],
   skeleton: [
     { type: BlockType.BONE, min: 0, max: 2 },

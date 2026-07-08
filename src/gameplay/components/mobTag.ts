@@ -27,6 +27,12 @@ export type MobType =
   | 'snake'
   | 'villager'
   | 'iron_golem'
+  // Passive animals (P4-1: #448-#499) — horse/donkey/mule/llama/cat
+  | 'horse'
+  | 'donkey'
+  | 'mule'
+  | 'llama'
+  | 'cat'
   // Nether mobs (Phase 7.C)
   | 'blaze'
   | 'ghast'
