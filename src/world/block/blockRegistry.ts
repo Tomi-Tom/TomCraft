@@ -226,3 +226,13 @@ register(BlockType.RED_STAINED_GLASS, true, true, false, 0.3, 2);
 register(BlockType.BLUE_STAINED_GLASS, true, true, false, 0.3, 2);
 register(BlockType.GREEN_STAINED_GLASS, true, true, false, 0.3, 2);
 register(BlockType.BLACK_STAINED_GLASS, true, true, false, 0.3, 2);
+// ── Light-emitting blocks (issues #197,#199,#311,#313,#315,#317) ──
+// solid opaque cubes with lightLevel > 0. atlasIndex=2 placeholder.
+register(BlockType.GLOWSTONE, true, false, false, 0.3, 2, 15);
+register(BlockType.MAGMA_BLOCK, true, false, false, 0.5, 2, 3);
+register(BlockType.SOUL_LANTERN, true, false, false, 3.5, 2, 15);
+register(BlockType.CAMPFIRE, true, false, false, 2, 2, 15);
+register(BlockType.SOUL_CAMPFIRE, true, false, false, 2, 2, 10);
+register(BlockType.CANDLE, true, false, false, 0.1, 2, 3);
+register(BlockType.SEA_LANTERN, true, false, false, 0.3, 2, 15);
+register(BlockType.SHROOMLIGHT, true, false, false, 1, 2, 15);

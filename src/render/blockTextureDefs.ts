@@ -203,6 +203,15 @@ const ROADMAP_ALLFACES_BLOCKS: readonly [BlockType, string][] = [
   [BlockType.BLUE_STAINED_GLASS, 'blue_stained_glass'],
   [BlockType.GREEN_STAINED_GLASS, 'green_stained_glass'],
   [BlockType.BLACK_STAINED_GLASS, 'black_stained_glass'],
+  // ── Light-emitting blocks (issues #197,#199,#311,#313,#315,#317) ──
+  [BlockType.GLOWSTONE, 'glowstone'],
+  [BlockType.MAGMA_BLOCK, 'magma'],
+  [BlockType.SOUL_LANTERN, 'soul_lantern'],
+  [BlockType.CAMPFIRE, 'campfire_side'],
+  [BlockType.SOUL_CAMPFIRE, 'soul_campfire_side'],
+  [BlockType.CANDLE, 'candle'],
+  [BlockType.SEA_LANTERN, 'sea_lantern'],
+  [BlockType.SHROOMLIGHT, 'shroomlight'],
 ];
 
 function registerRoadmapBlocks(r: TexRegistrar): void {
