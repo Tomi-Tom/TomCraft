@@ -258,4 +258,13 @@ export const BLOCK_NAMES: Partial<Record<number, string>> = {
   [BlockType.EGG]: 'Egg',
   [BlockType.SUGAR]: 'Sugar',
   [BlockType.MELON_SEEDS]: 'Melon Seeds',
+  // ── Ingots for copper/netherite tool recipes (roadmap #380-#385) ──
+  [BlockType.COPPER_INGOT]: 'Copper Ingot',
+  [BlockType.NETHERITE_INGOT]: 'Netherite Ingot',
+  // ── Hoe tools for legacy materials (roadmap #380-#385) ──
+  [BlockType.WOODEN_HOE]: 'Wooden Hoe',
+  [BlockType.STONE_HOE]: 'Stone Hoe',
+  [BlockType.IRON_HOE]: 'Iron Hoe',
+  [BlockType.GOLD_HOE]: 'Gold Hoe',
+  [BlockType.DIAMOND_HOE]: 'Diamond Hoe',
 };
