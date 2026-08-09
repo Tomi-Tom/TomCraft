@@ -89,12 +89,7 @@ export function rollLoot(entry: LootEntry): number {
 // ── Structure-specific loot pools ─────────────────────────────────────────
 
 export type StructureLootTag =
-  | 'village'
-  | 'dungeon'
-  | 'desert_temple'
-  | 'outpost'
-  | 'cabin'
-  | 'monastery';
+  'village' | 'dungeon' | 'desert_temple' | 'outpost' | 'cabin' | 'monastery';
 
 interface WeightedLootEntry {
   type: BlockType;

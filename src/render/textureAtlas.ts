@@ -231,7 +231,9 @@ export async function buildTextureAtlas(): Promise<THREE.CanvasTexture> {
   const canvas = document.createElement('canvas');
   canvas.width = W;
   canvas.height = H;
-  const ctx = canvas.getContext('2d');
+  // willReadFrequently: the atlas is read back tile by tile via getImageData
+  // while it is assembled, which the browser otherwise warns about.
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
   if (!ctx) throw new Error('Cannot create 2d context');
   ctx.imageSmoothingEnabled = false;
   ctx.fillStyle = '#000';

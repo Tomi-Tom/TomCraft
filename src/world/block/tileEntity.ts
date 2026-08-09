@@ -51,13 +51,7 @@ export interface DispenserData {
 }
 
 export type TileData =
-  | ChestData
-  | FurnaceData
-  | SpawnerData
-  | SignData
-  | RepeaterData
-  | ComparatorData
-  | DispenserData;
+  ChestData | FurnaceData | SpawnerData | SignData | RepeaterData | ComparatorData | DispenserData;
 
 // ─── Global tile entity store (keyed by "wx,wy,wz") ─────────────────────────
 
