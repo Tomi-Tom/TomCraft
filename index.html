@@ -827,16 +827,6 @@
           inset 0 0 6px rgba(255, 255, 255, 0.06);
       }
 
-      /* Active hotbar slot in the inventory panel */
-      .inv-slot--active {
-        background: rgba(184, 142, 74, 0.06);
-        border: 1px solid rgba(184, 142, 74, 0.5);
-        box-shadow: 0 0 10px rgba(184, 142, 74, 0.2);
-      }
-      .inv-slot--active:hover {
-        background: rgba(184, 142, 74, 0.12);
-      }
-
       /* ── Result slot ─────────────────────────────────────────────────────────── */
       .inv-slot--result {
         width: 60px;
@@ -849,40 +839,6 @@
       }
       .inv-slot--result:hover {
         background: rgba(0, 0, 0, 0.25);
-      }
-      .inv-slot--result.inv-slot--has-result {
-        background: rgba(184, 142, 74, 0.06);
-        border-color: rgba(184, 142, 74, 0.4);
-        cursor: pointer;
-        animation: result-glow 2s ease-in-out infinite alternate;
-      }
-      .inv-slot--result.inv-slot--has-result:hover {
-        background: rgba(184, 142, 74, 0.12);
-      }
-      @keyframes result-glow {
-        from {
-          box-shadow: 0 0 4px rgba(184, 142, 74, 0.2);
-        }
-        to {
-          box-shadow:
-            0 0 14px rgba(184, 142, 74, 0.5),
-            0 0 0 1px rgba(184, 142, 74, 0.3);
-        }
-      }
-
-      /* ── Item icon inside a slot ─────────────────────────────────────────────── */
-      .inv-item-icon {
-        position: absolute;
-        inset: 1px;
-        width: calc(100% - 2px);
-        height: calc(100% - 2px);
-        image-rendering: pixelated;
-        display: block;
-        pointer-events: none;
-        transition: filter 0.1s ease;
-      }
-      .inv-slot:hover .inv-item-icon {
-        filter: brightness(1.18);
       }
 
       /* ── Stack count badges ──────────────────────────────────────────────────── */
