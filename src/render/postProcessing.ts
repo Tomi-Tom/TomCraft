@@ -125,9 +125,3 @@ export function renderWithPostProcessing(
     gl.render(hudScene, hudCamera);
   }
 }
-
-export function disposePostProcessing(pp: PostProcessingState): void {
-  pp.sceneRT.dispose();
-  pp.godRaysMaterial.dispose();
-  (pp.quad.geometry as THREE.PlaneGeometry).dispose();
-}

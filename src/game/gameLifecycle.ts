@@ -16,7 +16,7 @@ import type { RenderSystems } from '../render/gameRenderer';
 import type { WorldLock } from '../world/storage/worldLock';
 import type { HotbarUI } from '../ui/hotbar';
 import { terminateChunkWorker } from '../world/chunkLoader';
-import { disposeRenderSystems } from '../render/gameRenderer';
+import { resetRenderSystems } from '../render/gameRenderer';
 import { disposeAllSources } from '../audio/audioEngine';
 import { cleanupPlayerEntity } from '../gameplay/playerEntity';
 import { clearRemeshQueue } from '../world/meshing/remeshQueue';
@@ -46,7 +46,7 @@ export interface ShutdownContext {
 export function disposeGameSubsystems(ctx: ShutdownContext): void {
   ctx.cleanupResize?.();
   terminateChunkWorker(ctx.loader);
-  disposeRenderSystems(ctx.rs);
+  resetRenderSystems(ctx.rs);
   ctx.chunkManager.clear();
   ctx.loader.pending.clear();
   clearRemeshQueue();

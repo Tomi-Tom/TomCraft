@@ -175,10 +175,3 @@ export function updateBlockLights(
   state.lastPcx = pcx;
   state.lastPcz = pcz;
 }
-
-export function disposeBlockLights(state: BlockLightState): void {
-  for (const pl of state.lights) {
-    state.scene.remove(pl);
-    pl.dispose();
-  }
-}

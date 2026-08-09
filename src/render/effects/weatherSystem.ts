@@ -192,9 +192,3 @@ export function tryThunder(s: WeatherState, dt: number): void {
 export function getFlashIntensity(): number {
   return flashTimer > 0 ? 1.0 : 0;
 }
-
-export function disposeWeather(s: WeatherState, scene: THREE.Scene): void {
-  scene.remove(s.rainMesh);
-  s.rainMesh.geometry.dispose();
-  (s.rainMesh.material as THREE.Material).dispose();
-}
