@@ -45,7 +45,8 @@ export interface ShutdownContext {
  *  - the settings subscription, whose removal froze Game.cachedSettings, so
  *    the FPS limit stopped responding;
  *  - the hotbar's wheel and hover listeners: HotbarUI's disposer locks itself
- *    on dispose(), so they could never be rebound.
+ *    once disposed, so they could never be rebound. Its on-screen state is
+ *    cleared by HotbarUI.reset(), from resetRenderSystems.
  *
  *  Only the per-session world state (entities + components) is cleared, via
  *  ecsWorld.reset(). */

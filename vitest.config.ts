@@ -27,16 +27,16 @@ export default defineConfig({
     // `include` is what makes the number honest: since vitest 3 the v8 provider
     // only instruments files a test actually imported, which reported 77% while
     // ~95 source files (all of render/, ui/, network/, game.ts) were simply
-    // absent from the denominator. Thresholds are a ratchet: today's scoped
-    // measurement is 50.78 / 46.37 / 49.04 / 51.14, and they sit a couple of
+    // absent from the denominator. Thresholds are a ratchet: they sit a couple of
     // points under it so a single refactor cannot turn the gate red on noise.
     // Raise them as coverage climbs; never lower them.
+    // Measured on the delivered tree: 53.84 / 48.75 / 51.20 / 54.43.
     coverage: {
       provider: 'v8',
       include: ['src/**/*.ts'],
       exclude: ['src/tests/**', 'src/**/*.d.ts', 'src/**/*.{test,spec,bench}.ts'],
       reporter: ['text-summary', 'json-summary', 'lcov'],
-      thresholds: { statements: 49, branches: 44, functions: 47, lines: 49 },
+      thresholds: { statements: 52, branches: 47, functions: 49, lines: 52 },
     },
     // Benchmarks are matched separately; test.exclude does not cover them.
     benchmark: {

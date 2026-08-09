@@ -104,6 +104,9 @@ describe('emitCustomBlock per-vertex attributes', () => {
     const lit = chunkWith(BlockType.TORCH, 15);
     const bufDark = createMeshBuffers(256);
     const bufLit = createMeshBuffers(256);
+    // A fresh Float32Array is already all zeros, so `toBe(0)` below would pass
+    // whether or not emitVerts writes lightArr. Dirty it first.
+    bufDark.lightArr.fill(0.5);
 
     emitCustomBlock(bufDark, BX, BY, BZ, BlockType.TORCH, dark);
     emitCustomBlock(bufLit, BX, BY, BZ, BlockType.TORCH, lit);
