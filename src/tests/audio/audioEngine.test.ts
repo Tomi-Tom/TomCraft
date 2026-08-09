@@ -84,9 +84,13 @@ let fakeCtx: FakeAudioContext;
 beforeEach(async () => {
   vi.resetModules();
   fakeCtx = new FakeAudioContext();
+  // Must be a `function`, not an arrow: audioEngine calls `new AudioContext()`,
+  // and since vitest 4 an arrow-bodied vi.fn() is not constructible.
   vi.stubGlobal(
     'AudioContext',
-    vi.fn(() => fakeCtx),
+    vi.fn(function (this: FakeAudioContext) {
+      return fakeCtx;
+    }),
   );
 });
 

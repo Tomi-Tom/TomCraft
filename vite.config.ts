@@ -13,17 +13,21 @@ export default defineConfig({
   build: {
     target: 'es2022',
     chunkSizeWarningLimit: 500,
-    rollupOptions: {
+    rolldownOptions: {
       output: {
-        manualChunks(id) {
-          if (id.includes('node_modules/three')) return 'three';
-          if (id.includes('node_modules/simplex-noise')) return 'simplex';
-          if (id.includes('src/world/generation/')) return 'worldgen';
-          // render, ui, and audio are merged to avoid circular chunk deps
-          if (id.includes('src/render/')) return 'render';
-          if (id.includes('src/ui/')) return 'render';
-          if (id.includes('src/audio/')) return 'render';
-          if (id.includes('src/network/')) return 'network';
+        // Vite 8 (Rolldown) dropped `output.manualChunks`; `codeSplitting.groups`
+        // is the replacement. Keeping three in its own chunk matters for cache
+        // hit rate: it is the largest asset and it changes far less often than
+        // game code.
+        codeSplitting: {
+          groups: [
+            { name: 'three', test: 'node_modules/three' },
+            { name: 'simplex', test: 'node_modules/simplex-noise' },
+            { name: 'worldgen', test: 'src/world/generation/' },
+            // render, ui and audio share a chunk to avoid circular chunk deps.
+            { name: 'render', test: 'src/(render|ui|audio)/' },
+            { name: 'network', test: 'src/network/' },
+          ],
         },
       },
     },
