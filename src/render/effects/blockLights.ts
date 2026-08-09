@@ -11,7 +11,22 @@ import { BlockType } from '../../world/block/blockType';
 import { getLightLevel, isLava } from '../../world/block/blockRegistry';
 import { CHUNK_WIDTH, CHUNK_DEPTH, CHUNK_HEIGHT } from '../../core/utils/constants';
 
-const MAX_LIGHTS = 32;
+/**
+ * Size of the point-light pool.
+ *
+ * This is a permanent per-pixel cost, not a cap that only bites in lit areas:
+ * unused slots stay in the scene with intensity 0 (see updateBlockLights),
+ * which keeps three's NUM_POINT_LIGHTS fixed and avoids a shader recompile
+ * every time a torch comes into range. The terrain shader therefore always
+ * runs this many iterations, each with a length() — a square root per light
+ * per pixel — over the whole screen.
+ *
+ * Halved from 32. Sources are sorted by distance and reach only 8-10 blocks,
+ * so the pool degrades gracefully: past 16 nearby emitters the farthest simply
+ * stop casting their halo, while the baseline block lighting is unaffected —
+ * that comes from the light BFS baked into vertices, not from these lights.
+ */
+const MAX_LIGHTS = 16;
 const SCAN_RADIUS = 3; // chunks around the player to scan
 const UPDATE_INTERVAL = 0.5; // seconds between full rescans
 
