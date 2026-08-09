@@ -168,7 +168,12 @@ export function acquireMeshBuffers(key: string): MeshBuffers {
   return buf;
 }
 
-/** Drop every pooled buffer set. Used when tearing a world down. */
+/**
+ * Drop every pooled buffer set.
+ *
+ * Exposed for tests; the pool is deliberately kept across sessions, the
+ * buffers are reusable.
+ */
 export function clearMeshBufferPool(): void {
   scratchPool.clear();
 }
@@ -215,6 +220,9 @@ export function emitFaceIndices(
   block: BlockType,
   face: BlockFace,
 ): void {
+  // No-op on the paths whose vertex helper already grew the buffers, but it is
+  // this function that advances vc/ic, so it must never write past capacity.
+  ensureVertCapacity(buf, 4);
   const tile = getFaceTextureIndex(block, face);
   const { vc, ic } = buf;
   for (let i = 0; i < 4; i++) buf.tileIndices[vc + i] = tile;
