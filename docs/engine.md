@@ -8,11 +8,11 @@ The engine layer lives in `src/engine/`. It is deliberately free of Three.js and
 
 ### Dimensions
 
-| Constant | Value | Description |
-|---|---|---|
-| `CHUNK_WIDTH` | 16 | X axis |
-| `CHUNK_DEPTH` | 16 | Z axis |
-| `CHUNK_HEIGHT` | 64 | Y axis |
+| Constant       | Value  | Description  |
+| -------------- | ------ | ------------ |
+| `CHUNK_WIDTH`  | 16     | X axis       |
+| `CHUNK_DEPTH`  | 16     | Z axis       |
+| `CHUNK_HEIGHT` | 64     | Y axis       |
 | `CHUNK_VOLUME` | 16 384 | Total voxels |
 
 ### Voxel Storage
@@ -20,6 +20,7 @@ The engine layer lives in `src/engine/`. It is deliberately free of Three.js and
 Each chunk stores its blocks as a flat `Uint8Array` of `CHUNK_VOLUME` bytes.
 
 **Index layout:**
+
 ```
 i = x + z * CHUNK_WIDTH + y * (CHUNK_WIDTH * CHUNK_DEPTH)
 ```
@@ -30,49 +31,71 @@ X varies fastest (within a row), then Z (within a Y-slice), then Y. This makes h
 
 ```ts
 enum BlockType {
-  AIR            = 0,
+  AIR = 0,
   // Natural world blocks
-  GRASS          = 1,   DIRT           = 2,   STONE          = 3,
-  SAND           = 4,   WATER          = 5,   WOOD           = 6,  // oak
-  LEAVES         = 7,   BEDROCK        = 8,   COBBLESTONE    = 9,
-  GRAVEL         = 10,  COAL_ORE       = 11,  IRON_ORE       = 12,
-  SNOW_GRASS     = 13,
+  GRASS = 1,
+  DIRT = 2,
+  STONE = 3,
+  SAND = 4,
+  WATER = 5,
+  WOOD = 6, // oak
+  LEAVES = 7,
+  BEDROCK = 8,
+  COBBLESTONE = 9,
+  GRAVEL = 10,
+  COAL_ORE = 11,
+  IRON_ORE = 12,
+  SNOW_GRASS = 13,
   // Trees
-  BIRCH_WOOD     = 14,  BIRCH_LEAVES   = 15,
-  SPRUCE_WOOD    = 16,  SPRUCE_LEAVES  = 17,
+  BIRCH_WOOD = 14,
+  BIRCH_LEAVES = 15,
+  SPRUCE_WOOD = 16,
+  SPRUCE_LEAVES = 17,
   // Biome ground
-  PODZOL         = 18,  CACTUS         = 19,  RED_SAND       = 20,
+  PODZOL = 18,
+  CACTUS = 19,
+  RED_SAND = 20,
   // Decorative cross-sprites (rendered as two crossed planes)
-  TALL_GRASS     = 21,  ROSE           = 22,  DANDELION      = 23,
-  FERN           = 24,  POPPY          = 25,
+  TALL_GRASS = 21,
+  ROSE = 22,
+  DANDELION = 23,
+  FERN = 24,
+  POPPY = 25,
   // Craftable blocks
-  OAK_PLANKS     = 26,  GLASS          = 27,  SANDSTONE      = 28,
-  STONE_BRICKS   = 29,  CRAFTING_TABLE = 30,
+  OAK_PLANKS = 26,
+  GLASS = 27,
+  SANDSTONE = 28,
+  STONE_BRICKS = 29,
+  CRAFTING_TABLE = 30,
   // Tool items (inventory-only, never placed in the world)
-  STICK          = 31,
-  WOODEN_PICKAXE = 32,  WOODEN_AXE     = 33,  WOODEN_SWORD   = 34,
-  STONE_PICKAXE  = 35,  STONE_AXE      = 36,  STONE_SWORD    = 37,
+  STICK = 31,
+  WOODEN_PICKAXE = 32,
+  WOODEN_AXE = 33,
+  WOODEN_SWORD = 34,
+  STONE_PICKAXE = 35,
+  STONE_AXE = 36,
+  STONE_SWORD = 37,
 }
 ```
 
 Block properties are stored in flat `Uint8Array` lookup tables rather than per-block switch statements:
 
-| Table | Meaning |
-|---|---|
-| `BLOCK_SOLID` | 1 = collidable and occludes adjacent faces |
+| Table               | Meaning                                                        |
+| ------------------- | -------------------------------------------------------------- |
+| `BLOCK_SOLID`       | 1 = collidable and occludes adjacent faces                     |
 | `BLOCK_TRANSPARENT` | 1 = face is not drawn against same type (leaves, water, glass) |
-| `BLOCK_CROSS` | 1 = rendered as two crossed planes (plants) |
+| `BLOCK_CROSS`       | 1 = rendered as two crossed planes (plants)                    |
 
 Tool items (STICK … STONE_SWORD) have no properties set — they cannot be placed and are excluded from world rendering and collision.
 
 ### Coordinate Helpers
 
-| Method | Description |
-|---|---|
-| `Chunk.index(x, y, z)` | Local coords → flat array index |
-| `Chunk.inBounds(x, y, z)` | Bounds check using unsigned right-shift |
-| `Chunk.worldToChunkCoords(wx, wz)` | World position → chunk grid coordinates |
-| `Chunk.worldToLocal(wx, wy, wz)` | World position → local position inside chunk |
+| Method                             | Description                                  |
+| ---------------------------------- | -------------------------------------------- |
+| `Chunk.index(x, y, z)`             | Local coords → flat array index              |
+| `Chunk.inBounds(x, y, z)`          | Bounds check using unsigned right-shift      |
+| `Chunk.worldToChunkCoords(wx, wz)` | World position → chunk grid coordinates      |
+| `Chunk.worldToLocal(wx, wy, wz)`   | World position → local position inside chunk |
 
 ### Worker Transfer
 
@@ -152,28 +175,28 @@ surf        = round(14 + (n + 1) * 0.5 * 26)            // [14, 40]
 
 Working bottom-up (`y = 0` to `CHUNK_HEIGHT - 1`):
 
-| Condition | Block |
-|---|---|
-| `y == 0` | Bedrock |
-| `y < surf - 3` and cave noise > 0.62 | Air (cave) |
-| `y < 30` and coal noise > 0.76 | Coal Ore |
-| `y < 20` and iron noise > 0.82 | Iron Ore |
-| `y < surf - 3` (otherwise) | Stone |
+| Condition                              | Block                                   |
+| -------------------------------------- | --------------------------------------- |
+| `y == 0`                               | Bedrock                                 |
+| `y < surf - 3` and cave noise > 0.62   | Air (cave)                              |
+| `y < 30` and coal noise > 0.76         | Coal Ore                                |
+| `y < 20` and iron noise > 0.82         | Iron Ore                                |
+| `y < surf - 3` (otherwise)             | Stone                                   |
 | `y < surf` and `surf <= SEA_LEVEL + 1` | Gravel or Sand (underwater sub-surface) |
-| `y < surf` (otherwise) | Dirt |
-| `y == surf` and `surf <= SEA_LEVEL` | Sand (seabed / beach) |
-| `y == surf` and `surf >= 34` | Snow Grass (snowy peaks) |
-| `y == surf` (otherwise) | Grass |
-| `y > surf` and `y <= SEA_LEVEL` | Water |
-| `y > surf` and `y > SEA_LEVEL` | Air |
+| `y < surf` (otherwise)                 | Dirt                                    |
+| `y == surf` and `surf <= SEA_LEVEL`    | Sand (seabed / beach)                   |
+| `y == surf` and `surf >= 34`           | Snow Grass (snowy peaks)                |
+| `y == surf` (otherwise)                | Grass                                   |
+| `y > surf` and `y <= SEA_LEVEL`        | Water                                   |
+| `y > surf` and `y > SEA_LEVEL`         | Air                                     |
 
 ### Noise Offsets for Ores
 
 Ore veins use offset coordinates to avoid sampling the same noise pattern as the cave system:
 
 ```ts
-coal: noise3D(wx/5,  y/5  + 50,  wz/5)   // offset +50 on Y
-iron: noise3D(wx/4,  y/4  + 100, wz/4)   // offset +100 on Y
+coal: noise3D(wx / 5, y / 5 + 50, wz / 5); // offset +50 on Y
+iron: noise3D(wx / 4, y / 4 + 100, wz / 4); // offset +100 on Y
 ```
 
 ### Seeded PRNG
@@ -189,8 +212,16 @@ The crafting system supports two recipe grids (2×2 and 3×3) and two recipe kin
 ### Recipe Kinds
 
 ```ts
-interface ShapedRecipe    { kind: 'shaped';    inputs: (BlockType | null)[]; output: BlockType; }
-interface ShapelessRecipe { kind: 'shapeless'; inputs: BlockType[];           output: BlockType; }
+interface ShapedRecipe {
+  kind: 'shaped';
+  inputs: (BlockType | null)[];
+  output: BlockType;
+}
+interface ShapelessRecipe {
+  kind: 'shapeless';
+  inputs: BlockType[];
+  output: BlockType;
+}
 ```
 
 **Shaped** — `inputs` is a flat array matching the grid left-to-right, top-to-bottom. Every position (including `null` for empty) must match exactly.
@@ -214,17 +245,17 @@ Both functions iterate their recipe table and return the first matching output, 
 
 ### Key Constants
 
-| Constant | Value | Description |
-|---|---|---|
-| `GRAVITY` | 18.0 m/s² | Applied while airborne |
-| `PICKUP_DELAY` | 0.5 s | Item is immune to pickup after spawn |
-| `ATTRACT_DIST` | 2.5 blocks | Distance at which item flies toward player |
-| `PICKUP_DIST` | 0.7 blocks | Distance at which item is collected |
-| `ATTRACT_SPEED` | 8.0 m/s | Max speed while attracted |
-| `DESPAWN_TIME` | 300 s | Auto-removed after 5 minutes |
-| `BOB_HEIGHT` | 0.08 blocks | Vertical oscillation amplitude |
-| `ROTATE_SPEED` | 1.8 rad/s | Continuous Y-axis rotation |
-| `ITEM_SIZE` | 0.25 blocks | Mesh bounding box size |
+| Constant        | Value       | Description                                |
+| --------------- | ----------- | ------------------------------------------ |
+| `GRAVITY`       | 18.0 m/s²   | Applied while airborne                     |
+| `PICKUP_DELAY`  | 0.5 s       | Item is immune to pickup after spawn       |
+| `ATTRACT_DIST`  | 2.5 blocks  | Distance at which item flies toward player |
+| `PICKUP_DIST`   | 0.7 blocks  | Distance at which item is collected        |
+| `ATTRACT_SPEED` | 8.0 m/s     | Max speed while attracted                  |
+| `DESPAWN_TIME`  | 300 s       | Auto-removed after 5 minutes               |
+| `BOB_HEIGHT`    | 0.08 blocks | Vertical oscillation amplitude             |
+| `ROTATE_SPEED`  | 1.8 rad/s   | Continuous Y-axis rotation                 |
+| `ITEM_SIZE`     | 0.25 blocks | Mesh bounding box size                     |
 
 ### `update(dt, playerPos, world, onPickup)`
 
