@@ -18,6 +18,10 @@ import { isPredator } from '../data/foodChain';
 import { AI_SLEEP_DISTANCE } from '../data/gameplayConstants';
 import { generateNoise, playProceduralBuffer } from '../../audio/audioEngine';
 import { hDist, enterIdle, setAiChunkManager } from './aiBehaviors';
+// Imported from the leaf module rather than the aiBehaviors hub so that
+// classifyMob and alertPack read the very same Set: a second local copy is how
+// iron_golem ended up classified neutral here but ignored by alertPack.
+import { NEUTRAL_MOBS } from './behaviors/aiUtils';
 import { getNearbyEntities } from './entitySpatialIndex';
 import { villagerTags } from '../components/villagerTag';
 import { updateVillagerSchedule, updateChildGrowth } from './villagerAI';
@@ -48,7 +52,6 @@ const PASSIVE_MOBS = new Set([
   'llama',
   'cat',
 ]);
-const NEUTRAL_MOBS = new Set(['wolf', 'bear', 'bee', 'golem', 'snake', 'iron_golem']);
 
 // Track creepers that have already hissed for their current chase
 const creeperHissed = new Set<number>();

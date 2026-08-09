@@ -21,6 +21,9 @@ import { colliders } from '../gameplay/components/collider';
 import { itemDrops } from '../gameplay/components/itemDrop';
 import { removeTile, type ChestData, type FurnaceData } from './block/tileEntity';
 import { unregisterSpawner } from '../gameplay/systems/spawnerSystem';
+// Imported rather than redeclared: a second copy of this set is what let
+// iron_golem drift out of NEUTRAL_MOBS and stop retaliating.
+import { HOSTILE_MOBS } from '../gameplay/systems/behaviors/aiUtils';
 
 const ORE_XP: Partial<Record<BlockType, number>> = {
   [BlockType.COAL_ORE]: 1,
@@ -28,16 +31,6 @@ const ORE_XP: Partial<Record<BlockType, number>> = {
   [BlockType.GOLD_ORE]: 3,
   [BlockType.DIAMOND_ORE]: 5,
 };
-
-const HOSTILE_MOBS = new Set([
-  'zombie',
-  'skeleton',
-  'creeper',
-  'spider',
-  'enderman',
-  'slime',
-  'ghost',
-]);
 
 function getPlayerEntity(): number | null {
   const players = queryEntities([transforms, playerTags]);

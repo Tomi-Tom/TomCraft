@@ -21,7 +21,11 @@ export type AiTimer = {
   targetRy: number;
 };
 
-export const NEUTRAL_MOBS = new Set(['wolf', 'bear', 'bee', 'golem', 'snake']);
+/** Single source of truth for "neutral" mob types: they ignore the player until
+ *  hurt, then retaliate (see `alertPack` / `neutralTransitions`). `golem` (wild,
+ *  spawned by spawnSystem) and `iron_golem` (village guardian, spawned by
+ *  ironGolemSystem) are two distinct spawnable types and both belong here. */
+export const NEUTRAL_MOBS = new Set(['wolf', 'bear', 'bee', 'golem', 'snake', 'iron_golem']);
 export const HOSTILE_MOBS = new Set([
   'zombie',
   'skeleton',
