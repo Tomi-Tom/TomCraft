@@ -1,3 +1,4 @@
+/** @vitest-environment jsdom */
 /**
  * @file disposable.test.ts
  * @description Tests createDisposer LIFO teardown, DOM listener helper and idempotent disposal
