@@ -12,21 +12,29 @@ export default defineConfig({
   plugins: [glsl()],
   build: {
     target: 'es2022',
-    chunkSizeWarningLimit: 500,
+    // three alone is ~541 kB; at 500 the warning fired on every single build and
+    // had become pure noise. 600 leaves it meaningful for anything new.
+    chunkSizeWarningLimit: 600,
     rolldownOptions: {
       output: {
         // Vite 8 (Rolldown) dropped `output.manualChunks`; `codeSplitting.groups`
         // is the replacement. Keeping three in its own chunk matters for cache
         // hit rate: it is the largest asset and it changes far less often than
         // game code.
+        // `test` must be a RegExp: Rolldown documents a string as a plain
+        // "id contains this substring" check, and no module id contains a
+        // literal `src/(render|ui|audio)/`. It happens to work today only
+        // because the binding compiles the string as a regex anyway — a
+        // behaviour that contradicts the docs and could go away. Separators
+        // are `[\\/]` so the patterns also hold on Windows.
         codeSplitting: {
           groups: [
-            { name: 'three', test: 'node_modules/three' },
-            { name: 'simplex', test: 'node_modules/simplex-noise' },
-            { name: 'worldgen', test: 'src/world/generation/' },
+            { name: 'three', test: /node_modules[\\/]three[\\/]/ },
+            { name: 'simplex', test: /node_modules[\\/]simplex-noise[\\/]/ },
+            { name: 'worldgen', test: /src[\\/]world[\\/]generation[\\/]/ },
             // render, ui and audio share a chunk to avoid circular chunk deps.
-            { name: 'render', test: 'src/(render|ui|audio)/' },
-            { name: 'network', test: 'src/network/' },
+            { name: 'render', test: /src[\\/](render|ui|audio)[\\/]/ },
+            { name: 'network', test: /src[\\/]network[\\/]/ },
           ],
         },
       },

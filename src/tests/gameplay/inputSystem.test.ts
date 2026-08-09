@@ -1,3 +1,4 @@
+/** @vitest-environment jsdom */
 /**
  * Phase 7.A — coverage for src/gameplay/systems/inputSystem.ts.
  *

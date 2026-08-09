@@ -1,3 +1,4 @@
+/** @vitest-environment jsdom */
 /**
  * Phase 7.A.2 — coverage for the soundSystem event-bus wiring.
  *
