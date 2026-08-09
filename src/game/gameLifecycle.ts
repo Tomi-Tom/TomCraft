@@ -19,6 +19,7 @@ import { terminateChunkWorker } from '../world/chunkLoader';
 import { disposeRenderSystems } from '../render/gameRenderer';
 import { disposeAllSources } from '../audio/audioEngine';
 import { cleanupPlayerEntity } from '../gameplay/playerEntity';
+import { clearRemeshQueue } from '../world/meshing/remeshQueue';
 
 export interface ShutdownContext {
   ecsWorld: EcsWorld;
@@ -48,6 +49,7 @@ export function disposeGameSubsystems(ctx: ShutdownContext): void {
   disposeRenderSystems(ctx.rs);
   ctx.chunkManager.clear();
   ctx.loader.pending.clear();
+  clearRemeshQueue();
   disposeAllSources();
   cleanupPlayerEntity(ctx.ecsWorld, ctx.playerEntity);
   ctx.ecsWorld.reset();

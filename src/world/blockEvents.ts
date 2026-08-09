@@ -42,6 +42,7 @@ import type { BlockUpdateScheduler } from './blockUpdateScheduler';
 import { triggerRedstoneIfNeeded } from '../gameplay/systems/redstoneSystem';
 import { orientRail, isRailBlock } from '../gameplay/systems/railSystem';
 import { getWorldBlock, setWorldBlock, remeshChunkAt } from './chunk/chunkAccess';
+import { queueRemesh } from './meshing/remeshQueue';
 
 function applyGravityBlocks(
   ecs: EcsWorld,
@@ -136,24 +137,35 @@ function makeFlush(
   scheduler: BlockUpdateScheduler,
 ): () => void {
   return () => {
-    const chunksToRemesh = new Set<string>();
+    // Chunks the player actually edited: rebuilt now, so the block they broke
+    // or placed disappears/appears in the same frame.
+    const editedChunks = new Set<string>();
+    // Chunks that merely border an edit and only need their seam refreshed:
+    // deferred, so editing on a chunk boundary costs one remesh instead of up
+    // to five.
+    const borderChunks = new Set<string>();
     scheduler.flush((x, y, z) => {
       const cx = worldToChunk(x),
         cz = worldToChunk(z);
-      chunksToRemesh.add(`${cx},${cz}`);
+      editedChunks.add(`${cx},${cz}`);
       const lx = worldToLocal(x),
         lz = worldToLocal(z);
-      if (lx === 0) chunksToRemesh.add(`${cx - 1},${cz}`);
-      if (lx === CHUNK_WIDTH - 1) chunksToRemesh.add(`${cx + 1},${cz}`);
-      if (lz === 0) chunksToRemesh.add(`${cx},${cz - 1}`);
-      if (lz === CHUNK_DEPTH - 1) chunksToRemesh.add(`${cx},${cz + 1}`);
+      if (lx === 0) borderChunks.add(`${cx - 1},${cz}`);
+      if (lx === CHUNK_WIDTH - 1) borderChunks.add(`${cx + 1},${cz}`);
+      if (lz === 0) borderChunks.add(`${cx},${cz - 1}`);
+      if (lz === CHUNK_DEPTH - 1) borderChunks.add(`${cx},${cz + 1}`);
       applyGravityBlocks(ecs, cm, bus, x, y, z);
       checkGravityOnPlace(ecs, cm, bus, x, y, z);
       onBlockChangedForFluids(cm, x, y, z);
     });
-    for (const key of chunksToRemesh) {
+    for (const key of editedChunks) {
       const [cx, cz] = key.split(',').map(Number);
       remeshChunkAt(cm, bus, cx * CHUNK_WIDTH, cz * CHUNK_DEPTH);
+    }
+    for (const key of borderChunks) {
+      if (editedChunks.has(key)) continue;
+      const [cx, cz] = key.split(',').map(Number);
+      queueRemesh(cx, cz);
     }
   };
 }

@@ -19,6 +19,7 @@ import { initSaveIndicator } from './ui/saveIndicator';
 import { registerAchievementTriggers } from './gameplay/systems/achievementTriggers';
 import { transforms } from './gameplay/components/transform';
 import { worldToChunk } from './world/chunk/chunkCoord';
+import { flushRemeshQueue } from './world/meshing/remeshQueue';
 import { updateChunkLoading, saveAndUnloadChunk } from './world/chunkLoader';
 import { removeChunkAt } from './render/chunkMeshManager';
 
@@ -55,4 +56,7 @@ export function updateWorldChunks(
     removeChunkAt(rs.cmm, rs.scenes.worldScene, cx, cz);
     cm.remove(cx, cz);
   }
+  // Last, so a chunk queued for a seam refresh that has since been unloaded is
+  // simply skipped rather than rebuilt and thrown away.
+  flushRemeshQueue(cm, bus, { cx: pcx, cz: pcz });
 }
