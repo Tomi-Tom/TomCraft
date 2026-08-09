@@ -1,3 +1,9 @@
+/**
+ * @file biomeAmbience.ts
+ * @description Biome ambience scheduler picking day/night procedural creature and wind cues at random intervals
+ * @author Tomi-Tom
+ */
+
 import { getCtx, generateNoise, generateTone, playProceduralBuffer } from './audioEngine';
 
 type BiomeName = string;

@@ -27,6 +27,8 @@
  *   - breeding is gated: with < 2 adults nothing transitions to 'breed'
  *   - breeding fires when conditions are met: two adults switch to
  *     'breed' state with mutual targetEntity refs and a child appears
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect, beforeEach } from 'vitest';

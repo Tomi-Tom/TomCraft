@@ -1,3 +1,9 @@
+/**
+ * @file game.ts
+ * @description Game class: fixed-timestep loop, world and render wiring, world lock, autosave and teardown
+ * @author Tomi-Tom
+ */
+
 import { type CanvasTexture } from 'three';
 import { EcsWorld } from './core/ecs/world';
 import { EventBus } from './core/events/eventBus';

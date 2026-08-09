@@ -1,3 +1,9 @@
+/**
+ * @file customBlockMesher.ts
+ * @description Detects non-cube blocks and emits their rotated custom face geometry into mesh buffers
+ * @author Tomi-Tom
+ */
+
 import { BlockFace, FACE_LIGHT } from '../block/blockFace';
 import { BlockType } from '../block/blockType';
 import { type MeshBuffers, FACE_UVS, emitFaceIndices } from './meshBuffers';

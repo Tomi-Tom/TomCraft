@@ -7,6 +7,8 @@
  * `BEHAVIORS.set('newState', (ctx) => doNewState(...))` instead of a new
  * switch case (which forced you to touch a 70-line function and risk
  * breaking the existing dispatch).
+ *
+ * @author Tomi-Tom
  */
 
 import type { AiStateName, AiState } from '../components/aiState';

@@ -1,3 +1,9 @@
+/**
+ * @file crossMesher.ts
+ * @description Builds double-quad cross sprite geometry for grass, ferns and flowers in a chunk
+ * @author Tomi-Tom
+ */
+
 import { CHUNK_WIDTH, CHUNK_DEPTH, CHUNK_HEIGHT } from '../../core/utils/constants';
 import { BlockType } from '../block/blockType';
 import { isCrossSprite } from '../block/blockRegistry';

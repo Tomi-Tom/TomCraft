@@ -3,6 +3,8 @@
  *
  * Pure helpers only — no toolDefs / armor side-effects need stubbing
  * since both modules are themselves pure data lookups.
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect } from 'vitest';

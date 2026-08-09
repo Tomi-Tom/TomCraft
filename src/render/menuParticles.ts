@@ -1,3 +1,9 @@
+/**
+ * @file menuParticles.ts
+ * @description Rising warm particle field for the menu, drifting on sine phases and recycled at the top
+ * @author Tomi-Tom
+ */
+
 import * as THREE from 'three';
 
 const PARTICLE_COUNT = 250;

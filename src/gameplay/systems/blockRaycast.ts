@@ -1,3 +1,9 @@
+/**
+ * @file blockRaycast.ts
+ * @description DDA voxel raycast plus world block and rotation-metadata read/write helpers
+ * @author Tomi-Tom
+ */
+
 import { REACH_DISTANCE } from '../../core/utils/constants';
 import { isSolid, isCrossSprite } from '../../world/block/blockRegistry';
 import { BlockType } from '../../world/block/blockType';

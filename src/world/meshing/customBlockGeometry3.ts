@@ -1,3 +1,9 @@
+/**
+ * @file customBlockGeometry3.ts
+ * @description Face vertex definitions for slab, stair and sign (panel plus post) block shapes
+ * @author Tomi-Tom
+ */
+
 import { BlockFace } from '../block/blockFace';
 import type { FaceDef } from './customBlockGeometry';
 

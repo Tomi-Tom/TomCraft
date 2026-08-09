@@ -1,3 +1,9 @@
+/**
+ * @file mesher.test.ts
+ * @description Tests greedy mesher face counts for empty, single-block and adjacent-block chunks
+ * @author Tomi-Tom
+ */
+
 import { describe, it, expect } from 'vitest';
 import { Chunk } from '../../world/chunk/chunk';
 import { BlockType } from '../../world/block/blockType';

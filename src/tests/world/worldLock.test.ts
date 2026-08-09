@@ -1,3 +1,9 @@
+/**
+ * @file worldLock.test.ts
+ * @description Tests claimWorld single-tab locking over a faked BroadcastChannel, release and fallback
+ * @author Tomi-Tom
+ */
+
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 interface MockChannel {

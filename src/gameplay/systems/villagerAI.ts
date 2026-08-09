@@ -1,3 +1,9 @@
+/**
+ * @file villagerAI.ts
+ * @description Villager daily schedule and behaviors: work, go home, trade facing, breeding, child growth
+ * @author Tomi-Tom
+ */
+
 import type { AiState } from '../components/aiState';
 import { transforms } from '../components/transform';
 import { velocities } from '../components/velocity';

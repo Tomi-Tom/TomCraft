@@ -1,3 +1,9 @@
+/**
+ * @file fluid.test.ts
+ * @description Tests fluid level storage on chunks, replaceable blocks and fluid update scheduling
+ * @author Tomi-Tom
+ */
+
 import { describe, it, expect } from 'vitest';
 import { Chunk, FLUID_LEVEL_MAX } from '../../world/chunk/chunk';
 import { ChunkManager } from '../../world/chunk/chunkManager';

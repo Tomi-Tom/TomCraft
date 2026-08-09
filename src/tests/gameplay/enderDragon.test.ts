@@ -11,6 +11,8 @@
  *
  * Mesh import lives in src/render/, so importing `buildMobMesh` here is fine
  * (tests are not subject to the no-restricted-imports rule for `three`).
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';

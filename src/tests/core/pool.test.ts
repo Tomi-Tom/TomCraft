@@ -2,6 +2,8 @@
  * Phase 3.2.5 — covers ObjectPool, which had 0% test coverage despite
  * being on multiple hot allocation paths (mesh buffers, particle slots,
  * vector math).
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect, vi } from 'vitest';

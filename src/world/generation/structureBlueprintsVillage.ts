@@ -1,3 +1,9 @@
+/**
+ * @file structureBlueprintsVillage.ts
+ * @description Well, farm and village blueprints with gravel paths, market stall and tracked bed positions
+ * @author Tomi-Tom
+ */
+
 import { BlockType } from '../block/blockType';
 import { type StructureBlock, floor, walls, pillar } from './structureBlueprints';
 import { assembleModularStructure } from './moduleBuilder';

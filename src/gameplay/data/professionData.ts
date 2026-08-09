@@ -1,3 +1,9 @@
+/**
+ * @file professionData.ts
+ * @description Villager profession data: work block and tiered trade offers per profession
+ * @author Tomi-Tom
+ */
+
 import { BlockType } from '../../world/block/blockType';
 import type { Profession } from '../components/villagerTag';
 

@@ -1,5 +1,7 @@
 /**
  * Phase 2.9.4 — ModalStack coverage.
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';

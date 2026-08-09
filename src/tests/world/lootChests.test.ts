@@ -8,6 +8,8 @@
  *   - every non-null slot has count > 0
  *   - tier-tag entry point routes A/B/C through the legacy path and
  *     structure tags through the new path
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect } from 'vitest';

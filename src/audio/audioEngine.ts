@@ -1,4 +1,7 @@
-/** Low-level Web Audio playback engine with procedural sound generation. */
+/** Low-level Web Audio playback engine with procedural sound generation.
+ *
+ * @author Tomi-Tom
+ */
 
 let ctx: AudioContext | null = null;
 const bufferCache = new Map<string, AudioBuffer>();

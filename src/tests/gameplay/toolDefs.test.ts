@@ -9,6 +9,8 @@
  *   - best-tool-for-block via getEffectiveCategory()
  *   - maxStack = 1 for every tool
  *   - registry membership via isToolItem()
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect } from 'vitest';

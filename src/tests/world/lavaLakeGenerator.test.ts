@@ -17,6 +17,8 @@
  *     within [surf - 3, surf + 1].
  *   - Cross-chunk overflow: writes near the chunk edge get queued via
  *     setVGlobal rather than crashing.
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect, beforeEach } from 'vitest';

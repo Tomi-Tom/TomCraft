@@ -1,3 +1,9 @@
+/**
+ * @file heldItemBuilder.ts
+ * @description Box-primitive models for every mob held item, with a magenta fallback for unknown types
+ * @author Tomi-Tom
+ */
+
 import * as THREE from 'three';
 import type { HeldItemType } from '../../gameplay/components/accessoryTag';
 import { box, group } from './hatBuilder';

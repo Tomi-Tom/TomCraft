@@ -1,3 +1,9 @@
+/**
+ * @file underwaterEffect.ts
+ * @description Underwater and lava screen effects: submersion tests, fog blending and tinted overlays
+ * @author Tomi-Tom
+ */
+
 import * as THREE from 'three';
 import type { ChunkManager } from '../world/chunk/chunkManager';
 import { getWorldBlock } from '../world/fluid/fluidUtils';

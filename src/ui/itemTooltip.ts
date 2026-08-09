@@ -1,5 +1,7 @@
 /**
  * Item tooltip: shows name, durability, damage/protection on inventory hover.
+ *
+ * @author Tomi-Tom
  */
 
 import { BlockType } from '../world/block/blockType';

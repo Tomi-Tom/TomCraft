@@ -1,3 +1,9 @@
+/**
+ * @file tradeUI.ts
+ * @description Villager trading overlay: offer list, input/output slots and trade XP tracking
+ * @author Tomi-Tom
+ */
+
 // ─── Trade UI for villager trading ───────────────────────────────────────────
 import { queryEntities } from '../core/ecs/query';
 import { playerTags } from '../gameplay/components/playerTag';

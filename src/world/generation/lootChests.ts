@@ -1,3 +1,9 @@
+/**
+ * @file lootChests.ts
+ * @description Deterministic weighted chest loot rolls for legacy tiers and structure-specific loot pools
+ * @author Tomi-Tom
+ */
+
 import { BlockType } from '../block/blockType';
 import type { InventorySlot } from '../../gameplay/components/inventory';
 import type { StructureLootTag } from '../../gameplay/data/lootTables';

@@ -1,3 +1,9 @@
+/**
+ * @file tntSystem.ts
+ * @description TNT fuses and explosions: block destruction, falloff damage, particles and camera shake
+ * @author Tomi-Tom
+ */
+
 import type { System } from '../../core/ecs/system';
 import type { EventBus } from '../../core/events/eventBus';
 import type { ChunkManager } from '../../world/chunk/chunkManager';

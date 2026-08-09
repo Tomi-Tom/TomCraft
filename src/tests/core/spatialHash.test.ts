@@ -1,3 +1,9 @@
+/**
+ * @file spatialHash.test.ts
+ * @description Tests SpatialHash insert/query/update/clear and queryRadius disk filtering
+ * @author Tomi-Tom
+ */
+
 import { describe, it, expect, beforeEach } from 'vitest';
 import { SpatialHash } from '../../core/utils/spatialHash';
 

@@ -1,3 +1,9 @@
+/**
+ * @file ironGolemSystem.test.ts
+ * @description Tests iron golem spawning per village: villager/bed thresholds and duplicate-golem guards
+ * @author Tomi-Tom
+ */
+
 import { describe, it, expect, beforeEach } from 'vitest';
 import { transforms } from '../../gameplay/components/transform';
 import { velocities } from '../../gameplay/components/velocity';

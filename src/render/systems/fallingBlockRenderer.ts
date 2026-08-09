@@ -1,3 +1,9 @@
+/**
+ * @file fallingBlockRenderer.ts
+ * @description Syncs falling-block entities to atlas-textured cube meshes, creating and disposing per entity
+ * @author Tomi-Tom
+ */
+
 import * as THREE from 'three';
 import type { EcsWorld } from '../../core/ecs/world';
 import type { Entity } from '../../core/ecs/entity';

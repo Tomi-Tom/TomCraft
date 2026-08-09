@@ -9,6 +9,8 @@
  * The module owns module-level state (pending[], scheduled<Set>), so
  * tests use vi.resetModules + dynamic import to start each test from
  * a clean queue.
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';

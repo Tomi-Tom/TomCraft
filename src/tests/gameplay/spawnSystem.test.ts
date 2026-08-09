@@ -23,6 +23,8 @@
  * Math.random is stubbed to deterministic values where needed. The randomized
  * spawn placement (angle, dist, group offset) is not asserted exhaustively —
  * we only pin the deterministic invariants above.
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';

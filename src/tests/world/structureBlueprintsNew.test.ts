@@ -4,6 +4,8 @@
  * Pin the signature blocks each "new" structure must carry. These are
  * the visual landmarks the player uses to identify the structure at
  * a glance — drift any of them and the structure stops being itself.
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect } from 'vitest';

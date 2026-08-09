@@ -9,6 +9,8 @@
  *   - PACK_ROOT round-trips via setPackRoot
  *   - FACE_SOURCES has stable shape (string keys → Source) for the
  *     blocks the renderer assumes will resolve at boot
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect } from 'vitest';

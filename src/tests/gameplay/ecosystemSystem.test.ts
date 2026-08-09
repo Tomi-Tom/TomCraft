@@ -37,6 +37,8 @@
  *   - predator with hunger <= 40 has nearestPrey cleared to null
  *   - prey detects nearby predator
  *   - wolves with same mobType but different packId trigger territoryIntruder
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect, beforeEach } from 'vitest';

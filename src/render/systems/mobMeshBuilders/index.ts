@@ -1,3 +1,9 @@
+/**
+ * @file index.ts
+ * @description Mob mesh registry: per-type colors, heights, body-shape sets and builder dispatch
+ * @author Tomi-Tom
+ */
+
 import * as THREE from 'three';
 import type { MobType } from '../../../gameplay/components/mobTag';
 import {

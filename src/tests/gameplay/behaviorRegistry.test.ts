@@ -1,3 +1,9 @@
+/**
+ * @file behaviorRegistry.test.ts
+ * @description Tests behavior dispatch and handler override return values in the AI behavior registry
+ * @author Tomi-Tom
+ */
+
 import { describe, it, expect } from 'vitest';
 import {
   dispatchBehavior,

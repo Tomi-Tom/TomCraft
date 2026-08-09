@@ -1,3 +1,9 @@
+/**
+ * @file gameInit.ts
+ * @description Wires renderer-dependent subsystems and streams chunk loading/unloading around the player
+ * @author Tomi-Tom
+ */
+
 import type { EventBus } from './core/events/eventBus';
 import type { ChunkManager } from './world/chunk/chunkManager';
 import type { RenderSystems } from './render/gameRenderer';

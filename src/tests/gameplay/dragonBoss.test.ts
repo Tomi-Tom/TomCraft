@@ -6,6 +6,8 @@
  * aiSystem filter that prevents the terrestrial loop from double-updating the
  * dragon. No THREE.js: the system depends only on transforms/velocities/
  * aiStates/mobTags + an optional ChunkManager (for perch ground detection).
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';

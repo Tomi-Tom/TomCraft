@@ -1,3 +1,9 @@
+/**
+ * @file redstoneSystem.ts
+ * @description Deduplicated redstone update queue driving propagation, piston power and TNT ignition
+ * @author Tomi-Tom
+ */
+
 import type { System } from '../../core/ecs/system';
 import type { EventBus } from '../../core/events/eventBus';
 import type { ChunkManager } from '../../world/chunk/chunkManager';

@@ -1,3 +1,9 @@
+/**
+ * @file portalTravelSystem.ts
+ * @description Portal dwell timer triggering Nether/End dimension travel with post-travel cooldown
+ * @author Tomi-Tom
+ */
+
 import type { System } from '../../core/ecs/system';
 import type { ChunkManager } from '../../world/chunk/chunkManager';
 import type { ChunkLoaderState } from '../../world/chunkLoader';

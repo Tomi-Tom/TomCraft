@@ -6,6 +6,8 @@
  * primitive emits — when the dispatch tables grow, the geometry
  * primitives must keep producing the same shapes or every village,
  * cabin, and tower built on top will silently shift.
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect } from 'vitest';

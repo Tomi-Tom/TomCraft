@@ -1,3 +1,9 @@
+/**
+ * @file ecs.test.ts
+ * @description Tests EntityManager id recycling, ComponentStore, queryEntities and EcsWorld system lifecycle
+ * @author Tomi-Tom
+ */
+
 import { describe, it, expect, vi } from 'vitest';
 import { createEntityManager } from '../../core/ecs/entity';
 import { ComponentStore } from '../../core/ecs/component';

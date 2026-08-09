@@ -1,3 +1,9 @@
+/**
+ * @file miscRecipes.ts
+ * @description Registers bow, arrow, TNT, sign, boat plus food and tool item shaped recipes
+ * @author Tomi-Tom
+ */
+
 import { registerRecipe } from './recipeRegistry';
 import { BlockType } from '../../world/block/blockType';
 

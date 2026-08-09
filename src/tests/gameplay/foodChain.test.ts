@@ -3,6 +3,8 @@
  *
  * Verifies the predator/prey relations are coherent and that the
  * derived PREDATOR_MAP is the inverse of PREY_MAP.
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect } from 'vitest';

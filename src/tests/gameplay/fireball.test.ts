@@ -16,6 +16,8 @@
  *
  * No THREE.js: `explodeAt`'s particle path no-ops when no particles ref is
  * registered. A real ChunkManager + EventBus + EcsWorld is enough.
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect, beforeEach } from 'vitest';

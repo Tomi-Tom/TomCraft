@@ -12,6 +12,8 @@
  *   - `pickCategory()` in Overworld preserves the legacy behavior (the
  *     Overworld lists never contain Nether mobs).
  *   - `spawnMob` honors FLYING_TYPES for the new Nether flyers (blaze/ghast).
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';

@@ -4,6 +4,8 @@
  * Each archetype declares which components an entity of that type must have
  * and how to initialize them. Spawn factories (playerEntity, mob spawn, ...)
  * delegate to the registry instead of manually touching every store.
+ *
+ * @author Tomi-Tom
  */
 
 import { ComponentRegistry, defineArchetype } from '../core/ecs/componentRegistry';

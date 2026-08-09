@@ -1,3 +1,9 @@
+/**
+ * @file meshBuilder.ts
+ * @description Merges opaque, cross-sprite and water geometry into transferable chunk mesh data
+ * @author Tomi-Tom
+ */
+
 import { Chunk } from '../chunk/chunk';
 import { greedyMeshSplit, type RawGeometry, type NeighborChunks } from './greedyMesher';
 import { buildCrossSprites } from './crossMesher';

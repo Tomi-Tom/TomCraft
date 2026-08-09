@@ -23,6 +23,8 @@
  *     when not grounded (so physicsSystem's gravity is preserved).
  *   - inputState is a module-level singleton; we reset every field in
  *     beforeEach so tests do not leak.
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect, beforeEach } from 'vitest';

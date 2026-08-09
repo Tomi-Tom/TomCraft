@@ -1,5 +1,7 @@
 /**
  * Renders remote player entities with player model + floating nametag.
+ *
+ * @author Tomi-Tom
  */
 
 import * as THREE from 'three';

@@ -1,3 +1,9 @@
+/**
+ * @file blockLights.ts
+ * @description Assigns a pool of point lights to nearby light-emitting blocks with flicker and dirty rescans
+ * @author Tomi-Tom
+ */
+
 // ─── Block light emission: places THREE.PointLights near light-emitting blocks ─
 import * as THREE from 'three';
 import type { ChunkManager } from '../../world/chunk/chunkManager';

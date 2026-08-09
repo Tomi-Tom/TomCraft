@@ -8,6 +8,8 @@
  *      Specify { path } pointing to the file relative to the pack root.
  *
  * The active texture pack directory is configured via PACK_ROOT.
+ *
+ * @author Tomi-Tom
  */
 
 export type CubeNetSource = { file: string; col: number; row: number };

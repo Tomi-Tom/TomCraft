@@ -18,6 +18,8 @@
  *   - Côté `size` ∈ [3,4] → intérieur `(size-2)×(size-2)`.
  *   - Le bloc cible (wx,wy,wz) doit être un AIR intérieur candidat.
  *   - wy hors [0,CHUNK_HEIGHT) → null.
+ *
+ * @author Tomi-Tom
  */
 
 import type { ChunkManager } from '../../world/chunk/chunkManager';

@@ -1,3 +1,9 @@
+/**
+ * @file inputSystem.ts
+ * @description Keyboard/mouse listeners feeding shared input state, pointer lock, and hotbar selection
+ * @author Tomi-Tom
+ */
+
 import type { System } from '../../core/ecs/system';
 import { inputState } from '../components/inputState';
 import { requestPlace, setAttackHeld, setActiveHotbarSlot } from './blockInteraction';

@@ -1,6 +1,8 @@
 /**
  * Post-generation pass: detect ladder blocks placed by structures
  * and assign correct rotation metadata based on adjacent solid walls.
+ *
+ * @author Tomi-Tom
  */
 
 import { CHUNK_WIDTH, CHUNK_DEPTH, CHUNK_HEIGHT } from '../../core/utils/constants';

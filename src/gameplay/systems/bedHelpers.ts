@@ -1,3 +1,9 @@
+/**
+ * @file bedHelpers.ts
+ * @description Bed head/foot placement and breaking, plus sleep interaction setting the spawn point
+ * @author Tomi-Tom
+ */
+
 import type { EventBus } from '../../core/events/eventBus';
 import type { ChunkManager } from '../../world/chunk/chunkManager';
 import { BlockType } from '../../world/block/blockType';

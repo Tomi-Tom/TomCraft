@@ -1,3 +1,9 @@
+/**
+ * @file structureTemplatesDungeon.ts
+ * @description Three underground dungeon layouts (two-room, L-shaped, circular) with spawners and chests
+ * @author Tomi-Tom
+ */
+
 import { BlockType } from '../block/blockType';
 import { type StructureBlock, hollowBox, box } from './structureBlueprints';
 

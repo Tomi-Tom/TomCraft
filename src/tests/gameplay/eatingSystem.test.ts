@@ -3,6 +3,8 @@
  * Pins eating mechanic invariants: food/saturation restoration, item
  * consumption, refusal when food bar is full, eat duration timer, and
  * interrupt behavior.
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect, beforeEach } from 'vitest';

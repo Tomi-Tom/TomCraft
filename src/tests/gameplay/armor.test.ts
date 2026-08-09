@@ -1,3 +1,9 @@
+/**
+ * @file armor.test.ts
+ * @description Tests armor detection, slot routing, armor points, durability damage and the armorSlots store
+ * @author Tomi-Tom
+ */
+
 import { describe, it, expect, beforeEach } from 'vitest';
 import {
   armorSlots,

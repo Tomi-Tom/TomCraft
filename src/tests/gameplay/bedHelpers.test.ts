@@ -12,6 +12,8 @@
  *
  * Builds a real ChunkManager + Chunk so we exercise the same readBlock /
  * writeBlock / writeMeta path used at runtime.
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect, beforeEach } from 'vitest';

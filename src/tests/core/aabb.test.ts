@@ -2,6 +2,8 @@
  * Phase 7 axis A — coverage for src/core/math/aabb.ts (was 0%).
  * Plain unit tests; the underlying math is too simple for property
  * tests to be worth the dependency.
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect } from 'vitest';

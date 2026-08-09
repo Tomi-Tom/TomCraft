@@ -1,3 +1,9 @@
+/**
+ * @file structureTemplates.ts
+ * @description Hamlet, outpost and snow village templates, re-exporting desert and extra blueprint sets
+ * @author Tomi-Tom
+ */
+
 import { BlockType } from '../block/blockType';
 import { Biome } from './biome';
 import {

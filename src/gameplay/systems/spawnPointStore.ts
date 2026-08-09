@@ -1,4 +1,7 @@
-/** Module-level spawn point storage for bed respawn. */
+/** Module-level spawn point storage for bed respawn.
+ *
+ * @author Tomi-Tom
+ */
 
 let spawnPoint: { x: number; y: number; z: number } | null = null;
 

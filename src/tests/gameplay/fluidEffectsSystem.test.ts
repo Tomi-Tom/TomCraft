@@ -25,6 +25,8 @@
  *
  * Builds a real ChunkManager + Chunk like cropSystem.test / fluid-
  * Interactions.test; no three.js import.
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect, beforeEach, vi } from 'vitest';

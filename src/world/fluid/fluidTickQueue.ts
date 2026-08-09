@@ -1,3 +1,9 @@
+/**
+ * @file fluidTickQueue.ts
+ * @description Delayed fluid update queue with dedup, per-tick cap and neighbor scheduling
+ * @author Tomi-Tom
+ */
+
 import type { ChunkManager } from '../chunk/chunkManager';
 import type { EventBus } from '../../core/events/eventBus';
 import { CHUNK_WIDTH, CHUNK_DEPTH, CHUNK_HEIGHT } from '../../core/utils/constants';

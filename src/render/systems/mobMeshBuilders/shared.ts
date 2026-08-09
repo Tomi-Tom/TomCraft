@@ -1,3 +1,9 @@
+/**
+ * @file shared.ts
+ * @description Shared mob mesh primitives: color shading, box and material factories, eyes, named limb pivots
+ * @author Tomi-Tom
+ */
+
 import * as THREE from 'three';
 
 /** Darken (or brighten if f>1) a hex color by factor */

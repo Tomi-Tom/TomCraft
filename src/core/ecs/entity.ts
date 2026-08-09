@@ -1,3 +1,9 @@
+/**
+ * @file entity.ts
+ * @description Entity id manager: allocation, recycling of destroyed ids and liveness tracking
+ * @author Tomi-Tom
+ */
+
 export type Entity = number;
 
 export interface EntityManager {

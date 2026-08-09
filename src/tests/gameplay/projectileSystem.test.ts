@@ -20,6 +20,8 @@
  * unmocked, mirroring src/tests/world/fluidInteractions.test.ts and
  * src/tests/gameplay/fallingBlockSystem.test.ts. Component stores are
  * module-level singletons so we clear them in beforeEach.
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect, beforeEach } from 'vitest';

@@ -26,6 +26,8 @@
  * Math.random is stubbed to (0) for determinism: cooldown reset =
  * MIN_COOLDOWN exactly, spawn offsets = -SPAWN_RADIUS, and the mob's
  * randomized fields collapse to predictable values.
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';

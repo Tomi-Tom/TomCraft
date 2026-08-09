@@ -1,3 +1,9 @@
+/**
+ * @file thirdPersonCamera.ts
+ * @description Third-person camera placement with stepwise distance clamping against solid blocks
+ * @author Tomi-Tom
+ */
+
 import type { ChunkManager } from '../../world/chunk/chunkManager';
 import type { Transform } from '../../gameplay/components/transform';
 import { readBlock } from '../../gameplay/systems/blockRaycast';

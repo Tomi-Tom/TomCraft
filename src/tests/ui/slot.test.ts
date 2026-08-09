@@ -3,6 +3,8 @@
  * to a fixed data URL so we don't trigger the real icon-rendering pipeline
  * (which expects a Canvas / atlas). The createDisposer integration is
  * verified by checking that listeners detach after dispose.
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';

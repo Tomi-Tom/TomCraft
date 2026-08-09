@@ -1,3 +1,9 @@
+/**
+ * @file lavaLakeGenerator.ts
+ * @description Carves rare surface lava lakes with a raised stone rim, skipping snow and desert biomes
+ * @author Tomi-Tom
+ */
+
 import { CHUNK_WIDTH, CHUNK_DEPTH, SEA_LEVEL } from '../../core/utils/constants';
 import { BlockType } from '../block/blockType';
 import { Biome } from './biome';

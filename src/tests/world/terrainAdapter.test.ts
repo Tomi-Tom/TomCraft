@@ -1,3 +1,9 @@
+/**
+ * @file terrainAdapter.test.ts
+ * @description Tests footprint slope strategies and terrain adaptation fill blocks and access stairs
+ * @author Tomi-Tom
+ */
+
 import { describe, it, expect } from 'vitest';
 import { analyzeFootprint, adaptToTerrain } from '../../world/generation/terrainAdapter';
 

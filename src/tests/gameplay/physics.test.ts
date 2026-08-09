@@ -1,3 +1,9 @@
+/**
+ * @file physics.test.ts
+ * @description Tests PhysicsSystem gravity accumulation and velocity integration into transforms
+ * @author Tomi-Tom
+ */
+
 import { describe, it, expect, beforeEach } from 'vitest';
 import { createEntityManager } from '../../core/ecs/entity';
 import { transforms } from '../../gameplay/components/transform';

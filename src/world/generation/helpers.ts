@@ -1,3 +1,9 @@
+/**
+ * @file helpers.ts
+ * @description Deterministic column hashing and bounds-checked voxel writes shared by generation passes
+ * @author Tomi-Tom
+ */
+
 import { CHUNK_WIDTH, CHUNK_DEPTH, CHUNK_HEIGHT } from '../../core/utils/constants';
 import { BlockType } from '../block/blockType';
 

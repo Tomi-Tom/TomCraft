@@ -1,3 +1,9 @@
+/**
+ * @file aiBehaviors.test.ts
+ * @description Tests idle/wander/hop/chase/attack/flee/defend behaviors and pack-alert helpers
+ * @author Tomi-Tom
+ */
+
 import { describe, it, expect, beforeEach } from 'vitest';
 import { transforms } from '../../gameplay/components/transform';
 import { mobTags } from '../../gameplay/components/mobTag';

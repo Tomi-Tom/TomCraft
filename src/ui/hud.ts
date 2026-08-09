@@ -1,3 +1,9 @@
+/**
+ * @file hud.ts
+ * @description HUD update loop: position, FPS, hearts, food, XP, air, break bar and compass
+ * @author Tomi-Tom
+ */
+
 // ─── HUD — position, FPS, health, chunks, day/night, break progress ─────────
 
 import type { EcsWorld } from '../core/ecs/world';

@@ -1,3 +1,9 @@
+/**
+ * @file aiSystem.ts
+ * @description Mob AI system: need evaluation, priority state transitions, unstuck jumps, distance throttling
+ * @author Tomi-Tom
+ */
+
 import type { System } from '../../core/ecs/system';
 import { queryEntities } from '../../core/ecs/query';
 import { transforms } from '../components/transform';

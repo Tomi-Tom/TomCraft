@@ -4,6 +4,8 @@
  * Bit-packing layout: rotation lives in bits 0-1, redstone signal
  * lives in bits 2-5. Tests verify each accessor only touches its
  * own bit range and the dirty-flag is set on every write.
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect } from 'vitest';

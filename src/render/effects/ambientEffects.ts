@@ -1,3 +1,9 @@
+/**
+ * @file ambientEffects.ts
+ * @description Ambient wind streaks, dust motes and fireflies that follow the player and fade with daylight
+ * @author Tomi-Tom
+ */
+
 import * as THREE from 'three';
 import {
   type WindStreak,

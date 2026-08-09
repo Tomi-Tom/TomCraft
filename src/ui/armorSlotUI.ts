@@ -1,3 +1,9 @@
+/**
+ * @file armorSlotUI.ts
+ * @description Armor slot UI: builds equipment slots, handles equip/unequip clicks and refreshes icons
+ * @author Tomi-Tom
+ */
+
 import { queryEntities } from '../core/ecs/query';
 import { playerTags } from '../gameplay/components/playerTag';
 import { inventories, type InventorySlot } from '../gameplay/components/inventory';

@@ -13,6 +13,8 @@
  * Déterminisme : un seul `NoiseGenerator(seed)` par appel, réutilisé sur
  * toutes les colonnes ; coordonnées mondiales (wx, wz) pour la cohérence
  * inter-chunks.
+ *
+ * @author Tomi-Tom
  */
 
 import { CHUNK_WIDTH, CHUNK_DEPTH, CHUNK_HEIGHT } from '../../../core/utils/constants';

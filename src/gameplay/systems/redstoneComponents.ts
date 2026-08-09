@@ -1,3 +1,9 @@
+/**
+ * @file redstoneComponents.ts
+ * @description Redstone component logic: levers, buttons, torches, repeaters, comparators, lamps, TNT
+ * @author Tomi-Tom
+ */
+
 import type { ChunkManager } from '../../world/chunk/chunkManager';
 import type { EventBus } from '../../core/events/eventBus';
 import type { BlockUpdateScheduler } from '../../world/blockUpdateScheduler';

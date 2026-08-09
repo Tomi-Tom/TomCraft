@@ -1,3 +1,9 @@
+/**
+ * @file textureAtlas.ts
+ * @description Flat block texture atlas: per-face texture registry, async canvas build and biome tinting
+ * @author Tomi-Tom
+ */
+
 import * as THREE from 'three';
 import { BlockType } from '../world/block/blockType';
 import { registerAllBlockTextures } from './blockTextureDefs';

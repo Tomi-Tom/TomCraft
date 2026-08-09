@@ -1,3 +1,9 @@
+/**
+ * @file playerEntity.ts
+ * @description Spawns the player entity from its archetype and strips all its components on cleanup
+ * @author Tomi-Tom
+ */
+
 import type { EcsWorld } from '../core/ecs/world';
 import { transforms } from './components/transform';
 import { velocities } from './components/velocity';

@@ -1,3 +1,9 @@
+/**
+ * @file lodMesher.ts
+ * @description Downsamples a chunk into 2x2x2 majority blocks and meshes the simplified LOD geometry
+ * @author Tomi-Tom
+ */
+
 import { CHUNK_WIDTH, CHUNK_DEPTH, CHUNK_HEIGHT } from '../../core/utils/constants';
 import { BlockType } from '../block/blockType';
 import { BlockFace, FACE_NORMALS, FACE_LIGHT } from '../block/blockFace';

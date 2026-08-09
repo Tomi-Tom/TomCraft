@@ -1,3 +1,9 @@
+/**
+ * @file villagerAI.test.ts
+ * @description Tests villager schedule phases, go_home, trade facing, breeding and child maturation
+ * @author Tomi-Tom
+ */
+
 import { describe, it, expect, beforeEach } from 'vitest';
 import { transforms } from '../../gameplay/components/transform';
 import { velocities } from '../../gameplay/components/velocity';

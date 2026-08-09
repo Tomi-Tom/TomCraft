@@ -1,3 +1,9 @@
+/**
+ * @file chestUI.ts
+ * @description Chest screen controller: 27-slot grid plus inventory, with drag, shift and right-click moves
+ * @author Tomi-Tom
+ */
+
 import { queryEntities } from '../core/ecs/query';
 import { playerTags } from '../gameplay/components/playerTag';
 import { inventories, type Inventory, type InventorySlot } from '../gameplay/components/inventory';

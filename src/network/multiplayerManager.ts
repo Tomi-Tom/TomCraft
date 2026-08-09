@@ -1,6 +1,8 @@
 /**
  * Multiplayer orchestrator: wires NetworkManager, host/guest systems,
  * and UI together with the Game instance.
+ *
+ * @author Tomi-Tom
  */
 
 import { NetworkManager, type ConnectionState } from './peerConnection';

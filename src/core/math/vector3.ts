@@ -1,3 +1,9 @@
+/**
+ * @file vector3.ts
+ * @description Plain Vec3 record with add, sub, scale, length, squared distance and normalize helpers
+ * @author Tomi-Tom
+ */
+
 export interface Vec3 {
   x: number;
   y: number;

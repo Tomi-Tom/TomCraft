@@ -2,6 +2,8 @@
  * Phase 2.1 adoption — verifies the Player archetype migration:
  * spawnPlayerEntity uses the registry, registry.validate confirms
  * every required component is present after spawn.
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect, beforeEach } from 'vitest';

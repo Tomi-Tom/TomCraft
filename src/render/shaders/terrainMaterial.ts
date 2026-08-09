@@ -1,3 +1,9 @@
+/**
+ * @file terrainMaterial.ts
+ * @description Builds opaque terrain and water ShaderMaterials with atlas, fog and daylight uniforms
+ * @author Tomi-Tom
+ */
+
 import * as THREE from 'three';
 import vertSrc from './terrain.vert.glsl';
 import fragSrc from './terrain.frag.glsl';

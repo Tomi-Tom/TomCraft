@@ -1,3 +1,9 @@
+/**
+ * @file exteriors.ts
+ * @description Exterior structure modules: garden, porch, chimney, lantern posts and hay bale stacks
+ * @author Tomi-Tom
+ */
+
 import { BlockType } from '../../block/blockType';
 import type { StructureBlock } from '../structureBlueprints';
 import type { ModuleAnchors } from '../moduleBuilder';

@@ -1,3 +1,9 @@
+/**
+ * @file craftingTableBuilder.ts
+ * @description Slot element factory and section builder shared by crafting-style inventory panels
+ * @author Tomi-Tom
+ */
+
 import type { InventorySlot } from '../gameplay/components/inventory';
 import { showTooltip, hideTooltip } from './inventoryInteractions';
 

@@ -1,3 +1,9 @@
+/**
+ * @file terrainAdapter.ts
+ * @description Analyzes a structure footprint and emits fill, access stairs and border blend, or rejects it
+ * @author Tomi-Tom
+ */
+
 import { BlockType } from '../block/blockType';
 import { Biome, getBiomeSettings } from './biome';
 import type { StructureBlock } from './structureBlueprints';

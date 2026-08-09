@@ -1,3 +1,9 @@
+/**
+ * @file smeltingRecipes.ts
+ * @description Furnace smelting map (input to output and cook time) and per-item fuel burn durations
+ * @author Tomi-Tom
+ */
+
 // ─── Smelting recipes and fuel durations ─────────────────────────────────────
 import { BlockType } from '../../world/block/blockType';
 

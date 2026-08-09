@@ -16,6 +16,8 @@
  *   - getAllAchievements order is stable across calls
  *   - getAllAchievements reflects per-entry unlock status
  *   - hasAchievement reads false before unlock, true after
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect, beforeEach, vi } from 'vitest';

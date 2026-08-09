@@ -1,3 +1,9 @@
+/**
+ * @file hunger.test.ts
+ * @description Tests exhaustion accumulation, saturation/food depletion, regeneration, starvation and mining
+ * @author Tomi-Tom
+ */
+
 import { describe, it, expect, beforeEach } from 'vitest';
 import { transforms } from '../../gameplay/components/transform';
 import { playerTags } from '../../gameplay/components/playerTag';

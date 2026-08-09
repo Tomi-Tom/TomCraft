@@ -1,3 +1,9 @@
+/**
+ * @file hatBuilder.ts
+ * @description Box-primitive builder for every mob hat type, with shared box and group helpers
+ * @author Tomi-Tom
+ */
+
 import * as THREE from 'three';
 import type { HatType } from '../../gameplay/components/accessoryTag';
 

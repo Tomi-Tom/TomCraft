@@ -3,6 +3,8 @@
  * uTime). Extracted from Game.runTicks in Phase 2.5 — this is the "everything
  * that ticks but is not ECS" bag. Keeps Game.ts focused on the game-loop
  * skeleton.
+ *
+ * @author Tomi-Tom
  */
 
 import type { EcsWorld } from '../core/ecs/world';

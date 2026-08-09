@@ -1,3 +1,9 @@
+/**
+ * @file noise.test.ts
+ * @description Tests NoiseGenerator determinism, seed sensitivity and [-1,1] range for 2D/3D/fBm
+ * @author Tomi-Tom
+ */
+
 import { describe, it, expect } from 'vitest';
 import { NoiseGenerator } from '../../core/math/noise';
 

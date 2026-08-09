@@ -1,3 +1,9 @@
+/**
+ * @file projectile.ts
+ * @description Projectile component: arrow/fireball kind, damage, lifetime, gravity, explosion radius
+ * @author Tomi-Tom
+ */
+
 import { ComponentStore } from '../../core/ecs/component';
 
 /** Projectile kind determines how `projectileSystem` ticks the entity:

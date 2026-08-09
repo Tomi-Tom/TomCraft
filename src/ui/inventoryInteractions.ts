@@ -1,3 +1,9 @@
+/**
+ * @file inventoryInteractions.ts
+ * @description Shared inventory logic: drag distribution, shift-click transfer and slot tooltips
+ * @author Tomi-Tom
+ */
+
 // ─── Shared inventory interactions: drag, shift-click, tooltips ──────────────
 import type { Inventory, InventorySlot } from '../gameplay/components/inventory';
 import { BLOCK_NAMES } from './blockNames';

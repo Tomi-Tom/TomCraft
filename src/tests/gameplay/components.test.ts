@@ -8,6 +8,8 @@
  *   - shared module-level singletons are independent from each other,
  *   - constants like IFRAME_DURATION keep their documented value,
  *   - the `inputState` singleton is mutable but starts in a known shape.
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect, beforeEach } from 'vitest';

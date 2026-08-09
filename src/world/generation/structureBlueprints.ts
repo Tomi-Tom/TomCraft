@@ -1,3 +1,9 @@
+/**
+ * @file structureBlueprints.ts
+ * @description Block-shape primitives (box, walls, floor, pillar) plus lumber camp and cabin blueprints
+ * @author Tomi-Tom
+ */
+
 import { BlockType } from '../block/blockType';
 import { Biome } from './biome';
 

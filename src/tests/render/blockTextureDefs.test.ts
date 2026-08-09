@@ -21,6 +21,8 @@
  *   - tex() de-duplicates names → stable, monotonically increasing indices
  *   - core natural blocks (GRASS/DIRT/STONE/SAND/WATER) all get registered
  *   - face arrays are always length 6
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect } from 'vitest';

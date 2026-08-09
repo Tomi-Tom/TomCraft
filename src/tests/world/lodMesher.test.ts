@@ -1,3 +1,9 @@
+/**
+ * @file lodMesher.test.ts
+ * @description Tests chunk downsampling to dominant block types and scaled LOD mesh generation
+ * @author Tomi-Tom
+ */
+
 import { describe, it, expect } from 'vitest';
 import { buildLodMesh, downsampleChunk } from '../../world/meshing/lodMesher';
 import { Chunk } from '../../world/chunk/chunk';

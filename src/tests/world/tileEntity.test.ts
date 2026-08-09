@@ -8,6 +8,8 @@
  * round-tripping a chest (with null + non-null slots) is a non-trivial
  * invariant — JSON.stringify silently drops `undefined` but keeps
  * `null`, which is exactly what we want here.
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect, beforeEach } from 'vitest';

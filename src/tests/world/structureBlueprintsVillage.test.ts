@@ -10,6 +10,8 @@
  *     buildings = 4..7)
  *   - getLastVillageBedPositions reports the beds the last buildVillage
  *     call placed (capped at MAX_VILLAGERS = 3)
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect } from 'vitest';

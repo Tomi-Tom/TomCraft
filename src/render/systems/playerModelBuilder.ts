@@ -1,3 +1,9 @@
+/**
+ * @file playerModelBuilder.ts
+ * @description Box player model with named limb pivots and a sine-driven walk-cycle animator
+ * @author Tomi-Tom
+ */
+
 import * as THREE from 'three';
 
 const SKIN = 0xc8a882,

@@ -1,3 +1,9 @@
+/**
+ * @file postProcessing.ts
+ * @description God-rays pass rendering scene plus depth to a target, then a fullscreen quad from sun screen pos
+ * @author Tomi-Tom
+ */
+
 import * as THREE from 'three';
 import { beginFrameStats } from './renderer';
 import godRaysVert from './shaders/godrays.vert.glsl';

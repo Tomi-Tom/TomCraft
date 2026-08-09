@@ -7,6 +7,8 @@
  *   - second call hits the cache (no new generateNoise call)
  *   - playProceduralBuffer is forwarded with the right channel name
  *   - place/hit buffers are also cached after the first call
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';

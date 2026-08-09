@@ -7,6 +7,8 @@
  *     chunkKey pour l'Overworld (compatibilité des sauvegardes existantes)
  *   - dimensionSeed produit un seed déterministe distinct par dimension
  *   - l'adaptateur Overworld délègue au generateTerrain historique
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect } from 'vitest';

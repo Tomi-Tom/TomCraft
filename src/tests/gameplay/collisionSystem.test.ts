@@ -23,6 +23,8 @@
  *
  * Builds a real ChunkManager + Chunk so we exercise the same world
  * lookup path the production code uses.
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect, beforeEach } from 'vitest';

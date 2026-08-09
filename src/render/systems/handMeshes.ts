@@ -1,3 +1,9 @@
+/**
+ * @file handMeshes.ts
+ * @description Held-in-hand meshes: per-face atlas-tiled block cubes and tier-colored tool models
+ * @author Tomi-Tom
+ */
+
 import * as THREE from 'three';
 import type { BlockType } from '../../world/block/blockType.js';
 import { S, TEXTURES_PER_ROW, getFaceTextureIndex } from '../textureAtlas.js';

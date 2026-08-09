@@ -1,3 +1,9 @@
+/**
+ * @file enchantUI.ts
+ * @description Enchanting table overlay rolling three enchant options paid with XP levels
+ * @author Tomi-Tom
+ */
+
 // ─── Enchantment Table UI ─────────────────────────────────────────────────────
 import { queryEntities } from '../core/ecs/query';
 import { playerTags } from '../gameplay/components/playerTag';

@@ -1,3 +1,9 @@
+/**
+ * @file biome.ts
+ * @description Biome enum, per-biome terrain settings and temperature/humidity classification
+ * @author Tomi-Tom
+ */
+
 import { BlockType } from '../block/blockType';
 import { NoiseGenerator } from '../../core/math/noise';
 

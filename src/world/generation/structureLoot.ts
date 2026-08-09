@@ -1,3 +1,9 @@
+/**
+ * @file structureLoot.ts
+ * @description Places structure chests using biome loot tags and scatters dungeons with spawners
+ * @author Tomi-Tom
+ */
+
 import { CHUNK_WIDTH, CHUNK_DEPTH } from '../../core/utils/constants';
 import { BlockType } from '../block/blockType';
 import { Biome } from './biome';

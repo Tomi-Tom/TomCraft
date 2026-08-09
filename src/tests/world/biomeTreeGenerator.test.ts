@@ -8,6 +8,8 @@
  * wrong and the player notices instantly. The tests pin per-biome
  * palettes, deterministic placement (same lx/lz/s → same voxels),
  * and clamping at world edges (CHUNK_HEIGHT cutoff via setVGlobal).
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect, beforeEach } from 'vitest';

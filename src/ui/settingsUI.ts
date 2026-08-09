@@ -1,3 +1,9 @@
+/**
+ * @file settingsUI.ts
+ * @description Settings panel controller: sliders, toggles, keybind capture, AZERTY layout detection
+ * @author Tomi-Tom
+ */
+
 // ─── Settings UI controller ─────────────────────────────────────────────────
 import { getSettings, updateSetting, resetToDefaults, type GameSettings } from './settingsManager';
 import { setMasterVolume, setSfxVolume } from '../audio/soundSystem';

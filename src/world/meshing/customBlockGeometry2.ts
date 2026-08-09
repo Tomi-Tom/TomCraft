@@ -1,3 +1,9 @@
+/**
+ * @file customBlockGeometry2.ts
+ * @description Face vertex definitions for ladder, lantern, torch, bed and fence block shapes
+ * @author Tomi-Tom
+ */
+
 import { BlockFace } from '../block/blockFace';
 import type { FaceDef } from './customBlockGeometry';
 

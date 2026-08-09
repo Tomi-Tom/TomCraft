@@ -1,3 +1,9 @@
+/**
+ * @file pathfinding.test.ts
+ * @description Tests A* pathfinding on flat ground, around walls, step-ups, dead ends and length limits
+ * @author Tomi-Tom
+ */
+
 import { describe, it, expect } from 'vitest';
 import { findPath } from '../../gameplay/systems/pathfinding';
 import { Chunk } from '../../world/chunk/chunk';

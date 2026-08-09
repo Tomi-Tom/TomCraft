@@ -1,3 +1,9 @@
+/**
+ * @file treeGenerator.ts
+ * @description Oak, birch, spruce and cactus placement with trunk, canopy and root shape variants
+ * @author Tomi-Tom
+ */
+
 import { BlockType } from '../block/blockType';
 import { setVGlobal } from './pendingDecorations';
 

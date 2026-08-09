@@ -1,3 +1,9 @@
+/**
+ * @file foodValues.ts
+ * @description Food item table mapping block types to the hunger and saturation they restore
+ * @author Tomi-Tom
+ */
+
 // ─── Food item values ────────────────────────────────────────────────────────
 import { BlockType } from '../../world/block/blockType';
 

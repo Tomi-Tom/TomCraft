@@ -1,3 +1,9 @@
+/**
+ * @file mobRenderSystem.ts
+ * @description Mob mesh lifecycle and animation: walk, head look, wings, hurt flash, health bars, death fade
+ * @author Tomi-Tom
+ */
+
 import * as THREE from 'three';
 import type { EcsWorld } from '../../core/ecs/world';
 import type { Entity } from '../../core/ecs/entity';

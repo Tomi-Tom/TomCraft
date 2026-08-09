@@ -1,3 +1,9 @@
+/**
+ * @file aiSystem.test.ts
+ * @description Tests aiSystem lifecycle, needs-evaluation priorities, distance throttling and look targets
+ * @author Tomi-Tom
+ */
+
 import { describe, it, expect, beforeEach } from 'vitest';
 import { transforms } from '../../gameplay/components/transform';
 import { velocities } from '../../gameplay/components/velocity';

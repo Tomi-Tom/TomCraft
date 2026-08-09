@@ -1,6 +1,8 @@
 /**
  * Guest network system: sends local input to host, applies state updates.
  * The guest runs rendering and local prediction; the host is authoritative.
+ *
+ * @author Tomi-Tom
  */
 
 import type { NetworkManager } from './peerConnection';

@@ -1,3 +1,9 @@
+/**
+ * @file fallDamageSystem.ts
+ * @description Fall distance tracking and damage with ladder reset and Feather Falling reduction
+ * @author Tomi-Tom
+ */
+
 import type { System } from '../../core/ecs/system';
 import { queryEntities } from '../../core/ecs/query';
 import { transforms } from '../components/transform';

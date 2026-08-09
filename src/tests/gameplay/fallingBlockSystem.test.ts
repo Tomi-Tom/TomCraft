@@ -25,6 +25,8 @@
  *
  * The component stores are module-level singletons; we clear them in
  * beforeEach so tests don't leak entities between cases.
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect, beforeEach } from 'vitest';

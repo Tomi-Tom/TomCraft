@@ -22,6 +22,8 @@
  *   yaw=Math.PI/2,  pitch=0 → ray = (-1, 0, 0) [looking -X]
  *   yaw=0, pitch=+Math.PI/2 → ray = (0, +1, 0) [looking up]
  *   yaw=0, pitch=-Math.PI/2 → ray = (0, -1, 0) [looking down]
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect, beforeEach } from 'vitest';

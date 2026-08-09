@@ -14,6 +14,8 @@
  *   - clearFrom collects bordering sources for re-propagation
  *   - updateRedstoneAt is the two-pass clear+repropagate cycle
  *   - REDSTONE_BUDGET_PER_TICK is respected (no infinite loops on cycles)
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect, beforeEach } from 'vitest';

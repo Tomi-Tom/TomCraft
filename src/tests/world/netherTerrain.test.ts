@@ -8,6 +8,8 @@
  *   - Déterminisme : même (chunk, seed) → même contenu.
  *   - `registerNetherDimension()` enregistre un générateur nommé 'Nether'
  *     récupérable via `getDimension(DimensionId.NETHER)`.
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect } from 'vitest';

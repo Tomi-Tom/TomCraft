@@ -1,3 +1,9 @@
+/**
+ * @file dimensionTravel.ts
+ * @description Dimension switching: chunk flush/unload, 1:8 Nether XZ remap, and safe arrival altitude
+ * @author Tomi-Tom
+ */
+
 import type { ChunkManager } from '../../world/chunk/chunkManager';
 import type { ChunkLoaderState } from '../../world/chunkLoader';
 import { saveAndUnloadChunk } from '../../world/chunkLoader';

@@ -1,3 +1,9 @@
+/**
+ * @file slotRenderer.ts
+ * @description Slot rendering with cursor swap/merge, right-click split and inventory insertion
+ * @author Tomi-Tom
+ */
+
 // ─── Shared slot rendering and inventory helpers ─────────────────────────────
 import type { Inventory, InventorySlot } from '../gameplay/components/inventory';
 import { getItemIconDataUrl } from './itemIcons';

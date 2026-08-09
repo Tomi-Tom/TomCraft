@@ -1,3 +1,9 @@
+/**
+ * @file blockHighlight.ts
+ * @description Target wireframe, ten-stage procedural crack overlay and creative ghost placement preview
+ * @author Tomi-Tom
+ */
+
 import * as THREE from 'three';
 
 const CRACK_SIZE = 16;

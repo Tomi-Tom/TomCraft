@@ -20,6 +20,8 @@
  *   - extreme low surf (deep ocean) → SEA_LEVEL of water
  *   - extreme high surf (Y=63 ceiling) → no out-of-bounds writes
  *   - river columns place sand/gravel bed and water above
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect } from 'vitest';

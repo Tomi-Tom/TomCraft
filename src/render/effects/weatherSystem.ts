@@ -1,3 +1,9 @@
+/**
+ * @file weatherSystem.ts
+ * @description Clear/rain/storm phase machine driving falling rain line segments and thunder flashes
+ * @author Tomi-Tom
+ */
+
 import * as THREE from 'three';
 
 const RAIN_COUNT = 2000;

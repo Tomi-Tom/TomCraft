@@ -15,6 +15,8 @@
  * Déterminisme : `buildNetherFortressRoom(hash)` est purement fonctionnelle ;
  * le paramètre `hash` est réservé à de futures variations (orientation,
  * extension, loots) et n'est pas encore consommé.
+ *
+ * @author Tomi-Tom
  */
 
 import { BlockType } from '../../block/blockType';

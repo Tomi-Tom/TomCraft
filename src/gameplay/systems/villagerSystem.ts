@@ -1,3 +1,9 @@
+/**
+ * @file villagerSystem.ts
+ * @description Villager spawning from the worldgen queue, village clustering detection, and breeding
+ * @author Tomi-Tom
+ */
+
 import type { System } from '../../core/ecs/system';
 import type { EcsWorld } from '../../core/ecs/world';
 import { queryEntities } from '../../core/ecs/query';

@@ -23,6 +23,8 @@
  *   - regions that DO trigger produce ≥1 chest tagged 'dungeon' and
  *     ≥1 spawner whose mobType ∈ {zombie, skeleton, spider}
  *   - placeDungeons is deterministic per (cx, cz, seed)
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect, beforeEach } from 'vitest';

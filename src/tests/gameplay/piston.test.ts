@@ -1,3 +1,9 @@
+/**
+ * @file piston.test.ts
+ * @description Tests piston extend/retract, push-chain limits, immovable blocks and sticky pull behavior
+ * @author Tomi-Tom
+ */
+
 import { describe, it, expect, beforeEach } from 'vitest';
 import { EventBus } from '../../core/events/eventBus';
 import { ChunkManager } from '../../world/chunk/chunkManager';

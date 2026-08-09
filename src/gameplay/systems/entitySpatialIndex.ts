@@ -1,6 +1,8 @@
 /**
  * Maintains a per-tick spatial hash of all mob entities so that
  * nearby-entity lookups are O(1) amortized instead of O(n).
+ *
+ * @author Tomi-Tom
  */
 import type { System } from '../../core/ecs/system';
 import { SpatialHash } from '../../core/utils/spatialHash';

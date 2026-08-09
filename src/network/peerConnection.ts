@@ -2,6 +2,8 @@
  * WebRTC P2P connection wrapper.
  * Supports manual SDP copy-paste signaling (zero infrastructure).
  * Host creates an offer, guest creates an answer.
+ *
+ * @author Tomi-Tom
  */
 
 import type { NetMessage } from './protocol';

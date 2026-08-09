@@ -1,3 +1,9 @@
+/**
+ * @file recipe.ts
+ * @description Recipe types: grid cells as block ids, item-tag slots or empty, with tag-cell guard
+ * @author Tomi-Tom
+ */
+
 import type { ItemTag } from '../data/itemTags';
 
 /** Grid cell may be:

@@ -1,3 +1,9 @@
+/**
+ * @file ambientSpawners.ts
+ * @description Spawn factories and data types for ambient wind streaks, dust motes and fireflies
+ * @author Tomi-Tom
+ */
+
 const WIND_RADIUS = 20;
 const DUST_RADIUS = 15;
 

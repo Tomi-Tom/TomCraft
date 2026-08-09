@@ -5,6 +5,8 @@
  * The tests pin invariants the trade system relies on (positive counts,
  * positive maxUses, every profession has tier-1 trades, every trade
  * involves the EMERALD currency one way or the other).
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect } from 'vitest';

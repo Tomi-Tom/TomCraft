@@ -5,6 +5,8 @@
  * level/atlas index. Lookups have safe fallbacks for unregistered ids
  * (matters because BlockType.AIR has no entry, yet code calls these
  * with AIR all the time).
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect } from 'vitest';

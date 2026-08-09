@@ -1,3 +1,9 @@
+/**
+ * @file aiCombat.ts
+ * @description Mob combat behaviors: chase, attack, cliff-aware flee, golem defend, and pack alerting
+ * @author Tomi-Tom
+ */
+
 import { transforms } from '../../components/transform';
 import { mobTags, type MobTag } from '../../components/mobTag';
 import { type AiStateName } from '../../components/aiState';

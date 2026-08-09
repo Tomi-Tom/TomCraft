@@ -1,3 +1,9 @@
+/**
+ * @file toolDefs.ts
+ * @description Tool registry by material and category with speed, damage, durability and block affinity
+ * @author Tomi-Tom
+ */
+
 import { BlockType } from '../../world/block/blockType';
 
 export type ToolCategory = 'pickaxe' | 'axe' | 'shovel' | 'sword' | 'hoe' | 'none';

@@ -12,6 +12,8 @@
  *     perimeter torches, and a tall central tower (y reaches 14)
  *   - outpost has armory chests + barracks + storage
  *   - snow village has the snow path + 3-4 chalets + decorative lanterns
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect } from 'vitest';

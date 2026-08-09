@@ -2,6 +2,8 @@
  * Last-resort error overlay shown when boot() rejects (asset load failure,
  * IndexedDB blocked, WebGL unavailable, etc.). Prevents a silent black
  * screen with only a console error.
+ *
+ * @author Tomi-Tom
  */
 export function showFatalError(err: unknown): void {
   console.error('[fatal]', err);

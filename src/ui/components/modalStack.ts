@@ -15,6 +15,8 @@
  * the topmost, `closeAll()` drops everything from the top. Each
  * modal's `close()` is wrapped so the stack stays consistent even if
  * the modal closes itself directly.
+ *
+ * @author Tomi-Tom
  */
 
 export interface Modal {

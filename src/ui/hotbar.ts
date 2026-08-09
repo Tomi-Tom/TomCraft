@@ -1,3 +1,9 @@
+/**
+ * @file hotbar.ts
+ * @description Hotbar HUD: 9-slot rendering, wheel selection, item tooltips and durability bars
+ * @author Tomi-Tom
+ */
+
 // ─── Hotbar — 9-slot HUD display, selection, tooltips ────────────────────────
 
 import { BlockType } from '../world/block/blockType';

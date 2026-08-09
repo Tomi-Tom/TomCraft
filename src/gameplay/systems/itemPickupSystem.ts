@@ -1,3 +1,9 @@
+/**
+ * @file itemPickupSystem.ts
+ * @description Item drop lifecycle: bobbing, despawn, magnet attraction, and inventory insertion
+ * @author Tomi-Tom
+ */
+
 import type { System } from '../../core/ecs/system';
 import type { EcsWorld } from '../../core/ecs/world';
 import { queryEntities } from '../../core/ecs/query';

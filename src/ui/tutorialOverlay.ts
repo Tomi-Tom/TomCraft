@@ -1,6 +1,8 @@
 /**
  * First-play tutorial: contextual tips for the first 5 minutes.
  * Persists dismissal in localStorage so it never shows again.
+ *
+ * @author Tomi-Tom
  */
 
 const STORAGE_KEY = 'tomcraft_tutorial_done';

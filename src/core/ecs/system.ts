@@ -1,3 +1,9 @@
+/**
+ * @file system.ts
+ * @description System interface and scheduler running init, update and cleanup hooks in registration order
+ * @author Tomi-Tom
+ */
+
 export interface System {
   readonly name: string;
   update(dt: number): void;

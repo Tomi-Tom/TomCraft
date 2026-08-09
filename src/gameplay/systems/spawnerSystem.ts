@@ -1,3 +1,9 @@
+/**
+ * @file spawnerSystem.ts
+ * @description Monster spawner tiles: cooldowns, nearby mob caps, and randomized mob spawning
+ * @author Tomi-Tom
+ */
+
 import type { System } from '../../core/ecs/system';
 import type { EcsWorld } from '../../core/ecs/world';
 import type { ChunkManager } from '../../world/chunk/chunkManager';

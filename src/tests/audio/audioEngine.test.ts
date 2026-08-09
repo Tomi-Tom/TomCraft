@@ -4,6 +4,8 @@
  * fake that records what the engine does. Lets us verify the volume
  * clamping, source tracking, and pause/resume lifecycle without ever
  * touching real audio.
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';

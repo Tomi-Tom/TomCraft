@@ -1,3 +1,9 @@
+/**
+ * @file projectileSystem.ts
+ * @description Arrow and fireball projectiles: ballistics, block/mob hits, damage, explosions and trails
+ * @author Tomi-Tom
+ */
+
 import type { System } from '../../core/ecs/system';
 import type { EcsWorld } from '../../core/ecs/world';
 import type { EventBus } from '../../core/events/eventBus';

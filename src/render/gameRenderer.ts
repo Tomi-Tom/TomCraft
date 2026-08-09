@@ -1,3 +1,9 @@
+/**
+ * @file gameRenderer.ts
+ * @description Per-frame orchestration of render systems, sky, underwater fog, post-processing and HUD
+ * @author Tomi-Tom
+ */
+
 import * as THREE from 'three';
 import type { EcsWorld } from '../core/ecs/world';
 import type { ChunkManager } from '../world/chunk/chunkManager';

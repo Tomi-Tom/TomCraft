@@ -1,3 +1,9 @@
+/**
+ * @file crossMesher.test.ts
+ * @description Tests plant cross-sprite geometry: quad counts, bounds, UVs, normals and light values
+ * @author Tomi-Tom
+ */
+
 import { describe, it, expect } from 'vitest';
 import { Chunk } from '../../world/chunk/chunk';
 import { BlockType } from '../../world/block/blockType';

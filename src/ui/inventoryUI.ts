@@ -1,3 +1,9 @@
+/**
+ * @file inventoryUI.ts
+ * @description Player inventory screen: storage, hotbar, 2x2 crafting, armor slots and 3D preview
+ * @author Tomi-Tom
+ */
+
 import { queryEntities } from '../core/ecs/query';
 import { playerTags } from '../gameplay/components/playerTag';
 import { inventories, type Inventory, type InventorySlot } from '../gameplay/components/inventory';

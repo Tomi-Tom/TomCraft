@@ -1,3 +1,9 @@
+/**
+ * @file chunkLoader.ts
+ * @description Chunk streaming: IndexedDB load or worker generation, relight, remesh and save
+ * @author Tomi-Tom
+ */
+
 import { ChunkManager } from './chunk/chunkManager';
 import { Chunk } from './chunk/chunk';
 import { propagateLight } from './lighting/lightMap';
