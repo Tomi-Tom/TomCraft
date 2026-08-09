@@ -98,7 +98,20 @@ export default tseslint.config(
     },
   },
   {
-    ignores: ['dist/**', 'node_modules/**', 'coverage/**'],
+    // Global ignores. `lint` now runs on the whole repo (`eslint .`) so the root
+    // config files are covered too; everything that is generated, vendored or
+    // written by agent tooling has to be excluded explicitly. `.claude/` matters
+    // most: it hosts agent git worktrees, each with its own tsconfig.json, and
+    // typescript-eslint refuses to pick a tsconfigRootDir when several are in
+    // the linted set — that alone turned every file in the repo into a parse error.
+    ignores: [
+      'dist/**',
+      'node_modules/**',
+      'coverage/**',
+      '.claude/**',
+      '.playwright-mcp/**',
+      'public/**',
+    ],
   },
   // Last: turn off every stylistic rule Prettier already owns. The package was
   // a dependency but was never actually applied.

@@ -1,0 +1,21 @@
+# `format` / `format:check` run on the whole repo now, not just src/.
+# Prettier already honours .gitignore, but these are listed explicitly so the
+# format gate stays stable if .gitignore ever changes.
+
+# Generated / vendored
+node_modules/
+dist/
+coverage/
+pnpm-lock.yaml
+
+# Agent tooling scratch (worktrees, MCP captures)
+.claude/
+.playwright-mcp/
+
+# Shipped assets, served byte-for-byte as the game loads them
+public/
+
+# Archived planning documents. This is a historical journal: the files record
+# what was planned at a given date and are never edited again, so reformatting
+# them would only rewrite history and create merge noise.
+docs/superpowers/plans/
