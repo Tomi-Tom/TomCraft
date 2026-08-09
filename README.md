@@ -240,8 +240,6 @@ pnpm test:watch       # 👀 Tests en mode watch
 pnpm coverage         # 📊 Rapport de couverture
 pnpm lint             # 🔍 Verifier le code avec ESLint
 pnpm format           # ✨ Formater avec Prettier
-pnpm gen-textures     # 🎨 Generer les textures procedurales
-pnpm gen-sounds       # 🔊 Generer les sons proceduraux
 ```
 
 ---
@@ -314,11 +312,6 @@ TomCraft/
 │   │   └── 📄 ...              #   Debug, minimap, boussole, parametres...
 │   │
 │   └── 📂 tests/               # Tests unitaires
-│
-├── 📂 scripts/                 # Outils de generation
-│   ├── 📄 generate-textures.js #   Generateur de textures procedurales
-│   ├── 📄 generate-sounds.js   #   Generateur de sons proceduraux
-│   └── 📄 ...                  #   Autres scripts utilitaires
 │
 ├── 📂 docs/                    # Documentation technique
 │   ├── 📄 architecture.md      #   Vue d'ensemble de l'architecture

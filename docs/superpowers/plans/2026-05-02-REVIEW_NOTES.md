@@ -29,7 +29,7 @@ L'engineer qui exécute une phase doit lire ce fichier d'abord.
 
 ### Critique pertinente (à corriger avant exécution)
 
-- **Task 3.1.2 :** `src/render/shaders/bloom.frag.glsl` **existe déjà** (43 lignes, déjà wired avec `uIntensity`/`uDaylight`). Le plan dit "Create" — corriger en **"Modify/Replace"** + s'assurer pas de conflit avec god rays dans `postProcessing.ts`. Renommer les nouveaux shaders `bloomThreshold.frag.glsl` / `bloomBlur.frag.glsl` / `bloomComposite.frag.glsl` (préciser que l'ancien `bloom.frag.glsl` est repurposed ou supprimé).
+- **Task 3.1.2 :** aucune passe bloom n'existe dans `postProcessing.ts`. L'ancien `src/render/shaders/bloom.frag.glsl` n'était importé par personne et a été supprimé. Le plan peut rester en "Create" — nommer les nouveaux shaders `bloomThreshold.frag.glsl` / `bloomBlur.frag.glsl` / `bloomComposite.frag.glsl`.
 - **Task 3.1.6 (mipmap atlas) : sub-step manquant.** Padding 2px par tuile requiert update UV math dans :
   - `terrain.vert.glsl` (calcul UV depuis tileIndex)
   - `chunkMeshManager` / `greedyMesher` (encoded UV ranges)
