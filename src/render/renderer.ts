@@ -24,7 +24,10 @@ export function createRenderer(
   gl.setClearColor(0x87ceeb);
   gl.autoClear = false;
   gl.shadowMap.enabled = true;
-  gl.shadowMap.type = THREE.PCFSoftShadowMap;
+  // PCFSoftShadowMap is deprecated as of three r183 and now falls back to
+  // PCFShadowMap anyway (which became soft); naming it directly avoids the
+  // per-session deprecation warning without changing what is rendered.
+  gl.shadowMap.type = THREE.PCFShadowMap;
   // A frame is several render() passes (sky, world, HUD, post-processing) and
   // three resets its counters on each one, so info would only ever describe the
   // last pass. Reset once per frame instead, in beginFrameStats().

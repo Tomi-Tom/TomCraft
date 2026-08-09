@@ -7,13 +7,7 @@
 import { ComponentStore } from '../../core/ecs/component';
 
 export type Profession =
-  | 'farmer'
-  | 'blacksmith'
-  | 'butcher'
-  | 'librarian'
-  | 'fisherman'
-  | 'cleric'
-  | 'none';
+  'farmer' | 'blacksmith' | 'butcher' | 'librarian' | 'fisherman' | 'cleric' | 'none';
 
 export interface VillagerTag {
   profession: Profession;

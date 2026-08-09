@@ -25,22 +25,22 @@
   },
   "dependencies": {
     "simplex-noise": "^4.0.3",
-    "three": "^0.170.0"
+    "three": "^0.185.1"
   },
   "devDependencies": {
-    "@eslint/js": "^10.0.1",
-    "@types/three": "^0.170.0",
+    "@eslint/js": "^9.39.3",
+    "@types/three": "^0.185.4",
     "@vitest/coverage-v8": "^2.0.0",
     "eslint": "^9.0.0",
     "eslint-config-prettier": "^10.0.0",
     "husky": "^9.1.7",
     "jsdom": "^25.0.0",
     "lint-staged": "^16.3.3",
-    "prettier": "^3.0.0",
+    "prettier": "^3.9.6",
     "typescript": "^5.6.3",
-    "typescript-eslint": "^8.0.0",
+    "typescript-eslint": "^8.66.0",
     "vite": "^6.0.7",
-    "vite-plugin-glsl": "^1.5.5",
+    "vite-plugin-glsl": "^1.6.1",
     "vitest": "^2.0.0"
   }
 }
