@@ -1,3 +1,9 @@
+/**
+ * @file vitest.config.ts
+ * @description Test runner configuration.
+ * @author Tomi-Tom
+ */
+
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
@@ -6,9 +12,14 @@ export default defineConfig({
     // can be instantiated without crashing.
     environment: 'jsdom',
     globals: true,
-    // Resolve bare imports the same way Vite does.
-    alias: {
-      'three': 'three',
-    },
+    // No `vite-plugin-glsl` here on purpose: as of 1.5.5 adding it makes every
+    // suite collect as empty ("No test suite found"). No test imports a .glsl
+    // module today; when one does, stub the extension via `test.alias` rather
+    // than pulling the plugin in.
+    //
+    // Only our own suite. Without this, agent worktrees under .claude/ are
+    // collected too, running every test three times over.
+    include: ['src/**/*.{test,spec}.ts'],
+    exclude: ['**/node_modules/**', '**/dist/**', '**/coverage/**', '**/.claude/**'],
   },
 });

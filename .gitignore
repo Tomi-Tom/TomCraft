@@ -40,3 +40,14 @@ pnpm-debug.log*
 # TypeScript
 *.tsbuildinfo
 .superpowers/
+
+# Agent tooling & scratch artifacts
+.claude/
+.playwright-mcp/
+
+# Ad-hoc screenshots
+game-state-*.png
+menu.png
+world.png
+ingame.png
+state-check.png

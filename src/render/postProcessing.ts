@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { beginFrameStats } from './renderer';
 import godRaysVert from './shaders/godrays.vert.glsl';
 import godRaysFrag from './shaders/godrays.frag.glsl';
 
@@ -101,6 +102,7 @@ export function renderWithPostProcessing(
   daylight: number,
 ): void {
   if (!pp.enabled) return;
+  beginFrameStats(gl);
   renderSceneToRT(pp, gl, skyScene, skyCamera, worldScene, camera);
   const sunScreen = sunToScreen(sunDirection, camera);
   const u = pp.godRaysMaterial.uniforms;

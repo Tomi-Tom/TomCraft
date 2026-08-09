@@ -4,7 +4,13 @@ import { BlockFace, FACE_NORMALS, FACE_LIGHT } from '../block/blockFace';
 import { isSolid, isTransparent, isCrossSprite } from '../block/blockRegistry';
 import { getFaceTextureIndex } from '../../render/textureAtlas';
 import { Chunk } from '../chunk/chunk';
-import type { RawGeometry } from './greedyMesher';
+import {
+  acquireMeshBuffers,
+  ensureVertCapacity,
+  extractGeometry,
+  type MeshBuffers,
+  type RawGeometry,
+} from './meshBuffers';
 
 const LOD_W = CHUNK_WIDTH / 2; // 8
 const LOD_D = CHUNK_DEPTH / 2; // 8
@@ -32,40 +38,8 @@ const FACES: BlockFace[] = [
   BlockFace.RIGHT,
 ];
 
-interface LodBuffers {
-  positions: Float32Array;
-  normals: Float32Array;
-  uvs: Float32Array;
-  colors: Float32Array;
-  aoArr: Float32Array;
-  lightArr: Float32Array;
-  animTypes: Float32Array;
-  tileIndices: Float32Array;
-  indices: Uint32Array;
-  vc: number;
-  ic: number;
-}
-
 function lodIndex(x: number, y: number, z: number): number {
   return y * LOD_W * LOD_D + z * LOD_W + x;
-}
-
-function createLodBuffers(): LodBuffers {
-  const maxFaces = LOD_VOL * 6;
-  const maxVerts = maxFaces * 4;
-  return {
-    positions: new Float32Array(maxVerts * 3),
-    normals: new Float32Array(maxVerts * 3),
-    uvs: new Float32Array(maxVerts * 2),
-    colors: new Float32Array(maxVerts * 3),
-    aoArr: new Float32Array(maxVerts),
-    lightArr: new Float32Array(maxVerts),
-    animTypes: new Float32Array(maxVerts),
-    tileIndices: new Float32Array(maxVerts),
-    indices: new Uint32Array(maxFaces * 6),
-    vc: 0,
-    ic: 0,
-  };
 }
 
 function shouldEmitFace(
@@ -84,7 +58,7 @@ function shouldEmitFace(
 }
 
 function writeLodVerts(
-  buf: LodBuffers,
+  buf: MeshBuffers,
   wx: number,
   wy: number,
   wz: number,
@@ -115,13 +89,14 @@ function writeLodVerts(
 }
 
 function emitLodFace(
-  buf: LodBuffers,
+  buf: MeshBuffers,
   wx: number,
   wy: number,
   wz: number,
   face: BlockFace,
   block: BlockType,
 ): void {
+  ensureVertCapacity(buf, 4);
   const n = FACE_NORMALS[face];
   const tile = getFaceTextureIndex(block, face);
   writeLodVerts(buf, wx, wy, wz, n, FACE_VERTS[face], FACE_LIGHT[face], tile);
@@ -135,23 +110,6 @@ function emitLodFace(
   buf.indices[ic + 5] = vc + 3;
   buf.vc = vc + 4;
   buf.ic = ic + 6;
-}
-
-function extractLodGeometry(buf: LodBuffers): RawGeometry {
-  const { vc, ic } = buf;
-  return {
-    positions: buf.positions.subarray(0, vc * 3),
-    normals: buf.normals.subarray(0, vc * 3),
-    uvs: buf.uvs.subarray(0, vc * 2),
-    colors: buf.colors.subarray(0, vc * 3),
-    indices: buf.indices.subarray(0, ic),
-    ao: buf.aoArr.subarray(0, vc),
-    light: buf.lightArr.subarray(0, vc),
-    animTypes: buf.animTypes.subarray(0, vc),
-    tileIndices: buf.tileIndices.subarray(0, vc),
-    vertCount: vc,
-    indexCount: ic,
-  };
 }
 
 /** Find the majority solid block type in a 2x2x2 group, resetting counts after. */
@@ -200,7 +158,7 @@ export function downsampleChunk(chunk: Chunk): Uint8Array {
 /** Build a simplified LOD mesh from a chunk's downsampled data. */
 export function buildLodMesh(chunk: Chunk): RawGeometry {
   const ds = downsampleChunk(chunk);
-  const buf = createLodBuffers();
+  const buf = acquireMeshBuffers('lod');
 
   for (let ly = 0; ly < LOD_H; ly++)
     for (let lz = 0; lz < LOD_D; lz++)
@@ -213,5 +171,5 @@ export function buildLodMesh(chunk: Chunk): RawGeometry {
         }
       }
 
-  return extractLodGeometry(buf);
+  return extractGeometry(buf);
 }

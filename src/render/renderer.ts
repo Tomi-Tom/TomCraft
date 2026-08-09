@@ -19,6 +19,10 @@ export function createRenderer(
   gl.autoClear = false;
   gl.shadowMap.enabled = true;
   gl.shadowMap.type = THREE.PCFSoftShadowMap;
+  // A frame is several render() passes (sky, world, HUD, post-processing) and
+  // three resets its counters on each one, so info would only ever describe the
+  // last pass. Reset once per frame instead, in beginFrameStats().
+  gl.info.autoReset = false;
 
   setupResize(gl);
 
@@ -37,12 +41,23 @@ function setupResize(gl: THREE.WebGLRenderer): void {
   });
 }
 
+/**
+ * Zero the renderer counters for a new frame.
+ *
+ * Must be called once, before the frame's first render pass, so `gl.info`
+ * accumulates the totals for the whole frame rather than the last pass alone.
+ */
+export function beginFrameStats(gl: THREE.WebGLRenderer): void {
+  gl.info.reset();
+}
+
 export function renderFrame(
   state: RendererState,
   camera: THREE.PerspectiveCamera,
   hudScene?: THREE.Scene,
   hudCamera?: THREE.PerspectiveCamera,
 ): void {
+  beginFrameStats(state.gl);
   syncSkyCamera(state.scenes, camera);
   state.gl.clear(true, true, false);
   state.gl.render(state.scenes.skyScene, state.scenes.skyCamera);

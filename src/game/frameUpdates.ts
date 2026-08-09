@@ -33,7 +33,7 @@ export function runFrameUpdates(
   updateMultiplayer(dt);
   updateRemotePlayerRenderer(dt);
   updateTutorial(dt);
-  updateDebugScreen(dt, ecs, chunks, playerEntity);
+  updateDebugScreen(dt, ecs, chunks, playerEntity, rs.rdr.gl.info);
   rs.material.uniforms['uTime'].value += dt;
   rs.waterMaterial.uniforms['uTime'].value += dt;
 }

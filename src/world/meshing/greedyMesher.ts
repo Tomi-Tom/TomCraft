@@ -3,24 +3,19 @@ import { BlockType } from '../block/blockType';
 import { BlockFace, FACE_NORMALS } from '../block/blockFace';
 import { isSolid, isTransparent, isCrossSprite, isFluid } from '../block/blockRegistry';
 import { Chunk, FLUID_LEVEL_MAX } from '../chunk/chunk';
-import { createMeshBuffers, emitFaceVerts, emitFaceIndices, type MeshBuffers } from './meshBuffers';
+import {
+  acquireMeshBuffers,
+  emitFaceVerts,
+  emitFaceIndices,
+  extractGeometry,
+  type MeshBuffers,
+  type RawGeometry,
+} from './meshBuffers';
 import { hasCustomGeometry, emitCustomBlock } from './customBlockMesher';
 
 export type NeighborChunks = { px?: Chunk; nx?: Chunk; pz?: Chunk; nz?: Chunk };
 
-export interface RawGeometry {
-  positions: Float32Array;
-  normals: Float32Array;
-  uvs: Float32Array;
-  colors: Float32Array;
-  indices: Uint32Array;
-  ao: Float32Array;
-  light: Float32Array;
-  animTypes: Float32Array;
-  tileIndices: Float32Array;
-  vertCount: number;
-  indexCount: number;
-}
+export type { RawGeometry };
 
 const FACES: BlockFace[] = [
   BlockFace.TOP,
@@ -315,24 +310,8 @@ function meshBlock(
   }
 }
 
-function extractRaw(buf: MeshBuffers): RawGeometry {
-  return {
-    positions: buf.positions.subarray(0, buf.vc * 3),
-    normals: buf.normals.subarray(0, buf.vc * 3),
-    uvs: buf.uvs.subarray(0, buf.vc * 2),
-    colors: buf.colors.subarray(0, buf.vc * 3),
-    indices: buf.indices.subarray(0, buf.ic),
-    ao: buf.aoArr.subarray(0, buf.vc),
-    light: buf.lightArr.subarray(0, buf.vc),
-    animTypes: buf.animTypes.subarray(0, buf.vc),
-    tileIndices: buf.tileIndices.subarray(0, buf.vc),
-    vertCount: buf.vc,
-    indexCount: buf.ic,
-  };
-}
-
 export function greedyMesh(chunk: Chunk, neighbors?: NeighborChunks): RawGeometry {
-  const buf = createMeshBuffers();
+  const buf = acquireMeshBuffers('greedy.single');
   for (let y = 0; y < CHUNK_HEIGHT; y++)
     for (let z = 0; z < CHUNK_DEPTH; z++)
       for (let x = 0; x < CHUNK_WIDTH; x++) {
@@ -340,7 +319,7 @@ export function greedyMesh(chunk: Chunk, neighbors?: NeighborChunks): RawGeometr
         if (block !== BlockType.AIR && !isCrossSprite(block))
           meshBlock(buf, chunk, x, y, z, block, neighbors);
       }
-  return extractRaw(buf);
+  return extractGeometry(buf);
 }
 
 /** Separate opaque and transparent (water) geometry for proper depth rendering */
@@ -348,8 +327,8 @@ export function greedyMeshSplit(
   chunk: Chunk,
   neighbors?: NeighborChunks,
 ): { opaque: RawGeometry; water: RawGeometry } {
-  const opaqueBuf = createMeshBuffers();
-  const waterBuf = createMeshBuffers();
+  const opaqueBuf = acquireMeshBuffers('greedy.opaque');
+  const waterBuf = acquireMeshBuffers('greedy.water');
   for (let y = 0; y < CHUNK_HEIGHT; y++)
     for (let z = 0; z < CHUNK_DEPTH; z++)
       for (let x = 0; x < CHUNK_WIDTH; x++) {
@@ -361,5 +340,5 @@ export function greedyMeshSplit(
           meshBlock(opaqueBuf, chunk, x, y, z, block, neighbors);
         }
       }
-  return { opaque: extractRaw(opaqueBuf), water: extractRaw(waterBuf) };
+  return { opaque: extractGeometry(opaqueBuf), water: extractGeometry(waterBuf) };
 }
