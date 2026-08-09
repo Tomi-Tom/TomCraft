@@ -6,7 +6,7 @@
 
 import { BlockFace, FACE_LIGHT } from '../block/blockFace';
 import { BlockType } from '../block/blockType';
-import { type MeshBuffers, FACE_UVS, emitFaceIndices } from './meshBuffers';
+import { type MeshBuffers, FACE_UVS, emitFaceIndices, ensureVertCapacity } from './meshBuffers';
 import { getBlockRotation } from '../block/blockMeta';
 import type { Chunk } from '../chunk/chunk';
 import { type FaceDef, CACTUS_FACES } from './customBlockGeometry';
@@ -107,9 +107,11 @@ export function emitCustomBlock(
   const faces = getCustomFaces(block);
   const needsRot = isBed(block) || isStair(block) || block === BlockType.LADDER;
   const rot = needsRot ? getBlockRotation(chunk, x, y, z) : 0;
+  // Same normalisation as emitFaceVerts: block light 0..15 mapped to 0..1.
+  const nl = chunk.getBlockLight(x, y, z) / 15;
   for (const [face, baseVerts] of faces) {
     const verts = rot > 0 ? baseVerts.map((v) => rotateVert(v, rot)) : baseVerts;
-    emitVerts(buf, x, y, z, face, verts);
+    emitVerts(buf, x, y, z, face, verts, nl);
     emitFaceIndices(buf, [1, 1, 1, 1], block, face);
   }
 }
@@ -153,7 +155,9 @@ function emitVerts(
   z: number,
   face: BlockFace,
   verts: number[][],
+  nl: number,
 ): void {
+  ensureVertCapacity(buf, 4);
   const light = FACE_LIGHT[face];
   const { vc } = buf;
   for (let i = 0; i < 4; i++) {
@@ -166,5 +170,9 @@ function emitVerts(
     buf.uvs[vi * 2 + 1] = FACE_UVS[i][1];
     buf.colors[vi * 3] = buf.colors[vi * 3 + 1] = buf.colors[vi * 3 + 2] = light;
     buf.aoArr[vi] = 1;
+    // Both are mandatory: buffers are pooled and never zeroed, so skipping them
+    // leaks the previous chunk's light and animation type onto this block.
+    buf.lightArr[vi] = nl;
+    buf.animTypes[vi] = 0;
   }
 }
