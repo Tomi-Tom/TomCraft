@@ -15,6 +15,7 @@ import { playerTags } from '../../gameplay/components/playerTag';
 import { accessoryTags } from '../../gameplay/components/accessoryTag';
 import { aiStates } from '../../gameplay/components/aiState';
 import { buildMobMesh, isQuadruped, isHumanoid, isFlyer, MOB_HEIGHT } from './mobMeshBuilder';
+import { isShared, disposeSharedMobPrimitives } from './mobMeshBuilders/shared';
 import { buildHat, buildHeldItem } from './accessoryBuilder';
 import { getPooledVec3, resetVec3Pool } from '../vec3Pool';
 
@@ -223,13 +224,29 @@ function removeDeadEntities(state: MobRenderState, ecs: EcsWorld): void {
   }
 }
 
+/**
+ * Give a mesh its own material before mutating it.
+ *
+ * Materials come from a cache shared by every mob (see mobMeshBuilders/shared),
+ * so writing to one in place would tint or fade every mob using that color.
+ * Copy on first write; a mob only takes a private copy while it is flashing
+ * or dying.
+ */
+function ownMaterial(mesh: THREE.Mesh): THREE.Material | null {
+  const m = mesh.material;
+  if (!(m instanceof THREE.Material)) return null;
+  if (!isShared(m)) return m;
+  const copy = m.clone();
+  copy.userData.shared = false;
+  mesh.material = copy;
+  return copy;
+}
+
 function enableTransparency(group: THREE.Group): void {
   group.traverse((obj) => {
     if (!(obj instanceof THREE.Mesh)) return;
-    const mat = obj.material;
-    if (mat instanceof THREE.Material) {
-      mat.transparent = true;
-    }
+    const mat = ownMaterial(obj);
+    if (mat) mat.transparent = true;
   });
 }
 
@@ -252,10 +269,8 @@ function updateDyingMobs(state: MobRenderState, dt: number): void {
 function setGroupOpacity(group: THREE.Group, opacity: number): void {
   group.traverse((obj) => {
     if (!(obj instanceof THREE.Mesh)) return;
-    const mat = obj.material;
-    if (mat instanceof THREE.Material) {
-      mat.opacity = opacity;
-    }
+    const mat = ownMaterial(obj);
+    if (mat) mat.opacity = opacity;
   });
 }
 
@@ -468,6 +483,8 @@ function setGroupFlash(group: THREE.Group, flash: boolean): void {
   group.traverse((obj) => {
     if (!(obj instanceof THREE.Mesh) || !(obj.material instanceof THREE.MeshLambertMaterial))
       return;
+    ownMaterial(obj);
+    if (!(obj.material instanceof THREE.MeshLambertMaterial)) return;
     if (flash) {
       if (obj.userData.origColor === undefined) {
         obj.userData.origColor = obj.material.color.getHex();
@@ -493,22 +510,26 @@ function disposeGroup(group: THREE.Group): void {
     for (const seg of group.userData.segmentMeshes) {
       if (seg.parent) seg.parent.remove(seg);
       seg.traverse((obj: THREE.Object3D) => {
-        if (obj instanceof THREE.Mesh) {
-          obj.geometry.dispose();
-          const m = obj.material;
-          if (Array.isArray(m)) m.forEach((x) => x.dispose());
-          else m.dispose();
-        }
+        if (obj instanceof THREE.Mesh) disposeMeshResources(obj);
       });
     }
   }
   group.traverse((obj) => {
-    if (!(obj instanceof THREE.Mesh)) return;
-    obj.geometry.dispose();
-    const m = obj.material;
-    if (Array.isArray(m)) m.forEach((x) => x.dispose());
-    else m.dispose();
+    if (obj instanceof THREE.Mesh) disposeMeshResources(obj);
   });
+}
+
+/**
+ * Free a mesh's geometry and material, skipping anything owned by the shared
+ * caches — disposing those would break every other mob still using them.
+ */
+function disposeMeshResources(mesh: THREE.Mesh): void {
+  if (!isShared(mesh.geometry)) mesh.geometry.dispose();
+  const m = mesh.material;
+  const materials = Array.isArray(m) ? m : [m];
+  for (const one of materials) {
+    if (one instanceof THREE.Material && !isShared(one)) one.dispose();
+  }
 }
 
 export function disposeMobRenderSystem(state: MobRenderState): void {
@@ -523,4 +544,7 @@ export function disposeMobRenderSystem(state: MobRenderState): void {
     disposeGroup(dying.group);
   }
   state.dyingMobs.clear();
+  // Safe here and nowhere else: every mob group has just been torn down, so
+  // nothing still references the shared geometries and materials.
+  disposeSharedMobPrimitives();
 }
