@@ -6,9 +6,17 @@
 
 import * as THREE from 'three';
 import type { HatType } from '../../gameplay/components/accessoryTag';
+import { geo, mat } from './mobMeshBuilders/shared';
 
 // ── helpers ──────────────────────────────────────────────────────────
 
+/**
+ * A single hat/held-item box, drawing its geometry and material from the
+ * shared mob primitive caches. Hats respawn as often as their mobs do, and the
+ * few dozen distinct box sizes and colors are reused across every one of them.
+ * Resources handed out here are tagged `userData.shared`: disposeMeshResources
+ * skips them and ownMaterial copies before any tint.
+ */
 export function box(
   w: number,
   h: number,
@@ -18,9 +26,7 @@ export function box(
   y = 0,
   z = 0,
 ): THREE.Mesh {
-  const geo = new THREE.BoxGeometry(w, h, d);
-  const mat = new THREE.MeshLambertMaterial({ color });
-  const mesh = new THREE.Mesh(geo, mat);
+  const mesh = new THREE.Mesh(geo(w, h, d), mat(color));
   mesh.position.set(x, y, z);
   mesh.castShadow = true;
   mesh.receiveShadow = true;
@@ -395,12 +401,7 @@ export function buildHat(hatType: HatType): THREE.Group {
 
     // ─ bubble ─
     case 'bubble': {
-      const mat = new THREE.MeshLambertMaterial({
-        color: 0xaaddff,
-        transparent: true,
-        opacity: 0.35,
-      });
-      const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.4, 0.4), mat);
+      const mesh = new THREE.Mesh(geo(0.4, 0.4, 0.4), mat(0xaaddff, true, 0.35));
       mesh.castShadow = true;
       mesh.receiveShadow = true;
       const g = new THREE.Group();

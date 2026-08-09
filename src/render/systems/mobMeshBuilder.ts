@@ -1,12 +1,11 @@
 /**
  * @file mobMeshBuilder.ts
- * @description Barrel re-exporting mob mesh builders, colors, heights and body-shape predicates
+ * @description Barrel re-exporting mob mesh builders, heights and body-shape predicates
  * @author Tomi-Tom
  */
 
 export {
   buildMobMesh,
-  MOB_COLORS,
   MOB_HEIGHT,
   isQuadruped,
   isHumanoid,
