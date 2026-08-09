@@ -223,15 +223,6 @@ export function removeChunkAt(
   state.lodLevels.delete(key);
 }
 
-export function disposeAll(state: ChunkMeshManagerState, scene: THREE.Scene): void {
-  for (const [key] of state.meshes) removeChunkMesh(state, scene, key);
-  state.pendingMeshes.clear();
-  state.lodLevels.clear();
-  state.fadingChunks.clear();
-  _coordCache.clear();
-  state.unsubscribe();
-}
-
 /**
  * Remove every chunk mesh from the scene WITHOUT unsubscribing the manager
  * (unlike disposeAll). Used when switching dimensions: the old dimension's

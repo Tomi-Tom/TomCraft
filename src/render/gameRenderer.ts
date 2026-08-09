@@ -22,22 +22,20 @@ import type { ItemDropRenderState } from './systems/itemDropRenderer';
 import type { FallingBlockRenderState } from './systems/fallingBlockRenderer';
 import { updateSceneLighting, updateSunPosition } from './sceneManager';
 import { renderFrame, updateFrustum, updateClearColor, syncSkyCamera } from './renderer';
-import { processPendingMeshes, updateChunkFades, disposeAll } from './chunkMeshManager';
+import { processPendingMeshes, updateChunkFades, clearAllChunkMeshes } from './chunkMeshManager';
 import { updateLodLevels } from './chunkLod';
-import { disposeBlockLights } from './effects/blockLights';
-import { disposeAmbientEffects } from './effects/ambientEffects';
-import { getFlashIntensity, disposeWeather } from './effects/weatherSystem';
+import { getFlashIntensity } from './effects/weatherSystem';
 import { updateEffects } from './renderEffectsUpdate';
 import { updateSky as updateSkyObj, getSunDirection, getSkyColor } from './sky/skyRenderer';
 import { updateRenderSystem, initPlayerModel } from './systems/renderSystem';
 import { ensurePlayerPreview, updatePlayerPreview } from './systems/playerPreview';
 import { updateMobRenderSystem, disposeMobRenderSystem } from './systems/mobRenderSystem';
-import { updateItemDropRenderer, disposeItemDropRenderer } from './systems/itemDropRenderer';
+import { updateItemDropRenderer, resetItemDropRenderer } from './systems/itemDropRenderer';
 import {
   updateFallingBlockRenderer,
-  disposeFallingBlockRenderer,
+  resetFallingBlockRenderer,
 } from './systems/fallingBlockRenderer';
-import { type FirstPersonHandState, disposeFirstPersonHand } from './systems/firstPersonHand';
+import { type FirstPersonHandState } from './systems/firstPersonHand';
 // Phase 2.8 todo: these gameplay imports leak gameplay-state into the render
 // layer. The clean fix is to inject (daylight, time, hotbarSlot, sprint, crouch)
 // into drawFrame as a `RenderInputs` interface, but that means re-typing every
@@ -51,7 +49,6 @@ import {
   type PostProcessingState,
   renderWithPostProcessing,
   updatePostProcessingSize,
-  disposePostProcessing,
 } from './postProcessing';
 import { flushShaderUniforms } from './shaderUniforms';
 import {
@@ -175,14 +172,24 @@ function updateSkyFrame(
   if (getFlashIntensity() > 0) rs.scenes.ambientLight.intensity = 2.0;
 }
 
-export function disposeRenderSystems(rs: RenderSystems): void {
-  disposeAll(rs.cmm, rs.scenes.worldScene);
-  disposeAmbientEffects(rs.ambient, rs.scenes.worldScene);
-  disposeWeather(rs.weather, rs.scenes.worldScene);
+/**
+ * Clear everything a play session put on screen, leaving the render systems
+ * ready for the next one.
+ *
+ * This used to be a full teardown, which was wrong: RenderSystems is built
+ * once, in the Game constructor, and one Game serves every session. Disposing
+ * meant a second world rendered into a gutted engine — no terrain at all,
+ * because disposeAll also unsubscribed the chunk mesh manager from
+ * 'ChunkMeshed', plus no rain, no block lights, no held item and no item
+ * drops, since their meshes and materials were destroyed and never rebuilt.
+ *
+ * So: drop per-session content (chunk meshes, mobs, drops, falling blocks) and
+ * leave the permanent scene fixtures — weather, ambient effects, the block
+ * light pool, the hand scene, the post-processing target — in place.
+ */
+export function resetRenderSystems(rs: RenderSystems): void {
+  clearAllChunkMeshes(rs.cmm, rs.scenes.worldScene);
   disposeMobRenderSystem(rs.mrSys);
-  disposeItemDropRenderer(rs.idSys);
-  disposeFallingBlockRenderer(rs.fbSys);
-  disposeFirstPersonHand(rs.hand);
-  disposeBlockLights(rs.blockLights);
-  disposePostProcessing(rs.postFx);
+  resetItemDropRenderer(rs.idSys);
+  resetFallingBlockRenderer(rs.fbSys);
 }

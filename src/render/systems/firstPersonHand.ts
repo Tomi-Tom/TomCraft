@@ -182,8 +182,3 @@ function animateIdle(s: FirstPersonHandState, dt: number): void {
   s.armGroup.rotation.z = REST_RZ + Math.sin(s.bobPhase * 0.6) * 0.003;
   s.armGroup.position.y = REST_Y + Math.sin(s.bobPhase * 0.7) * 0.003;
 }
-
-export function disposeFirstPersonHand(state: FirstPersonHandState): void {
-  if (state.blockMesh) state.armGroup.remove(state.blockMesh);
-  state.scene.clear();
-}

@@ -211,15 +211,3 @@ function updateFireflies(
   s.fireflies.geometry.getAttribute('position').needsUpdate = true;
   s.fireflies.geometry.getAttribute('size').needsUpdate = true;
 }
-
-function disposeMesh(scene: THREE.Scene, obj: THREE.LineSegments | THREE.Points): void {
-  scene.remove(obj);
-  obj.geometry.dispose();
-  (obj.material as THREE.Material).dispose();
-}
-
-export function disposeAmbientEffects(s: AmbientEffectsState, scene: THREE.Scene): void {
-  disposeMesh(scene, s.windStreaks);
-  disposeMesh(scene, s.dustMotes);
-  disposeMesh(scene, s.fireflies);
-}
