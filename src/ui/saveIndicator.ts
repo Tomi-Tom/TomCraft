@@ -1,5 +1,7 @@
 /**
  * Auto-save indicator: shows a small floppy disk icon when saving.
+ *
+ * @author Tomi-Tom
  */
 
 let indicator: HTMLDivElement | null = null;

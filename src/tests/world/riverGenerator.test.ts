@@ -11,6 +11,8 @@
  *   - riverDepth stays in [4, 8] (the doc'd range)
  *   - edgeFactor is 0 outside the river and ≥ 0 inside
  *   - getRiverBedY clamps to SEA_LEVEL - 6 as a hard floor
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect } from 'vitest';

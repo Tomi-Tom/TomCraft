@@ -1,4 +1,7 @@
-/** Loading screen helpers extracted from Menu class. */
+/** Loading screen helpers extracted from Menu class.
+ *
+ * @author Tomi-Tom
+ */
 
 const TIPS = [
   'Generation du terrain en cours...',

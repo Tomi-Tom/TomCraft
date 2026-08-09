@@ -4,6 +4,8 @@
  * Pure noise lookup: per-ore Y range + threshold. The depth bands are
  * the gameplay-load-bearing invariant — diamonds must never spawn
  * above Y 16, gold above Y 30, iron above Y 40, coal above Y 48.
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect } from 'vitest';

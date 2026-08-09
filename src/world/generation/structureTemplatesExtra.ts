@@ -1,3 +1,9 @@
+/**
+ * @file structureTemplatesExtra.ts
+ * @description Pueblo, cairn, refuge and two monastery variants built from blueprint primitives
+ * @author Tomi-Tom
+ */
+
 import { BlockType } from '../block/blockType';
 import { type StructureBlock, box, floor, walls, pillar } from './structureBlueprints';
 export { buildDungeon } from './structureTemplatesDungeon';

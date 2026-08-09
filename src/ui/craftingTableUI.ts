@@ -1,3 +1,9 @@
+/**
+ * @file craftingTableUI.ts
+ * @description 3x3 crafting table overlay: grid, result, cursor drag and shift-click slot handling
+ * @author Tomi-Tom
+ */
+
 import { queryEntities } from '../core/ecs/query';
 import { playerTags } from '../gameplay/components/playerTag';
 import { inventories, type Inventory, type InventorySlot } from '../gameplay/components/inventory';

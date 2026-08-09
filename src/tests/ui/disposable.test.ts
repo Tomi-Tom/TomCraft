@@ -1,3 +1,10 @@
+/** @vitest-environment jsdom */
+/**
+ * @file disposable.test.ts
+ * @description Tests createDisposer LIFO teardown, DOM listener helper and idempotent disposal
+ * @author Tomi-Tom
+ */
+
 import { describe, it, expect, vi } from 'vitest';
 import { createDisposer } from '../../ui/utils/disposable';
 

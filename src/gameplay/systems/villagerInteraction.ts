@@ -1,3 +1,9 @@
+/**
+ * @file villagerInteraction.ts
+ * @description Look-cone villager targeting that opens the trade UI on right-click
+ * @author Tomi-Tom
+ */
+
 // ─── Villager right-click interaction ────────────────────────────────────────
 import type { EventBus } from '../../core/events/eventBus';
 import { queryEntities } from '../../core/ecs/query';

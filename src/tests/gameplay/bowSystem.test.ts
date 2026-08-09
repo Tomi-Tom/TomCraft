@@ -17,6 +17,8 @@
  *   - releasing without a player is a no-op
  *   - canUseBow() requires the BOW in the right hotbar slot AND an arrow
  *   - createBowSystem() exposes the expected name and ticks updateBow()
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect, beforeEach } from 'vitest';

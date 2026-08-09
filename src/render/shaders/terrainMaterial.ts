@@ -1,9 +1,15 @@
+/**
+ * @file terrainMaterial.ts
+ * @description Builds opaque terrain and water ShaderMaterials with atlas, fog and daylight uniforms
+ * @author Tomi-Tom
+ */
+
 import * as THREE from 'three';
 import vertSrc from './terrain.vert.glsl';
 import fragSrc from './terrain.frag.glsl';
 import waterVertSrc from './water.vert.glsl';
 import waterFragSrc from './water.frag.glsl';
-import { BLOCKS_PER_ROW, N_BLOCK_ROWS, NET_COLS, NET_ROWS, FACES_PER_BLOCK } from '../textureAtlas';
+import { TEXTURES_PER_ROW, N_BLOCK_ROWS } from '../textureAtlas';
 
 export type TerrainUniforms = {
   uAtlas: THREE.IUniform<THREE.Texture>;
@@ -14,9 +20,6 @@ export type TerrainUniforms = {
   uTime: THREE.IUniform<number>;
   uBlocksPerRow: THREE.IUniform<number>;
   uBlockRows: THREE.IUniform<number>;
-  uNetCols: THREE.IUniform<number>;
-  uNetRows: THREE.IUniform<number>;
-  uFacesPerBlock: THREE.IUniform<number>;
   [key: string]: THREE.IUniform;
 };
 
@@ -28,11 +31,8 @@ function makeUniforms(atlas: THREE.Texture): TerrainUniforms {
     uFogNear: { value: 32 },
     uFogFar: { value: 58 },
     uTime: { value: 0 },
-    uBlocksPerRow: { value: BLOCKS_PER_ROW },
+    uBlocksPerRow: { value: TEXTURES_PER_ROW },
     uBlockRows: { value: N_BLOCK_ROWS },
-    uNetCols: { value: NET_COLS },
-    uNetRows: { value: NET_ROWS },
-    uFacesPerBlock: { value: FACES_PER_BLOCK },
   };
 }
 

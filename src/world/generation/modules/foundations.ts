@@ -1,3 +1,9 @@
+/**
+ * @file foundations.ts
+ * @description Foundation module emitting a stone, cobble, snow or stilted plank base slab
+ * @author Tomi-Tom
+ */
+
 import { BlockType } from '../../block/blockType';
 import type { StructureBlock } from '../structureBlueprints';
 import type { ModuleAnchors } from '../moduleBuilder';

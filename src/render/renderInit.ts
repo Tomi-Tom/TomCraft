@@ -1,3 +1,9 @@
+/**
+ * @file renderInit.ts
+ * @description Constructs and wires every render subsystem into a single RenderSystems bundle
+ * @author Tomi-Tom
+ */
+
 import * as THREE from 'three';
 import type { EventBus } from '../core/events/eventBus';
 import type { HotbarUI } from '../ui/hotbar';

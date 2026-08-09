@@ -6,6 +6,8 @@
  *  - every new item has a display name in BLOCK_NAMES;
  *  - every edible item has a positive foodValue;
  *  - exactly 47 IDs were allocated (228..274), no duplicates.
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect } from 'vitest';

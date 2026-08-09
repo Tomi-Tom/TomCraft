@@ -13,9 +13,6 @@ uniform float uTime;
 
 uniform float uBlocksPerRow;
 uniform float uBlockRows;
-uniform float uNetCols;
-uniform float uNetRows;
-uniform float uFacesPerBlock;
 
 varying vec2 vUv;
 varying vec3 vColor;

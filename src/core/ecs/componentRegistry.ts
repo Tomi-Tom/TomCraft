@@ -14,6 +14,8 @@
  *      stores directly.
  *   3. Call `registry.validate(entityId, archetypeName)` in tests / debug
  *      to catch missing components.
+ *
+ * @author Tomi-Tom
  */
 
 import type { ComponentStore } from './component';

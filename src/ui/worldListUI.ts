@@ -1,3 +1,9 @@
+/**
+ * @file worldListUI.ts
+ * @description World save cards with play buttons and two-step delete confirmation
+ * @author Tomi-Tom
+ */
+
 import type { WorldMeta } from '../world/storage/worldStorage';
 
 function esc(s: string): string {

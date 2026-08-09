@@ -1,3 +1,9 @@
+/**
+ * @file entity.ts
+ * @description Entity id manager: allocation, recycling of destroyed ids and liveness tracking
+ * @author Tomi-Tom
+ */
+
 export type Entity = number;
 
 export interface EntityManager {
@@ -5,6 +11,8 @@ export interface EntityManager {
   destroy(entity: Entity): void;
   isAlive(entity: Entity): boolean;
   all(): ReadonlySet<Entity>;
+  /** Kill every entity and restart id allocation from zero. */
+  clear(): void;
 }
 
 export function createEntityManager(): EntityManager {
@@ -28,6 +36,11 @@ export function createEntityManager(): EntityManager {
     },
     all(): ReadonlySet<Entity> {
       return alive;
+    },
+    clear(): void {
+      alive.clear();
+      recycled.length = 0;
+      nextId = 0;
     },
   };
 }

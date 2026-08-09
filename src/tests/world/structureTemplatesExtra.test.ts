@@ -5,6 +5,8 @@
  * cairn (mountain stone pile), refuge (mountain stone shelter),
  * monastery (two variants picked by hash parity, large multi-room
  * stone-brick complex).
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect } from 'vitest';

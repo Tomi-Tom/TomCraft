@@ -25,6 +25,8 @@
  * Module-level singletons (activeBoat, mounted, inputState, the component
  * stores) leak across tests; we reset them in beforeEach so cases stay
  * isolated.
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect, beforeEach } from 'vitest';

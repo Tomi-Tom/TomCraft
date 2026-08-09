@@ -1,3 +1,9 @@
+/**
+ * @file railSystem.ts
+ * @description Rail auto-orientation from neighbors: straight, curve and slope shapes stored in metadata
+ * @author Tomi-Tom
+ */
+
 // ─── Rail system: auto-orientation based on neighbors ────────────────────────
 
 import type { ChunkManager } from '../../world/chunk/chunkManager';

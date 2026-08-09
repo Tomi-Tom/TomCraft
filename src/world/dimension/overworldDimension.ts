@@ -1,3 +1,9 @@
+/**
+ * @file overworldDimension.ts
+ * @description Overworld DimensionGenerator adapter delegating to the existing terrain generator
+ * @author Tomi-Tom
+ */
+
 import { DimensionId, registerDimension, type DimensionGenerator } from './dimensionId';
 import { generateTerrain, type TerrainResult } from '../generation/terrainGenerator';
 import type { Chunk } from '../chunk/chunk';

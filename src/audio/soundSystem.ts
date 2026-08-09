@@ -1,4 +1,7 @@
-/** SFX system: event wiring + per-frame updates (footsteps, mob idles). */
+/** SFX system: event wiring + per-frame updates (footsteps, mob idles).
+ *
+ * @author Tomi-Tom
+ */
 
 import type { EventBus } from '../core/events/eventBus';
 import type { ChunkManager } from '../world/chunk/chunkManager';
@@ -132,9 +135,8 @@ function wireEntityEvents(bus: EventBus): void {
 
 function wireUIEvents(bus: EventBus): void {
   bus.on('ItemPickedUp', () => playSound([`${BASE}/random/pop.ogg`], 0.5, 0.2, 'pickup'));
-  bus.on<{ open: boolean }>('DoorToggled', (d) =>
-    playSound([`${BASE}/random/door_${d.open ? 'open' : 'close'}.ogg`], 0.7),
-  );
+  // No 'DoorToggled' handler: there is no door block yet, so nothing emits it.
+  // Re-add alongside the block, not before.
   bus.on('OpenCraftingTable', () =>
     playProceduralBuffer(generateTone(0.1, 200, 'triangle'), 0.5, 0.05, 'uiOpen'),
   );

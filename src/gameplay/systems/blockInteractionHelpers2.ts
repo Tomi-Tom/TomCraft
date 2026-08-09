@@ -1,3 +1,9 @@
+/**
+ * @file blockInteractionHelpers2.ts
+ * @description Seed planting, bow drawing and food eating attempts from the active hotbar slot
+ * @author Tomi-Tom
+ */
+
 import type { ChunkManager } from '../../world/chunk/chunkManager';
 import type { EventBus } from '../../core/events/eventBus';
 import type { RayHit } from './blockRaycast';

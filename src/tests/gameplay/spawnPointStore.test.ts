@@ -9,6 +9,8 @@
  *   - clear restores the null default
  *
  * Module state is shared, so each test resets via clearPlayerSpawnPoint().
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect, beforeEach } from 'vitest';

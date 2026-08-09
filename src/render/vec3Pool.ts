@@ -1,3 +1,9 @@
+/**
+ * @file vec3Pool.ts
+ * @description Frame-scoped pools of THREE Vector3/Matrix4/Quaternion instances, rewound each frame
+ * @author Tomi-Tom
+ */
+
 import * as THREE from 'three';
 
 /**

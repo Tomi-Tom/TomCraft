@@ -1,7 +1,14 @@
+/**
+ * @file chunkLoader.ts
+ * @description Chunk streaming: IndexedDB load or worker generation, relight, remesh and save
+ * @author Tomi-Tom
+ */
+
 import { ChunkManager } from './chunk/chunkManager';
 import { Chunk } from './chunk/chunk';
 import { propagateLight } from './lighting/lightMap';
 import { buildChunkMesh } from './meshing/meshBuilder';
+import { queueRemesh } from './meshing/remeshQueue';
 import type { NeighborChunks } from './meshing/greedyMesher';
 import { loadChunk, saveChunk } from './storage/worldStorage';
 import { serializeTiles, deserializeTiles, getTile, setTile } from './block/tileEntity';
@@ -197,18 +204,17 @@ function relightAndRemeshWithNeighbors(
   //    after load may have slightly wrong border lighting, fixed within
   //    one tick when a neighbor remesh is triggered).
   bus.emit('ChunkMeshed', { cx: chunk.cx, cz: chunk.cz, data: fallbackMesh });
-  // 3. Re-light + re-mesh each loaded neighbor so they bleed FROM us.
-  //    Without this step, an existing neighbor stays dark on the border
-  //    facing the just-loaded chunk.
+  // 3. Queue each loaded neighbour so it bleeds light FROM us. Without this
+  //    an existing neighbour stays dark on the border facing the new chunk.
+  //
+  //    Deferred, not immediate: this ran four full remeshes inline, and with
+  //    several chunks landing per second while walking that was a permanent
+  //    stutter. The border settles a frame or two later instead, which is not
+  //    noticeable, and the queue is ordered by distance to the player.
   for (const dir of ['px', 'nx', 'pz', 'nz'] as const) {
     const nb = neighbors[dir];
     if (!nb) continue;
-    propagateLight(nb, getNeighbors(cm, nb.cx, nb.cz));
-    bus.emit('ChunkMeshed', {
-      cx: nb.cx,
-      cz: nb.cz,
-      data: buildChunkMesh(nb, getNeighbors(cm, nb.cx, nb.cz)),
-    });
+    queueRemesh(nb.cx, nb.cz);
   }
 }
 

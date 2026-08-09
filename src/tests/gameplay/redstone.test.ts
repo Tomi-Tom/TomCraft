@@ -1,3 +1,9 @@
+/**
+ * @file redstone.test.ts
+ * @description Tests redstone propagation, attenuation, junctions, torches, repeaters and per-tick budget
+ * @author Tomi-Tom
+ */
+
 import { describe, it, expect, beforeEach } from 'vitest';
 import { EventBus } from '../../core/events/eventBus';
 import { ChunkManager } from '../../world/chunk/chunkManager';

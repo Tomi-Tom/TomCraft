@@ -1,3 +1,9 @@
+/**
+ * @file riverGenerator.ts
+ * @description Samples meandering river presence, banks, depth and edge falloff from layered noise
+ * @author Tomi-Tom
+ */
+
 import { NoiseGenerator } from '../../core/math/noise';
 import { SEA_LEVEL } from '../../core/utils/constants';
 

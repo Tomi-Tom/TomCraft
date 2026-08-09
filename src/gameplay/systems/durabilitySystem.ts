@@ -1,3 +1,9 @@
+/**
+ * @file durabilitySystem.ts
+ * @description Deferred tool durability queue applying wear with Unbreaking rolls and item breakage
+ * @author Tomi-Tom
+ */
+
 import type { System } from '../../core/ecs/system';
 import type { Entity } from '../../core/ecs/entity';
 import { inventories } from '../components/inventory';

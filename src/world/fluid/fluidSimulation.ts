@@ -1,3 +1,9 @@
+/**
+ * @file fluidSimulation.ts
+ * @description Fluid spread tick: downward flow, horizontal levels, retraction and source promotion
+ * @author Tomi-Tom
+ */
+
 import type { ChunkManager } from '../chunk/chunkManager';
 import type { EventBus } from '../../core/events/eventBus';
 import { CHUNK_HEIGHT } from '../../core/utils/constants';

@@ -30,6 +30,8 @@
  * it in beforeEach by running an update() with a large dt against an
  * empty world so any leftover from a failing test is fired safely
  * before the next case starts.
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect, beforeEach } from 'vitest';

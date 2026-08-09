@@ -1,3 +1,9 @@
+/**
+ * @file gameHelpers.ts
+ * @description Player helpers: teleport to bed or world spawn point and reset health/hunger stats
+ * @author Tomi-Tom
+ */
+
 import type { ChunkManager } from './world/chunk/chunkManager';
 import { transforms } from './gameplay/components/transform';
 import { velocities } from './gameplay/components/velocity';

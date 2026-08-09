@@ -1,3 +1,9 @@
+/**
+ * @file hostileMeshes.ts
+ * @description Box-model mesh builders for zombie, skeleton, creeper, spider, enderman, slime and ghost
+ * @author Tomi-Tom
+ */
+
 import * as THREE from 'three';
 import { darken, mat, geo, fin, addEyes, legs, arms } from './shared';
 

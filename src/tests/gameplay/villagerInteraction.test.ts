@@ -1,3 +1,9 @@
+/**
+ * @file villagerInteraction.test.ts
+ * @description Tests villager trade targeting by range, facing, profession and child filtering
+ * @author Tomi-Tom
+ */
+
 import { describe, it, expect, beforeEach } from 'vitest';
 import { transforms } from '../../gameplay/components/transform';
 import { villagerTags, type VillagerTag } from '../../gameplay/components/villagerTag';

@@ -2,6 +2,8 @@
  * Phase 7.A — coverage for src/gameplay/data/foodValues.ts.
  * Pure data + 2 lookup helpers; small but central (every "eat food"
  * action goes through these).
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect } from 'vitest';

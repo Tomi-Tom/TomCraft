@@ -1,3 +1,9 @@
+/**
+ * @file hunger.ts
+ * @description Hunger component store tracking food, saturation, exhaustion and tick timer
+ * @author Tomi-Tom
+ */
+
 import { ComponentStore } from '../../core/ecs/component';
 
 export interface Hunger {

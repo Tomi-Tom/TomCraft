@@ -1,3 +1,9 @@
+/**
+ * @file chunkWorker.ts
+ * @description Web Worker chunk pipeline: generate, light, mesh and post back transferable buffers
+ * @author Tomi-Tom
+ */
+
 import { Chunk } from '../chunk/chunk';
 import { generateTerrain } from '../generation/terrainGenerator';
 import { buildChunkMesh, type SplitMeshData, type MeshData } from '../meshing/meshBuilder';

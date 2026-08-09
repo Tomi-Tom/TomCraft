@@ -1,3 +1,9 @@
+/**
+ * @file redstoneBlockDefs.ts
+ * @description Tuple table of redstone component and rail block definitions fed to the registry
+ * @author Tomi-Tom
+ */
+
 import { BlockType } from './blockType';
 
 // Redstone block definitions: [id, solid, transparent, crossSprite, hardness, atlasIndex, lightLevel]

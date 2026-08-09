@@ -1,3 +1,9 @@
+/**
+ * @file playerTag.ts
+ * @description Player component: creative flag, remote peer identity and current dimension
+ * @author Tomi-Tom
+ */
+
 import { ComponentStore } from '../../core/ecs/component';
 import { DimensionId } from '../../world/dimension/dimensionId';
 

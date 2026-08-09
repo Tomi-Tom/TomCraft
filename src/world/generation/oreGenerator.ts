@@ -1,3 +1,9 @@
+/**
+ * @file oreGenerator.ts
+ * @description Noise-threshold ore placement for coal, iron, gold and diamond within per-ore depth bands
+ * @author Tomi-Tom
+ */
+
 import { NoiseGenerator } from '../../core/math/noise';
 import { BlockType } from '../block/blockType';
 

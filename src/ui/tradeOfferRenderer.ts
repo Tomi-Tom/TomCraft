@@ -1,3 +1,9 @@
+/**
+ * @file tradeOfferRenderer.ts
+ * @description Renders villager trade offer rows with input/output icons and selection callback
+ * @author Tomi-Tom
+ */
+
 // ─── Trade offer list rendering ──────────────────────────────────────────────
 import type { TradeOffer } from '../gameplay/data/professionData';
 import { getItemIconDataUrl } from './itemIcons';

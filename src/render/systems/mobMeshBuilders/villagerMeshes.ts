@@ -1,3 +1,9 @@
+/**
+ * @file villagerMeshes.ts
+ * @description Villager mesh with per-profession apron colors, plus the iron golem model
+ * @author Tomi-Tom
+ */
+
 import * as THREE from 'three';
 import { darken, mat, geo, fin, addEyes, legs, arms } from './shared';
 

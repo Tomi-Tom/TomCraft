@@ -1,3 +1,9 @@
+/**
+ * @file furnaceUI.ts
+ * @description Furnace overlay bound to the block tile entity, with periodic smelting refresh
+ * @author Tomi-Tom
+ */
+
 import { queryEntities } from '../core/ecs/query.js';
 import { playerTags } from '../gameplay/components/playerTag.js';
 import {

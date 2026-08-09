@@ -10,6 +10,8 @@
  * Strategy: build two adjacent chunks, place a torch at the edge of
  * the donor chunk, propagate it, then propagate the receiver with the
  * donor as a neighbour. Light must bleed across.
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect, beforeEach } from 'vitest';

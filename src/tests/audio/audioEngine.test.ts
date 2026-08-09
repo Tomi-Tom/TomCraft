@@ -4,6 +4,8 @@
  * fake that records what the engine does. Lets us verify the volume
  * clamping, source tracking, and pause/resume lifecycle without ever
  * touching real audio.
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
@@ -82,9 +84,13 @@ let fakeCtx: FakeAudioContext;
 beforeEach(async () => {
   vi.resetModules();
   fakeCtx = new FakeAudioContext();
+  // Must be a `function`, not an arrow: audioEngine calls `new AudioContext()`,
+  // and since vitest 4 an arrow-bodied vi.fn() is not constructible.
   vi.stubGlobal(
     'AudioContext',
-    vi.fn(() => fakeCtx),
+    vi.fn(function (this: FakeAudioContext) {
+      return fakeCtx;
+    }),
   );
 });
 

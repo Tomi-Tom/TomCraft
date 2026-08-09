@@ -1,3 +1,9 @@
+/**
+ * @file accessoryTag.ts
+ * @description Accessory component store: cosmetic hat and held-item type unions for mobs
+ * @author Tomi-Tom
+ */
+
 import { ComponentStore } from '../../core/ecs/component';
 
 export type HatType =

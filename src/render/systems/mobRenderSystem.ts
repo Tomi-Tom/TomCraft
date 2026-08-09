@@ -1,3 +1,9 @@
+/**
+ * @file mobRenderSystem.ts
+ * @description Mob mesh lifecycle and animation: walk, head look, wings, hurt flash, health bars, death fade
+ * @author Tomi-Tom
+ */
+
 import * as THREE from 'three';
 import type { EcsWorld } from '../../core/ecs/world';
 import type { Entity } from '../../core/ecs/entity';
@@ -9,6 +15,7 @@ import { playerTags } from '../../gameplay/components/playerTag';
 import { accessoryTags } from '../../gameplay/components/accessoryTag';
 import { aiStates } from '../../gameplay/components/aiState';
 import { buildMobMesh, isQuadruped, isHumanoid, isFlyer, MOB_HEIGHT } from './mobMeshBuilder';
+import { isShared, disposeSharedMobPrimitives } from './mobMeshBuilders/shared';
 import { buildHat, buildHeldItem } from './accessoryBuilder';
 import { getPooledVec3, resetVec3Pool } from '../vec3Pool';
 
@@ -30,10 +37,8 @@ interface MobMeshParts {
   wingR: THREE.Object3D | null;
 }
 
-const meshPartsCache = new Map<number, MobMeshParts>();
-
-function getMeshParts(entity: number, group: THREE.Group): MobMeshParts {
-  let parts = meshPartsCache.get(entity);
+function getMeshParts(state: MobRenderState, entity: number, group: THREE.Group): MobMeshParts {
+  let parts = state.meshParts.get(entity);
   if (parts) return parts;
   parts = {
     head: group.getObjectByName('head') ?? null,
@@ -49,7 +54,7 @@ function getMeshParts(entity: number, group: THREE.Group): MobMeshParts {
     wingL: group.getObjectByName('wingL') ?? null,
     wingR: group.getObjectByName('wingR') ?? null,
   };
-  meshPartsCache.set(entity, parts);
+  state.meshParts.set(entity, parts);
   return parts;
 }
 
@@ -80,12 +85,18 @@ const DEATH_FADE_DURATION = 0.5;
 export interface MobRenderState {
   groups: Map<Entity, THREE.Group>;
   dyingMobs: Map<Entity, DyingMob>;
+  /**
+   * Mesh part lookups, memoized per entity. Lives on the state rather than on
+   * the module so a new session starts with an empty cache — a module-level
+   * map would hand out Object3D of groups disposed with the previous world.
+   */
+  meshParts: Map<number, MobMeshParts>;
   scene: THREE.Scene;
   time: number;
 }
 
 export function createMobRenderSystem(scene: THREE.Scene): MobRenderState {
-  return { groups: new Map(), dyingMobs: new Map(), scene, time: 0 };
+  return { groups: new Map(), dyingMobs: new Map(), meshParts: new Map(), scene, time: 0 };
 }
 
 export function updateMobRenderSystem(
@@ -133,40 +144,47 @@ export function updateMobRenderSystem(
       group.visible = true;
     }
 
-    animateLegs(group, entity, tag.mobType, dt);
-    animateHead(group, entity, tag.mobType, playerPos, dt);
+    animateLegs(state, group, entity, tag.mobType, dt);
+    animateHead(state, group, entity, tag.mobType, playerPos, dt);
     updateHurtFlash(group, entity, dt);
-    animateAiState(group, entity, state.time);
-    animateSpecial(group, tag.mobType, state.time, t);
+    animateAiState(state, group, entity, state.time);
+    animateSpecial(state, group, entity, tag.mobType, state.time, t);
   }
 }
 
-function animateAiState(group: THREE.Group, entity: number, time: number): void {
+function animateAiState(
+  state: MobRenderState,
+  group: THREE.Group,
+  entity: number,
+  time: number,
+): void {
   const ai = aiStates.get(entity);
   group.scale.y = ai && ai.state === 'sleep' ? 0.6 : 1.0;
   if (ai && ai.state === 'eat') {
-    const { head } = getMeshParts(entity, group);
+    const { head } = getMeshParts(state, entity, group);
     if (head) head.rotation.x = -0.5 + Math.sin(time * 8) * 0.1;
   }
-  const parts = getMeshParts(entity, group);
+  const parts = getMeshParts(state, entity, group);
   const perching = ai && ai.state === 'perch';
   const perchLegs = [parts.legL, parts.legR, parts.legFL, parts.legFR, parts.legBL, parts.legBR];
   for (const leg of perchLegs) {
     if (leg) leg.visible = !perching;
   }
   if (ai && ai.state === 'guard_territory') {
-    const { head } = getMeshParts(entity, group);
+    const { head } = getMeshParts(state, entity, group);
     if (head) head.rotation.y = Math.sin(time * 3) * 0.8;
   }
 }
 
 function animateSpecial(
+  state: MobRenderState,
   group: THREE.Group,
+  entity: number,
   mobType: MobType,
   time: number,
   t: { x: number; y: number; z: number },
 ): void {
-  if (isFlyer(mobType)) animateWings(group, 0, time, mobType);
+  if (isFlyer(mobType)) animateWings(state, group, entity, time, mobType);
   if (mobType === 'slime') animateBounce(group, time);
   if (mobType === 'ghost') animateGhostFloat(group, time);
   if (mobType === 'snake') animateSnakeSegments(group, t);
@@ -212,18 +230,34 @@ function removeDeadEntities(state: MobRenderState, ecs: EcsWorld): void {
       enableTransparency(group);
       state.dyingMobs.set(entity, { group, elapsed: 0 });
       state.groups.delete(entity);
-      meshPartsCache.delete(entity);
+      state.meshParts.delete(entity);
     }
   }
+}
+
+/**
+ * Give a mesh its own material before mutating it.
+ *
+ * Materials come from a cache shared by every mob (see mobMeshBuilders/shared),
+ * so writing to one in place would tint or fade every mob using that color.
+ * Copy on first write; a mob only takes a private copy while it is flashing
+ * or dying.
+ */
+function ownMaterial(mesh: THREE.Mesh): THREE.Material | null {
+  const m = mesh.material;
+  if (!(m instanceof THREE.Material)) return null;
+  if (!isShared(m)) return m;
+  const copy = m.clone();
+  copy.userData.shared = false;
+  mesh.material = copy;
+  return copy;
 }
 
 function enableTransparency(group: THREE.Group): void {
   group.traverse((obj) => {
     if (!(obj instanceof THREE.Mesh)) return;
-    const mat = obj.material;
-    if (mat instanceof THREE.Material) {
-      mat.transparent = true;
-    }
+    const mat = ownMaterial(obj);
+    if (mat) mat.transparent = true;
   });
 }
 
@@ -246,21 +280,25 @@ function updateDyingMobs(state: MobRenderState, dt: number): void {
 function setGroupOpacity(group: THREE.Group, opacity: number): void {
   group.traverse((obj) => {
     if (!(obj instanceof THREE.Mesh)) return;
-    const mat = obj.material;
-    if (mat instanceof THREE.Material) {
-      mat.opacity = opacity;
-    }
+    const mat = ownMaterial(obj);
+    if (mat) mat.opacity = opacity;
   });
 }
 
-function animateLegs(group: THREE.Group, entity: Entity, mobType: MobType, dt: number): void {
+function animateLegs(
+  state: MobRenderState,
+  group: THREE.Group,
+  entity: Entity,
+  mobType: MobType,
+  dt: number,
+): void {
   const vel = velocities.get(entity);
   const speed = vel ? Math.sqrt(vel.dx * vel.dx + vel.dz * vel.dz) : 0;
   const moving = speed > 0.1;
   const phase = (group.userData.walkPhase ?? 0) + (moving ? 5.5 : 0) * dt;
   group.userData.walkPhase = phase;
   const swing = Math.sin(phase) * (moving ? 0.55 : 0);
-  const parts = getMeshParts(entity, group);
+  const parts = getMeshParts(state, entity, group);
   if (isQuadruped(mobType)) {
     setLegRotation(parts.legFL, swing);
     setLegRotation(parts.legFR, -swing);
@@ -281,13 +319,14 @@ function setLegRotation(limb: THREE.Object3D | null, rot: number): void {
 }
 
 function animateHead(
+  state: MobRenderState,
   group: THREE.Group,
   entity: Entity,
   _mobType: MobType,
   playerPos: THREE.Vector3 | null,
   dt: number,
 ): void {
-  const { head } = getMeshParts(entity, group);
+  const { head } = getMeshParts(state, entity, group);
   if (!head) return;
   const ai = aiStates.get(entity);
   const vel = velocities.get(entity);
@@ -334,8 +373,14 @@ function animateHead(
   head.rotation.x = curPitch + (targetPitch - curPitch) * Math.min(lerpSpeed, 1);
 }
 
-function animateWings(group: THREE.Group, entity: number, time: number, mobType: MobType): void {
-  const { wingL, wingR } = getMeshParts(entity, group);
+function animateWings(
+  state: MobRenderState,
+  group: THREE.Group,
+  entity: number,
+  time: number,
+  mobType: MobType,
+): void {
+  const { wingL, wingR } = getMeshParts(state, entity, group);
   const freq = mobType === 'bee' ? 20 : 15;
   const amp = mobType === 'bee' ? 0.4 : 0.6;
   const flap = Math.sin(time * freq) * amp;
@@ -445,16 +490,16 @@ function updateHurtFlash(group: THREE.Group, entity: Entity, dt: number): void {
   const health = healths.get(entity);
   const currentHP = health ? health.current : -1;
   const lastHP: number = group.userData.lastHP ?? currentHP;
-  const flashTime: number = group.userData.flashTime ?? 0;
   const damaged = currentHP < lastHP && currentHP >= 0;
-  if (damaged) {
-    group.userData.flashTime = FLASH_DURATION;
-  }
   group.userData.lastHP = currentHP;
-  if (flashTime > 0) {
-    group.userData.flashTime = Math.max(0, flashTime - dt);
-    setGroupFlash(group, flashTime > 0);
-  }
+  // Refresh the timer first, so a second hit during a flash restarts it.
+  if (damaged) group.userData.flashTime = FLASH_DURATION;
+  const prev: number = group.userData.flashTime ?? 0;
+  const next = Math.max(0, prev - dt);
+  group.userData.flashTime = next;
+  // The frame where `next` reaches 0 is the only chance to restore the original
+  // colors, so it has to reach setGroupFlash too.
+  if (prev > 0 || damaged) setGroupFlash(group, next > 0);
   if (health) updateHealthBar(group, health, dt, damaged);
 }
 
@@ -462,6 +507,8 @@ function setGroupFlash(group: THREE.Group, flash: boolean): void {
   group.traverse((obj) => {
     if (!(obj instanceof THREE.Mesh) || !(obj.material instanceof THREE.MeshLambertMaterial))
       return;
+    ownMaterial(obj);
+    if (!(obj.material instanceof THREE.MeshLambertMaterial)) return;
     if (flash) {
       if (obj.userData.origColor === undefined) {
         obj.userData.origColor = obj.material.color.getHex();
@@ -487,34 +534,41 @@ function disposeGroup(group: THREE.Group): void {
     for (const seg of group.userData.segmentMeshes) {
       if (seg.parent) seg.parent.remove(seg);
       seg.traverse((obj: THREE.Object3D) => {
-        if (obj instanceof THREE.Mesh) {
-          obj.geometry.dispose();
-          const m = obj.material;
-          if (Array.isArray(m)) m.forEach((x) => x.dispose());
-          else m.dispose();
-        }
+        if (obj instanceof THREE.Mesh) disposeMeshResources(obj);
       });
     }
   }
   group.traverse((obj) => {
-    if (!(obj instanceof THREE.Mesh)) return;
-    obj.geometry.dispose();
-    const m = obj.material;
-    if (Array.isArray(m)) m.forEach((x) => x.dispose());
-    else m.dispose();
+    if (obj instanceof THREE.Mesh) disposeMeshResources(obj);
   });
 }
 
+/**
+ * Free a mesh's geometry and material, skipping anything owned by the shared
+ * caches — disposing those would break every other mob still using them.
+ */
+function disposeMeshResources(mesh: THREE.Mesh): void {
+  if (!isShared(mesh.geometry)) mesh.geometry.dispose();
+  const m = mesh.material;
+  const materials = Array.isArray(m) ? m : [m];
+  for (const one of materials) {
+    if (one instanceof THREE.Material && !isShared(one)) one.dispose();
+  }
+}
+
 export function disposeMobRenderSystem(state: MobRenderState): void {
-  for (const [entity, group] of state.groups) {
+  for (const [, group] of state.groups) {
     state.scene.remove(group);
     disposeGroup(group);
-    meshPartsCache.delete(entity);
   }
   state.groups.clear();
+  state.meshParts.clear();
   for (const [, dying] of state.dyingMobs) {
     state.scene.remove(dying.group);
     disposeGroup(dying.group);
   }
   state.dyingMobs.clear();
+  // Safe here and nowhere else: every mob group has just been torn down, so
+  // nothing still references the shared geometries and materials.
+  disposeSharedMobPrimitives();
 }

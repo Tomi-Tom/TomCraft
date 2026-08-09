@@ -1,3 +1,9 @@
+/**
+ * @file crosshairUI.ts
+ * @description Crosshair state: target/breaking classes and movement-driven spread animation
+ * @author Tomi-Tom
+ */
+
 import { getBreakProgress, getLookTarget } from '../gameplay/systems/blockInteraction';
 import { queryEntities } from '../core/ecs/query';
 import { transforms } from '../gameplay/components/transform';

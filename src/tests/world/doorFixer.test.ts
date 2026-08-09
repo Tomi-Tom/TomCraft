@@ -14,6 +14,8 @@
  *   - the scan range is y ∈ [1, CHUNK_HEIGHT-2]; ladders at y=0 and
  *     y=CHUNK_HEIGHT-1 are not visited (no rotation written)
  *   - idempotent: running the pass twice yields the same metadata
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect } from 'vitest';

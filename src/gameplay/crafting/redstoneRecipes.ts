@@ -1,3 +1,9 @@
+/**
+ * @file redstoneRecipes.ts
+ * @description Registers redstone recipes: torch, lever, button, plate, repeater, piston, lamp and rails
+ * @author Tomi-Tom
+ */
+
 import { registerRecipe } from './recipeRegistry';
 import { BlockType } from '../../world/block/blockType';
 

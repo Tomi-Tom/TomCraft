@@ -1,3 +1,9 @@
+/**
+ * @file minimap.ts
+ * @description Top-down minimap canvas toggled with M, painting top blocks around the player
+ * @author Tomi-Tom
+ */
+
 import type { ChunkManager } from '../world/chunk/chunkManager';
 import { worldToChunk, worldToLocal } from '../world/chunk/chunkCoord';
 import { BlockType } from '../world/block/blockType';

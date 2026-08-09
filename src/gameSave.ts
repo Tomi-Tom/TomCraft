@@ -1,3 +1,9 @@
+/**
+ * @file gameSave.ts
+ * @description World save and restore: chunks, tile entities, world meta and player state persistence
+ * @author Tomi-Tom
+ */
+
 import { transforms } from './gameplay/components/transform';
 import { velocities } from './gameplay/components/velocity';
 import { inventories } from './gameplay/components/inventory';

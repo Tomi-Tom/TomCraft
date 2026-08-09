@@ -1,3 +1,9 @@
+/**
+ * @file structureTemplatesDesert.ts
+ * @description Desert and mesa builds: giant cactus, two temple variants, oasis, ruin and abandoned mine
+ * @author Tomi-Tom
+ */
+
 import { BlockType } from '../block/blockType';
 import { type StructureBlock, box, floor, walls, pillar } from './structureBlueprints';
 

@@ -18,6 +18,8 @@
  *
  * Tests build voxel/surface/biome arrays inline so we don't need the
  * full Chunk pipeline.
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect, beforeEach } from 'vitest';

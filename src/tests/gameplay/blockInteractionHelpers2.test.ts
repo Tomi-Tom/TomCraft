@@ -8,6 +8,8 @@
  *   - tryUseBow: gated by canUseBow (BOW in slot + ARROW in inventory).
  *   - tryEat: gated by canEat (food item + hunger not full) and starts
  *     the eating mechanic on success.
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';

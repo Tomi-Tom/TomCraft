@@ -11,6 +11,8 @@
  *   - RNG sensitivity — different positions diverge
  *   - Y clamping — placements near CHUNK_HEIGHT do not throw nor leak past the ceiling
  *   - cross-variant isolation — birch never paints oak/spruce wood and vice versa
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect, beforeEach } from 'vitest';

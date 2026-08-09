@@ -1,3 +1,9 @@
+/**
+ * @file signUI.ts
+ * @description Sign editing overlay resolving a promise with the four typed text lines
+ * @author Tomi-Tom
+ */
+
 // ─── Sign text input overlay ────────────────────────────────────────────────
 
 const MAX_LINES = 4;

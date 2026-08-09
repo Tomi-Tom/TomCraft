@@ -1,3 +1,9 @@
+/**
+ * @file camera.ts
+ * @description Perspective camera creation, resize handling, and transform sync from player position
+ * @author Tomi-Tom
+ */
+
 import * as THREE from 'three';
 
 export function createCamera(fov = 75, near = 0.05, far = 500): THREE.PerspectiveCamera {

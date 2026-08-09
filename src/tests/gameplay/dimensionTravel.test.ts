@@ -3,8 +3,11 @@
  *
  * Tests the pure coordinate remapping (1:8 Nether scaling) and the travel
  * orchestration using a lightweight in-memory ECS setup (real ChunkManager +
- * ChunkLoaderState + a stub scene). The full render-mesh teardown is exercised
- * indirectly through disposeAll on an empty mesh manager.
+ * ChunkLoaderState + a stub scene). The render-mesh side of travel is not
+ * covered here — see src/tests/render/renderReset.test.ts, which exercises
+ * clearAllChunkMeshes directly.
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect } from 'vitest';

@@ -1,3 +1,9 @@
+/**
+ * @file caveGenerator.ts
+ * @description Noise cave/ravine carving tests plus water, stalactite and cave floor decoration
+ * @author Tomi-Tom
+ */
+
 import { NoiseGenerator } from '../../core/math/noise';
 import { SEA_LEVEL, CHUNK_WIDTH, CHUNK_DEPTH, CHUNK_HEIGHT } from '../../core/utils/constants';
 import { BlockType } from '../block/blockType';

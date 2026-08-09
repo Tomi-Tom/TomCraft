@@ -1,3 +1,9 @@
+/**
+ * @file structureGenerator.ts
+ * @description Picks per-region structures, fits them to terrain and queues chests, spawners and villagers
+ * @author Tomi-Tom
+ */
+
 import { CHUNK_WIDTH, CHUNK_DEPTH, SEA_LEVEL } from '../../core/utils/constants';
 import { BlockType } from '../block/blockType';
 import { Biome } from './biome';

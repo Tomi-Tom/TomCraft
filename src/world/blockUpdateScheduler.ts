@@ -1,3 +1,9 @@
+/**
+ * @file blockUpdateScheduler.ts
+ * @description Deduplicated block update queue with priorities, tick delays and per-tick budget
+ * @author Tomi-Tom
+ */
+
 import { CHUNK_HEIGHT } from '../core/utils/constants';
 
 interface ScheduledUpdate {

@@ -1,19 +1,14 @@
-/** Block-to-material and mob-to-sound mappings. */
+/** Block-to-material and mob-to-sound mappings.
+ *
+ * @author Tomi-Tom
+ */
 
 import { BlockType } from '../world/block/blockType';
 import type { MobType } from '../gameplay/components/mobTag';
 import { range, BASE } from './audioEngine';
 
 export type SoundMaterial =
-  | 'grass'
-  | 'stone'
-  | 'wood'
-  | 'sand'
-  | 'gravel'
-  | 'snow'
-  | 'cloth'
-  | 'glass'
-  | 'wet_grass';
+  'grass' | 'stone' | 'wood' | 'sand' | 'gravel' | 'snow' | 'cloth' | 'glass' | 'wet_grass';
 
 const MATERIAL_MAP: Partial<Record<BlockType, SoundMaterial>> = {
   [BlockType.GRASS]: 'grass',

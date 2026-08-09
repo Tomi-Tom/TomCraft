@@ -1,3 +1,9 @@
+/**
+ * @file walls.ts
+ * @description Wall module extruding a perimeter shell with a door opening and glass windows per material
+ * @author Tomi-Tom
+ */
+
 import { BlockType } from '../../block/blockType';
 import type { StructureBlock } from '../structureBlueprints';
 import type { ModuleAnchors } from '../moduleBuilder';

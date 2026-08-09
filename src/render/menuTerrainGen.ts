@@ -1,3 +1,9 @@
+/**
+ * @file menuTerrainGen.ts
+ * @description Simplex-noise voxel island with water and trees baked into one instanced mesh for the menu
+ * @author Tomi-Tom
+ */
+
 import * as THREE from 'three';
 import { createNoise2D } from 'simplex-noise';
 

@@ -1,3 +1,9 @@
+/**
+ * @file protocol.test.ts
+ * @description Tests chat/name sanitization, input and block-change validation, and encode/decode round-trips
+ * @author Tomi-Tom
+ */
+
 import { describe, it, expect } from 'vitest';
 import {
   sanitizeChatText,

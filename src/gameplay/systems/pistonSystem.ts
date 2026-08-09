@@ -1,3 +1,9 @@
+/**
+ * @file pistonSystem.ts
+ * @description Piston extend/retract: push chain scanning, sticky pull, and affected-chunk remesh events
+ * @author Tomi-Tom
+ */
+
 import type { EventBus } from '../../core/events/eventBus';
 import type { ChunkManager } from '../../world/chunk/chunkManager';
 import { BlockType } from '../../world/block/blockType';
@@ -5,6 +11,7 @@ import { CHUNK_HEIGHT } from '../../core/utils/constants';
 import { PISTON_MAX_PUSH } from '../data/redstoneConstants';
 import { readWorldBlock, writeWorldBlock } from './redstoneHelpers';
 import { worldToChunk, worldToLocal } from '../../world/chunk/chunkCoord';
+import { remeshChunk } from '../../world/chunk/chunkAccess';
 import { getBlockRotation } from '../../world/block/blockMeta';
 
 interface Dir {
@@ -40,8 +47,15 @@ function isOutOfBounds(x: number, y: number, z: number, cm: ChunkManager): boole
   return !chunk;
 }
 
-function emitRemesh(cx: number, cz: number, bus: EventBus): void {
-  bus.emit('ChunkDirty', { cx, cz });
+/**
+ * Rebuild a chunk the piston just modified.
+ *
+ * This used to emit a 'ChunkDirty' event that nothing subscribed to, so pushed
+ * blocks stayed invisible until some unrelated edit happened to remesh the
+ * chunk.
+ */
+function emitRemesh(cx: number, cz: number, cm: ChunkManager, bus: EventBus): void {
+  remeshChunk(cm, bus, cx, cz);
 }
 
 function scanPushChain(
@@ -77,10 +91,10 @@ function scanPushChain(
   return chain;
 }
 
-function remeshAffected(chunks: Set<string>, bus: EventBus): void {
+function remeshAffected(chunks: Set<string>, cm: ChunkManager, bus: EventBus): void {
   for (const key of chunks) {
     const [acx, acz] = key.split(',').map(Number);
-    emitRemesh(acx, acz, bus);
+    emitRemesh(acx, acz, cm, bus);
   }
 }
 
@@ -114,7 +128,7 @@ export function tryExtendPiston(
   writeWorldBlock(headX, headY, headZ, BlockType.PISTON_HEAD, cm);
   affected.add(`${worldToChunk(headX)},${worldToChunk(headZ)}`);
   affected.add(`${worldToChunk(x)},${worldToChunk(z)}`);
-  remeshAffected(affected, bus);
+  remeshAffected(affected, cm, bus);
   return true;
 }
 
@@ -159,10 +173,7 @@ export function retractPiston(
     }
   }
 
-  for (const key of affectedChunks) {
-    const [acx, acz] = key.split(',').map(Number);
-    emitRemesh(acx, acz, bus);
-  }
+  remeshAffected(affectedChunks, cm, bus);
 }
 
 /** Called by redstone system when a piston gains or loses power. */

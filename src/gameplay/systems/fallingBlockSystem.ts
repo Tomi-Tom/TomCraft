@@ -1,3 +1,9 @@
+/**
+ * @file fallingBlockSystem.ts
+ * @description Gravity block entities that fall, land back into the world, and trigger chunk remeshing
+ * @author Tomi-Tom
+ */
+
 import type { System } from '../../core/ecs/system';
 import type { EcsWorld } from '../../core/ecs/world';
 import type { ChunkManager } from '../../world/chunk/chunkManager';
@@ -8,47 +14,11 @@ import { velocities } from '../components/velocity';
 import { fallingBlocks } from '../components/fallingBlock';
 import { BlockType } from '../../world/block/blockType';
 import { isFluid } from '../../world/block/blockRegistry';
-import { worldToChunk, worldToLocal } from '../../world/chunk/chunkCoord';
 import { CHUNK_HEIGHT } from '../../core/utils/constants';
-import { buildChunkMesh } from '../../world/meshing/meshBuilder';
-import type { NeighborChunks } from '../../world/meshing/greedyMesher';
+import { getWorldBlock, setWorldBlock, remeshChunkAt } from '../../world/chunk/chunkAccess';
 import { onBlockChangedForFluids } from '../../world/fluid/fluidSimulation';
 
 const GRAVITY = 22;
-
-function getWorldBlock(cm: ChunkManager, wx: number, wy: number, wz: number): BlockType {
-  if (wy < 0 || wy >= CHUNK_HEIGHT) return BlockType.AIR;
-  const chunk = cm.get(worldToChunk(wx), worldToChunk(wz));
-  if (!chunk) return BlockType.AIR;
-  return chunk.getBlock(worldToLocal(wx), wy, worldToLocal(wz));
-}
-
-function setWorldBlock(
-  cm: ChunkManager,
-  wx: number,
-  wy: number,
-  wz: number,
-  block: BlockType,
-): void {
-  if (wy < 0 || wy >= CHUNK_HEIGHT) return;
-  const chunk = cm.get(worldToChunk(wx), worldToChunk(wz));
-  if (!chunk) return;
-  chunk.setBlock(worldToLocal(wx), wy, worldToLocal(wz), block);
-}
-
-function remeshAt(cm: ChunkManager, bus: EventBus, wx: number, wz: number): void {
-  const cx = worldToChunk(wx),
-    cz = worldToChunk(wz);
-  const chunk = cm.get(cx, cz);
-  if (!chunk) return;
-  const n: NeighborChunks = {
-    px: cm.get(cx + 1, cz) ?? undefined,
-    nx: cm.get(cx - 1, cz) ?? undefined,
-    pz: cm.get(cx, cz + 1) ?? undefined,
-    nz: cm.get(cx, cz - 1) ?? undefined,
-  };
-  bus.emit('ChunkMeshed', { cx, cz, data: buildChunkMesh(chunk, n) });
-}
 
 function canFallInto(b: BlockType): boolean {
   return b === BlockType.AIR || isFluid(b);
@@ -95,7 +65,7 @@ function landBlock(
   const bz = Math.floor(transforms.get(entity)!.z); // eslint-disable-line @typescript-eslint/no-non-null-assertion
   if (canFallInto(at)) {
     setWorldBlock(cm, bx, landY, bz, bt);
-    remeshAt(cm, bus, bx, bz);
+    remeshChunkAt(cm, bus, bx, bz);
     onBlockChangedForFluids(cm, bx, landY, bz);
   }
   despawn(entity, ecs);

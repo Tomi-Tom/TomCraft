@@ -23,6 +23,8 @@
  * sur toutes les colonnes ; aucune allocation n'est faite dans la boucle
  * interne. Les coordonnées mondiales (wx, wz) garantissent la cohérence
  * inter-chunks.
+ *
+ * @author Tomi-Tom
  */
 
 import { CHUNK_WIDTH, CHUNK_DEPTH } from '../../../core/utils/constants';

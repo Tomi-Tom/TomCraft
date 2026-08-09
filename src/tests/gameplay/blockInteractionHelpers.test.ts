@@ -8,6 +8,8 @@
  *   - hasAdjacentSolid: returns true iff one of the 4 horizontal neighbours
  *     is a solid block (used as a "support check" for placing torches /
  *     ladders / wall items).
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect, beforeEach } from 'vitest';

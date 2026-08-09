@@ -2,18 +2,20 @@
  * P4-1 (#448-#499) — coverage for the 5 new passive animal MobTypes:
  * horse, donkey, mule, llama, cat.
  *
- * Pins the "completeness checklist": because MOB_COLORS, MOB_HEIGHT,
- * BUILDERS and PRESETS are `Record<MobType, ...>` (non-Partial), TypeScript
+ * Pins the "completeness checklist": because MOB_HEIGHT, BUILDERS and
+ * PRESETS are `Record<MobType, ...>` (non-Partial), TypeScript
  * already guarantees exhaustiveness at compile time. These runtime tests
  * lock in the behavioral expectations for the new animals:
  *   - PASSIVE_TYPES includes all 5 (so they spawn in the overworld).
  *   - PRESETS values match the vanilla-like stats.
  *   - MOB_SOUND_MAP has an `idle` entry for each.
  *   - getMobLoot returns an array (possibly empty) without throwing.
- *   - MOB_COLORS / MOB_HEIGHT / BUILDERS have an entry for each.
+ *   - MOB_HEIGHT / BUILDERS have an entry for each.
  *   - buildMobMesh returns a Group for each.
  *   - isQuadruped is true for all 5 (they share the quadruped template).
  *   - cat is a predator of chicken/rabbit (foodChain).
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect } from 'vitest';
@@ -22,7 +24,6 @@ import { MOB_SOUND_MAP } from '../../audio/soundMappings';
 import { getMobLoot } from '../../gameplay/data/lootTables';
 import { PREY_MAP, isPredator } from '../../gameplay/data/foodChain';
 import {
-  MOB_COLORS,
   MOB_HEIGHT,
   BUILDERS,
   isQuadruped,
@@ -76,10 +77,7 @@ describe('passive animals - MOB_LOOT does not throw', () => {
   });
 });
 
-describe('passive animals - MOB_COLORS / MOB_HEIGHT / BUILDERS entries', () => {
-  it.each(NEW_PASSIVE)('%s has a MOB_COLORS entry', (m) => {
-    expect(MOB_COLORS[m]).toBeDefined();
-  });
+describe('passive animals - MOB_HEIGHT / BUILDERS entries', () => {
   it.each(NEW_PASSIVE)('%s has a MOB_HEIGHT entry', (m) => {
     expect(MOB_HEIGHT[m]).toBeDefined();
     expect(MOB_HEIGHT[m]).toBeGreaterThan(0);

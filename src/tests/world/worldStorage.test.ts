@@ -1,3 +1,9 @@
+/**
+ * @file worldStorage.test.ts
+ * @description Tests IndexedDB storage: store creation, meta/chunk/player round-trips and world deletion
+ * @author Tomi-Tom
+ */
+
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 
 /**

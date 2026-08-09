@@ -2,18 +2,25 @@
  * Phase 7.A — coverage for mesh buffer allocation and per-face emission.
  * Pins capacity invariants, vc/ic counter advances, AO-driven quad flip,
  * and per-vertex attribute writes.
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect } from 'vitest';
 import {
+  acquireMeshBuffers,
+  clearMeshBufferPool,
   createMeshBuffers,
   emitFaceVerts,
   emitFaceIndices,
+  ensureVertCapacity,
+  extractGeometry,
+  resetMeshBuffers,
+  vertCapacity,
   FACE_UVS,
 } from '../../world/meshing/meshBuffers';
 import { BlockFace, FACE_NORMALS, FACE_LIGHT } from '../../world/block/blockFace';
 import { BlockType } from '../../world/block/blockType';
-import { CHUNK_WIDTH, CHUNK_DEPTH, CHUNK_HEIGHT } from '../../core/utils/constants';
 
 const FACE_VERTS_TOP: number[][] = [
   [0, 1, 0],
@@ -23,9 +30,9 @@ const FACE_VERTS_TOP: number[][] = [
 ];
 
 describe('createMeshBuffers', () => {
-  it('allocates typed arrays sized for the worst-case chunk vert count', () => {
-    const buf = createMeshBuffers();
-    const maxVerts = CHUNK_WIDTH * CHUNK_DEPTH * CHUNK_HEIGHT * 24;
+  it('allocates typed arrays consistent with the requested vert capacity', () => {
+    const capacity = 128;
+    const buf = createMeshBuffers(capacity);
     expect(buf.positions).toBeInstanceOf(Float32Array);
     expect(buf.normals).toBeInstanceOf(Float32Array);
     expect(buf.uvs).toBeInstanceOf(Float32Array);
@@ -36,15 +43,25 @@ describe('createMeshBuffers', () => {
     expect(buf.tileIndices).toBeInstanceOf(Float32Array);
     expect(buf.indices).toBeInstanceOf(Uint32Array);
 
-    expect(buf.positions.length).toBe(maxVerts * 3);
-    expect(buf.normals.length).toBe(maxVerts * 3);
-    expect(buf.uvs.length).toBe(maxVerts * 2);
-    expect(buf.colors.length).toBe(maxVerts * 3);
-    expect(buf.aoArr.length).toBe(maxVerts);
-    expect(buf.lightArr.length).toBe(maxVerts);
-    expect(buf.animTypes.length).toBe(maxVerts);
-    expect(buf.tileIndices.length).toBe(maxVerts);
-    expect(buf.indices.length).toBe(maxVerts * 2);
+    expect(vertCapacity(buf)).toBe(capacity);
+    expect(buf.positions.length).toBe(capacity * 3);
+    expect(buf.normals.length).toBe(capacity * 3);
+    expect(buf.uvs.length).toBe(capacity * 2);
+    expect(buf.colors.length).toBe(capacity * 3);
+    expect(buf.aoArr.length).toBe(capacity);
+    expect(buf.lightArr.length).toBe(capacity);
+    expect(buf.animTypes.length).toBe(capacity);
+    expect(buf.tileIndices.length).toBe(capacity);
+    // 6 indices per 4 verts, so 2 per vert is a safe upper bound.
+    expect(buf.indices.length).toBeGreaterThanOrEqual(Math.ceil((capacity / 4) * 6));
+  });
+
+  it('defaults to a capacity far below the worst-case chunk size', () => {
+    // The old implementation allocated 16*16*64*24 verts (~26 MB) per call.
+    // Buffers now start small and grow, which is what keeps the heap flat.
+    const buf = createMeshBuffers();
+    expect(vertCapacity(buf)).toBeLessThan(16 * 16 * 64 * 24);
+    expect(buf.positions.byteLength).toBeLessThan(4 * 1024 * 1024);
   });
 
   it('starts with vc=0 and ic=0 (length cursors, not capacity)', () => {
@@ -60,6 +77,128 @@ describe('createMeshBuffers', () => {
     expect(a.positions).not.toBe(b.positions);
     a.positions[0] = 42;
     expect(b.positions[0]).toBe(0);
+  });
+});
+
+describe('ensureVertCapacity', () => {
+  it('is a no-op while the requested verts still fit', () => {
+    const buf = createMeshBuffers(64);
+    const before = buf.positions;
+    ensureVertCapacity(buf, 64);
+    expect(buf.positions).toBe(before);
+    expect(vertCapacity(buf)).toBe(64);
+  });
+
+  it('grows every attribute array and preserves written data', () => {
+    const buf = createMeshBuffers(4);
+    emitFaceVerts(buf, 1, 2, 3, BlockFace.TOP, [0.25, 0.5, 0.75, 1], FACE_VERTS_TOP, 15, 3);
+    emitFaceIndices(buf, [0, 0, 0, 0], BlockType.STONE, BlockFace.TOP);
+
+    ensureVertCapacity(buf, 100);
+
+    expect(vertCapacity(buf)).toBeGreaterThanOrEqual(104);
+    expect(buf.positions.length).toBe(vertCapacity(buf) * 3);
+    expect(buf.uvs.length).toBe(vertCapacity(buf) * 2);
+    // Data written before the growth survived the copy.
+    expect(buf.positions[0]).toBe(1);
+    expect(buf.positions[1]).toBe(3);
+    expect(buf.aoArr[0]).toBe(0.25);
+    expect(buf.animTypes[3]).toBe(3);
+    expect(buf.indices[1]).toBe(1);
+    expect(buf.vc).toBe(4);
+    expect(buf.ic).toBe(6);
+  });
+
+  it('grows on demand from the emit helpers, so meshers never overflow', () => {
+    const buf = createMeshBuffers(4);
+    for (let i = 0; i < 50; i++) {
+      emitFaceVerts(buf, i, 0, 0, BlockFace.TOP, [1, 1, 1, 1], FACE_VERTS_TOP);
+      emitFaceIndices(buf, [1, 1, 1, 1], BlockType.STONE, BlockFace.TOP);
+    }
+    expect(buf.vc).toBe(200);
+    expect(buf.ic).toBe(300);
+    expect(buf.positions[49 * 4 * 3]).toBe(49);
+  });
+});
+
+describe('resetMeshBuffers', () => {
+  it('rewinds the cursors but keeps the allocated capacity', () => {
+    const buf = createMeshBuffers(64);
+    emitFaceVerts(buf, 0, 0, 0, BlockFace.TOP, [1, 1, 1, 1], FACE_VERTS_TOP);
+    emitFaceIndices(buf, [1, 1, 1, 1], BlockType.STONE, BlockFace.TOP);
+    const arrays = buf.positions;
+
+    resetMeshBuffers(buf);
+
+    expect(buf.vc).toBe(0);
+    expect(buf.ic).toBe(0);
+    expect(buf.positions).toBe(arrays);
+    expect(vertCapacity(buf)).toBe(64);
+  });
+});
+
+describe('extractGeometry', () => {
+  it('returns tightly-sized arrays matching the written range', () => {
+    const buf = createMeshBuffers(64);
+    emitFaceVerts(buf, 5, 6, 7, BlockFace.TOP, [1, 1, 1, 1], FACE_VERTS_TOP, 15, 1);
+    emitFaceIndices(buf, [1, 1, 1, 1], BlockType.STONE, BlockFace.TOP);
+
+    const geo = extractGeometry(buf);
+
+    expect(geo.vertCount).toBe(4);
+    expect(geo.indexCount).toBe(6);
+    expect(geo.positions.length).toBe(12);
+    expect(geo.uvs.length).toBe(8);
+    expect(geo.ao.length).toBe(4);
+    expect(geo.indices.length).toBe(6);
+  });
+
+  it('copies rather than views, so reusing the buffers cannot corrupt it', () => {
+    const buf = createMeshBuffers(64);
+    emitFaceVerts(buf, 5, 6, 7, BlockFace.TOP, [1, 1, 1, 1], FACE_VERTS_TOP);
+    emitFaceIndices(buf, [1, 1, 1, 1], BlockType.STONE, BlockFace.TOP);
+    const geo = extractGeometry(buf);
+    const snapshot = Array.from(geo.positions);
+
+    // Reuse the very same buffers for another mesh.
+    resetMeshBuffers(buf);
+    emitFaceVerts(buf, 99, 99, 99, BlockFace.TOP, [0, 0, 0, 0], FACE_VERTS_TOP);
+    emitFaceIndices(buf, [0, 0, 0, 0], BlockType.STONE, BlockFace.TOP);
+
+    expect(Array.from(geo.positions)).toEqual(snapshot);
+    // A view would keep the 26 MB parent alive; a copy is exactly its own size.
+    expect(geo.positions.buffer.byteLength).toBe(geo.positions.byteLength);
+  });
+});
+
+describe('acquireMeshBuffers', () => {
+  it('hands back the same reset buffers for a given key', () => {
+    clearMeshBufferPool();
+    const first = acquireMeshBuffers('test.key');
+    emitFaceVerts(first, 0, 0, 0, BlockFace.TOP, [1, 1, 1, 1], FACE_VERTS_TOP);
+    emitFaceIndices(first, [1, 1, 1, 1], BlockType.STONE, BlockFace.TOP);
+    expect(first.vc).toBe(4);
+
+    const second = acquireMeshBuffers('test.key');
+
+    expect(second).toBe(first);
+    expect(second.vc).toBe(0);
+    expect(second.ic).toBe(0);
+  });
+
+  it('keeps distinct keys isolated so nested meshers never share buffers', () => {
+    clearMeshBufferPool();
+    const opaque = acquireMeshBuffers('test.opaque');
+    const water = acquireMeshBuffers('test.water');
+    expect(opaque).not.toBe(water);
+    expect(opaque.positions).not.toBe(water.positions);
+  });
+
+  it('drops pooled buffers on clear', () => {
+    clearMeshBufferPool();
+    const before = acquireMeshBuffers('test.key');
+    clearMeshBufferPool();
+    expect(acquireMeshBuffers('test.key')).not.toBe(before);
   });
 });
 

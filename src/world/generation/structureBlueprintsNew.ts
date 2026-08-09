@@ -1,3 +1,9 @@
+/**
+ * @file structureBlueprintsNew.ts
+ * @description Blueprints for witch hut, ruined portal, bridge and multi-stage lighthouse
+ * @author Tomi-Tom
+ */
+
 import { BlockType } from '../block/blockType';
 import { type StructureBlock, floor, walls, pillar } from './structureBlueprints';
 

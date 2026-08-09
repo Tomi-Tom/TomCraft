@@ -1,3 +1,9 @@
+/**
+ * @file compass.ts
+ * @description HUD compass strip showing cardinal directions, scrolled and highlighted by player yaw
+ * @author Tomi-Tom
+ */
+
 // ─── Compass — horizontal direction strip at top center of HUD ──────────────
 
 const DIRECTIONS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'] as const;

@@ -1,3 +1,9 @@
+/**
+ * @file ambientMusic.ts
+ * @description Procedural ambient music: pentatonic Web Audio notes over drones, with long random pauses
+ * @author Tomi-Tom
+ */
+
 import { getCtx } from './audioEngine';
 
 /** Procedural ambient music using Web Audio oscillators with pentatonic melodies. */

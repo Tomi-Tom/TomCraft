@@ -17,6 +17,8 @@
  * Both furnaceSystem (activeFurnaces Set) and tileEntity (store Map) own
  * module-level state. We dynamic-import BOTH after vi.resetModules() so
  * the system and the tile store always share the same module instance.
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect, beforeEach, vi } from 'vitest';

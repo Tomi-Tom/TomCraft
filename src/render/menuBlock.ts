@@ -1,3 +1,9 @@
+/**
+ * @file menuBlock.ts
+ * @description Animated menu block scene: seed-driven shape tween, orbiting particles and mouse-parallax camera
+ * @author Tomi-Tom
+ */
+
 import * as THREE from 'three';
 import { hashSeed, createBlockContent, disposeBlockContent } from './blockShapeGen';
 import {

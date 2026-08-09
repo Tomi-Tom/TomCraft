@@ -1,3 +1,9 @@
+/**
+ * @file inventorySort.ts
+ * @description Sorts storage slots by block type, merging identical stacks and pushing gaps last
+ * @author Tomi-Tom
+ */
+
 import type { Inventory, InventorySlot } from '../gameplay/components/inventory';
 
 /** Sort storage slots by block type, stacking same-type items. */

@@ -1,3 +1,9 @@
+/**
+ * @file fallingBlockRenderer.ts
+ * @description Syncs falling-block entities to atlas-textured cube meshes, creating and disposing per entity
+ * @author Tomi-Tom
+ */
+
 import * as THREE from 'three';
 import type { EcsWorld } from '../../core/ecs/world';
 import type { Entity } from '../../core/ecs/entity';
@@ -75,11 +81,14 @@ function applyUVs(geo: THREE.BoxGeometry, blockType: number): void {
   uv.needsUpdate = true;
 }
 
-export function disposeFallingBlockRenderer(state: FallingBlockRenderState): void {
+/**
+ * Drop every rendered falling block, keeping the renderer usable.
+ * The shared material outlives the session, so it is not disposed here.
+ */
+export function resetFallingBlockRenderer(state: FallingBlockRenderState): void {
   for (const [, mesh] of state.meshes) {
     state.scene.remove(mesh);
     mesh.geometry.dispose();
   }
   state.meshes.clear();
-  state.material.dispose();
 }

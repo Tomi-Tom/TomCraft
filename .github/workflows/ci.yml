@@ -26,7 +26,10 @@ jobs:
       - run: pnpm lint
       - run: pnpm format:check
       - run: pnpm exec tsc --noEmit
-      - run: pnpm test
+      # `coverage` is `vitest run --coverage`: it carries the pass/fail signal
+      # and the threshold gate, so a separate `pnpm test` step would just run
+      # all 2 091 tests a second time for the same answer.
+      - run: pnpm coverage
       - run: pnpm build
       - uses: actions/upload-artifact@v4
         if: always()

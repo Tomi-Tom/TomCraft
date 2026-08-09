@@ -8,6 +8,8 @@
  *   - spiralOrder produces every coordinate inside the radius exactly
  *     once, starting at the centre and expanding outward (the iteration
  *     order matters for chunk-load priority near the player)
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect, vi } from 'vitest';

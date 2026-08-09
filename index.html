@@ -1,1351 +1,2139 @@
 <!doctype html>
 <html lang="fr">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TomCraft</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
-  <style>
-/* ── Reset ─────────────────────────────────────────────────────────────────── */
-*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
-html, body { width: 100%; height: 100%; overflow: hidden; }
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>TomCraft</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%237b5c3a'/%3E%3Crect width='16' height='6' fill='%235d9c3c'/%3E%3C/svg%3E"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet" />
+    <style>
+      /* ── Reset ─────────────────────────────────────────────────────────────────── */
+      *,
+      *::before,
+      *::after {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+      }
 
-/* ── Design tokens ─────────────────────────────────────────────────────────── */
-:root {
-  --font:       'VT323', 'Courier New', monospace;
-  --yellow:     #ffff55;
-  --shadow:     #3f3f00;
-  --scale:      1;
-  --btn-h:      calc(40px * var(--scale));
-  --btn-w:      calc(400px * var(--scale));
-  --fs-title:   calc(72px  * var(--scale));
-  --fs-heading: calc(28px  * var(--scale));
-  --fs-btn:     calc(22px  * var(--scale));
-  --fs-label:   calc(19px  * var(--scale));
-  --fs-small:   calc(17px  * var(--scale));
-  --panel-pad:  calc(24px  * var(--scale));
-  --panel-w:    calc(464px * var(--scale));
-  --gap:        calc(4px   * var(--scale));
-}
+      /* ── Design tokens ─────────────────────────────────────────────────────────── */
+      :root {
+        --font: 'VT323', 'Courier New', monospace;
+        --yellow: #ffff55;
+        --shadow: #3f3f00;
+        --scale: 1;
+        --btn-h: calc(40px * var(--scale));
+        --btn-w: calc(400px * var(--scale));
+        --fs-title: calc(72px * var(--scale));
+        --fs-heading: calc(28px * var(--scale));
+        --fs-btn: calc(22px * var(--scale));
+        --fs-label: calc(19px * var(--scale));
+        --fs-small: calc(17px * var(--scale));
+        --panel-pad: calc(24px * var(--scale));
+        --panel-w: calc(464px * var(--scale));
+        --gap: calc(4px * var(--scale));
+      }
 
-/* ── Canvas ────────────────────────────────────────────────────────────────── */
-#canvas { position: fixed; inset: 0; display: block; width: 100%; height: 100%; z-index: 1; }
+      /* ── Canvas ────────────────────────────────────────────────────────────────── */
+      #canvas {
+        position: fixed;
+        inset: 0;
+        display: block;
+        width: 100%;
+        height: 100%;
+        z-index: 1;
+      }
 
-
-/* ══════════════════════════════════════════════════════════════════════════════
+      /* ══════════════════════════════════════════════════════════════════════════════
    OVERLAY BASE  (shared by all screens)
    ══════════════════════════════════════════════════════════════════════════════ */
-.overlay {
-  position: fixed; inset: 0;
-  display: flex; flex-direction: column;
-  align-items: center; justify-content: center;
-  z-index: 10;
-  opacity: 1; visibility: visible;
-  transition: opacity 0.22s ease, visibility 0.22s ease;
-}
-/* Higher specificity overrides .hidden { display:none } */
-.overlay.hidden {
-  display: flex !important;
-  opacity: 0 !important; visibility: hidden !important; pointer-events: none !important;
-}
+      .overlay {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        z-index: 10;
+        opacity: 1;
+        visibility: visible;
+        transition:
+          opacity 0.22s ease,
+          visibility 0.22s ease;
+      }
+      /* Higher specificity overrides .hidden { display:none } */
+      .overlay.hidden {
+        display: flex !important;
+        opacity: 0 !important;
+        visibility: hidden !important;
+        pointer-events: none !important;
+      }
 
-/* ── Version / copyright ───────────────────────────────────────────────────── */
-#version-text   { position: fixed; bottom: 6px; left:  8px; }
-#copyright-text { position: fixed; bottom: 6px; right: 8px; }
-#version-text, #copyright-text {
-  font-family: var(--font); font-size: var(--fs-small);
-  color: #e0e0e0; text-shadow: 2px 2px 0 #3f3f3f;
-  pointer-events: none; z-index: 11;
-}
+      /* ── Version / copyright ───────────────────────────────────────────────────── */
+      #version-text {
+        position: fixed;
+        bottom: 6px;
+        left: 8px;
+      }
+      #copyright-text {
+        position: fixed;
+        bottom: 6px;
+        right: 8px;
+      }
+      #version-text,
+      #copyright-text {
+        font-family: var(--font);
+        font-size: var(--fs-small);
+        color: #e0e0e0;
+        text-shadow: 2px 2px 0 #3f3f3f;
+        pointer-events: none;
+        z-index: 11;
+      }
 
-/* ══════════════════════════════════════════════════════════════════════════════
+      /* ══════════════════════════════════════════════════════════════════════════════
    IN-GAME HUD
    ══════════════════════════════════════════════════════════════════════════════ */
-#screen-hud { position: fixed; inset: 0; z-index: 5; pointer-events: none; }
-#screen-hud.hidden { display: none; }
+      #screen-hud {
+        position: fixed;
+        inset: 0;
+        z-index: 5;
+        pointer-events: none;
+      }
+      #screen-hud.hidden {
+        display: none;
+      }
 
-/* Minimap */
-#minimap {
-  position: fixed; top: 10px; right: 10px;
-  width: 128px; height: 128px;
-  border: 2px solid rgba(255,255,255,0.4);
-  background: rgba(0,0,0,0.45);
-  z-index: 6;
-  image-rendering: pixelated;
-  display: none;
-}
+      /* Minimap */
+      #minimap {
+        position: fixed;
+        top: 10px;
+        right: 10px;
+        width: 128px;
+        height: 128px;
+        border: 2px solid rgba(255, 255, 255, 0.4);
+        background: rgba(0, 0, 0, 0.45);
+        z-index: 6;
+        image-rendering: pixelated;
+        display: none;
+      }
 
-/* Crosshair */
-#crosshair {
-  --spread: 1;
-  position: fixed; top: 50%; left: 50%;
-  transform: translate(-50%, -50%) scale(var(--spread));
-  width: 22px; height: 22px;
-  transition: none;
-}
-#crosshair.targeting { transform: translate(-50%, -50%) scale(calc(var(--spread) * 1.2)); }
-#crosshair.breaking { animation: crosshair-pulse 0.4s ease-in-out infinite; }
-@keyframes crosshair-pulse {
-  0%,100% { transform: translate(-50%,-50%) scale(calc(var(--spread) * 1.2)); }
-  50%     { transform: translate(-50%,-50%) scale(calc(var(--spread) * 1.35)); }
-}
-#crosshair::before, #crosshair::after {
-  content: ''; position: absolute;
-  background: rgba(255,255,255,.90);
-  outline: 1px solid rgba(0,0,0,.5);
-}
-#crosshair::before { width: 2px; height: 100%; left: 50%; transform: translateX(-50%); }
-#crosshair::after  { width: 100%; height: 2px; top: 50%;  transform: translateY(-50%); }
+      /* Crosshair */
+      #crosshair {
+        --spread: 1;
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%) scale(var(--spread));
+        width: 22px;
+        height: 22px;
+        transition: none;
+      }
+      #crosshair.targeting {
+        transform: translate(-50%, -50%) scale(calc(var(--spread) * 1.2));
+      }
+      #crosshair.breaking {
+        animation: crosshair-pulse 0.4s ease-in-out infinite;
+      }
+      @keyframes crosshair-pulse {
+        0%,
+        100% {
+          transform: translate(-50%, -50%) scale(calc(var(--spread) * 1.2));
+        }
+        50% {
+          transform: translate(-50%, -50%) scale(calc(var(--spread) * 1.35));
+        }
+      }
+      #crosshair::before,
+      #crosshair::after {
+        content: '';
+        position: absolute;
+        background: rgba(255, 255, 255, 0.9);
+        outline: 1px solid rgba(0, 0, 0, 0.5);
+      }
+      #crosshair::before {
+        width: 2px;
+        height: 100%;
+        left: 50%;
+        transform: translateX(-50%);
+      }
+      #crosshair::after {
+        width: 100%;
+        height: 2px;
+        top: 50%;
+        transform: translateY(-50%);
+      }
 
-/* Break bar */
-#break-bar-wrap {
-  position: fixed; top: calc(50% + 18px); left: 50%;
-  transform: translateX(-50%);
-  width: 80px; height: 4px;
-  background: rgba(0,0,0,0.4);
-  border: 1px solid rgba(184,142,74,0.1);
-  border-radius: 2px;
-}
-#break-bar-fill { height: 100%; width: 0%; background: rgba(220,170,60,0.8); border-radius: 2px; transition: width .05s linear; }
-#break-bar-fill.effective { background: rgba(80,200,80,0.8); }
-#break-bar-fill.ineffective { background: rgba(200,80,80,0.8); }
+      /* Break bar */
+      #break-bar-wrap {
+        position: fixed;
+        top: calc(50% + 18px);
+        left: 50%;
+        transform: translateX(-50%);
+        width: 80px;
+        height: 4px;
+        background: rgba(0, 0, 0, 0.4);
+        border: 1px solid rgba(184, 142, 74, 0.1);
+        border-radius: 2px;
+      }
+      #break-bar-fill {
+        height: 100%;
+        width: 0%;
+        background: rgba(220, 170, 60, 0.8);
+        border-radius: 2px;
+        transition: width 0.05s linear;
+      }
+      #break-bar-fill.effective {
+        background: rgba(80, 200, 80, 0.8);
+      }
+      #break-bar-fill.ineffective {
+        background: rgba(200, 80, 80, 0.8);
+      }
 
-/* Debug overlay */
-#hud-debug {
-  position: fixed; top: 8px; left: 8px;
-  font-family: 'Courier New', monospace; font-size: 11px; line-height: 1.5;
-  color: rgba(220, 190, 120, 0.6);
-  text-shadow: 0 0 4px rgba(0,0,0,0.8);
-  background: rgba(0,0,0,0.25);
-  padding: 3px 8px;
-  border-left: 1px solid rgba(184,142,74,0.15);
-  border-radius: 0 4px 4px 0;
-  pointer-events: none;
-}
+      /* Debug overlay */
+      #hud-debug {
+        position: fixed;
+        top: 8px;
+        left: 8px;
+        font-family: 'Courier New', monospace;
+        font-size: 11px;
+        line-height: 1.5;
+        color: rgba(220, 190, 120, 0.6);
+        text-shadow: 0 0 4px rgba(0, 0, 0, 0.8);
+        background: rgba(0, 0, 0, 0.25);
+        padding: 3px 8px;
+        border-left: 1px solid rgba(184, 142, 74, 0.15);
+        border-radius: 0 4px 4px 0;
+        pointer-events: none;
+      }
 
-/* Sprint / crouch state badge */
-#hud-state {
-  position: fixed; bottom: 80px; left: 8px;
-  font-family: 'Courier New', monospace; font-size: 12px;
-  color: rgba(220,170,60,0.7);
-  text-shadow: 0 0 4px rgba(0,0,0,0.8);
-  background: rgba(0,0,0,0.25);
-  padding: 2px 8px;
-  border-left: 1px solid rgba(184,142,74,0.2);
-  border-radius: 0 3px 3px 0;
-  opacity: 0;
-  transition: opacity 0.15s ease;
-  pointer-events: none;
-}
-#hud-state.visible { opacity: 1; }
-#hud-state.sprint  { color: rgba(220,170,60,0.9); border-left-color: rgba(220,170,60,0.5); }
-#hud-state.crouch  { color: rgba(160,200,255,0.7); border-left-color: rgba(160,200,255,0.3); }
+      /* Sprint / crouch state badge */
+      #hud-state {
+        position: fixed;
+        bottom: 80px;
+        left: 8px;
+        font-family: 'Courier New', monospace;
+        font-size: 12px;
+        color: rgba(220, 170, 60, 0.7);
+        text-shadow: 0 0 4px rgba(0, 0, 0, 0.8);
+        background: rgba(0, 0, 0, 0.25);
+        padding: 2px 8px;
+        border-left: 1px solid rgba(184, 142, 74, 0.2);
+        border-radius: 0 3px 3px 0;
+        opacity: 0;
+        transition: opacity 0.15s ease;
+        pointer-events: none;
+      }
+      #hud-state.visible {
+        opacity: 1;
+      }
+      #hud-state.sprint {
+        color: rgba(220, 170, 60, 0.9);
+        border-left-color: rgba(220, 170, 60, 0.5);
+      }
+      #hud-state.crouch {
+        color: rgba(160, 200, 255, 0.7);
+        border-left-color: rgba(160, 200, 255, 0.3);
+      }
 
-/* Bottom HUD — Gold & Void */
-#hud-bottom {
-  position: fixed; bottom: 0; left: 50%;
-  transform: translateX(-50%) scale(var(--scale));
-  transform-origin: bottom center;
-  display: flex; flex-direction: column; align-items: center;
-  gap: 2px; padding-bottom: 6px;
-}
-#hud-bars {
-  display: flex; justify-content: space-between; width: 364px;
-  margin-bottom: 1px;
-  padding: 0 2px;
-}
-#health-bar, #food-bar { display: flex; gap: 1px; align-items: center; }
+      /* Bottom HUD — Gold & Void */
+      #hud-bottom {
+        position: fixed;
+        bottom: 0;
+        left: 50%;
+        transform: translateX(-50%) scale(var(--scale));
+        transform-origin: bottom center;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 2px;
+        padding-bottom: 6px;
+      }
+      #hud-bars {
+        display: flex;
+        justify-content: space-between;
+        width: 364px;
+        margin-bottom: 1px;
+        padding: 0 2px;
+      }
+      #health-bar,
+      #food-bar {
+        display: flex;
+        gap: 1px;
+        align-items: center;
+      }
 
-.heart, .food-icon {
-  width: 16px; height: 16px;
-  display: flex; align-items: center; justify-content: center;
-  transition: transform 0.15s ease, filter 0.15s ease;
-}
-.heart svg, .food-icon svg { display: block; }
-.heart       { color: #d4443c; filter: drop-shadow(0 0 3px rgba(212,68,60,0.5)); }
-.heart.half  { color: #7a2a25; filter: drop-shadow(0 0 2px rgba(122,42,37,0.3)); }
-.heart.empty { color: rgba(184,142,74,0.15); filter: none; }
-.heart.anim-damage { animation: heart-damage 0.3s ease-out; }
-.heart.anim-heal   { animation: heart-heal 0.35s ease-out; }
-@keyframes heart-damage {
-  0%   { transform: translate(0); color: #ff4444; filter: drop-shadow(0 0 6px rgba(255,0,0,0.8)); }
-  25%  { transform: translateX(-2px); }
-  50%  { transform: translateX(2px); color: #ff0000; }
-  100% { transform: translate(0); }
-}
-@keyframes heart-heal {
-  0%   { color: #44ff66; transform: scale(1.3); filter: drop-shadow(0 0 6px rgba(68,255,102,0.6)); }
-  100% { transform: scale(1); }
-}
-.food-icon       { color: #d4952d; filter: drop-shadow(0 0 2px rgba(212,149,45,0.4)); }
-.food-icon.half  { color: #7a5a15; filter: none; }
-.food-icon.empty { color: rgba(184,142,74,0.12); filter: none; }
-.food-icon.saturated { filter: drop-shadow(0 0 4px rgba(220,170,60,0.6)); }
-.food-icon.shake { animation: foodShake 0.4s infinite; }
-.food-icon.flash { animation: foodFlash 0.3s ease-out; }
-@keyframes foodShake { 0%,100%{transform:translateY(0)} 25%{transform:translateY(-1px)} 75%{transform:translateY(1px)} }
-@keyframes foodFlash { 0%{filter:brightness(2) drop-shadow(0 0 4px rgba(220,170,60,0.8))} 100%{filter:brightness(1)} }
+      .heart,
+      .food-icon {
+        width: 16px;
+        height: 16px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition:
+          transform 0.15s ease,
+          filter 0.15s ease;
+      }
+      .heart svg,
+      .food-icon svg {
+        display: block;
+      }
+      .heart {
+        color: #d4443c;
+        filter: drop-shadow(0 0 3px rgba(212, 68, 60, 0.5));
+      }
+      .heart.half {
+        color: #7a2a25;
+        filter: drop-shadow(0 0 2px rgba(122, 42, 37, 0.3));
+      }
+      .heart.empty {
+        color: rgba(184, 142, 74, 0.15);
+        filter: none;
+      }
+      .heart.anim-damage {
+        animation: heart-damage 0.3s ease-out;
+      }
+      .heart.anim-heal {
+        animation: heart-heal 0.35s ease-out;
+      }
+      @keyframes heart-damage {
+        0% {
+          transform: translate(0);
+          color: #ff4444;
+          filter: drop-shadow(0 0 6px rgba(255, 0, 0, 0.8));
+        }
+        25% {
+          transform: translateX(-2px);
+        }
+        50% {
+          transform: translateX(2px);
+          color: #ff0000;
+        }
+        100% {
+          transform: translate(0);
+        }
+      }
+      @keyframes heart-heal {
+        0% {
+          color: #44ff66;
+          transform: scale(1.3);
+          filter: drop-shadow(0 0 6px rgba(68, 255, 102, 0.6));
+        }
+        100% {
+          transform: scale(1);
+        }
+      }
+      .food-icon {
+        color: #d4952d;
+        filter: drop-shadow(0 0 2px rgba(212, 149, 45, 0.4));
+      }
+      .food-icon.half {
+        color: #7a5a15;
+        filter: none;
+      }
+      .food-icon.empty {
+        color: rgba(184, 142, 74, 0.12);
+        filter: none;
+      }
+      .food-icon.saturated {
+        filter: drop-shadow(0 0 4px rgba(220, 170, 60, 0.6));
+      }
+      .food-icon.shake {
+        animation: foodShake 0.4s infinite;
+      }
+      .food-icon.flash {
+        animation: foodFlash 0.3s ease-out;
+      }
+      @keyframes foodShake {
+        0%,
+        100% {
+          transform: translateY(0);
+        }
+        25% {
+          transform: translateY(-1px);
+        }
+        75% {
+          transform: translateY(1px);
+        }
+      }
+      @keyframes foodFlash {
+        0% {
+          filter: brightness(2) drop-shadow(0 0 4px rgba(220, 170, 60, 0.8));
+        }
+        100% {
+          filter: brightness(1);
+        }
+      }
 
-/* Air bubbles — Gold & Void */
-#air-bar { display: flex; gap: 1px; justify-content: center; }
-.air-icon { width: 14px; height: 14px; font-size: 10px; text-align: center; line-height: 14px; color: rgba(100,180,255,0.7); filter: drop-shadow(0 0 2px rgba(100,180,255,0.3)); transition: color 0.2s; }
-.air-icon.half { color: rgba(100,180,255,0.35); }
-.air-icon.empty { color: rgba(184,142,74,0.1); filter: none; }
+      /* Air bubbles — Gold & Void */
+      #air-bar {
+        display: flex;
+        gap: 1px;
+        justify-content: center;
+      }
+      .air-icon {
+        width: 14px;
+        height: 14px;
+        font-size: 10px;
+        text-align: center;
+        line-height: 14px;
+        color: rgba(100, 180, 255, 0.7);
+        filter: drop-shadow(0 0 2px rgba(100, 180, 255, 0.3));
+        transition: color 0.2s;
+      }
+      .air-icon.half {
+        color: rgba(100, 180, 255, 0.35);
+      }
+      .air-icon.empty {
+        color: rgba(184, 142, 74, 0.1);
+        filter: none;
+      }
 
-/* XP bar — Gold & Void */
-#xp-bar {
-  width: 364px; height: 4px;
-  background: rgba(0,0,0,0.5);
-  border: 1px solid rgba(184,142,74,0.12);
-  border-radius: 2px;
-  position: relative;
-  overflow: hidden;
-}
-#xp-fill {
-  height: 100%; width: 0%;
-  background: linear-gradient(90deg, #80ff20, #a0ff60);
-  box-shadow: 0 0 6px rgba(128,255,32,0.4);
-  border-radius: 2px;
-  transition: width .35s ease;
-}
-#xp-level {
-  position: absolute; top: -12px; left: 50%; transform: translateX(-50%);
-  font-family: 'Courier New', monospace; font-size: 11px; color: #80ff20;
-  text-shadow: 0 0 4px rgba(128,255,32,0.5), 1px 1px 0 #000;
-  pointer-events: none; line-height: 1;
-}
-#xp-bar.level-up-glow {
-  box-shadow: 0 0 12px rgba(128,255,32,0.5), 0 0 24px rgba(128,255,32,0.3);
-  transition: box-shadow .15s;
-}
-.level-up-text {
-  position: absolute; top: -20px; left: 50%; transform: translateX(-50%);
-  font-family: var(--font); font-size: 13px; color: #ffdd40;
-  text-shadow: 0 0 6px rgba(220,170,60,0.6), 1px 1px 0 #000;
-  pointer-events: none; animation: level-float 1.5s ease-out forwards;
-}
-@keyframes level-float { 0%{opacity:1;top:-20px} 70%{opacity:1} 100%{opacity:0;top:-38px} }
+      /* XP bar — Gold & Void */
+      #xp-bar {
+        width: 364px;
+        height: 4px;
+        background: rgba(0, 0, 0, 0.5);
+        border: 1px solid rgba(184, 142, 74, 0.12);
+        border-radius: 2px;
+        position: relative;
+        overflow: hidden;
+      }
+      #xp-fill {
+        height: 100%;
+        width: 0%;
+        background: linear-gradient(90deg, #80ff20, #a0ff60);
+        box-shadow: 0 0 6px rgba(128, 255, 32, 0.4);
+        border-radius: 2px;
+        transition: width 0.35s ease;
+      }
+      #xp-level {
+        position: absolute;
+        top: -12px;
+        left: 50%;
+        transform: translateX(-50%);
+        font-family: 'Courier New', monospace;
+        font-size: 11px;
+        color: #80ff20;
+        text-shadow:
+          0 0 4px rgba(128, 255, 32, 0.5),
+          1px 1px 0 #000;
+        pointer-events: none;
+        line-height: 1;
+      }
+      #xp-bar.level-up-glow {
+        box-shadow:
+          0 0 12px rgba(128, 255, 32, 0.5),
+          0 0 24px rgba(128, 255, 32, 0.3);
+        transition: box-shadow 0.15s;
+      }
+      .level-up-text {
+        position: absolute;
+        top: -20px;
+        left: 50%;
+        transform: translateX(-50%);
+        font-family: var(--font);
+        font-size: 13px;
+        color: #ffdd40;
+        text-shadow:
+          0 0 6px rgba(220, 170, 60, 0.6),
+          1px 1px 0 #000;
+        pointer-events: none;
+        animation: level-float 1.5s ease-out forwards;
+      }
+      @keyframes level-float {
+        0% {
+          opacity: 1;
+          top: -20px;
+        }
+        70% {
+          opacity: 1;
+        }
+        100% {
+          opacity: 0;
+          top: -38px;
+        }
+      }
 
-/* Block name — opacity fade (no display:none snap) */
-#block-name {
-  font-family: var(--font); font-size: 16px;
-  color: rgba(220,170,60,0.8); text-shadow: 0 0 4px rgba(0,0,0,0.8), 1px 1px 0 #000;
-  text-align: center; pointer-events: none; min-height: 20px;
-  opacity: 1;
-  transition: opacity .3s ease;
-}
-#block-name.hidden {
-  display: block !important;
-  opacity: 0 !important;
-  pointer-events: none !important;
-}
+      /* Block name — opacity fade (no display:none snap) */
+      #block-name {
+        font-family: var(--font);
+        font-size: 16px;
+        color: rgba(220, 170, 60, 0.8);
+        text-shadow:
+          0 0 4px rgba(0, 0, 0, 0.8),
+          1px 1px 0 #000;
+        text-align: center;
+        pointer-events: none;
+        min-height: 20px;
+        opacity: 1;
+        transition: opacity 0.3s ease;
+      }
+      #block-name.hidden {
+        display: block !important;
+        opacity: 0 !important;
+        pointer-events: none !important;
+      }
 
-/* Hotbar — Gold & Void */
-#hotbar {
-  display: flex; align-items: center;
-  background: linear-gradient(180deg,
-    rgba(8,6,14,0.92) 0%,
-    rgba(4,2,8,0.96) 100%);
-  border: 1px solid rgba(184,142,74,0.2);
-  border-radius: 8px;
-  box-shadow:
-    0 6px 24px rgba(0,0,0,0.8),
-    0 0 1px rgba(220,170,60,0.3),
-    inset 0 1px 0 rgba(220,170,60,0.06),
-    inset 0 -1px 0 rgba(0,0,0,0.6);
-  padding: 4px 6px; gap: 2px;
-  position: relative;
-}
-#hotbar::before {
-  content: '';
-  position: absolute; inset: 0;
-  border-radius: 8px;
-  background: linear-gradient(180deg, rgba(220,170,60,0.04) 0%, transparent 50%);
-  pointer-events: none;
-}
-.hb-slot {
-  width: 44px; height: 44px;
-  background: rgba(220,170,60,0.03);
-  border: 1px solid rgba(184,142,74,0.08);
-  border-radius: 4px;
-  box-shadow: inset 0 0 8px rgba(0,0,0,0.4);
-  position: relative;
-  transition: border-color .15s ease, background .15s ease, box-shadow .15s ease;
-  z-index: 0;
-}
-.hb-slot:hover {
-  background: rgba(220,170,60,0.06);
-  border-color: rgba(184,142,74,0.25);
-}
-.hb-slot.active {
-  border-color: rgba(220,170,60,0.6);
-  background: rgba(220,170,60,0.06);
-  box-shadow: inset 0 0 10px rgba(220,170,60,0.1), 0 0 8px rgba(220,170,60,0.2);
-  z-index: 1;
-  animation: slot-glow 3s ease-in-out infinite;
-}
-#hb-selector {
-  position: absolute; top: 2px; left: 6px;
-  width: 46px; height: 46px;
-  border: 1.5px solid rgba(220,170,60,0.7);
-  border-radius: 5px;
-  box-shadow: 0 0 10px rgba(220,170,60,0.25), inset 0 0 6px rgba(220,170,60,0.1);
-  pointer-events: none; z-index: 2;
-  transition: transform 120ms cubic-bezier(0.25, 0.46, 0.45, 0.94);
-}
-@keyframes slot-glow {
-  0%,100% { box-shadow: inset 0 0 10px rgba(220,170,60,0.1), 0 0 8px rgba(220,170,60,0.2); }
-  50%     { box-shadow: inset 0 0 14px rgba(220,170,60,0.2), 0 0 14px rgba(220,170,60,0.3); }
-}
-.hb-slot::after {
-  content: attr(data-n); position: absolute; bottom: 0px; right: 2px;
-  font-family: 'Courier New', monospace; font-size: 9px;
-  color: rgba(184,142,74,0.2); line-height: 1;
-}
-.hb-slot .block-preview {
-  width: 36px; height: 36px; margin: 3px auto;
-  image-rendering: pixelated;
-  overflow: hidden;
-}
+      /* Hotbar — Gold & Void */
+      #hotbar {
+        display: flex;
+        align-items: center;
+        background: linear-gradient(180deg, rgba(8, 6, 14, 0.92) 0%, rgba(4, 2, 8, 0.96) 100%);
+        border: 1px solid rgba(184, 142, 74, 0.2);
+        border-radius: 8px;
+        box-shadow:
+          0 6px 24px rgba(0, 0, 0, 0.8),
+          0 0 1px rgba(220, 170, 60, 0.3),
+          inset 0 1px 0 rgba(220, 170, 60, 0.06),
+          inset 0 -1px 0 rgba(0, 0, 0, 0.6);
+        padding: 4px 6px;
+        gap: 2px;
+        position: relative;
+      }
+      #hotbar::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: 8px;
+        background: linear-gradient(180deg, rgba(220, 170, 60, 0.04) 0%, transparent 50%);
+        pointer-events: none;
+      }
+      .hb-slot {
+        width: 44px;
+        height: 44px;
+        background: rgba(220, 170, 60, 0.03);
+        border: 1px solid rgba(184, 142, 74, 0.08);
+        border-radius: 4px;
+        box-shadow: inset 0 0 8px rgba(0, 0, 0, 0.4);
+        position: relative;
+        transition:
+          border-color 0.15s ease,
+          background 0.15s ease,
+          box-shadow 0.15s ease;
+        z-index: 0;
+      }
+      .hb-slot:hover {
+        background: rgba(220, 170, 60, 0.06);
+        border-color: rgba(184, 142, 74, 0.25);
+      }
+      .hb-slot.active {
+        border-color: rgba(220, 170, 60, 0.6);
+        background: rgba(220, 170, 60, 0.06);
+        box-shadow:
+          inset 0 0 10px rgba(220, 170, 60, 0.1),
+          0 0 8px rgba(220, 170, 60, 0.2);
+        z-index: 1;
+        animation: slot-glow 3s ease-in-out infinite;
+      }
+      #hb-selector {
+        position: absolute;
+        top: 2px;
+        left: 6px;
+        width: 46px;
+        height: 46px;
+        border: 1.5px solid rgba(220, 170, 60, 0.7);
+        border-radius: 5px;
+        box-shadow:
+          0 0 10px rgba(220, 170, 60, 0.25),
+          inset 0 0 6px rgba(220, 170, 60, 0.1);
+        pointer-events: none;
+        z-index: 2;
+        transition: transform 120ms cubic-bezier(0.25, 0.46, 0.45, 0.94);
+      }
+      @keyframes slot-glow {
+        0%,
+        100% {
+          box-shadow:
+            inset 0 0 10px rgba(220, 170, 60, 0.1),
+            0 0 8px rgba(220, 170, 60, 0.2);
+        }
+        50% {
+          box-shadow:
+            inset 0 0 14px rgba(220, 170, 60, 0.2),
+            0 0 14px rgba(220, 170, 60, 0.3);
+        }
+      }
+      .hb-slot::after {
+        content: attr(data-n);
+        position: absolute;
+        bottom: 0px;
+        right: 2px;
+        font-family: 'Courier New', monospace;
+        font-size: 9px;
+        color: rgba(184, 142, 74, 0.2);
+        line-height: 1;
+      }
+      .hb-slot .block-preview {
+        width: 36px;
+        height: 36px;
+        margin: 3px auto;
+        image-rendering: pixelated;
+        overflow: hidden;
+      }
 
-/* ══════════════════════════════════════════════════════════════════════════════
+      /* ══════════════════════════════════════════════════════════════════════════════
    DEATH SCREEN
    ══════════════════════════════════════════════════════════════════════════════ */
-#screen-death {
-  position: fixed; inset: 0; z-index: 20;
-  display: flex; align-items: center; justify-content: center;
-  animation: death-fadein 0.6s ease both;
-}
-#screen-death.hidden { display: none !important; }
-.death-overlay {
-  position: fixed; inset: 0;
-  background: rgba(139,0,0,0.45);
-  z-index: 20;
-}
-.death-panel {
-  position: relative; z-index: 21;
-  display: flex; flex-direction: column; align-items: center; gap: 14px;
-  background: rgba(13,11,15,0.85);
-  border: 1px solid rgba(184,142,74,0.25);
-  border-radius: 8px;
-  padding: 44px 56px;
-  box-shadow: 0 8px 32px rgba(0,0,0,0.7), inset 0 1px 0 rgba(255,255,255,0.05);
-  animation: sp-panel-in 0.3s cubic-bezier(0.22,0.61,0.36,1) both;
-}
-.death-panel h1 {
-  font-family: var(--font);
-  font-size: 48px;
-  color: #cc2222;
-  letter-spacing: 6px;
-  text-shadow: 0 0 20px rgba(200,0,0,0.6), 0 0 40px rgba(160,0,0,0.3), 0 2px 4px rgba(0,0,0,0.8);
-  margin: 0;
-}
-.death-panel p {
-  font-family: var(--font);
-  font-size: 18px;
-  color: rgba(232,213,163,0.7);
-  margin: 0 0 8px 0;
-}
-@keyframes death-fadein {
-  from { opacity: 0; }
-  to   { opacity: 1; }
-}
+      #screen-death {
+        position: fixed;
+        inset: 0;
+        z-index: 20;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        animation: death-fadein 0.6s ease both;
+      }
+      #screen-death.hidden {
+        display: none !important;
+      }
+      .death-overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(139, 0, 0, 0.45);
+        z-index: 20;
+      }
+      .death-panel {
+        position: relative;
+        z-index: 21;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 14px;
+        background: rgba(13, 11, 15, 0.85);
+        border: 1px solid rgba(184, 142, 74, 0.25);
+        border-radius: 8px;
+        padding: 44px 56px;
+        box-shadow:
+          0 8px 32px rgba(0, 0, 0, 0.7),
+          inset 0 1px 0 rgba(255, 255, 255, 0.05);
+        animation: sp-panel-in 0.3s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+      }
+      .death-panel h1 {
+        font-family: var(--font);
+        font-size: 48px;
+        color: #cc2222;
+        letter-spacing: 6px;
+        text-shadow:
+          0 0 20px rgba(200, 0, 0, 0.6),
+          0 0 40px rgba(160, 0, 0, 0.3),
+          0 2px 4px rgba(0, 0, 0, 0.8);
+        margin: 0;
+      }
+      .death-panel p {
+        font-family: var(--font);
+        font-size: 18px;
+        color: rgba(232, 213, 163, 0.7);
+        margin: 0 0 8px 0;
+      }
+      @keyframes death-fadein {
+        from {
+          opacity: 0;
+        }
+        to {
+          opacity: 1;
+        }
+      }
 
-/* ── Utility ───────────────────────────────────────────────────────────────── */
-.hidden { display: none !important; }
+      /* ── Utility ───────────────────────────────────────────────────────────────── */
+      .hidden {
+        display: none !important;
+      }
 
-/* ── Accessibility: no motion ─────────────────────────────────────────────── */
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
-}
+      /* ── Accessibility: no motion ─────────────────────────────────────────────── */
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation-duration: 0.01ms !important;
+          transition-duration: 0.01ms !important;
+        }
+      }
 
-/* ══════════════════════════════════════════════════════════════════════════════
+      /* ══════════════════════════════════════════════════════════════════════════════
    INVENTORY — Dark animated theme
    ══════════════════════════════════════════════════════════════════════════════ */
 
-#screen-inventory {
-  background: rgba(0, 0, 0, 0.7);
-  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
-  z-index: 20;
-  cursor: default;
-}
+      #screen-inventory {
+        background: rgba(0, 0, 0, 0.7);
+        backdrop-filter: blur(6px);
+        -webkit-backdrop-filter: blur(6px);
+        z-index: 20;
+        cursor: default;
+      }
 
-/* ── Panel container — Steampunk style ───────────────────────────────────── */
-.inv-panel {
-  background: rgba(255,255,255,0.03);
-  border: 1px solid rgba(184,142,74,0.2);
-  border-radius: 8px;
-  padding: 14px 14px 12px 14px;
-  box-shadow:
-    0 8px 32px rgba(0,0,0,0.6),
-    inset 0 1px 0 rgba(255,255,255,0.04);
-  font-family: 'VT323', 'Courier New', monospace;
-  user-select: none;
-  position: relative;
-  transform: scale(var(--scale));
-  opacity: 1;
-  transition: transform 0.15s cubic-bezier(0.22,1,0.36,1), opacity 0.15s ease;
-}
-.overlay.hidden .inv-panel {
-  transform: scale(calc(var(--scale) * 0.9));
-  opacity: 0;
-  transition: transform 0.1s ease-in, opacity 0.1s ease-in;
-}
+      /* ── Panel container — Steampunk style ───────────────────────────────────── */
+      .inv-panel {
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid rgba(184, 142, 74, 0.2);
+        border-radius: 8px;
+        padding: 14px 14px 12px 14px;
+        box-shadow:
+          0 8px 32px rgba(0, 0, 0, 0.6),
+          inset 0 1px 0 rgba(255, 255, 255, 0.04);
+        font-family: 'VT323', 'Courier New', monospace;
+        user-select: none;
+        position: relative;
+        transform: scale(var(--scale));
+        opacity: 1;
+        transition:
+          transform 0.15s cubic-bezier(0.22, 1, 0.36, 1),
+          opacity 0.15s ease;
+      }
+      .overlay.hidden .inv-panel {
+        transform: scale(calc(var(--scale) * 0.9));
+        opacity: 0;
+        transition:
+          transform 0.1s ease-in,
+          opacity 0.1s ease-in;
+      }
 
-/* ── Section labels ──────────────────────────────────────────────────────── */
-.inv-label {
-  font-family: 'VT323', 'Courier New', monospace;
-  font-size: 14px;
-  color: rgba(184,142,74,0.6);
-  text-shadow: 0 0 8px rgba(184,142,74,0.2);
-  letter-spacing: 2px;
-  text-transform: uppercase;
-  margin-bottom: 6px;
-  display: block;
-}
+      /* ── Section labels ──────────────────────────────────────────────────────── */
+      .inv-label {
+        font-family: 'VT323', 'Courier New', monospace;
+        font-size: 14px;
+        color: rgba(184, 142, 74, 0.6);
+        text-shadow: 0 0 8px rgba(184, 142, 74, 0.2);
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        margin-bottom: 6px;
+        display: block;
+      }
 
-/* ── Top section: armor + player + crafting ──────────────────────────────── */
-.inv-top {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 8px;
-}
+      /* ── Top section: armor + player + crafting ──────────────────────────────── */
+      .inv-top {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 8px;
+      }
 
-/* Armor column (4 slots stacked) */
-.inv-armor {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
+      /* Armor column (4 slots stacked) */
+      .inv-armor {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
 
-/* Player figure box */
-.inv-player-box {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 70px;
-  height: 158px;
-  background: rgba(0,0,0,0.3);
-  border: 1px solid rgba(184,142,74,0.12);
-  border-radius: 4px;
-  box-shadow: inset 0 0 12px rgba(0,0,0,0.4);
-  overflow: hidden;
-  padding: 0;
-}
+      /* Player figure box */
+      .inv-player-box {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 70px;
+        height: 158px;
+        background: rgba(0, 0, 0, 0.3);
+        border: 1px solid rgba(184, 142, 74, 0.12);
+        border-radius: 4px;
+        box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.4);
+        overflow: hidden;
+        padding: 0;
+      }
 
-#inv-player-canvas {
-  display: block;
-  width: 100%;
-  height: 100%;
-  image-rendering: pixelated;
-}
+      #inv-player-canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+        image-rendering: pixelated;
+      }
 
-/* Crafting area */
-.inv-craft-area {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-}
+      /* Crafting area */
+      .inv-craft-area {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 2px;
+      }
 
-.inv-craft-label {
-  font-family: 'VT323', 'Courier New', monospace;
-  font-size: 13px;
-  color: rgba(184,142,74,0.5);
-  letter-spacing: 1px;
-  text-transform: uppercase;
-  margin-bottom: 4px;
-}
+      .inv-craft-label {
+        font-family: 'VT323', 'Courier New', monospace;
+        font-size: 13px;
+        color: rgba(184, 142, 74, 0.5);
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        margin-bottom: 4px;
+      }
 
-.inv-craft-row {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
+      .inv-craft-row {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+      }
 
-.inv-craft-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 52px);
-  grid-template-rows:    repeat(2, 52px);
-  gap: 4px;
-}
+      .inv-craft-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 52px);
+        grid-template-rows: repeat(2, 52px);
+        gap: 4px;
+      }
 
-.inv-craft-arrow {
-  font-size: 22px;
-  color: rgba(184,142,74,0.5);
-  text-shadow: 0 0 8px rgba(184,142,74,0.2);
-  padding: 0 6px;
-}
+      .inv-craft-arrow {
+        font-size: 22px;
+        color: rgba(184, 142, 74, 0.5);
+        text-shadow: 0 0 8px rgba(184, 142, 74, 0.2);
+        padding: 0 6px;
+      }
 
-/* Armor slot icons — empty state shows a dim icon hint */
-.inv-slot-armor-icon {
-  position: absolute;
-  inset: 6px;
-  opacity: 0.20;
-  background-size: contain;
-  background-repeat: no-repeat;
-  background-position: center;
-}
-.inv-slot-armor-icon.helmet   { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='2' y='3' width='12' height='8' fill='%23555'/%3E%3Crect x='1' y='4' width='2' height='6' fill='%23555'/%3E%3Crect x='13' y='4' width='2' height='6' fill='%23555'/%3E%3C/svg%3E"); }
-.inv-slot-armor-icon.chest    { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='4' y='1' width='8' height='4' fill='%23555'/%3E%3Crect x='1' y='5' width='14' height='9' fill='%23555'/%3E%3Crect x='1' y='5' width='4' height='9' fill='%23666'/%3E%3Crect x='11' y='5' width='4' height='9' fill='%23666'/%3E%3C/svg%3E"); }
-.inv-slot-armor-icon.leggings { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='1' y='1' width='14' height='4' fill='%23555'/%3E%3Crect x='1' y='5' width='6' height='10' fill='%23555'/%3E%3Crect x='9' y='5' width='6' height='10' fill='%23555'/%3E%3C/svg%3E"); }
-.inv-slot-armor-icon.boots    { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='2' y='1' width='5' height='9' fill='%23555'/%3E%3Crect x='9' y='1' width='5' height='9' fill='%23555'/%3E%3Crect x='1' y='10' width='7' height='4' fill='%23555'/%3E%3Crect x='8' y='10' width='7' height='4' fill='%23555'/%3E%3C/svg%3E"); }
+      /* Armor slot icons — empty state shows a dim icon hint */
+      .inv-slot-armor-icon {
+        position: absolute;
+        inset: 6px;
+        opacity: 0.2;
+        background-size: contain;
+        background-repeat: no-repeat;
+        background-position: center;
+      }
+      .inv-slot-armor-icon.helmet {
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='2' y='3' width='12' height='8' fill='%23555'/%3E%3Crect x='1' y='4' width='2' height='6' fill='%23555'/%3E%3Crect x='13' y='4' width='2' height='6' fill='%23555'/%3E%3C/svg%3E");
+      }
+      .inv-slot-armor-icon.chest {
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='4' y='1' width='8' height='4' fill='%23555'/%3E%3Crect x='1' y='5' width='14' height='9' fill='%23555'/%3E%3Crect x='1' y='5' width='4' height='9' fill='%23666'/%3E%3Crect x='11' y='5' width='4' height='9' fill='%23666'/%3E%3C/svg%3E");
+      }
+      .inv-slot-armor-icon.leggings {
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='1' y='1' width='14' height='4' fill='%23555'/%3E%3Crect x='1' y='5' width='6' height='10' fill='%23555'/%3E%3Crect x='9' y='5' width='6' height='10' fill='%23555'/%3E%3C/svg%3E");
+      }
+      .inv-slot-armor-icon.boots {
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='2' y='1' width='5' height='9' fill='%23555'/%3E%3Crect x='9' y='1' width='5' height='9' fill='%23555'/%3E%3Crect x='1' y='10' width='7' height='4' fill='%23555'/%3E%3Crect x='8' y='10' width='7' height='4' fill='%23555'/%3E%3C/svg%3E");
+      }
 
-/* ── Generic slot — Steampunk ────────────────────────────────────────────── */
-.inv-slot {
-  width: 52px;
-  height: 52px;
-  background: rgba(0,0,0,0.3);
-  border: 1px solid rgba(184,142,74,0.1);
-  border-radius: 3px;
-  position: relative;
-  cursor: pointer;
-  flex-shrink: 0;
-  transition: all 0.12s ease;
-}
+      /* ── Generic slot — Steampunk ────────────────────────────────────────────── */
+      .inv-slot {
+        width: 52px;
+        height: 52px;
+        background: rgba(0, 0, 0, 0.3);
+        border: 1px solid rgba(184, 142, 74, 0.1);
+        border-radius: 3px;
+        position: relative;
+        cursor: pointer;
+        flex-shrink: 0;
+        transition: all 0.12s ease;
+      }
 
-.inv-slot:hover {
-  background: rgba(255,255,255,0.12);
-  border-color: rgba(184,142,74,0.45);
-  box-shadow: 0 0 10px rgba(184,142,74,0.25), inset 0 0 6px rgba(255,255,255,0.06);
-}
+      .inv-slot:hover {
+        background: rgba(255, 255, 255, 0.12);
+        border-color: rgba(184, 142, 74, 0.45);
+        box-shadow:
+          0 0 10px rgba(184, 142, 74, 0.25),
+          inset 0 0 6px rgba(255, 255, 255, 0.06);
+      }
 
-/* Active hotbar slot in the inventory panel */
-.inv-slot--active {
-  background: rgba(184,142,74,0.06);
-  border: 1px solid rgba(184,142,74,0.5);
-  box-shadow: 0 0 10px rgba(184,142,74,0.2);
-}
-.inv-slot--active:hover {
-  background: rgba(184,142,74,0.12);
-}
+      /* ── Result slot ─────────────────────────────────────────────────────────── */
+      .inv-slot--result {
+        width: 60px;
+        height: 60px;
+        background: rgba(0, 0, 0, 0.25);
+        border: 1px solid rgba(184, 142, 74, 0.12);
+        border-radius: 4px;
+        cursor: default;
+        transition: all 0.15s ease;
+      }
+      .inv-slot--result:hover {
+        background: rgba(0, 0, 0, 0.25);
+      }
 
-/* ── Result slot ─────────────────────────────────────────────────────────── */
-.inv-slot--result {
-  width: 60px;
-  height: 60px;
-  background: rgba(0,0,0,0.25);
-  border: 1px solid rgba(184,142,74,0.12);
-  border-radius: 4px;
-  cursor: default;
-  transition: all 0.15s ease;
-}
-.inv-slot--result:hover {
-  background: rgba(0,0,0,0.25);
-}
-.inv-slot--result.inv-slot--has-result {
-  background: rgba(184,142,74,0.06);
-  border-color: rgba(184,142,74,0.4);
-  cursor: pointer;
-  animation: result-glow 2s ease-in-out infinite alternate;
-}
-.inv-slot--result.inv-slot--has-result:hover {
-  background: rgba(184,142,74,0.12);
-}
-@keyframes result-glow {
-  from { box-shadow: 0 0 4px rgba(184,142,74,0.2); }
-  to   { box-shadow: 0 0 14px rgba(184,142,74,0.5), 0 0 0 1px rgba(184,142,74,0.3); }
-}
+      /* ── Stack count badges ──────────────────────────────────────────────────── */
+      .inv-slot {
+        position: relative;
+      }
+      .inv-count {
+        position: absolute;
+        bottom: 1px;
+        right: 2px;
+        font-family: var(--font);
+        font-size: 14px;
+        line-height: 1;
+        color: #fff;
+        text-shadow:
+          1px 1px 0 #000,
+          -1px -1px 0 #000,
+          1px -1px 0 #000,
+          -1px 1px 0 #000;
+        pointer-events: none;
+        z-index: 2;
+      }
+      .block-preview {
+        position: relative;
+      }
+      .hb-count {
+        position: absolute;
+        bottom: 0;
+        right: 1px;
+        font-family: var(--font);
+        font-size: 14px;
+        line-height: 1;
+        color: #fff;
+        text-shadow:
+          1px 1px 0 #000,
+          -1px -1px 0 #000,
+          1px -1px 0 #000,
+          -1px 1px 0 #000;
+        pointer-events: none;
+        z-index: 2;
+      }
 
-/* ── Item icon inside a slot ─────────────────────────────────────────────── */
-.inv-item-icon {
-  position: absolute;
-  inset: 1px;
-  width: calc(100% - 2px);
-  height: calc(100% - 2px);
-  image-rendering: pixelated;
-  display: block;
-  pointer-events: none;
-  transition: filter 0.10s ease;
-}
-.inv-slot:hover .inv-item-icon { filter: brightness(1.18); }
+      /* ── Storage grid (3×9) ──────────────────────────────────────────────────── */
+      .inv-grid-storage {
+        display: grid;
+        grid-template-columns: repeat(9, 52px);
+        grid-template-rows: repeat(3, 52px);
+        gap: 4px;
+        margin-bottom: 4px;
+      }
 
-/* ── Stack count badges ──────────────────────────────────────────────────── */
-.inv-slot { position: relative; }
-.inv-count {
-  position: absolute;
-  bottom: 1px; right: 2px;
-  font-family: var(--font);
-  font-size: 14px;
-  line-height: 1;
-  color: #fff;
-  text-shadow: 1px 1px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000;
-  pointer-events: none;
-  z-index: 2;
-}
-.block-preview { position: relative; }
-.hb-count {
-  position: absolute;
-  bottom: 0; right: 1px;
-  font-family: var(--font);
-  font-size: 14px;
-  line-height: 1;
-  color: #fff;
-  text-shadow: 1px 1px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000;
-  pointer-events: none;
-  z-index: 2;
-}
+      /* ── Hotbar row in panel (1×9), separated by a subtle line ──────────────── */
+      .inv-grid-hotbar {
+        display: grid;
+        grid-template-columns: repeat(9, 52px);
+        gap: 4px;
+        margin-top: 6px;
+        padding-top: 6px;
+        border-top: 1px solid rgba(184, 142, 74, 0.12);
+      }
 
-/* ── Storage grid (3×9) ──────────────────────────────────────────────────── */
-.inv-grid-storage {
-  display: grid;
-  grid-template-columns: repeat(9, 52px);
-  grid-template-rows:    repeat(3, 52px);
-  gap: 4px;
-  margin-bottom: 4px;
-}
+      /* ── Cursor item — floats over everything ────────────────────────────────── */
+      #inv-cursor {
+        position: fixed;
+        width: 48px;
+        height: 48px;
+        pointer-events: none;
+        z-index: 30;
+        display: none;
+        transform: scale(var(--scale));
+        filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.7));
+      }
 
-/* ── Hotbar row in panel (1×9), separated by a subtle line ──────────────── */
-.inv-grid-hotbar {
-  display: grid;
-  grid-template-columns: repeat(9, 52px);
-  gap: 4px;
-  margin-top: 6px;
-  padding-top: 6px;
-  border-top: 1px solid rgba(184,142,74,0.12);
-}
+      /* ── Tooltip — Steampunk ──────────────────────────────────────────────────── */
+      #inv-tooltip,
+      #ct-tooltip {
+        position: fixed;
+        background: rgba(13, 11, 15, 0.92);
+        border: 1px solid rgba(184, 142, 74, 0.35);
+        border-radius: 4px;
+        box-shadow:
+          0 4px 16px rgba(0, 0, 0, 0.7),
+          0 0 8px rgba(184, 142, 74, 0.1);
+        color: #e8d5a3;
+        font-family: 'VT323', 'Courier New', monospace;
+        font-size: 16px;
+        padding: 5px 12px;
+        pointer-events: none;
+        z-index: 31;
+        display: none;
+        white-space: nowrap;
+      }
 
-/* ── Cursor item — floats over everything ────────────────────────────────── */
-#inv-cursor {
-  position: fixed;
-  width: 48px;
-  height: 48px;
-  pointer-events: none;
-  z-index: 30;
-  display: none;
-  transform: scale(var(--scale));
-  filter: drop-shadow(0 3px 8px rgba(0,0,0,0.7));
-}
-
-/* ── Tooltip — Steampunk ──────────────────────────────────────────────────── */
-#inv-tooltip, #ct-tooltip {
-  position: fixed;
-  background: rgba(13,11,15,0.92);
-  border: 1px solid rgba(184,142,74,0.35);
-  border-radius: 4px;
-  box-shadow: 0 4px 16px rgba(0,0,0,0.7), 0 0 8px rgba(184,142,74,0.1);
-  color: #e8d5a3;
-  font-family: 'VT323', 'Courier New', monospace;
-  font-size: 16px;
-  padding: 5px 12px;
-  pointer-events: none;
-  z-index: 31;
-  display: none;
-  white-space: nowrap;
-}
-
-/* ══════════════════════════════════════════════════════════════════════════════
+      /* ══════════════════════════════════════════════════════════════════════════════
    CRAFTING TABLE UI
    ══════════════════════════════════════════════════════════════════════════ */
 
-#screen-crafting-table, #screen-chest, #screen-furnace { background: rgba(0,0,0,0.7); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); z-index: 20; cursor: default; }
+      #screen-crafting-table,
+      #screen-chest,
+      #screen-furnace {
+        background: rgba(0, 0, 0, 0.7);
+        backdrop-filter: blur(6px);
+        -webkit-backdrop-filter: blur(6px);
+        z-index: 20;
+        cursor: default;
+      }
 
-.furnace-layout { display: flex; align-items: center; gap: 12px; justify-content: center; padding: 12px; }
-.furnace-arrows { display: flex; flex-direction: column; gap: 4px; }
-.furnace-bar { width: 40px; height: 8px; background: #333; border-radius: 2px; position: relative; --bar-width: 0%; }
-.furnace-bar::after { content: ''; position: absolute; left: 0; top: 0; height: 100%; background: #f90; border-radius: 2px; width: var(--bar-width); transition: width 0.2s; }
-.furnace-bar--glow::after { box-shadow: 0 0 6px 2px rgba(255,153,0,0.7); animation: furnace-pulse 1s ease-in-out infinite; }
-@keyframes furnace-pulse { 0%,100%{ box-shadow:0 0 4px 1px rgba(255,153,0,0.5); } 50%{ box-shadow:0 0 10px 4px rgba(255,153,0,0.9); } }
+      .furnace-layout {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        justify-content: center;
+        padding: 12px;
+      }
+      .furnace-arrows {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .furnace-bar {
+        width: 40px;
+        height: 8px;
+        background: #333;
+        border-radius: 2px;
+        position: relative;
+        --bar-width: 0%;
+      }
+      .furnace-bar::after {
+        content: '';
+        position: absolute;
+        left: 0;
+        top: 0;
+        height: 100%;
+        background: #f90;
+        border-radius: 2px;
+        width: var(--bar-width);
+        transition: width 0.2s;
+      }
+      .furnace-bar--glow::after {
+        box-shadow: 0 0 6px 2px rgba(255, 153, 0, 0.7);
+        animation: furnace-pulse 1s ease-in-out infinite;
+      }
+      @keyframes furnace-pulse {
+        0%,
+        100% {
+          box-shadow: 0 0 4px 1px rgba(255, 153, 0, 0.5);
+        }
+        50% {
+          box-shadow: 0 0 10px 4px rgba(255, 153, 0, 0.9);
+        }
+      }
 
-.ct-panel {
-  background: rgba(255,255,255,0.03);
-  border: 1px solid rgba(184,142,74,0.2);
-  border-radius: 8px;
-  padding: 16px 18px;
-  box-shadow:
-    0 8px 32px rgba(0,0,0,0.6),
-    inset 0 1px 0 rgba(255,255,255,0.04);
-  font-family: 'VT323', 'Courier New', monospace;
-  user-select: none;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-  transform: scale(var(--scale));
-  animation: inv-enter 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
+      .ct-panel {
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid rgba(184, 142, 74, 0.2);
+        border-radius: 8px;
+        padding: 16px 18px;
+        box-shadow:
+          0 8px 32px rgba(0, 0, 0, 0.6),
+          inset 0 1px 0 rgba(255, 255, 255, 0.04);
+        font-family: 'VT323', 'Courier New', monospace;
+        user-select: none;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+        transform: scale(var(--scale));
+        animation: inv-enter 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+      }
 
-.ct-title {
-  font-family: 'VT323', 'Courier New', monospace;
-  font-size: 18px;
-  color: rgba(184,142,74,0.6);
-  letter-spacing: 2px;
-  text-transform: uppercase;
-  align-self: flex-start;
-}
+      .ct-title {
+        font-family: 'VT323', 'Courier New', monospace;
+        font-size: 18px;
+        color: rgba(184, 142, 74, 0.6);
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        align-self: flex-start;
+      }
 
-.ct-body {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
+      .ct-body {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
 
-.ct-left { display: flex; flex-direction: column; gap: 4px; }
+      .ct-left {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
 
-.ct-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 52px);
-  grid-template-rows:    repeat(3, 52px);
-  gap: 4px;
-}
+      .ct-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 52px);
+        grid-template-rows: repeat(3, 52px);
+        gap: 4px;
+      }
 
-.ct-arrow {
-  font-size: 24px;
-  color: rgba(184,142,74,0.5);
-  text-shadow: 0 0 8px rgba(184,142,74,0.2);
-  padding: 0 8px;
-}
+      .ct-arrow {
+        font-size: 24px;
+        color: rgba(184, 142, 74, 0.5);
+        text-shadow: 0 0 8px rgba(184, 142, 74, 0.2);
+        padding: 0 8px;
+      }
 
-.ct-hint {
-  font-family: 'VT323', 'Courier New', monospace;
-  font-size: 13px;
-  color: rgba(184,142,74,0.35);
-  letter-spacing: 1px;
-}
+      .ct-hint {
+        font-family: 'VT323', 'Courier New', monospace;
+        font-size: 13px;
+        color: rgba(184, 142, 74, 0.35);
+        letter-spacing: 1px;
+      }
 
-.ct-cursor-el {
-  position: fixed;
-  width: 48px; height: 48px;
-  pointer-events: none;
-  z-index: 30;
-  display: none;
-  transform: scale(var(--scale));
-  filter: drop-shadow(0 3px 8px rgba(0,0,0,0.7));
-}
+      .ct-cursor-el {
+        position: fixed;
+        width: 48px;
+        height: 48px;
+        pointer-events: none;
+        z-index: 30;
+        display: none;
+        transform: scale(var(--scale));
+        filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.7));
+      }
 
-/* ══════════════════════════════════════════════════════════════════════════════
+      /* ══════════════════════════════════════════════════════════════════════════════
    ENCHANTING TABLE UI
    ══════════════════════════════════════════════════════════════════════════ */
 
-#screen-enchant { background: rgba(0,0,0,0.7); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); z-index: 20; cursor: default; }
+      #screen-enchant {
+        background: rgba(0, 0, 0, 0.7);
+        backdrop-filter: blur(6px);
+        -webkit-backdrop-filter: blur(6px);
+        z-index: 20;
+        cursor: default;
+      }
 
-.enchant-body {
-  display: flex;
-  align-items: flex-start;
-  gap: 16px;
-  margin-bottom: 8px;
-}
-.enchant-left { display: flex; flex-direction: column; gap: 4px; align-items: center; }
-.enchant-right { display: flex; flex-direction: column; gap: 4px; flex: 1; }
-.enchant-options-list { display: flex; flex-direction: column; gap: 4px; }
-.enchant-option {
-  display: flex; justify-content: space-between; align-items: center;
-  padding: 6px 12px;
-  background: rgba(0,0,0,0.35);
-  border: 1px solid rgba(184,142,74,0.12);
-  border-radius: 3px;
-  cursor: pointer;
-  min-width: 220px;
-  font-family: 'VT323', 'Courier New', monospace;
-  transition: all 0.12s ease;
-}
-.enchant-option:hover {
-  background: rgba(255,255,255,0.08);
-  border-color: rgba(184,142,74,0.35);
-}
-.enchant-option.enchant-available {
-  border-color: rgba(128,255,32,0.35);
-  box-shadow: 0 0 6px rgba(128,255,32,0.15);
-}
-.enchant-option.enchant-available:hover {
-  background: rgba(128,255,32,0.08);
-  border-color: rgba(128,255,32,0.6);
-}
-.enchant-name { color: #c8a0ff; font-size: 16px; text-shadow: 0 0 6px rgba(200,160,255,0.3); }
-.enchant-cost { color: #80ff20; font-size: 14px; }
-.enchant-empty { color: rgba(184,142,74,0.3); font-size: 14px; }
+      .enchant-body {
+        display: flex;
+        align-items: flex-start;
+        gap: 16px;
+        margin-bottom: 8px;
+      }
+      .enchant-left {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        align-items: center;
+      }
+      .enchant-right {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        flex: 1;
+      }
+      .enchant-options-list {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .enchant-option {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 6px 12px;
+        background: rgba(0, 0, 0, 0.35);
+        border: 1px solid rgba(184, 142, 74, 0.12);
+        border-radius: 3px;
+        cursor: pointer;
+        min-width: 220px;
+        font-family: 'VT323', 'Courier New', monospace;
+        transition: all 0.12s ease;
+      }
+      .enchant-option:hover {
+        background: rgba(255, 255, 255, 0.08);
+        border-color: rgba(184, 142, 74, 0.35);
+      }
+      .enchant-option.enchant-available {
+        border-color: rgba(128, 255, 32, 0.35);
+        box-shadow: 0 0 6px rgba(128, 255, 32, 0.15);
+      }
+      .enchant-option.enchant-available:hover {
+        background: rgba(128, 255, 32, 0.08);
+        border-color: rgba(128, 255, 32, 0.6);
+      }
+      .enchant-name {
+        color: #c8a0ff;
+        font-size: 16px;
+        text-shadow: 0 0 6px rgba(200, 160, 255, 0.3);
+      }
+      .enchant-cost {
+        color: #80ff20;
+        font-size: 14px;
+      }
+      .enchant-empty {
+        color: rgba(184, 142, 74, 0.3);
+        font-size: 14px;
+      }
 
-/* ══════════════════════════════════════════════════════════════════════════════
+      /* ══════════════════════════════════════════════════════════════════════════════
    TRADE UI
    ══════════════════════════════════════════════════════════════════════════ */
-#screen-trade { background: rgba(0,0,0,0.7); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); z-index: 20; cursor: default; }
-.trade-title { font-size: 18px; color: rgba(184,142,74,0.6); letter-spacing: 2px; text-transform: uppercase; align-self: flex-start; font-family: 'VT323', 'Courier New', monospace; }
-.trade-body { display: flex; gap: 16px; align-items: flex-start; margin-bottom: 8px; }
-.trade-offers { display: flex; flex-direction: column; gap: 4px; max-height: 220px; overflow-y: auto; min-width: 220px; }
-.trade-offer {
-  display: flex; align-items: center; gap: 6px;
-  padding: 6px 10px; background: rgba(0,0,0,0.35);
-  border: 1px solid rgba(184,142,74,0.12); border-radius: 3px;
-  cursor: pointer; font-family: 'VT323', 'Courier New', monospace;
-  font-size: 15px; color: #ddd; transition: all 0.12s ease;
-}
-.trade-offer:hover { background: rgba(255,255,255,0.08); border-color: rgba(184,142,74,0.35); }
-.trade-offer.trade-selected { border-color: rgba(128,255,32,0.5); box-shadow: 0 0 6px rgba(128,255,32,0.15); background: rgba(128,255,32,0.06); }
-.trade-offer-icon { width: 24px; height: 24px; image-rendering: pixelated; }
-.trade-offer-arrow { color: rgba(184,142,74,0.5); margin: 0 2px; }
-.trade-slots { display: flex; align-items: center; gap: 12px; justify-content: center; padding: 8px; }
-.trade-arrow { font-size: 24px; color: rgba(184,142,74,0.5); text-shadow: 0 0 8px rgba(184,142,74,0.2); padding: 0 8px; }
-  </style>
-  <link rel="stylesheet" href="/src/ui/styles/menu.css">
-</head>
-<body>
+      #screen-trade {
+        background: rgba(0, 0, 0, 0.7);
+        backdrop-filter: blur(6px);
+        -webkit-backdrop-filter: blur(6px);
+        z-index: 20;
+        cursor: default;
+      }
+      .trade-title {
+        font-size: 18px;
+        color: rgba(184, 142, 74, 0.6);
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        align-self: flex-start;
+        font-family: 'VT323', 'Courier New', monospace;
+      }
+      .trade-body {
+        display: flex;
+        gap: 16px;
+        align-items: flex-start;
+        margin-bottom: 8px;
+      }
+      .trade-offers {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        max-height: 220px;
+        overflow-y: auto;
+        min-width: 220px;
+      }
+      .trade-offer {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 10px;
+        background: rgba(0, 0, 0, 0.35);
+        border: 1px solid rgba(184, 142, 74, 0.12);
+        border-radius: 3px;
+        cursor: pointer;
+        font-family: 'VT323', 'Courier New', monospace;
+        font-size: 15px;
+        color: #ddd;
+        transition: all 0.12s ease;
+      }
+      .trade-offer:hover {
+        background: rgba(255, 255, 255, 0.08);
+        border-color: rgba(184, 142, 74, 0.35);
+      }
+      .trade-offer.trade-selected {
+        border-color: rgba(128, 255, 32, 0.5);
+        box-shadow: 0 0 6px rgba(128, 255, 32, 0.15);
+        background: rgba(128, 255, 32, 0.06);
+      }
+      .trade-offer-icon {
+        width: 24px;
+        height: 24px;
+        image-rendering: pixelated;
+      }
+      .trade-offer-arrow {
+        color: rgba(184, 142, 74, 0.5);
+        margin: 0 2px;
+      }
+      .trade-slots {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        justify-content: center;
+        padding: 8px;
+      }
+      .trade-arrow {
+        font-size: 24px;
+        color: rgba(184, 142, 74, 0.5);
+        text-shadow: 0 0 8px rgba(184, 142, 74, 0.2);
+        padding: 0 8px;
+      }
+    </style>
+    <link rel="stylesheet" href="/src/ui/styles/menu.css" />
+  </head>
+  <body>
+    <canvas id="canvas"></canvas>
 
-<canvas id="canvas"></canvas>
+    <div id="version-text"></div>
+    <div id="copyright-text">© 2026 TomCraft</div>
 
-<div id="version-text">TomCraft Alpha 1.7.0</div>
-<div id="copyright-text">© 2026 TomCraft</div>
-
-<!-- ════════════════════════════════════════════════════════════════════════════
+    <!-- ════════════════════════════════════════════════════════════════════════════
      LOADING SCREEN
      ════════════════════════════════════════════════════════════════════════ -->
-<div id="screen-loading" class="overlay hidden sp-screen sp-screen--loading">
-  <div class="sp-loading-logo">TOMCRAFT</div>
-  <div class="sp-loading-world" id="loading-world-name"></div>
-  <div class="sp-loading-bar">
-    <div class="sp-loading-fill" id="loading-bar-fill"></div>
-  </div>
-  <div class="sp-loading-progress" id="loading-progress">0 %</div>
-  <div class="sp-loading-tip" id="loading-tip">Génération du terrain...</div>
-</div>
+    <div id="screen-loading" class="overlay hidden sp-screen sp-screen--loading">
+      <div class="sp-loading-logo">TOMCRAFT</div>
+      <div class="sp-loading-world" id="loading-world-name"></div>
+      <div class="sp-loading-bar">
+        <div class="sp-loading-fill" id="loading-bar-fill"></div>
+      </div>
+      <div class="sp-loading-progress" id="loading-progress">0 %</div>
+      <div class="sp-loading-tip" id="loading-tip">Génération du terrain...</div>
+    </div>
 
-<!-- ════════════════════════════════════════════════════════════════════════════
+    <!-- ════════════════════════════════════════════════════════════════════════════
      MAIN MENU
      ════════════════════════════════════════════════════════════════════════ -->
-<div id="screen-main" class="overlay sp-screen">
-  <div class="sp-decor-gear sp-decor-gear--tl"></div>
-  <div class="sp-decor-gear sp-decor-gear--br"></div>
-  <div class="sp-decor-pipe sp-decor-pipe--left"></div>
-  <div class="sp-decor-pipe sp-decor-pipe--right"></div>
-  <div class="sp-scanlines"></div>
+    <div id="screen-main" class="overlay sp-screen">
+      <div class="sp-decor-gear sp-decor-gear--tl"></div>
+      <div class="sp-decor-gear sp-decor-gear--br"></div>
+      <div class="sp-decor-pipe sp-decor-pipe--left"></div>
+      <div class="sp-decor-pipe sp-decor-pipe--right"></div>
+      <div class="sp-scanlines"></div>
 
-  <div class="sp-main-layout">
-    <div class="sp-title-block">
-      <h1 class="sp-title">TOMCRAFT</h1>
-      <div class="sp-splash" id="splash-text">Fait avec des cubes !</div>
-    </div>
+      <div class="sp-main-layout">
+        <div class="sp-title-block">
+          <h1 class="sp-title">TOMCRAFT</h1>
+          <div class="sp-splash" id="splash-text">Fait avec des cubes !</div>
+        </div>
 
-    <div class="sp-main-buttons">
-      <button id="btn-play" class="sp-btn sp-btn-primary sp-btn-wide sp-btn-big">▸ JOUER</button>
-      <button id="btn-multiplayer" class="sp-btn sp-btn-primary sp-btn-wide sp-btn-big">🌐 MULTIJOUEUR</button>
-      <div class="sp-btn-row">
-        <button id="btn-main-settings" class="sp-btn sp-btn-secondary sp-btn-big">⚙ OPTIONS</button>
-        <button id="btn-quit-game" class="sp-btn sp-btn-secondary sp-btn-big">QUITTER</button>
+        <div class="sp-main-buttons">
+          <button id="btn-play" class="sp-btn sp-btn-primary sp-btn-wide sp-btn-big">
+            ▸ JOUER
+          </button>
+          <button id="btn-multiplayer" class="sp-btn sp-btn-primary sp-btn-wide sp-btn-big">
+            🌐 MULTIJOUEUR
+          </button>
+          <div class="sp-btn-row">
+            <button id="btn-main-settings" class="sp-btn sp-btn-secondary sp-btn-big">
+              ⚙ OPTIONS
+            </button>
+            <button id="btn-quit-game" class="sp-btn sp-btn-secondary sp-btn-big">QUITTER</button>
+          </div>
+        </div>
+
+        <div class="sp-version"></div>
       </div>
     </div>
 
-    <div class="sp-version">v0.1.0</div>
-  </div>
-</div>
-
-<!-- ════════════════════════════════════════════════════════════════════════════
+    <!-- ════════════════════════════════════════════════════════════════════════════
      QUIT / FAREWELL
      ════════════════════════════════════════════════════════════════════════ -->
-<div id="screen-quit" class="overlay hidden sp-screen">
-  <div class="sp-scanlines"></div>
-  <div class="sp-panel sp-panel--narrow">
-    <div class="sp-heading" style="color:var(--sp-brass-bright);font-size:28px;">À bientôt !</div>
-    <p style="font-family:var(--sp-font);font-size:16px;color:var(--sp-brass-light);margin-bottom:4px;">Merci d'avoir joué à TomCraft.</p>
-    <p style="font-family:var(--sp-font);font-size:14px;color:var(--sp-text-muted);margin-bottom:18px;">Curieux de voir ce que fait le développeur ?</p>
-    <a href="https://tombp.fr" target="_blank" rel="noopener noreferrer" class="sp-btn sp-btn-primary sp-btn-wide" style="text-decoration:none;display:flex;align-items:center;justify-content:center;">
-      ✦ tombp.fr ✦
-    </a>
-    <button id="btn-back-from-quit" class="sp-btn sp-btn-secondary sp-btn-wide" style="margin-top:8px;">← RETOUR</button>
-  </div>
-</div>
+    <div id="screen-quit" class="overlay hidden sp-screen">
+      <div class="sp-scanlines"></div>
+      <div class="sp-panel sp-panel--narrow">
+        <div class="sp-heading" style="color: var(--sp-brass-bright); font-size: 28px">
+          À bientôt !
+        </div>
+        <p
+          style="
+            font-family: var(--sp-font);
+            font-size: 16px;
+            color: var(--sp-brass-light);
+            margin-bottom: 4px;
+          "
+        >
+          Merci d'avoir joué à TomCraft.
+        </p>
+        <p
+          style="
+            font-family: var(--sp-font);
+            font-size: 14px;
+            color: var(--sp-text-muted);
+            margin-bottom: 18px;
+          "
+        >
+          Curieux de voir ce que fait le développeur ?
+        </p>
+        <a
+          href="https://tombp.fr"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="sp-btn sp-btn-primary sp-btn-wide"
+          style="text-decoration: none; display: flex; align-items: center; justify-content: center"
+        >
+          ✦ tombp.fr ✦
+        </a>
+        <button
+          id="btn-back-from-quit"
+          class="sp-btn sp-btn-secondary sp-btn-wide"
+          style="margin-top: 8px"
+        >
+          ← RETOUR
+        </button>
+      </div>
+    </div>
 
-<!-- ════════════════════════════════════════════════════════════════════════════
+    <!-- ════════════════════════════════════════════════════════════════════════════
      WORLD SELECT
      ════════════════════════════════════════════════════════════════════════ -->
-<div id="screen-world-select" class="overlay hidden sp-screen">
-  <div class="sp-scanlines"></div>
-  <div class="sp-panel sp-panel--narrow">
-    <div class="sp-heading">SÉLECTION DU MONDE</div>
+    <div id="screen-world-select" class="overlay hidden sp-screen">
+      <div class="sp-scanlines"></div>
+      <div class="sp-panel sp-panel--narrow">
+        <div class="sp-heading">SÉLECTION DU MONDE</div>
 
-    <div id="world-list-empty" class="sp-world-empty hidden">Aucun monde sauvegardé</div>
-    <div id="world-list" class="sp-world-list"></div>
+        <div id="world-list-empty" class="sp-world-empty hidden">Aucun monde sauvegardé</div>
+        <div id="world-list" class="sp-world-list"></div>
 
-    <button id="btn-delete-all-worlds" class="sp-btn sp-btn-danger sp-btn-wide hidden">TOUT EFFACER</button>
-    <button id="btn-new-world" class="sp-btn sp-btn-secondary sp-btn-wide">+ NOUVEAU MONDE</button>
-    <button id="btn-back-from-select" class="sp-btn sp-btn-secondary sp-btn-wide" style="margin-top:8px;">← RETOUR</button>
-  </div>
-</div>
+        <button id="btn-delete-all-worlds" class="sp-btn sp-btn-danger sp-btn-wide hidden">
+          TOUT EFFACER
+        </button>
+        <button id="btn-new-world" class="sp-btn sp-btn-secondary sp-btn-wide">
+          + NOUVEAU MONDE
+        </button>
+        <button
+          id="btn-back-from-select"
+          class="sp-btn sp-btn-secondary sp-btn-wide"
+          style="margin-top: 8px"
+        >
+          ← RETOUR
+        </button>
+      </div>
+    </div>
 
-<!-- ════════════════════════════════════════════════════════════════════════════
+    <!-- ════════════════════════════════════════════════════════════════════════════
      CREATE WORLD
      ════════════════════════════════════════════════════════════════════════ -->
-<div id="screen-create-world" class="overlay hidden sp-screen">
-  <div class="sp-scanlines"></div>
-  <div class="sp-create-layout">
-    <div class="sp-create-preview">
-      <canvas id="create-block-canvas" width="300" height="300"></canvas>
-      <div class="sp-preview-label">APERÇU DU MONDE</div>
-      <div class="sp-preview-seed" id="preview-seed-display">Seed : aléatoire</div>
-    </div>
+    <div id="screen-create-world" class="overlay hidden sp-screen">
+      <div class="sp-scanlines"></div>
+      <div class="sp-create-layout">
+        <div class="sp-create-preview">
+          <canvas id="create-block-canvas" width="300" height="300"></canvas>
+          <div class="sp-preview-label">APERÇU DU MONDE</div>
+          <div class="sp-preview-seed" id="preview-seed-display">Seed : aléatoire</div>
+        </div>
 
-    <div class="sp-create-form">
-      <div class="sp-heading">NOUVEAU MONDE</div>
+        <div class="sp-create-form">
+          <div class="sp-heading">NOUVEAU MONDE</div>
 
-      <div class="sp-field">
-        <label class="sp-label">NOM DU MONDE</label>
-        <input type="text" id="setting-world-name" class="sp-input" maxlength="32" placeholder="Mon monde" />
-      </div>
+          <div class="sp-field">
+            <label class="sp-label">NOM DU MONDE</label>
+            <input
+              type="text"
+              id="setting-world-name"
+              class="sp-input"
+              maxlength="32"
+              placeholder="Mon monde"
+            />
+          </div>
 
-      <div class="sp-field">
-        <label class="sp-label">SEED</label>
-        <input type="text" id="setting-seed" class="sp-input" placeholder="Aléatoire..." />
-      </div>
+          <div class="sp-field">
+            <label class="sp-label">SEED</label>
+            <input type="text" id="setting-seed" class="sp-input" placeholder="Aléatoire..." />
+          </div>
 
-      <div class="sp-field">
-        <label class="sp-label">MODE DE JEU</label>
-        <div class="sp-mode-row">
-          <button class="sp-mode-btn active" data-mode="survival">⚔ Survie</button>
-          <button class="sp-mode-btn" data-mode="creative">✦ Créatif</button>
+          <div class="sp-field">
+            <label class="sp-label">MODE DE JEU</label>
+            <div class="sp-mode-row">
+              <button class="sp-mode-btn active" data-mode="survival">⚔ Survie</button>
+              <button class="sp-mode-btn" data-mode="creative">✦ Créatif</button>
+            </div>
+          </div>
+
+          <button id="btn-create-world" class="sp-btn sp-btn-primary sp-btn-wide">
+            ⚡ CRÉER LE MONDE
+          </button>
+          <button id="btn-back-main" class="sp-btn sp-btn-secondary sp-btn-wide">← RETOUR</button>
         </div>
       </div>
-
-      <button id="btn-create-world" class="sp-btn sp-btn-primary sp-btn-wide">⚡ CRÉER LE MONDE</button>
-      <button id="btn-back-main" class="sp-btn sp-btn-secondary sp-btn-wide">← RETOUR</button>
     </div>
-  </div>
-</div>
 
-<!-- ════════════════════════════════════════════════════════════════════════════
+    <!-- ════════════════════════════════════════════════════════════════════════════
      OPTIONS
      ════════════════════════════════════════════════════════════════════════ -->
-<div id="screen-settings" class="overlay hidden sp-screen">
-  <div class="sp-scanlines"></div>
-  <div class="sp-settings-layout">
-    <nav class="sp-sidebar">
-      <div class="sp-sidebar-title">OPTIONS</div>
-      <button class="sp-sidebar-item active" data-cat="video"><span>⚙</span> Vidéo</button>
-      <button class="sp-sidebar-item" data-cat="graphics"><span>🎨</span> Graphismes</button>
-      <button class="sp-sidebar-item" data-cat="audio"><span>🔊</span> Audio</button>
-      <button class="sp-sidebar-item" data-cat="controls"><span>🎮</span> Contrôles</button>
-      <button class="sp-sidebar-item" data-cat="gameplay"><span>⚡</span> Gameplay</button>
-      <button class="sp-sidebar-item" data-cat="accessibility"><span>♿</span> Accessibilité</button>
-      <div class="sp-sidebar-spacer"></div>
-      <div class="sp-sidebar-done"><button id="btn-settings-back" class="sp-sidebar-item">✓ TERMINÉ</button></div>
-    </nav>
-
-    <div class="sp-settings-content">
-      <!-- Video -->
-      <div id="settings-video" class="sp-settings-page active">
-        <div class="sp-settings-cat-title">⚙ VIDÉO</div>
-        <div class="sp-slider-field">
-          <div class="sp-slider-header"><span class="sp-slider-label">Distance de rendu</span><span class="sp-slider-value" id="s-renderDistance-val">4</span></div>
-          <input type="range" class="sp-slider" min="2" max="16" value="4" step="1" data-key="renderDistance" />
-        </div>
-        <div class="sp-slider-field">
-          <div class="sp-slider-header"><span class="sp-slider-label">Champ de vision</span><span class="sp-slider-value" id="s-fov-val">75</span></div>
-          <input type="range" class="sp-slider" min="60" max="110" value="75" step="1" data-key="fov" />
-        </div>
-        <div class="sp-field">
-          <label class="sp-label">Limite FPS</label>
-          <div class="sp-btn-group" data-key="fpsLimit">
-            <button class="sp-btn-group-item" data-value="0">∞</button>
-            <button class="sp-btn-group-item" data-value="120">120</button>
-            <button class="sp-btn-group-item" data-value="60">60</button>
-            <button class="sp-btn-group-item" data-value="30">30</button>
+    <div id="screen-settings" class="overlay hidden sp-screen">
+      <div class="sp-scanlines"></div>
+      <div class="sp-settings-layout">
+        <nav class="sp-sidebar">
+          <div class="sp-sidebar-title">OPTIONS</div>
+          <button class="sp-sidebar-item active" data-cat="video"><span>⚙</span> Vidéo</button>
+          <button class="sp-sidebar-item" data-cat="graphics"><span>🎨</span> Graphismes</button>
+          <button class="sp-sidebar-item" data-cat="audio"><span>🔊</span> Audio</button>
+          <button class="sp-sidebar-item" data-cat="controls"><span>🎮</span> Contrôles</button>
+          <button class="sp-sidebar-item" data-cat="gameplay"><span>⚡</span> Gameplay</button>
+          <button class="sp-sidebar-item" data-cat="accessibility">
+            <span>♿</span> Accessibilité
+          </button>
+          <div class="sp-sidebar-spacer"></div>
+          <div class="sp-sidebar-done">
+            <button id="btn-settings-back" class="sp-sidebar-item">✓ TERMINÉ</button>
           </div>
-        </div>
-        <div class="sp-field">
-          <label class="sp-label">Qualité graphique</label>
-          <div class="sp-btn-group" data-key="graphicsQuality">
-            <button class="sp-btn-group-item" data-value="fast">Rapide</button>
-            <button class="sp-btn-group-item" data-value="fancy">Qualité</button>
+        </nav>
+
+        <div class="sp-settings-content">
+          <!-- Video -->
+          <div id="settings-video" class="sp-settings-page active">
+            <div class="sp-settings-cat-title">⚙ VIDÉO</div>
+            <div class="sp-slider-field">
+              <div class="sp-slider-header">
+                <span class="sp-slider-label">Distance de rendu</span
+                ><span class="sp-slider-value" id="s-renderDistance-val">4</span>
+              </div>
+              <input
+                type="range"
+                class="sp-slider"
+                min="2"
+                max="16"
+                value="4"
+                step="1"
+                data-key="renderDistance"
+              />
+            </div>
+            <div class="sp-slider-field">
+              <div class="sp-slider-header">
+                <span class="sp-slider-label">Champ de vision</span
+                ><span class="sp-slider-value" id="s-fov-val">75</span>
+              </div>
+              <input
+                type="range"
+                class="sp-slider"
+                min="60"
+                max="110"
+                value="75"
+                step="1"
+                data-key="fov"
+              />
+            </div>
+            <div class="sp-field">
+              <label class="sp-label">Limite FPS</label>
+              <div class="sp-btn-group" data-key="fpsLimit">
+                <button class="sp-btn-group-item" data-value="0">∞</button>
+                <button class="sp-btn-group-item" data-value="120">120</button>
+                <button class="sp-btn-group-item" data-value="60">60</button>
+                <button class="sp-btn-group-item" data-value="30">30</button>
+              </div>
+            </div>
+            <div class="sp-field">
+              <label class="sp-label">Qualité graphique</label>
+              <div class="sp-btn-group" data-key="graphicsQuality">
+                <button class="sp-btn-group-item" data-value="fast">Rapide</button>
+                <button class="sp-btn-group-item" data-value="fancy">Qualité</button>
+              </div>
+            </div>
+            <div class="sp-toggle-field">
+              <span class="sp-slider-label">Plein écran</span>
+              <button class="sp-toggle" data-key="fullscreen">
+                <span class="toggle-state">Non</span>
+              </button>
+            </div>
           </div>
-        </div>
-        <div class="sp-toggle-field">
-          <span class="sp-slider-label">Plein écran</span>
-          <button class="sp-toggle" data-key="fullscreen"><span class="toggle-state">Non</span></button>
-        </div>
-      </div>
 
-      <!-- Graphics -->
-      <div id="settings-graphics" class="sp-settings-page">
-        <div class="sp-settings-cat-title">🎨 GRAPHISMES</div>
-        <div class="sp-toggle-field">
-          <span class="sp-slider-label">Ombres</span>
-          <button class="sp-toggle" data-key="shadows"><span class="toggle-state">Oui</span></button>
-        </div>
-        <div class="sp-field">
-          <label class="sp-label">Particules</label>
-          <div class="sp-btn-group" data-key="particles">
-            <button class="sp-btn-group-item" data-value="all">Toutes</button>
-            <button class="sp-btn-group-item" data-value="decreased">Réduites</button>
-            <button class="sp-btn-group-item" data-value="minimal">Minimales</button>
+          <!-- Graphics -->
+          <div id="settings-graphics" class="sp-settings-page">
+            <div class="sp-settings-cat-title">🎨 GRAPHISMES</div>
+            <div class="sp-toggle-field">
+              <span class="sp-slider-label">Ombres</span>
+              <button class="sp-toggle" data-key="shadows">
+                <span class="toggle-state">Oui</span>
+              </button>
+            </div>
+            <div class="sp-field">
+              <label class="sp-label">Particules</label>
+              <div class="sp-btn-group" data-key="particles">
+                <button class="sp-btn-group-item" data-value="all">Toutes</button>
+                <button class="sp-btn-group-item" data-value="decreased">Réduites</button>
+                <button class="sp-btn-group-item" data-value="minimal">Minimales</button>
+              </div>
+            </div>
+            <div class="sp-toggle-field">
+              <span class="sp-slider-label">Effets ambiants</span>
+              <button class="sp-toggle" data-key="ambientEffects">
+                <span class="toggle-state">Oui</span>
+              </button>
+            </div>
+            <div class="sp-field">
+              <label class="sp-label">Distance de brouillard</label>
+              <div class="sp-btn-group" data-key="fogDistance">
+                <button class="sp-btn-group-item" data-value="near">Proche</button>
+                <button class="sp-btn-group-item" data-value="normal">Normal</button>
+                <button class="sp-btn-group-item" data-value="far">Loin</button>
+              </div>
+            </div>
           </div>
-        </div>
-        <div class="sp-toggle-field">
-          <span class="sp-slider-label">Effets ambiants</span>
-          <button class="sp-toggle" data-key="ambientEffects"><span class="toggle-state">Oui</span></button>
-        </div>
-        <div class="sp-field">
-          <label class="sp-label">Distance de brouillard</label>
-          <div class="sp-btn-group" data-key="fogDistance">
-            <button class="sp-btn-group-item" data-value="near">Proche</button>
-            <button class="sp-btn-group-item" data-value="normal">Normal</button>
-            <button class="sp-btn-group-item" data-value="far">Loin</button>
+
+          <!-- Audio -->
+          <div id="settings-audio" class="sp-settings-page">
+            <div class="sp-settings-cat-title">🔊 AUDIO</div>
+            <div class="sp-slider-field">
+              <div class="sp-slider-header">
+                <span class="sp-slider-label">Volume principal</span
+                ><span class="sp-slider-value" id="s-masterVolume-val">85</span>
+              </div>
+              <input
+                type="range"
+                class="sp-slider"
+                min="0"
+                max="100"
+                value="85"
+                step="1"
+                data-key="masterVolume"
+              />
+            </div>
+            <div class="sp-slider-field">
+              <div class="sp-slider-header">
+                <span class="sp-slider-label">Musique</span
+                ><span class="sp-slider-value" id="s-musicVolume-val">50</span>
+              </div>
+              <input
+                type="range"
+                class="sp-slider"
+                min="0"
+                max="100"
+                value="50"
+                step="1"
+                data-key="musicVolume"
+              />
+            </div>
+            <div class="sp-slider-field">
+              <div class="sp-slider-header">
+                <span class="sp-slider-label">Environnement</span
+                ><span class="sp-slider-value" id="s-environmentVolume-val">80</span>
+              </div>
+              <input
+                type="range"
+                class="sp-slider"
+                min="0"
+                max="100"
+                value="80"
+                step="1"
+                data-key="environmentVolume"
+              />
+            </div>
+            <div class="sp-slider-field">
+              <div class="sp-slider-header">
+                <span class="sp-slider-label">Sons d'interface</span
+                ><span class="sp-slider-value" id="s-uiVolume-val">100</span>
+              </div>
+              <input
+                type="range"
+                class="sp-slider"
+                min="0"
+                max="100"
+                value="100"
+                step="1"
+                data-key="uiVolume"
+              />
+            </div>
           </div>
-        </div>
-      </div>
 
-      <!-- Audio -->
-      <div id="settings-audio" class="sp-settings-page">
-        <div class="sp-settings-cat-title">🔊 AUDIO</div>
-        <div class="sp-slider-field">
-          <div class="sp-slider-header"><span class="sp-slider-label">Volume principal</span><span class="sp-slider-value" id="s-masterVolume-val">85</span></div>
-          <input type="range" class="sp-slider" min="0" max="100" value="85" step="1" data-key="masterVolume" />
-        </div>
-        <div class="sp-slider-field">
-          <div class="sp-slider-header"><span class="sp-slider-label">Musique</span><span class="sp-slider-value" id="s-musicVolume-val">50</span></div>
-          <input type="range" class="sp-slider" min="0" max="100" value="50" step="1" data-key="musicVolume" />
-        </div>
-        <div class="sp-slider-field">
-          <div class="sp-slider-header"><span class="sp-slider-label">Environnement</span><span class="sp-slider-value" id="s-environmentVolume-val">80</span></div>
-          <input type="range" class="sp-slider" min="0" max="100" value="80" step="1" data-key="environmentVolume" />
-        </div>
-        <div class="sp-slider-field">
-          <div class="sp-slider-header"><span class="sp-slider-label">Sons d'interface</span><span class="sp-slider-value" id="s-uiVolume-val">100</span></div>
-          <input type="range" class="sp-slider" min="0" max="100" value="100" step="1" data-key="uiVolume" />
-        </div>
-      </div>
-
-      <!-- Controls -->
-      <div id="settings-controls" class="sp-settings-page">
-        <div class="sp-settings-cat-title">🎮 CONTRÔLES</div>
-        <div class="sp-slider-field">
-          <div class="sp-slider-header"><span class="sp-slider-label">Sensibilité souris</span><span class="sp-slider-value" id="s-mouseSensitivity-val">100</span></div>
-          <input type="range" class="sp-slider" min="20" max="250" value="100" step="5" data-key="mouseSensitivity" />
-        </div>
-        <div class="sp-toggle-field">
-          <span class="sp-slider-label">Inverser souris Y</span>
-          <button class="sp-toggle" data-key="invertMouseY"><span class="toggle-state">Non</span></button>
-        </div>
-        <div class="sp-toggle-field">
-          <span class="sp-slider-label">Saut automatique</span>
-          <button class="sp-toggle" data-key="autoJump"><span class="toggle-state">Non</span></button>
-        </div>
-        <div class="sp-settings-cat-title" style="margin-top:16px;font-size:14px;">TOUCHES</div>
-        <div id="keybinds-grid"></div>
-      </div>
-
-      <!-- Gameplay -->
-      <div id="settings-gameplay" class="sp-settings-page">
-        <div class="sp-settings-cat-title">⚡ GAMEPLAY</div>
-        <div class="sp-toggle-field">
-          <span class="sp-slider-label">Afficher le HUD</span>
-          <button class="sp-toggle" data-key="showHud"><span class="toggle-state">Oui</span></button>
-        </div>
-        <div class="sp-toggle-field">
-          <span class="sp-slider-label">Afficher le viseur</span>
-          <button class="sp-toggle" data-key="showCrosshair"><span class="toggle-state">Oui</span></button>
-        </div>
-        <div class="sp-toggle-field">
-          <span class="sp-slider-label">Afficher la boussole</span>
-          <button class="sp-toggle" data-key="showCompass"><span class="toggle-state">Oui</span></button>
-        </div>
-        <div class="sp-toggle-field">
-          <span class="sp-slider-label">Afficher les infos debug</span>
-          <button class="sp-toggle" data-key="showDebugInfo"><span class="toggle-state">Oui</span></button>
-        </div>
-        <div class="sp-toggle-field">
-          <span class="sp-slider-label">Afficher la minimap</span>
-          <button class="sp-toggle" data-key="showMinimap"><span class="toggle-state">Oui</span></button>
-        </div>
-        <div class="sp-field">
-          <label class="sp-label">Échelle de l'interface</label>
-          <div class="sp-btn-group" data-key="uiScale">
-            <button class="sp-btn-group-item" data-value="75">75%</button>
-            <button class="sp-btn-group-item" data-value="100">100%</button>
-            <button class="sp-btn-group-item" data-value="125">125%</button>
-            <button class="sp-btn-group-item" data-value="150">150%</button>
+          <!-- Controls -->
+          <div id="settings-controls" class="sp-settings-page">
+            <div class="sp-settings-cat-title">🎮 CONTRÔLES</div>
+            <div class="sp-slider-field">
+              <div class="sp-slider-header">
+                <span class="sp-slider-label">Sensibilité souris</span
+                ><span class="sp-slider-value" id="s-mouseSensitivity-val">100</span>
+              </div>
+              <input
+                type="range"
+                class="sp-slider"
+                min="20"
+                max="250"
+                value="100"
+                step="5"
+                data-key="mouseSensitivity"
+              />
+            </div>
+            <div class="sp-toggle-field">
+              <span class="sp-slider-label">Inverser souris Y</span>
+              <button class="sp-toggle" data-key="invertMouseY">
+                <span class="toggle-state">Non</span>
+              </button>
+            </div>
+            <div class="sp-toggle-field">
+              <span class="sp-slider-label">Saut automatique</span>
+              <button class="sp-toggle" data-key="autoJump">
+                <span class="toggle-state">Non</span>
+              </button>
+            </div>
+            <div class="sp-settings-cat-title" style="margin-top: 16px; font-size: 14px">
+              TOUCHES
+            </div>
+            <div id="keybinds-grid"></div>
           </div>
-        </div>
-      </div>
 
-      <!-- Accessibility -->
-      <div id="settings-accessibility" class="sp-settings-page">
-        <div class="sp-settings-cat-title">♿ ACCESSIBILITÉ</div>
-        <div class="sp-toggle-field">
-          <span class="sp-slider-label">Contraste élevé</span>
-          <button class="sp-toggle" data-key="highContrast"><span class="toggle-state">Non</span></button>
-        </div>
-        <div class="sp-toggle-field">
-          <span class="sp-slider-label">Mouvements réduits</span>
-          <button class="sp-toggle" data-key="reducedMotion"><span class="toggle-state">Non</span></button>
-        </div>
-        <div style="margin-top:16px;">
-          <button class="sp-btn sp-btn-danger sp-btn-wide" id="btn-reset-settings">RÉINITIALISER</button>
+          <!-- Gameplay -->
+          <div id="settings-gameplay" class="sp-settings-page">
+            <div class="sp-settings-cat-title">⚡ GAMEPLAY</div>
+            <div class="sp-toggle-field">
+              <span class="sp-slider-label">Afficher le HUD</span>
+              <button class="sp-toggle" data-key="showHud">
+                <span class="toggle-state">Oui</span>
+              </button>
+            </div>
+            <div class="sp-toggle-field">
+              <span class="sp-slider-label">Afficher le viseur</span>
+              <button class="sp-toggle" data-key="showCrosshair">
+                <span class="toggle-state">Oui</span>
+              </button>
+            </div>
+            <div class="sp-toggle-field">
+              <span class="sp-slider-label">Afficher la boussole</span>
+              <button class="sp-toggle" data-key="showCompass">
+                <span class="toggle-state">Oui</span>
+              </button>
+            </div>
+            <div class="sp-toggle-field">
+              <span class="sp-slider-label">Afficher les infos debug</span>
+              <button class="sp-toggle" data-key="showDebugInfo">
+                <span class="toggle-state">Oui</span>
+              </button>
+            </div>
+            <div class="sp-toggle-field">
+              <span class="sp-slider-label">Afficher la minimap</span>
+              <button class="sp-toggle" data-key="showMinimap">
+                <span class="toggle-state">Oui</span>
+              </button>
+            </div>
+            <div class="sp-field">
+              <label class="sp-label">Échelle de l'interface</label>
+              <div class="sp-btn-group" data-key="uiScale">
+                <button class="sp-btn-group-item" data-value="75">75%</button>
+                <button class="sp-btn-group-item" data-value="100">100%</button>
+                <button class="sp-btn-group-item" data-value="125">125%</button>
+                <button class="sp-btn-group-item" data-value="150">150%</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Accessibility -->
+          <div id="settings-accessibility" class="sp-settings-page">
+            <div class="sp-settings-cat-title">♿ ACCESSIBILITÉ</div>
+            <div class="sp-toggle-field">
+              <span class="sp-slider-label">Contraste élevé</span>
+              <button class="sp-toggle" data-key="highContrast">
+                <span class="toggle-state">Non</span>
+              </button>
+            </div>
+            <div class="sp-toggle-field">
+              <span class="sp-slider-label">Mouvements réduits</span>
+              <button class="sp-toggle" data-key="reducedMotion">
+                <span class="toggle-state">Non</span>
+              </button>
+            </div>
+            <div style="margin-top: 16px">
+              <button class="sp-btn sp-btn-danger sp-btn-wide" id="btn-reset-settings">
+                RÉINITIALISER
+              </button>
+            </div>
+          </div>
         </div>
       </div>
     </div>
-  </div>
-</div>
 
-<!-- ════════════════════════════════════════════════════════════════════════════
+    <!-- ════════════════════════════════════════════════════════════════════════════
      PAUSE MENU  (game canvas visible behind — no backdrop-filter)
      ════════════════════════════════════════════════════════════════════════ -->
-<div id="screen-paused" class="overlay hidden sp-screen sp-screen--pause">
-  <div class="sp-panel sp-panel--narrow">
-    <div class="sp-heading">⏸ PAUSE</div>
-    <div class="sp-world-label" id="pause-world-name"></div>
+    <div id="screen-paused" class="overlay hidden sp-screen sp-screen--pause">
+      <div class="sp-panel sp-panel--narrow">
+        <div class="sp-heading">⏸ PAUSE</div>
+        <div class="sp-world-label" id="pause-world-name"></div>
 
-    <button id="btn-resume" class="sp-btn sp-btn-primary sp-btn-wide">▸ REPRENDRE</button>
-    <button id="btn-pause-settings" class="sp-btn sp-btn-secondary sp-btn-wide">⚙ OPTIONS</button>
-    <button id="btn-quit" class="sp-btn sp-btn-danger sp-btn-wide" style="margin-top:8px;">QUITTER LE MONDE</button>
-  </div>
-</div>
+        <button id="btn-resume" class="sp-btn sp-btn-primary sp-btn-wide">▸ REPRENDRE</button>
+        <button id="btn-pause-settings" class="sp-btn sp-btn-secondary sp-btn-wide">
+          ⚙ OPTIONS
+        </button>
+        <button id="btn-quit" class="sp-btn sp-btn-danger sp-btn-wide" style="margin-top: 8px">
+          QUITTER LE MONDE
+        </button>
+      </div>
+    </div>
 
-<!-- ════════════════════════════════════════════════════════════════════════════
+    <!-- ════════════════════════════════════════════════════════════════════════════
      IN-GAME HUD
      ════════════════════════════════════════════════════════════════════════ -->
-<div id="screen-hud" class="hidden">
+    <div id="screen-hud" class="hidden">
+      <div id="crosshair"></div>
+      <div id="break-bar-wrap"><div id="break-bar-fill"></div></div>
+      <canvas id="minimap" width="128" height="128"></canvas>
 
-  <div id="crosshair"></div>
-  <div id="break-bar-wrap"><div id="break-bar-fill"></div></div>
-  <canvas id="minimap" width="128" height="128"></canvas>
-
-  <div id="hud-debug">
-    <div id="hud-fps">fps –</div>
-    <div id="hud-pos">pos –</div>
-    <div id="hud-chunk">chunk –</div>
-    <div id="hud-chunks">loaded –</div>
-  </div>
-
-  <div id="hud-state"></div>
-
-  <div id="hud-bottom">
-    <div id="hud-bars">
-      <div id="health-bar">
-        <div class="heart"><svg viewBox="0 0 16 16" width="16" height="16"><path d="M8 14s-5.5-4-5.5-7.5C2.5 4 4 2.5 5.5 3.5 6.5 4.2 7.5 5 8 6c.5-1 1.5-1.8 2.5-2.5C12 2.5 13.5 4 13.5 6.5 13.5 10 8 14 8 14z" fill="currentColor"/></svg></div>
-        <div class="heart"><svg viewBox="0 0 16 16" width="16" height="16"><path d="M8 14s-5.5-4-5.5-7.5C2.5 4 4 2.5 5.5 3.5 6.5 4.2 7.5 5 8 6c.5-1 1.5-1.8 2.5-2.5C12 2.5 13.5 4 13.5 6.5 13.5 10 8 14 8 14z" fill="currentColor"/></svg></div>
-        <div class="heart"><svg viewBox="0 0 16 16" width="16" height="16"><path d="M8 14s-5.5-4-5.5-7.5C2.5 4 4 2.5 5.5 3.5 6.5 4.2 7.5 5 8 6c.5-1 1.5-1.8 2.5-2.5C12 2.5 13.5 4 13.5 6.5 13.5 10 8 14 8 14z" fill="currentColor"/></svg></div>
-        <div class="heart"><svg viewBox="0 0 16 16" width="16" height="16"><path d="M8 14s-5.5-4-5.5-7.5C2.5 4 4 2.5 5.5 3.5 6.5 4.2 7.5 5 8 6c.5-1 1.5-1.8 2.5-2.5C12 2.5 13.5 4 13.5 6.5 13.5 10 8 14 8 14z" fill="currentColor"/></svg></div>
-        <div class="heart"><svg viewBox="0 0 16 16" width="16" height="16"><path d="M8 14s-5.5-4-5.5-7.5C2.5 4 4 2.5 5.5 3.5 6.5 4.2 7.5 5 8 6c.5-1 1.5-1.8 2.5-2.5C12 2.5 13.5 4 13.5 6.5 13.5 10 8 14 8 14z" fill="currentColor"/></svg></div>
-        <div class="heart"><svg viewBox="0 0 16 16" width="16" height="16"><path d="M8 14s-5.5-4-5.5-7.5C2.5 4 4 2.5 5.5 3.5 6.5 4.2 7.5 5 8 6c.5-1 1.5-1.8 2.5-2.5C12 2.5 13.5 4 13.5 6.5 13.5 10 8 14 8 14z" fill="currentColor"/></svg></div>
-        <div class="heart"><svg viewBox="0 0 16 16" width="16" height="16"><path d="M8 14s-5.5-4-5.5-7.5C2.5 4 4 2.5 5.5 3.5 6.5 4.2 7.5 5 8 6c.5-1 1.5-1.8 2.5-2.5C12 2.5 13.5 4 13.5 6.5 13.5 10 8 14 8 14z" fill="currentColor"/></svg></div>
-        <div class="heart"><svg viewBox="0 0 16 16" width="16" height="16"><path d="M8 14s-5.5-4-5.5-7.5C2.5 4 4 2.5 5.5 3.5 6.5 4.2 7.5 5 8 6c.5-1 1.5-1.8 2.5-2.5C12 2.5 13.5 4 13.5 6.5 13.5 10 8 14 8 14z" fill="currentColor"/></svg></div>
-        <div class="heart"><svg viewBox="0 0 16 16" width="16" height="16"><path d="M8 14s-5.5-4-5.5-7.5C2.5 4 4 2.5 5.5 3.5 6.5 4.2 7.5 5 8 6c.5-1 1.5-1.8 2.5-2.5C12 2.5 13.5 4 13.5 6.5 13.5 10 8 14 8 14z" fill="currentColor"/></svg></div>
-        <div class="heart"><svg viewBox="0 0 16 16" width="16" height="16"><path d="M8 14s-5.5-4-5.5-7.5C2.5 4 4 2.5 5.5 3.5 6.5 4.2 7.5 5 8 6c.5-1 1.5-1.8 2.5-2.5C12 2.5 13.5 4 13.5 6.5 13.5 10 8 14 8 14z" fill="currentColor"/></svg></div>
+      <div id="hud-debug">
+        <div id="hud-fps">fps –</div>
+        <div id="hud-pos">pos –</div>
+        <div id="hud-chunk">chunk –</div>
+        <div id="hud-chunks">loaded –</div>
       </div>
-      <div id="food-bar">
-        <div class="food-icon"><svg viewBox="0 0 16 16" width="14" height="14"><path d="M4 12l2-3c-.5-1-.5-2.5.5-3.5s2.5-1 3.5-.5l3-2c0 0-1-2-3-2s-3 1-4 2-2 2-2 4c0 1 0 2 0 3z" fill="currentColor"/><circle cx="4.5" cy="12.5" r="1.5" fill="currentColor"/></svg></div>
-        <div class="food-icon"><svg viewBox="0 0 16 16" width="14" height="14"><path d="M4 12l2-3c-.5-1-.5-2.5.5-3.5s2.5-1 3.5-.5l3-2c0 0-1-2-3-2s-3 1-4 2-2 2-2 4c0 1 0 2 0 3z" fill="currentColor"/><circle cx="4.5" cy="12.5" r="1.5" fill="currentColor"/></svg></div>
-        <div class="food-icon"><svg viewBox="0 0 16 16" width="14" height="14"><path d="M4 12l2-3c-.5-1-.5-2.5.5-3.5s2.5-1 3.5-.5l3-2c0 0-1-2-3-2s-3 1-4 2-2 2-2 4c0 1 0 2 0 3z" fill="currentColor"/><circle cx="4.5" cy="12.5" r="1.5" fill="currentColor"/></svg></div>
-        <div class="food-icon"><svg viewBox="0 0 16 16" width="14" height="14"><path d="M4 12l2-3c-.5-1-.5-2.5.5-3.5s2.5-1 3.5-.5l3-2c0 0-1-2-3-2s-3 1-4 2-2 2-2 4c0 1 0 2 0 3z" fill="currentColor"/><circle cx="4.5" cy="12.5" r="1.5" fill="currentColor"/></svg></div>
-        <div class="food-icon"><svg viewBox="0 0 16 16" width="14" height="14"><path d="M4 12l2-3c-.5-1-.5-2.5.5-3.5s2.5-1 3.5-.5l3-2c0 0-1-2-3-2s-3 1-4 2-2 2-2 4c0 1 0 2 0 3z" fill="currentColor"/><circle cx="4.5" cy="12.5" r="1.5" fill="currentColor"/></svg></div>
-        <div class="food-icon"><svg viewBox="0 0 16 16" width="14" height="14"><path d="M4 12l2-3c-.5-1-.5-2.5.5-3.5s2.5-1 3.5-.5l3-2c0 0-1-2-3-2s-3 1-4 2-2 2-2 4c0 1 0 2 0 3z" fill="currentColor"/><circle cx="4.5" cy="12.5" r="1.5" fill="currentColor"/></svg></div>
-        <div class="food-icon"><svg viewBox="0 0 16 16" width="14" height="14"><path d="M4 12l2-3c-.5-1-.5-2.5.5-3.5s2.5-1 3.5-.5l3-2c0 0-1-2-3-2s-3 1-4 2-2 2-2 4c0 1 0 2 0 3z" fill="currentColor"/><circle cx="4.5" cy="12.5" r="1.5" fill="currentColor"/></svg></div>
-        <div class="food-icon"><svg viewBox="0 0 16 16" width="14" height="14"><path d="M4 12l2-3c-.5-1-.5-2.5.5-3.5s2.5-1 3.5-.5l3-2c0 0-1-2-3-2s-3 1-4 2-2 2-2 4c0 1 0 2 0 3z" fill="currentColor"/><circle cx="4.5" cy="12.5" r="1.5" fill="currentColor"/></svg></div>
-        <div class="food-icon"><svg viewBox="0 0 16 16" width="14" height="14"><path d="M4 12l2-3c-.5-1-.5-2.5.5-3.5s2.5-1 3.5-.5l3-2c0 0-1-2-3-2s-3 1-4 2-2 2-2 4c0 1 0 2 0 3z" fill="currentColor"/><circle cx="4.5" cy="12.5" r="1.5" fill="currentColor"/></svg></div>
-        <div class="food-icon"><svg viewBox="0 0 16 16" width="14" height="14"><path d="M4 12l2-3c-.5-1-.5-2.5.5-3.5s2.5-1 3.5-.5l3-2c0 0-1-2-3-2s-3 1-4 2-2 2-2 4c0 1 0 2 0 3z" fill="currentColor"/><circle cx="4.5" cy="12.5" r="1.5" fill="currentColor"/></svg></div>
+
+      <div id="hud-state"></div>
+
+      <div id="hud-bottom">
+        <div id="hud-bars">
+          <div id="health-bar">
+            <div class="heart">
+              <svg viewBox="0 0 16 16" width="16" height="16">
+                <path
+                  d="M8 14s-5.5-4-5.5-7.5C2.5 4 4 2.5 5.5 3.5 6.5 4.2 7.5 5 8 6c.5-1 1.5-1.8 2.5-2.5C12 2.5 13.5 4 13.5 6.5 13.5 10 8 14 8 14z"
+                  fill="currentColor"
+                />
+              </svg>
+            </div>
+            <div class="heart">
+              <svg viewBox="0 0 16 16" width="16" height="16">
+                <path
+                  d="M8 14s-5.5-4-5.5-7.5C2.5 4 4 2.5 5.5 3.5 6.5 4.2 7.5 5 8 6c.5-1 1.5-1.8 2.5-2.5C12 2.5 13.5 4 13.5 6.5 13.5 10 8 14 8 14z"
+                  fill="currentColor"
+                />
+              </svg>
+            </div>
+            <div class="heart">
+              <svg viewBox="0 0 16 16" width="16" height="16">
+                <path
+                  d="M8 14s-5.5-4-5.5-7.5C2.5 4 4 2.5 5.5 3.5 6.5 4.2 7.5 5 8 6c.5-1 1.5-1.8 2.5-2.5C12 2.5 13.5 4 13.5 6.5 13.5 10 8 14 8 14z"
+                  fill="currentColor"
+                />
+              </svg>
+            </div>
+            <div class="heart">
+              <svg viewBox="0 0 16 16" width="16" height="16">
+                <path
+                  d="M8 14s-5.5-4-5.5-7.5C2.5 4 4 2.5 5.5 3.5 6.5 4.2 7.5 5 8 6c.5-1 1.5-1.8 2.5-2.5C12 2.5 13.5 4 13.5 6.5 13.5 10 8 14 8 14z"
+                  fill="currentColor"
+                />
+              </svg>
+            </div>
+            <div class="heart">
+              <svg viewBox="0 0 16 16" width="16" height="16">
+                <path
+                  d="M8 14s-5.5-4-5.5-7.5C2.5 4 4 2.5 5.5 3.5 6.5 4.2 7.5 5 8 6c.5-1 1.5-1.8 2.5-2.5C12 2.5 13.5 4 13.5 6.5 13.5 10 8 14 8 14z"
+                  fill="currentColor"
+                />
+              </svg>
+            </div>
+            <div class="heart">
+              <svg viewBox="0 0 16 16" width="16" height="16">
+                <path
+                  d="M8 14s-5.5-4-5.5-7.5C2.5 4 4 2.5 5.5 3.5 6.5 4.2 7.5 5 8 6c.5-1 1.5-1.8 2.5-2.5C12 2.5 13.5 4 13.5 6.5 13.5 10 8 14 8 14z"
+                  fill="currentColor"
+                />
+              </svg>
+            </div>
+            <div class="heart">
+              <svg viewBox="0 0 16 16" width="16" height="16">
+                <path
+                  d="M8 14s-5.5-4-5.5-7.5C2.5 4 4 2.5 5.5 3.5 6.5 4.2 7.5 5 8 6c.5-1 1.5-1.8 2.5-2.5C12 2.5 13.5 4 13.5 6.5 13.5 10 8 14 8 14z"
+                  fill="currentColor"
+                />
+              </svg>
+            </div>
+            <div class="heart">
+              <svg viewBox="0 0 16 16" width="16" height="16">
+                <path
+                  d="M8 14s-5.5-4-5.5-7.5C2.5 4 4 2.5 5.5 3.5 6.5 4.2 7.5 5 8 6c.5-1 1.5-1.8 2.5-2.5C12 2.5 13.5 4 13.5 6.5 13.5 10 8 14 8 14z"
+                  fill="currentColor"
+                />
+              </svg>
+            </div>
+            <div class="heart">
+              <svg viewBox="0 0 16 16" width="16" height="16">
+                <path
+                  d="M8 14s-5.5-4-5.5-7.5C2.5 4 4 2.5 5.5 3.5 6.5 4.2 7.5 5 8 6c.5-1 1.5-1.8 2.5-2.5C12 2.5 13.5 4 13.5 6.5 13.5 10 8 14 8 14z"
+                  fill="currentColor"
+                />
+              </svg>
+            </div>
+            <div class="heart">
+              <svg viewBox="0 0 16 16" width="16" height="16">
+                <path
+                  d="M8 14s-5.5-4-5.5-7.5C2.5 4 4 2.5 5.5 3.5 6.5 4.2 7.5 5 8 6c.5-1 1.5-1.8 2.5-2.5C12 2.5 13.5 4 13.5 6.5 13.5 10 8 14 8 14z"
+                  fill="currentColor"
+                />
+              </svg>
+            </div>
+          </div>
+          <div id="food-bar">
+            <div class="food-icon">
+              <svg viewBox="0 0 16 16" width="14" height="14">
+                <path
+                  d="M4 12l2-3c-.5-1-.5-2.5.5-3.5s2.5-1 3.5-.5l3-2c0 0-1-2-3-2s-3 1-4 2-2 2-2 4c0 1 0 2 0 3z"
+                  fill="currentColor"
+                />
+                <circle cx="4.5" cy="12.5" r="1.5" fill="currentColor" />
+              </svg>
+            </div>
+            <div class="food-icon">
+              <svg viewBox="0 0 16 16" width="14" height="14">
+                <path
+                  d="M4 12l2-3c-.5-1-.5-2.5.5-3.5s2.5-1 3.5-.5l3-2c0 0-1-2-3-2s-3 1-4 2-2 2-2 4c0 1 0 2 0 3z"
+                  fill="currentColor"
+                />
+                <circle cx="4.5" cy="12.5" r="1.5" fill="currentColor" />
+              </svg>
+            </div>
+            <div class="food-icon">
+              <svg viewBox="0 0 16 16" width="14" height="14">
+                <path
+                  d="M4 12l2-3c-.5-1-.5-2.5.5-3.5s2.5-1 3.5-.5l3-2c0 0-1-2-3-2s-3 1-4 2-2 2-2 4c0 1 0 2 0 3z"
+                  fill="currentColor"
+                />
+                <circle cx="4.5" cy="12.5" r="1.5" fill="currentColor" />
+              </svg>
+            </div>
+            <div class="food-icon">
+              <svg viewBox="0 0 16 16" width="14" height="14">
+                <path
+                  d="M4 12l2-3c-.5-1-.5-2.5.5-3.5s2.5-1 3.5-.5l3-2c0 0-1-2-3-2s-3 1-4 2-2 2-2 4c0 1 0 2 0 3z"
+                  fill="currentColor"
+                />
+                <circle cx="4.5" cy="12.5" r="1.5" fill="currentColor" />
+              </svg>
+            </div>
+            <div class="food-icon">
+              <svg viewBox="0 0 16 16" width="14" height="14">
+                <path
+                  d="M4 12l2-3c-.5-1-.5-2.5.5-3.5s2.5-1 3.5-.5l3-2c0 0-1-2-3-2s-3 1-4 2-2 2-2 4c0 1 0 2 0 3z"
+                  fill="currentColor"
+                />
+                <circle cx="4.5" cy="12.5" r="1.5" fill="currentColor" />
+              </svg>
+            </div>
+            <div class="food-icon">
+              <svg viewBox="0 0 16 16" width="14" height="14">
+                <path
+                  d="M4 12l2-3c-.5-1-.5-2.5.5-3.5s2.5-1 3.5-.5l3-2c0 0-1-2-3-2s-3 1-4 2-2 2-2 4c0 1 0 2 0 3z"
+                  fill="currentColor"
+                />
+                <circle cx="4.5" cy="12.5" r="1.5" fill="currentColor" />
+              </svg>
+            </div>
+            <div class="food-icon">
+              <svg viewBox="0 0 16 16" width="14" height="14">
+                <path
+                  d="M4 12l2-3c-.5-1-.5-2.5.5-3.5s2.5-1 3.5-.5l3-2c0 0-1-2-3-2s-3 1-4 2-2 2-2 4c0 1 0 2 0 3z"
+                  fill="currentColor"
+                />
+                <circle cx="4.5" cy="12.5" r="1.5" fill="currentColor" />
+              </svg>
+            </div>
+            <div class="food-icon">
+              <svg viewBox="0 0 16 16" width="14" height="14">
+                <path
+                  d="M4 12l2-3c-.5-1-.5-2.5.5-3.5s2.5-1 3.5-.5l3-2c0 0-1-2-3-2s-3 1-4 2-2 2-2 4c0 1 0 2 0 3z"
+                  fill="currentColor"
+                />
+                <circle cx="4.5" cy="12.5" r="1.5" fill="currentColor" />
+              </svg>
+            </div>
+            <div class="food-icon">
+              <svg viewBox="0 0 16 16" width="14" height="14">
+                <path
+                  d="M4 12l2-3c-.5-1-.5-2.5.5-3.5s2.5-1 3.5-.5l3-2c0 0-1-2-3-2s-3 1-4 2-2 2-2 4c0 1 0 2 0 3z"
+                  fill="currentColor"
+                />
+                <circle cx="4.5" cy="12.5" r="1.5" fill="currentColor" />
+              </svg>
+            </div>
+            <div class="food-icon">
+              <svg viewBox="0 0 16 16" width="14" height="14">
+                <path
+                  d="M4 12l2-3c-.5-1-.5-2.5.5-3.5s2.5-1 3.5-.5l3-2c0 0-1-2-3-2s-3 1-4 2-2 2-2 4c0 1 0 2 0 3z"
+                  fill="currentColor"
+                />
+                <circle cx="4.5" cy="12.5" r="1.5" fill="currentColor" />
+              </svg>
+            </div>
+          </div>
+        </div>
+
+        <div id="xp-bar">
+          <div id="xp-fill"></div>
+          <span id="xp-level">0</span>
+        </div>
+        <div id="air-bar" style="display: none">
+          <div class="air-icon">&#x25cf;</div>
+          <div class="air-icon">&#x25cf;</div>
+          <div class="air-icon">&#x25cf;</div>
+          <div class="air-icon">&#x25cf;</div>
+          <div class="air-icon">&#x25cf;</div>
+          <div class="air-icon">&#x25cf;</div>
+          <div class="air-icon">&#x25cf;</div>
+          <div class="air-icon">&#x25cf;</div>
+          <div class="air-icon">&#x25cf;</div>
+          <div class="air-icon">&#x25cf;</div>
+        </div>
+        <div id="block-name" class="hidden"></div>
+
+        <div id="hotbar">
+          <div id="hb-selector"></div>
+          <div class="hb-slot active" data-n="1"><div class="block-preview"></div></div>
+          <div class="hb-slot" data-n="2"><div class="block-preview"></div></div>
+          <div class="hb-slot" data-n="3"><div class="block-preview"></div></div>
+          <div class="hb-slot" data-n="4"><div class="block-preview"></div></div>
+          <div class="hb-slot" data-n="5"><div class="block-preview"></div></div>
+          <div class="hb-slot" data-n="6"><div class="block-preview"></div></div>
+          <div class="hb-slot" data-n="7"><div class="block-preview"></div></div>
+          <div class="hb-slot" data-n="8"><div class="block-preview"></div></div>
+          <div class="hb-slot" data-n="9"><div class="block-preview"></div></div>
+        </div>
       </div>
     </div>
 
-    <div id="xp-bar"><div id="xp-fill"></div><span id="xp-level">0</span></div>
-    <div id="air-bar" style="display:none">
-      <div class="air-icon">&#x25cf;</div><div class="air-icon">&#x25cf;</div>
-      <div class="air-icon">&#x25cf;</div><div class="air-icon">&#x25cf;</div>
-      <div class="air-icon">&#x25cf;</div><div class="air-icon">&#x25cf;</div>
-      <div class="air-icon">&#x25cf;</div><div class="air-icon">&#x25cf;</div>
-      <div class="air-icon">&#x25cf;</div><div class="air-icon">&#x25cf;</div>
-    </div>
-    <div id="block-name" class="hidden"></div>
-
-    <div id="hotbar">
-      <div id="hb-selector"></div>
-      <div class="hb-slot active" data-n="1"><div class="block-preview"></div></div>
-      <div class="hb-slot"        data-n="2"><div class="block-preview"></div></div>
-      <div class="hb-slot"        data-n="3"><div class="block-preview"></div></div>
-      <div class="hb-slot"        data-n="4"><div class="block-preview"></div></div>
-      <div class="hb-slot"        data-n="5"><div class="block-preview"></div></div>
-      <div class="hb-slot"        data-n="6"><div class="block-preview"></div></div>
-      <div class="hb-slot"        data-n="7"><div class="block-preview"></div></div>
-      <div class="hb-slot"        data-n="8"><div class="block-preview"></div></div>
-      <div class="hb-slot"        data-n="9"><div class="block-preview"></div></div>
-    </div>
-  </div>
-
-</div>
-
-<!-- ════════════════════════════════════════════════════════════════════════════
+    <!-- ════════════════════════════════════════════════════════════════════════════
      DEATH SCREEN
      ════════════════════════════════════════════════════════════════════════ -->
-<div id="screen-death" class="hidden">
-  <div class="death-overlay"></div>
-  <div class="death-panel">
-    <h1>VOUS &Ecirc;TES MORT</h1>
-    <p id="death-message">...</p>
-    <button class="sp-btn sp-btn-primary" id="btn-respawn">R&Eacute;APPARA&Icirc;TRE</button>
-    <button class="sp-btn sp-btn-secondary" id="btn-death-quit">MENU PRINCIPAL</button>
-  </div>
-</div>
+    <div id="screen-death" class="hidden">
+      <div class="death-overlay"></div>
+      <div class="death-panel">
+        <h1>VOUS &Ecirc;TES MORT</h1>
+        <p id="death-message">...</p>
+        <button class="sp-btn sp-btn-primary" id="btn-respawn">R&Eacute;APPARA&Icirc;TRE</button>
+        <button class="sp-btn sp-btn-secondary" id="btn-death-quit">MENU PRINCIPAL</button>
+      </div>
+    </div>
 
-<!-- ════════════════════════════════════════════════════════════════════════════
+    <!-- ════════════════════════════════════════════════════════════════════════════
      INVENTORY  (E to open/close)
      ════════════════════════════════════════════════════════════════════════ -->
-<div id="screen-inventory" class="overlay hidden">
-  <div class="inv-panel">
+    <div id="screen-inventory" class="overlay hidden">
+      <div class="inv-panel">
+        <!-- ── Top section: armor · player · crafting ── -->
+        <div class="inv-top">
+          <!-- Armor column -->
+          <div class="inv-armor" id="inv-armor-grid">
+            <div class="inv-slot" id="inv-armor-helmet" data-armor="helmet" title="Casque">
+              <span class="inv-slot-armor-icon helmet"></span>
+            </div>
+            <div
+              class="inv-slot"
+              id="inv-armor-chestplate"
+              data-armor="chestplate"
+              title="Plastron"
+            >
+              <span class="inv-slot-armor-icon chest"></span>
+            </div>
+            <div class="inv-slot" id="inv-armor-leggings" data-armor="leggings" title="Jambières">
+              <span class="inv-slot-armor-icon leggings"></span>
+            </div>
+            <div class="inv-slot" id="inv-armor-boots" data-armor="boots" title="Bottes">
+              <span class="inv-slot-armor-icon boots"></span>
+            </div>
+          </div>
 
-    <!-- ── Top section: armor · player · crafting ── -->
-    <div class="inv-top">
+          <!-- Player 3D preview -->
+          <div class="inv-player-box">
+            <canvas id="inv-player-canvas"></canvas>
+          </div>
 
-      <!-- Armor column -->
-      <div class="inv-armor" id="inv-armor-grid">
-        <div class="inv-slot" id="inv-armor-helmet" data-armor="helmet" title="Casque">
-          <span class="inv-slot-armor-icon helmet"></span>
+          <!-- Crafting area -->
+          <div class="inv-craft-area">
+            <span class="inv-craft-label">Craft</span>
+            <div class="inv-craft-row">
+              <div class="inv-craft-grid" id="inv-craft-grid"></div>
+              <div class="inv-craft-arrow">▶</div>
+              <div class="inv-slot inv-slot--result" id="inv-craft-result"></div>
+            </div>
+          </div>
         </div>
-        <div class="inv-slot" id="inv-armor-chestplate" data-armor="chestplate" title="Plastron">
-          <span class="inv-slot-armor-icon chest"></span>
+        <!-- /inv-top -->
+
+        <!-- ── Storage 3×9 ── -->
+        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px">
+          <span class="inv-label" style="margin-bottom: 0">Inventaire</span>
+          <button
+            id="inv-sort-btn"
+            class="inv-label"
+            style="
+              margin-bottom: 0;
+              cursor: pointer;
+              background: rgba(184, 142, 74, 0.15);
+              border: 1px solid rgba(184, 142, 74, 0.4);
+              border-radius: 3px;
+              padding: 1px 8px;
+              font-size: 12px;
+            "
+          >
+            Sort
+          </button>
         </div>
-        <div class="inv-slot" id="inv-armor-leggings" data-armor="leggings" title="Jambières">
-          <span class="inv-slot-armor-icon leggings"></span>
-        </div>
-        <div class="inv-slot" id="inv-armor-boots" data-armor="boots" title="Bottes">
-          <span class="inv-slot-armor-icon boots"></span>
-        </div>
+        <div id="inv-storage-grid" class="inv-grid-storage"></div>
+
+        <!-- ── Hotbar row (synced with HUD) ── -->
+        <div id="inv-hotbar-grid" class="inv-grid-hotbar"></div>
       </div>
+      <!-- /inv-panel -->
 
-      <!-- Player 3D preview -->
-      <div class="inv-player-box">
-        <canvas id="inv-player-canvas"></canvas>
-      </div>
-
-      <!-- Crafting area -->
-      <div class="inv-craft-area">
-        <span class="inv-craft-label">Craft</span>
-        <div class="inv-craft-row">
-          <div class="inv-craft-grid" id="inv-craft-grid"></div>
-          <div class="inv-craft-arrow">▶</div>
-          <div class="inv-slot inv-slot--result" id="inv-craft-result"></div>
-        </div>
-      </div>
-
-    </div><!-- /inv-top -->
-
-    <!-- ── Storage 3×9 ── -->
-    <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
-      <span class="inv-label" style="margin-bottom:0">Inventaire</span>
-      <button id="inv-sort-btn" class="inv-label" style="margin-bottom:0;cursor:pointer;background:rgba(184,142,74,0.15);border:1px solid rgba(184,142,74,0.4);border-radius:3px;padding:1px 8px;font-size:12px">Sort</button>
+      <!-- Floating cursor item -->
+      <div id="inv-cursor"></div>
+      <!-- Tooltip -->
+      <div id="inv-tooltip"></div>
     </div>
-    <div id="inv-storage-grid" class="inv-grid-storage"></div>
 
-    <!-- ── Hotbar row (synced with HUD) ── -->
-    <div id="inv-hotbar-grid" class="inv-grid-hotbar"></div>
-
-  </div><!-- /inv-panel -->
-
-  <!-- Floating cursor item -->
-  <div id="inv-cursor"></div>
-  <!-- Tooltip -->
-  <div id="inv-tooltip"></div>
-</div>
-
-<!-- ════════════════════════════════════════════════════════════════════════════
+    <!-- ════════════════════════════════════════════════════════════════════════════
      CRAFTING TABLE  (right-click crafting table block to open)
      ════════════════════════════════════════════════════════════════════════ -->
-<div id="screen-crafting-table" class="overlay hidden">
-  <div class="ct-panel">
-    <span class="ct-title">Établi</span>
-    <div class="ct-body">
-      <div class="ct-left">
-        <span class="inv-label">Craft 3×3</span>
-        <div class="ct-grid" id="ct-grid"></div>
+    <div id="screen-crafting-table" class="overlay hidden">
+      <div class="ct-panel">
+        <span class="ct-title">Établi</span>
+        <div class="ct-body">
+          <div class="ct-left">
+            <span class="inv-label">Craft 3×3</span>
+            <div class="ct-grid" id="ct-grid"></div>
+          </div>
+          <div class="ct-arrow">▶</div>
+          <div class="inv-slot inv-slot--result" id="ct-result"></div>
+        </div>
+        <span class="inv-label">Inventaire</span>
+        <div id="ct-inv-storage" class="inv-grid-storage"></div>
+        <div id="ct-inv-hotbar" class="inv-grid-hotbar"></div>
+
+        <span class="ct-hint">E ou Échap pour fermer</span>
       </div>
-      <div class="ct-arrow">▶</div>
-      <div class="inv-slot inv-slot--result" id="ct-result"></div>
+      <div id="ct-cursor" class="ct-cursor-el"></div>
+      <div id="ct-tooltip" class="inv-tooltip-el"></div>
     </div>
-    <span class="inv-label">Inventaire</span>
-    <div id="ct-inv-storage" class="inv-grid-storage"></div>
-    <div id="ct-inv-hotbar"  class="inv-grid-hotbar"></div>
 
-    <span class="ct-hint">E ou Échap pour fermer</span>
-  </div>
-  <div id="ct-cursor"  class="ct-cursor-el"></div>
-  <div id="ct-tooltip" class="inv-tooltip-el"></div>
-</div>
-
-<div id="screen-chest" class="overlay hidden">
-  <div class="ct-panel">
-    <span class="ct-title">Coffre</span>
-    <span class="inv-label">Coffre</span>
-    <div id="chest-grid" class="inv-grid-storage"></div>
-    <span class="inv-label">Inventaire</span>
-    <div id="chest-inv-storage" class="inv-grid-storage"></div>
-    <div id="chest-inv-hotbar"  class="inv-grid-hotbar"></div>
-    <span class="ct-hint">E ou Échap pour fermer</span>
-  </div>
-  <div id="chest-cursor"  class="ct-cursor-el"></div>
-  <div id="chest-tooltip" class="inv-tooltip-el"></div>
-</div>
-
-<div id="screen-furnace" class="overlay hidden">
-  <div class="ct-panel">
-    <span class="ct-title">Fourneau</span>
-    <div class="furnace-layout">
-      <div id="furnace-input" class="inv-slot"></div>
-      <div class="furnace-arrows">
-        <div id="furnace-fuel-bar" class="furnace-bar"></div>
-        <div id="furnace-cook-bar" class="furnace-bar"></div>
+    <div id="screen-chest" class="overlay hidden">
+      <div class="ct-panel">
+        <span class="ct-title">Coffre</span>
+        <span class="inv-label">Coffre</span>
+        <div id="chest-grid" class="inv-grid-storage"></div>
+        <span class="inv-label">Inventaire</span>
+        <div id="chest-inv-storage" class="inv-grid-storage"></div>
+        <div id="chest-inv-hotbar" class="inv-grid-hotbar"></div>
+        <span class="ct-hint">E ou Échap pour fermer</span>
       </div>
-      <div id="furnace-output" class="inv-slot inv-slot--result"></div>
+      <div id="chest-cursor" class="ct-cursor-el"></div>
+      <div id="chest-tooltip" class="inv-tooltip-el"></div>
     </div>
-    <div id="furnace-fuel" class="inv-slot"></div>
-    <div class="ct-separator"></div>
-    <span class="inv-label">Inventaire</span>
-    <div id="furnace-inv-storage" class="inv-grid-storage"></div>
-    <div id="furnace-inv-hotbar"  class="inv-grid-hotbar"></div>
-    <span class="ct-hint">E ou Échap pour fermer</span>
-  </div>
-  <div id="furnace-cursor"  class="ct-cursor-el"></div>
-  <div id="furnace-tooltip" class="inv-tooltip-el"></div>
-</div>
 
-<!-- ════════════════════════════════════════════════════════════════════════════
+    <div id="screen-furnace" class="overlay hidden">
+      <div class="ct-panel">
+        <span class="ct-title">Fourneau</span>
+        <div class="furnace-layout">
+          <div id="furnace-input" class="inv-slot"></div>
+          <div class="furnace-arrows">
+            <div id="furnace-fuel-bar" class="furnace-bar"></div>
+            <div id="furnace-cook-bar" class="furnace-bar"></div>
+          </div>
+          <div id="furnace-output" class="inv-slot inv-slot--result"></div>
+        </div>
+        <div id="furnace-fuel" class="inv-slot"></div>
+        <div class="ct-separator"></div>
+        <span class="inv-label">Inventaire</span>
+        <div id="furnace-inv-storage" class="inv-grid-storage"></div>
+        <div id="furnace-inv-hotbar" class="inv-grid-hotbar"></div>
+        <span class="ct-hint">E ou Échap pour fermer</span>
+      </div>
+      <div id="furnace-cursor" class="ct-cursor-el"></div>
+      <div id="furnace-tooltip" class="inv-tooltip-el"></div>
+    </div>
+
+    <!-- ════════════════════════════════════════════════════════════════════════════
      ENCHANTING TABLE
      ════════════════════════════════════════════════════════════════════════ -->
-<div id="screen-enchant" class="overlay hidden">
-  <div class="ct-panel">
-    <span class="ct-title">Enchanting Table</span>
-    <div class="enchant-body">
-      <div class="enchant-left">
-        <span class="inv-label">Item</span>
-        <div id="enchant-input"></div>
+    <div id="screen-enchant" class="overlay hidden">
+      <div class="ct-panel">
+        <span class="ct-title">Enchanting Table</span>
+        <div class="enchant-body">
+          <div class="enchant-left">
+            <span class="inv-label">Item</span>
+            <div id="enchant-input"></div>
+          </div>
+          <div class="enchant-right">
+            <span class="inv-label">Enchantments</span>
+            <div id="enchant-options" class="enchant-options-list"></div>
+          </div>
+        </div>
+        <span class="inv-label">Inventaire</span>
+        <div id="enchant-inv-storage" class="inv-grid-storage"></div>
+        <div id="enchant-inv-hotbar" class="inv-grid-hotbar"></div>
+        <span class="ct-hint">E ou Échap pour fermer</span>
       </div>
-      <div class="enchant-right">
-        <span class="inv-label">Enchantments</span>
-        <div id="enchant-options" class="enchant-options-list"></div>
-      </div>
+      <div id="enchant-cursor" class="ct-cursor-el"></div>
+      <div id="enchant-tooltip" class="inv-tooltip-el"></div>
     </div>
-    <span class="inv-label">Inventaire</span>
-    <div id="enchant-inv-storage" class="inv-grid-storage"></div>
-    <div id="enchant-inv-hotbar"  class="inv-grid-hotbar"></div>
-    <span class="ct-hint">E ou Échap pour fermer</span>
-  </div>
-  <div id="enchant-cursor" class="ct-cursor-el"></div>
-  <div id="enchant-tooltip" class="inv-tooltip-el"></div>
-</div>
 
-<!-- ════════════════════════════════════════════════════════════════════════════
+    <!-- ════════════════════════════════════════════════════════════════════════════
      TRADE UI
      ════════════════════════════════════════════════════════════════════════ -->
-<div id="screen-trade" class="overlay hidden">
-  <div class="ct-panel">
-    <span class="trade-title" id="trade-title">Villager</span>
-    <div class="trade-body">
-      <div class="trade-offers" id="trade-offers"></div>
-      <div class="trade-slots">
-        <div id="trade-input" class="inv-slot"></div>
-        <div class="trade-arrow">→</div>
-        <div id="trade-output" class="inv-slot inv-slot--result"></div>
+    <div id="screen-trade" class="overlay hidden">
+      <div class="ct-panel">
+        <span class="trade-title" id="trade-title">Villager</span>
+        <div class="trade-body">
+          <div class="trade-offers" id="trade-offers"></div>
+          <div class="trade-slots">
+            <div id="trade-input" class="inv-slot"></div>
+            <div class="trade-arrow">→</div>
+            <div id="trade-output" class="inv-slot inv-slot--result"></div>
+          </div>
+        </div>
+        <span class="inv-label">Inventaire</span>
+        <div id="trade-inv-storage" class="inv-grid-storage"></div>
+        <div id="trade-inv-hotbar" class="inv-grid-hotbar"></div>
+        <span class="ct-hint">E ou Échap pour fermer</span>
       </div>
+      <div id="trade-cursor" class="ct-cursor-el"></div>
+      <div id="trade-tooltip" class="inv-tooltip-el"></div>
     </div>
-    <span class="inv-label">Inventaire</span>
-    <div id="trade-inv-storage" class="inv-grid-storage"></div>
-    <div id="trade-inv-hotbar"  class="inv-grid-hotbar"></div>
-    <span class="ct-hint">E ou Échap pour fermer</span>
-  </div>
-  <div id="trade-cursor"  class="ct-cursor-el"></div>
-  <div id="trade-tooltip" class="inv-tooltip-el"></div>
-</div>
 
-<div id="fatal-error" hidden style="position:fixed;inset:0;background:rgba(0,0,0,0.92);color:#f44;
-  padding:2rem;z-index:99999;font-family:monospace;overflow:auto;"></div>
+    <div
+      id="fatal-error"
+      hidden
+      style="
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.92);
+        color: #f44;
+        padding: 2rem;
+        z-index: 99999;
+        font-family: monospace;
+        overflow: auto;
+      "
+    ></div>
 
-<script type="module" src="/src/main.ts"></script>
-</body>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
 </html>

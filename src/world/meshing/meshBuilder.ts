@@ -1,3 +1,9 @@
+/**
+ * @file meshBuilder.ts
+ * @description Merges opaque, cross-sprite and water geometry into transferable chunk mesh data
+ * @author Tomi-Tom
+ */
+
 import { Chunk } from '../chunk/chunk';
 import { greedyMeshSplit, type RawGeometry, type NeighborChunks } from './greedyMesher';
 import { buildCrossSprites } from './crossMesher';
@@ -60,6 +66,10 @@ function mergeGeometry(a: RawGeometry, b: RawGeometry): MeshData {
   };
 }
 
+/**
+ * `RawGeometry` already owns tightly-sized arrays copied out of the shared
+ * mesh buffers, so the fields can be adopted directly.
+ */
 function rawToMeshData(raw: RawGeometry): MeshData {
   return {
     positions: raw.positions,

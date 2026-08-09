@@ -1,3 +1,9 @@
+/**
+ * @file migrations.ts
+ * @description Save data format version constant and forward-compatible WorldMeta record migration
+ * @author Tomi-Tom
+ */
+
 import type { WorldMeta } from './worldStorage';
 
 /**

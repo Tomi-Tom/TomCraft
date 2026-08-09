@@ -4,6 +4,8 @@
  * These helpers wrap chunk-level redstone metadata and classify block
  * types into wires / components / signal sources. They MUST be pure,
  * deterministic, and clamp signals to the [0, 15] range.
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect, beforeEach } from 'vitest';

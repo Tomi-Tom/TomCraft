@@ -1,3 +1,9 @@
+/**
+ * @file transform.ts
+ * @description Transform component store holding entity position and Euler rotation
+ * @author Tomi-Tom
+ */
+
 import { ComponentStore } from '../../core/ecs/component';
 
 export interface Transform {

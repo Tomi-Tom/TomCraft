@@ -1,3 +1,9 @@
+/**
+ * @file interiors.ts
+ * @description Interior furnishing modules: empty, basic, full, workshop and kitchen block layouts
+ * @author Tomi-Tom
+ */
+
 import { BlockType } from '../../block/blockType';
 import type { StructureBlock } from '../structureBlueprints';
 import type { ModuleAnchors } from '../moduleBuilder';

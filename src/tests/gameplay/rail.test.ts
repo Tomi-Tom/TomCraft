@@ -1,3 +1,9 @@
+/**
+ * @file rail.test.ts
+ * @description Tests rail auto-orientation (straight, curve, slope), powered rails and neighbor re-orientation
+ * @author Tomi-Tom
+ */
+
 import { describe, it, expect, beforeEach } from 'vitest';
 import { EventBus } from '../../core/events/eventBus';
 import { ChunkManager } from '../../world/chunk/chunkManager';

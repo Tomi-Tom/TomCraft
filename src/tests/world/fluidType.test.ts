@@ -4,6 +4,8 @@
  * Pure registry of fluid defs. The module auto-registers water + lava
  * at import time, so every test starts with those two entries already
  * in the registry.
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect } from 'vitest';

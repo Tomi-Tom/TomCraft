@@ -1,3 +1,9 @@
+/**
+ * @file terrain.test.ts
+ * @description Tests terrain generation determinism per seed and the bedrock floor at y=0
+ * @author Tomi-Tom
+ */
+
 import { describe, it, expect } from 'vitest';
 import { Chunk } from '../../world/chunk/chunk';
 import { generateTerrain } from '../../world/generation/terrainGenerator';

@@ -10,6 +10,8 @@
  *   - update(dt) does NOT consume dt (the wrapper passes it to
  *     tickFluidSimulation but the underlying queue is delay-counted,
  *     not dt-counted; an empty queue stays empty)
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect, beforeEach } from 'vitest';

@@ -1,4 +1,11 @@
+/**
+ * @file postProcessing.ts
+ * @description God-rays pass rendering scene plus depth to a target, then a fullscreen quad from sun screen pos
+ * @author Tomi-Tom
+ */
+
 import * as THREE from 'three';
+import { beginFrameStats } from './renderer';
 import godRaysVert from './shaders/godrays.vert.glsl';
 import godRaysFrag from './shaders/godrays.frag.glsl';
 
@@ -101,6 +108,7 @@ export function renderWithPostProcessing(
   daylight: number,
 ): void {
   if (!pp.enabled) return;
+  beginFrameStats(gl);
   renderSceneToRT(pp, gl, skyScene, skyCamera, worldScene, camera);
   const sunScreen = sunToScreen(sunDirection, camera);
   const u = pp.godRaysMaterial.uniforms;
@@ -116,10 +124,4 @@ export function renderWithPostProcessing(
     gl.clearDepth();
     gl.render(hudScene, hudCamera);
   }
-}
-
-export function disposePostProcessing(pp: PostProcessingState): void {
-  pp.sceneRT.dispose();
-  pp.godRaysMaterial.dispose();
-  (pp.quad.geometry as THREE.PlaneGeometry).dispose();
 }

@@ -17,6 +17,8 @@
  *   - setIsNight is called every tick with the current night flag
  *   - determinism: same dt sequence → same gameTime
  *   - wrap-around past 1.0 returns to [0, 1)
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';

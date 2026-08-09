@@ -1,3 +1,9 @@
+/**
+ * @file itemDropRenderer.ts
+ * @description Spinning bobbing cubes for dropped-item entities, UV-mapped from the block atlas
+ * @author Tomi-Tom
+ */
+
 // ─── ItemDropRenderer — 3D spinning cubes for dropped items ──────────────────
 import * as THREE from 'three';
 import type { EcsWorld } from '../../core/ecs/world';
@@ -107,12 +113,17 @@ function setAllFaceUVs(
   uv.needsUpdate = true;
 }
 
-export function disposeItemDropRenderer(state: ItemDropRenderState): void {
+/**
+ * Drop every rendered item, keeping the renderer usable.
+ *
+ * The material is created once with the renderer and is deliberately not
+ * disposed: the same state object serves every play session.
+ */
+export function resetItemDropRenderer(state: ItemDropRenderState): void {
   for (const [, mesh] of state.meshes) {
     state.scene.remove(mesh);
     mesh.geometry.dispose();
   }
   state.meshes.clear();
   state.spinAngles.clear();
-  state.material.dispose();
 }

@@ -1,3 +1,9 @@
+/**
+ * @file shared.ts
+ * @description Shared mob mesh primitives: color shading, box and material factories, eyes, named limb pivots
+ * @author Tomi-Tom
+ */
+
 import * as THREE from 'three';
 
 /** Darken (or brighten if f>1) a hex color by factor */
@@ -8,19 +14,61 @@ export function darken(c: number, f: number): number {
   return (r << 16) | (g << 8) | b;
 }
 
-/** Create a MeshLambertMaterial, optionally transparent */
+/**
+ * Caches of mob primitives.
+ *
+ * Every mob model is built from a few dozen boxes, and a world holds up to
+ * MAX_MOBS of them, so building one geometry and one material per part meant
+ * thousands of GPU resources describing a handful of distinct shapes and
+ * colors. Both are now shared across mobs.
+ *
+ * Anything handed out from here is tagged `userData.shared`, which is the
+ * contract for two callers: `disposeGroup` must not free it, and any code
+ * that wants to mutate a material (hurt flash, death fade) must take its own
+ * copy first — see `ownMaterial` in mobRenderSystem.
+ */
+const geoCache = new Map<string, THREE.BoxGeometry>();
+const matCache = new Map<string, THREE.MeshLambertMaterial>();
+
+/** True when a geometry/material is owned by the shared caches. */
+export function isShared(resource: THREE.Material | THREE.BufferGeometry): boolean {
+  return resource.userData.shared === true;
+}
+
+/** Get the shared MeshLambertMaterial for these settings, optionally transparent. */
 export function mat(c: number, transparent?: boolean, opacity?: number): THREE.MeshLambertMaterial {
-  const m = new THREE.MeshLambertMaterial({ color: c });
-  if (transparent) {
-    m.transparent = true;
-    m.opacity = opacity ?? 0.5;
+  const key = `${c}|${transparent ? 1 : 0}|${opacity ?? ''}`;
+  let m = matCache.get(key);
+  if (m === undefined) {
+    m = new THREE.MeshLambertMaterial({ color: c });
+    if (transparent) {
+      m.transparent = true;
+      m.opacity = opacity ?? 0.5;
+    }
+    m.userData.shared = true;
+    matCache.set(key, m);
   }
   return m;
 }
 
-/** Create a BoxGeometry */
+/** Get the shared BoxGeometry for these dimensions. */
 export function geo(w: number, h: number, d: number): THREE.BoxGeometry {
-  return new THREE.BoxGeometry(w, h, d);
+  const key = `${w},${h},${d}`;
+  let g = geoCache.get(key);
+  if (g === undefined) {
+    g = new THREE.BoxGeometry(w, h, d);
+    g.userData.shared = true;
+    geoCache.set(key, g);
+  }
+  return g;
+}
+
+/** Free every cached primitive. Call when tearing a world down. */
+export function disposeSharedMobPrimitives(): void {
+  for (const g of geoCache.values()) g.dispose();
+  for (const m of matCache.values()) m.dispose();
+  geoCache.clear();
+  matCache.clear();
 }
 
 /** Finalize group: set castShadow/receiveShadow on all meshes */

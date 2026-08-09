@@ -1,3 +1,9 @@
+/**
+ * @file gameSave.test.ts
+ * @description Tests player-restore entity id validation and parallel execution of saveGame operations
+ * @author Tomi-Tom
+ */
+
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { tryRestorePlayer, saveGame } from '../gameSave';
 import { transforms } from '../gameplay/components/transform';

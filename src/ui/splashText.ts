@@ -1,3 +1,9 @@
+/**
+ * @file splashText.ts
+ * @description Random French splash line displayed under the main menu title
+ * @author Tomi-Tom
+ */
+
 const SPLASHES = [
   'Fait avec des cubes !',
   '100% steampunk !',

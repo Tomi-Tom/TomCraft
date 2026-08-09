@@ -1,27 +1,19 @@
 /**
  * Maps each face texture name to its source image.
  *
- * Supports two formats:
- *   1. Cube-net: a single PNG with 6 faces in a cross layout (64×48 for 16px tiles).
- *      Specify { file, col, row } to extract one face.
- *   2. Individual: a standalone square PNG (16×16 etc.).
- *      Specify { path } pointing to the file relative to the pack root.
+ * Every source is a standalone square PNG (16×16 etc.), given by { path }
+ * relative to the pack root.
  *
  * The active texture pack directory is configured via PACK_ROOT.
+ *
+ * @author Tomi-Tom
  */
 
-export type CubeNetSource = { file: string; col: number; row: number };
-export type IndividualSource = { path: string };
-export type Source = CubeNetSource | IndividualSource;
-
-export function isCubeNet(s: Source): s is CubeNetSource {
-  return 'col' in s;
-}
+export type Source = { path: string };
 
 /**
  * Root directory for texture assets.
- * - Cube-net PNGs are loaded from `${PACK_ROOT}/${file}.png`
- * - Individual PNGs are loaded from `${PACK_ROOT}/${path}`
+ * PNGs are loaded from `${PACK_ROOT}/${path}`.
  */
 export let PACK_ROOT = '/assets/textures/pixel-perfection';
 
@@ -29,13 +21,8 @@ export function setPackRoot(root: string): void {
   PACK_ROOT = root;
 }
 
-// ── Helpers for cube-net format (legacy) ──
-export const cubeTop = (file: string): CubeNetSource => ({ file, col: 1, row: 0 });
-export const cubeBot = (file: string): CubeNetSource => ({ file, col: 1, row: 2 });
-export const cubeFront = (file: string): CubeNetSource => ({ file, col: 1, row: 1 });
-
 // ── Helper for individual PNG format ──
-const f = (path: string): IndividualSource => ({ path });
+const f = (path: string): Source => ({ path });
 
 /** Map of face texture name → source */
 export const FACE_SOURCES: Record<string, Source> = {

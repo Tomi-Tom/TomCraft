@@ -3,6 +3,8 @@
  * uTime). Extracted from Game.runTicks in Phase 2.5 — this is the "everything
  * that ticks but is not ECS" bag. Keeps Game.ts focused on the game-loop
  * skeleton.
+ *
+ * @author Tomi-Tom
  */
 
 import type { EcsWorld } from '../core/ecs/world';
@@ -33,7 +35,7 @@ export function runFrameUpdates(
   updateMultiplayer(dt);
   updateRemotePlayerRenderer(dt);
   updateTutorial(dt);
-  updateDebugScreen(dt, ecs, chunks, playerEntity);
+  updateDebugScreen(dt, ecs, chunks, playerEntity, rs.rdr.gl.info);
   rs.material.uniforms['uTime'].value += dt;
   rs.waterMaterial.uniforms['uTime'].value += dt;
 }

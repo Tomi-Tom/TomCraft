@@ -1,3 +1,9 @@
+/**
+ * @file gameRenderer.ts
+ * @description Per-frame orchestration of render systems, sky, underwater fog, post-processing and HUD
+ * @author Tomi-Tom
+ */
+
 import * as THREE from 'three';
 import type { EcsWorld } from '../core/ecs/world';
 import type { ChunkManager } from '../world/chunk/chunkManager';
@@ -6,7 +12,7 @@ import type { RendererState } from './renderer';
 import type { ChunkMeshManagerState } from './chunkMeshManager';
 import type { BlockHighlightState } from './effects/blockHighlight';
 import type { ParticleSystemState } from './effects/particles';
-import type { BlockLightState } from './effects/blockLights';
+import { type BlockLightState, resetBlockLights } from './effects/blockLights';
 import type { AmbientEffectsState } from './effects/ambientEffects';
 import type { WeatherState } from './effects/weatherSystem';
 import type { SkyState } from './sky/skyRenderer';
@@ -15,23 +21,27 @@ import type { MobRenderState } from './systems/mobRenderSystem';
 import type { ItemDropRenderState } from './systems/itemDropRenderer';
 import type { FallingBlockRenderState } from './systems/fallingBlockRenderer';
 import { updateSceneLighting, updateSunPosition } from './sceneManager';
-import { renderFrame, updateFrustum, updateClearColor, syncSkyCamera } from './renderer';
-import { processPendingMeshes, updateChunkFades, disposeAll } from './chunkMeshManager';
+import {
+  renderFrame,
+  updateFrustum,
+  updateClearColor,
+  syncSkyCamera,
+  sunCastsShadow,
+} from './renderer';
+import { processPendingMeshes, updateChunkFades, clearAllChunkMeshes } from './chunkMeshManager';
 import { updateLodLevels } from './chunkLod';
-import { disposeBlockLights } from './effects/blockLights';
-import { disposeAmbientEffects } from './effects/ambientEffects';
-import { getFlashIntensity, disposeWeather } from './effects/weatherSystem';
+import { getFlashIntensity } from './effects/weatherSystem';
 import { updateEffects } from './renderEffectsUpdate';
 import { updateSky as updateSkyObj, getSunDirection, getSkyColor } from './sky/skyRenderer';
 import { updateRenderSystem, initPlayerModel } from './systems/renderSystem';
 import { ensurePlayerPreview, updatePlayerPreview } from './systems/playerPreview';
 import { updateMobRenderSystem, disposeMobRenderSystem } from './systems/mobRenderSystem';
-import { updateItemDropRenderer, disposeItemDropRenderer } from './systems/itemDropRenderer';
+import { updateItemDropRenderer, resetItemDropRenderer } from './systems/itemDropRenderer';
 import {
   updateFallingBlockRenderer,
-  disposeFallingBlockRenderer,
+  resetFallingBlockRenderer,
 } from './systems/fallingBlockRenderer';
-import { type FirstPersonHandState, disposeFirstPersonHand } from './systems/firstPersonHand';
+import { type FirstPersonHandState } from './systems/firstPersonHand';
 // Phase 2.8 todo: these gameplay imports leak gameplay-state into the render
 // layer. The clean fix is to inject (daylight, time, hotbarSlot, sprint, crouch)
 // into drawFrame as a `RenderInputs` interface, but that means re-typing every
@@ -45,7 +55,6 @@ import {
   type PostProcessingState,
   renderWithPostProcessing,
   updatePostProcessingSize,
-  disposePostProcessing,
 } from './postProcessing';
 import { flushShaderUniforms } from './shaderUniforms';
 import {
@@ -165,18 +174,47 @@ function updateSkyFrame(
   rs.sunDir.set(sdx, sdy, sdz).normalize();
   flushShaderUniforms(rs, fog, rs.scenes.worldScene.fog as THREE.Fog, dl, dt);
   updateClearColor(rs.rdr, fog);
-  rs.scenes.sunLight.castShadow = dl > 0.05;
+  applySunShadow(rs, dl);
   if (getFlashIntensity() > 0) rs.scenes.ambientLight.intensity = 2.0;
 }
 
-export function disposeRenderSystems(rs: RenderSystems): void {
-  disposeAll(rs.cmm, rs.scenes.worldScene);
-  disposeAmbientEffects(rs.ambient, rs.scenes.worldScene);
-  disposeWeather(rs.weather, rs.scenes.worldScene);
+/**
+ * Point the sun's shadow casting at the current daylight, without ever
+ * contradicting the shadow setting.
+ *
+ * Extracted from updateSkyFrame so the wiring itself is testable: this line
+ * used to read the daylight directly, which undid setShadowsEnabled one frame
+ * after the setting changed and left castShadow on with gl.shadowMap.enabled
+ * off — the one combination three cannot compile.
+ */
+export function applySunShadow(rs: RenderSystems, daylight: number): void {
+  rs.scenes.sunLight.castShadow = sunCastsShadow(rs.rdr, daylight);
+}
+
+/**
+ * Clear everything a play session put on screen, leaving the render systems
+ * ready for the next one.
+ *
+ * This used to be a full teardown, which was wrong: RenderSystems is built
+ * once, in the Game constructor, and one Game serves every session. Disposing
+ * meant a second world rendered into a gutted engine — no terrain at all,
+ * because disposeAll also unsubscribed the chunk mesh manager from
+ * 'ChunkMeshed', plus no rain, no block lights, no held item and no item
+ * drops, since their meshes and materials were destroyed and never rebuilt.
+ *
+ * So: drop per-session content (chunk meshes, mobs, drops, falling blocks) and
+ * leave the permanent scene fixtures — weather, ambient effects, the block
+ * light pool, the hand scene, the post-processing target — in place.
+ *
+ * The block light pool is the one fixture that also carries session content:
+ * its 16 lights sit on the previous world's torches, so it is parked and
+ * rearmed rather than left untouched.
+ */
+export function resetRenderSystems(rs: RenderSystems): void {
+  clearAllChunkMeshes(rs.cmm, rs.scenes.worldScene);
   disposeMobRenderSystem(rs.mrSys);
-  disposeItemDropRenderer(rs.idSys);
-  disposeFallingBlockRenderer(rs.fbSys);
-  disposeFirstPersonHand(rs.hand);
-  disposeBlockLights(rs.blockLights);
-  disposePostProcessing(rs.postFx);
+  resetItemDropRenderer(rs.idSys);
+  resetFallingBlockRenderer(rs.fbSys);
+  resetBlockLights(rs.blockLights);
+  rs.hotbar.reset();
 }

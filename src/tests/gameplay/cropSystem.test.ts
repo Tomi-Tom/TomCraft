@@ -19,6 +19,8 @@
  * (return 0 -> always grow, return 0.99 -> never grow at base chance).
  *
  * Builds a real ChunkManager + Chunk, mirroring fluidInteractions.test.
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';

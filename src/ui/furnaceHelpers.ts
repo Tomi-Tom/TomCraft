@@ -1,3 +1,9 @@
+/**
+ * @file furnaceHelpers.ts
+ * @description Furnace slot wiring plus fuel/cook progress bar refresh helpers
+ * @author Tomi-Tom
+ */
+
 import type { Inventory, InventorySlot } from '../gameplay/components/inventory.js';
 import type { FurnaceData } from '../world/block/tileEntity.js';
 import {

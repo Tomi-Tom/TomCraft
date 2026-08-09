@@ -1,3 +1,9 @@
+/**
+ * @file spawnFinder.ts
+ * @description Spirals outward to find a safe spawn column with solid ground and player-sized headroom
+ * @author Tomi-Tom
+ */
+
 import { ChunkManager } from './chunk/chunkManager';
 import { CHUNK_HEIGHT } from '../core/utils/constants';
 import { worldToChunk, worldToLocal } from './chunk/chunkCoord';

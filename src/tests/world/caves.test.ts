@@ -1,3 +1,9 @@
+/**
+ * @file caves.test.ts
+ * @description Tests cave carving determinism and guards, ravine ranges and ore depth constraints
+ * @author Tomi-Tom
+ */
+
 import { describe, it, expect } from 'vitest';
 import { isCave, ravineRange } from '../../world/generation/caveGenerator';
 import { testOre } from '../../world/generation/oreGenerator';

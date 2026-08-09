@@ -1,3 +1,4 @@
+/** @vitest-environment jsdom */
 /**
  * Phase 7.A — coverage for src/gameplay/systems/achievementTriggers.ts.
  *
@@ -26,6 +27,8 @@
  *   - EntityDied with killedByPlayer=true → first_kill
  *   - EntityDied with killedByPlayer=false → no unlock
  *   - checkTimeAchievements is a no-op below the 60-tick gate
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect, beforeEach, vi } from 'vitest';

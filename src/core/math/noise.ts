@@ -1,3 +1,9 @@
+/**
+ * @file noise.ts
+ * @description Seeded simplex noise generator: 2D/3D fBm plus Worley cells and End island masking
+ * @author Tomi-Tom
+ */
+
 import { createNoise2D, createNoise3D } from 'simplex-noise';
 
 // ── Worley/cellular noise constants (End islands) ──

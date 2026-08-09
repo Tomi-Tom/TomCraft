@@ -1,6 +1,8 @@
 /**
  * Block-to-face-texture definitions.
  * Maps each BlockType to its 6 face texture indices in the flat atlas.
+ *
+ * @author Tomi-Tom
  */
 
 import { BlockType } from '../world/block/blockType';

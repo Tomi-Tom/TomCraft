@@ -1,3 +1,9 @@
+/**
+ * @file eatingSystem.ts
+ * @description Timed eating action restoring food and saturation from the held edible item
+ * @author Tomi-Tom
+ */
+
 // ─── Eating mechanic ─────────────────────────────────────────────────────────
 import type { System } from '../../core/ecs/system';
 import type { EventBus } from '../../core/events/eventBus';

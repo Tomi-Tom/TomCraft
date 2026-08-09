@@ -1,3 +1,9 @@
+/**
+ * @file mobTag.ts
+ * @description Mob component: type and personality unions, combat stats, home territory and boss flag
+ * @author Tomi-Tom
+ */
+
 import { ComponentStore } from '../../core/ecs/component';
 
 export type MobType =

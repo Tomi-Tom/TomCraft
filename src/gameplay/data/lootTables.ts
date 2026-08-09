@@ -1,3 +1,9 @@
+/**
+ * @file lootTables.ts
+ * @description Mob and block drop tables, loot rolling, plus weighted structure chest loot pools
+ * @author Tomi-Tom
+ */
+
 // ─── Mob loot tables and block drop overrides ────────────────────────────────
 import { BlockType } from '../../world/block/blockType';
 
@@ -83,12 +89,7 @@ export function rollLoot(entry: LootEntry): number {
 // ── Structure-specific loot pools ─────────────────────────────────────────
 
 export type StructureLootTag =
-  | 'village'
-  | 'dungeon'
-  | 'desert_temple'
-  | 'outpost'
-  | 'cabin'
-  | 'monastery';
+  'village' | 'dungeon' | 'desert_temple' | 'outpost' | 'cabin' | 'monastery';
 
 interface WeightedLootEntry {
   type: BlockType;

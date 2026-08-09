@@ -1,3 +1,9 @@
+/**
+ * @file toolRecipes.ts
+ * @description Registers shaped pickaxe, axe, shovel, sword and hoe recipes for every material tier
+ * @author Tomi-Tom
+ */
+
 import { registerRecipe } from './recipeRegistry';
 import type { RecipeCell } from './recipe';
 import { BlockType } from '../../world/block/blockType';

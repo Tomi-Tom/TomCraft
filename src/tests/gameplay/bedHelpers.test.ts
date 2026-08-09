@@ -1,3 +1,4 @@
+/** @vitest-environment jsdom */
 /**
  * Phase 7.A — coverage for src/gameplay/systems/bedHelpers.ts.
  *
@@ -12,6 +13,8 @@
  *
  * Builds a real ChunkManager + Chunk so we exercise the same readBlock /
  * writeBlock / writeMeta path used at runtime.
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect, beforeEach } from 'vitest';

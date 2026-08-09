@@ -1,3 +1,9 @@
+/**
+ * @file aiPathfinding.ts
+ * @description Local steering helpers: cliff/block-avoiding angle search and ally-biased direction
+ * @author Tomi-Tom
+ */
+
 import { transforms } from '../../components/transform';
 import { mobTags, type MobTag } from '../../components/mobTag';
 import { type Pos, type Pos2, type AiTimer, hDist, hasCliffAhead, hasBlockAhead } from './aiUtils';

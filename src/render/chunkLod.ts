@@ -1,23 +1,39 @@
+/**
+ * @file chunkLod.ts
+ * @description Distance-based chunk LOD selection, rebuilding full or LOD meshes a few chunks per frame
+ * @author Tomi-Tom
+ */
+
 import { CHUNK_WIDTH, CHUNK_DEPTH } from '../core/utils/constants';
 import type { ChunkManager } from '../world/chunk/chunkManager';
 import { buildChunkMesh, type SplitMeshData, type MeshData } from '../world/meshing/meshBuilder';
 import { buildLodMesh } from '../world/meshing/lodMesher';
-import type { NeighborChunks } from '../world/meshing/greedyMesher';
+import { getNeighbors } from '../world/chunk/chunkAccess';
 import type { ChunkMeshManagerState } from './chunkMeshManager';
 
 const LOD_THRESHOLD = 4; // chunks; <= 4 = LOD 0, > 4 = LOD 1
-const MAX_LOD_UPDATES_PER_FRAME = 4;
 
-const _coordCache = new Map<string, [number, number]>();
+/**
+ * Full-detail rebuilds allowed per frame.
+ *
+ * Deliberately 1. Promoting a chunk back to LOD 0 runs the full mesher, which
+ * the project bench puts at 8-38 ms; at the previous budget of 4 a single
+ * frame could spend over 100 ms in here. Crossing a chunk boundary flips a
+ * whole ring of chunks at once, so this path is hit in bursts — exactly when
+ * a frame spike is most visible.
+ */
+const MAX_LOD_UPDATES_PER_FRAME = 1;
 
+/**
+ * Parse "cx,cz" without memoising.
+ *
+ * There used to be a module-level cache here that was never cleared, so it
+ * grew by one entry and one tuple for every chunk ever visited. Two parseInt
+ * calls per chunk per frame are far cheaper than that leak.
+ */
 function parseChunkKey(key: string): [number, number] {
-  let coords = _coordCache.get(key);
-  if (!coords) {
-    const sep = key.indexOf(',');
-    coords = [parseInt(key, 10), parseInt(key.substring(sep + 1), 10)];
-    _coordCache.set(key, coords);
-  }
-  return coords;
+  const sep = key.indexOf(',');
+  return [parseInt(key, 10), parseInt(key.substring(sep + 1), 10)];
 }
 
 const EMPTY_MESH: MeshData = {
@@ -51,13 +67,7 @@ function buildLodSplitMesh(cm: ChunkManager, cx: number, cz: number): SplitMeshD
 function buildFullSplitMesh(cm: ChunkManager, cx: number, cz: number): SplitMeshData | null {
   const chunk = cm.get(cx, cz);
   if (!chunk) return null;
-  const neighbors: NeighborChunks = {
-    px: cm.get(cx + 1, cz) ?? undefined,
-    nx: cm.get(cx - 1, cz) ?? undefined,
-    pz: cm.get(cx, cz + 1) ?? undefined,
-    nz: cm.get(cx, cz - 1) ?? undefined,
-  };
-  return buildChunkMesh(chunk, neighbors);
+  return buildChunkMesh(chunk, getNeighbors(cm, cx, cz));
 }
 
 export function updateLodLevels(

@@ -10,6 +10,8 @@
  * The dragon is a single boss entity; these behaviors do NOT need the
  * generic behavior registry or the terrestrial transition/PRIORITY machinery
  * from `aiSystem.ts`. The boss system owns its own state machine.
+ *
+ * @author Tomi-Tom
  */
 
 import type { AiState } from '../components/aiState';

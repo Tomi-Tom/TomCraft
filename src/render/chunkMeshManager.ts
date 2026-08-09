@@ -1,3 +1,9 @@
+/**
+ * @file chunkMeshManager.ts
+ * @description Chunk mesh lifecycle: queues meshing events, builds opaque/water geometry, disposes on unload
+ * @author Tomi-Tom
+ */
+
 import * as THREE from 'three';
 import type { EventBus } from '../core/events/eventBus';
 import type { SplitMeshData, MeshData } from '../world/meshing/meshBuilder';
@@ -215,15 +221,6 @@ export function removeChunkAt(
   const key = chunkKey(cx, cz);
   removeChunkMesh(state, scene, key);
   state.lodLevels.delete(key);
-}
-
-export function disposeAll(state: ChunkMeshManagerState, scene: THREE.Scene): void {
-  for (const [key] of state.meshes) removeChunkMesh(state, scene, key);
-  state.pendingMeshes.clear();
-  state.lodLevels.clear();
-  state.fadingChunks.clear();
-  _coordCache.clear();
-  state.unsubscribe();
 }
 
 /**

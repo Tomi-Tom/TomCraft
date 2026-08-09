@@ -1,3 +1,9 @@
+/**
+ * @file fluidEffectsSystem.ts
+ * @description Fluid immersion effects: drag, damage over time, splash events, air supply and drowning
+ * @author Tomi-Tom
+ */
+
 import type { System } from '../../core/ecs/system';
 import type { ChunkManager } from '../../world/chunk/chunkManager';
 import type { EventBus } from '../../core/events/eventBus';

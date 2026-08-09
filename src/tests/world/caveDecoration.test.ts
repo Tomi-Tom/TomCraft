@@ -9,6 +9,8 @@
  *
  * We build small Chunks by hand with controlled stone/air patterns
  * so the passes have something to bite into.
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect, beforeEach } from 'vitest';

@@ -1,3 +1,9 @@
+/**
+ * @file redstoneHelpers.ts
+ * @description Redstone block classification sets plus world block and signal read/write helpers
+ * @author Tomi-Tom
+ */
+
 import { BlockType } from '../../world/block/blockType';
 import type { ChunkManager } from '../../world/chunk/chunkManager';
 import { worldToChunk, worldToLocal } from '../../world/chunk/chunkCoord';

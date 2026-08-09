@@ -1,3 +1,9 @@
+/**
+ * @file menuPanorama.ts
+ * @description Orbiting main-menu panorama with sky cycle, generated terrain and drifting particles
+ * @author Tomi-Tom
+ */
+
 import * as THREE from 'three';
 import { createSkyObjects, updateSky, type SkyState } from './sky/skyRenderer';
 import { getSkyColor } from './sky/skyColors';

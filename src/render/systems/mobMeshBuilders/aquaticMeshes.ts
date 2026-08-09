@@ -1,3 +1,9 @@
+/**
+ * @file aquaticMeshes.ts
+ * @description Box-model mesh builders for the turtle and fish mobs
+ * @author Tomi-Tom
+ */
+
 import * as THREE from 'three';
 import { darken, mat, geo, fin, addEyes, legs } from './shared';
 

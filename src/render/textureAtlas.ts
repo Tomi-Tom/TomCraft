@@ -1,7 +1,13 @@
+/**
+ * @file textureAtlas.ts
+ * @description Flat block texture atlas: per-face texture registry, async canvas build and biome tinting
+ * @author Tomi-Tom
+ */
+
 import * as THREE from 'three';
 import { BlockType } from '../world/block/blockType';
 import { registerAllBlockTextures } from './blockTextureDefs';
-import { FACE_SOURCES, PACK_ROOT, isCubeNet } from './textureSources';
+import { FACE_SOURCES, PACK_ROOT } from './textureSources';
 
 // ─── Flat atlas layout ──────────────────────────────────────────────────────────
 //  Each texture = single S×S tile in a flat grid.
@@ -9,12 +15,6 @@ import { FACE_SOURCES, PACK_ROOT, isCubeNet } from './textureSources';
 
 export const S = 32;
 export const TEXTURES_PER_ROW = 16;
-
-// Legacy compat exports (shaders still receive these as uniforms)
-export const NET_COLS = 1;
-export const NET_ROWS = 1;
-export const FACES_PER_BLOCK = 1;
-export const BLOCKS_PER_ROW = TEXTURES_PER_ROW;
 
 // ── Per-face texture types ─────────────────────────────────────────────────────
 export type FaceTex = [number, number, number, number, number, number];
@@ -68,27 +68,18 @@ registerAllBlockTextures({ tex, allFaces, topSides, topBottomSides, defBlock, de
 
 // ── Public API ────────────────────────────────────────────────────────────────
 
-export const N_TEXTURES = TEXTURE_LIST.length;
+const N_TEXTURES = TEXTURE_LIST.length;
 export const N_BLOCK_ROWS = Math.ceil(N_TEXTURES / TEXTURES_PER_ROW);
-export const N_BLOCKS = N_TEXTURES;
 
 export function getFaceTextureIndex(bt: BlockType, face: number): number {
   const faces = BLOCK_FACES.get(bt);
   return faces ? (faces[face] ?? faces[0]) : 0;
 }
 
-export function getBlockAtlasIndex(bt: BlockType): number {
-  const faces = BLOCK_FACES.get(bt);
-  return faces ? faces[0] : 0;
-}
-
 let atlasCanvasRef: HTMLCanvasElement | null = null;
 export function getAtlasCanvas(): HTMLCanvasElement | null {
   return atlasCanvasRef;
 }
-
-export const BLOCK_IDX: Partial<Record<number, number>> = {};
-for (const [bt, faces] of BLOCK_FACES) BLOCK_IDX[bt] = faces[0];
 
 // ── Atlas builder ─────────────────────────────────────────────────────────────
 
@@ -100,8 +91,6 @@ function loadImage(url: string): Promise<HTMLImageElement> {
     img.src = url;
   });
 }
-
-const SRC_TILE = 16; // cube-net face tile size
 
 function drawFallback(ctx: CanvasRenderingContext2D, x: number, y: number): void {
   ctx.fillStyle = '#ff00ff';
@@ -194,13 +183,8 @@ async function drawOneFace(
     return;
   }
   if (TRANSPARENT_TEXTURES.has(name)) ctx.clearRect(dx, dy, S, S);
-  if (isCubeNet(src)) {
-    const img = await loadCached(`${PACK_ROOT}/${src.file}.png`);
-    ctx.drawImage(img, src.col * SRC_TILE, src.row * SRC_TILE, SRC_TILE, SRC_TILE, dx, dy, S, S);
-  } else {
-    const img = await loadCached(`${PACK_ROOT}/${src.path}`);
-    ctx.drawImage(img, 0, 0, img.width, img.height, dx, dy, S, S);
-  }
+  const img = await loadCached(`${PACK_ROOT}/${src.path}`);
+  ctx.drawImage(img, 0, 0, img.width, img.height, dx, dy, S, S);
   const tint = TINTED_TEXTURES.get(name);
   if (tint) applyTint(ctx, dx, dy, S, S, tint);
 }
@@ -225,7 +209,9 @@ export async function buildTextureAtlas(): Promise<THREE.CanvasTexture> {
   const canvas = document.createElement('canvas');
   canvas.width = W;
   canvas.height = H;
-  const ctx = canvas.getContext('2d');
+  // willReadFrequently: the atlas is read back tile by tile via getImageData
+  // while it is assembled, which the browser otherwise warns about.
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
   if (!ctx) throw new Error('Cannot create 2d context');
   ctx.imageSmoothingEnabled = false;
   ctx.fillStyle = '#000';

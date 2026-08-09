@@ -15,6 +15,8 @@
  *   different browser instances is not protected.
  * - Falls back to "always succeed" if BroadcastChannel is unavailable
  *   (Safari < 15.4, some testing environments).
+ *
+ * @author Tomi-Tom
  */
 
 const CLAIM_WAIT_MS = 150;

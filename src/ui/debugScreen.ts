@@ -1,4 +1,14 @@
-/** F3 debug overlay – player coords, FPS, chunks, entities, biome, light, time. */
+/**
+ * @file debugScreen.ts
+ * @description F3 debug overlay — player coords, FPS, chunks, entities, biome,
+ * light, time, plus GPU-side render stats (draw calls, triangles, resources).
+ *
+ * The render counters come straight from `WebGLRenderer.info`; they are the
+ * quickest way to spot a mesher or culling regression, since a voxel game
+ * lives or dies by its draw-call count.
+ *
+ * @author Tomi-Tom
+ */
 
 import { transforms } from '../gameplay/components/transform';
 import { mobTags } from '../gameplay/components/mobTag';
@@ -130,10 +140,21 @@ export function initDebugScreen(): void {
   });
 }
 
+/**
+ * Renderer counters, shaped like the subset of `THREE.WebGLRenderer.info` we
+ * display. Kept structural so the overlay never imports three.
+ */
+export interface RenderStats {
+  render: { calls: number; triangles: number };
+  memory: { geometries: number; textures: number };
+  programs?: { length: number } | null;
+}
+
 function buildDebugText(
   tf: { x: number; y: number; z: number; rx: number; ry: number },
   ecs: EcsWorld,
   cm: ChunkManager,
+  stats?: RenderStats,
 ): string {
   const surface = readSurface(cm, tf.x, tf.z);
   const light = readLight(cm, tf.x, tf.y, tf.z);
@@ -149,10 +170,18 @@ function buildDebugText(
     `FPS: ${currentFps}`,
     `Chunks: ${cm.size}`,
     `Entities: ${ecs.allEntities().size}`,
+    `Systems: ${ecs.systemCount()}`,
     `Biome: ${guessBiome(surface)}`,
     `Light: ${light}`,
     `Time: ${hh}:${mm} (${(time * 100).toFixed(0)}%)`,
   ];
+  if (stats) {
+    lines.push(
+      `Draw calls: ${stats.render.calls}`,
+      `Tris: ${stats.render.triangles.toLocaleString('en-US')}`,
+      `GPU: ${stats.memory.geometries} geo / ${stats.memory.textures} tex / ${stats.programs?.length ?? 0} prog`,
+    );
+  }
   const perf = performance as unknown as Record<string, { usedJSHeapSize: number }>;
   if (perf.memory) lines.push(`Mem: ${(perf.memory.usedJSHeapSize / 1048576).toFixed(0)}MB`);
   if (mob) lines.push(`Looking at: ${mob[0].toUpperCase()}${mob.slice(1)}`);
@@ -166,6 +195,7 @@ export function updateDebugScreen(
   ecs: EcsWorld,
   cm: ChunkManager,
   entity: number,
+  stats?: RenderStats,
 ): void {
   playTimeSeconds += dt;
   if (!visible || !overlay) return;
@@ -181,5 +211,5 @@ export function updateDebugScreen(
     overlay.textContent = 'No player';
     return;
   }
-  overlay.textContent = buildDebugText(tf, ecs, cm);
+  overlay.textContent = buildDebugText(tf, ecs, cm, stats);
 }

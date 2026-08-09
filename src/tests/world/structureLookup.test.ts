@@ -9,6 +9,8 @@
  *     the dispatcher returns a buildRuinedPortal payload regardless of biome
  *   - the dispatcher is deterministic in the (biome, level, hash) triple
  *   - getStructureSize returns the documented dimensions per (biome, level)
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect } from 'vitest';

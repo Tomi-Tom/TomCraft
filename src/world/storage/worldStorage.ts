@@ -1,3 +1,9 @@
+/**
+ * @file worldStorage.ts
+ * @description IndexedDB persistence for chunks, fluids, tile entities, world meta and player state
+ * @author Tomi-Tom
+ */
+
 import { Chunk } from '../chunk/chunk';
 import { chunkKeyDim } from '../chunk/chunkCoord';
 import { DimensionId } from '../dimension/dimensionId';

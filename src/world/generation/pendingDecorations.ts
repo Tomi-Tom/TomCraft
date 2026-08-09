@@ -1,3 +1,9 @@
+/**
+ * @file pendingDecorations.ts
+ * @description Cross-chunk voxel writes queued per chunk and flushed once the target chunk is generated
+ * @author Tomi-Tom
+ */
+
 import { CHUNK_WIDTH, CHUNK_DEPTH, CHUNK_HEIGHT } from '../../core/utils/constants';
 import { BlockType } from '../block/blockType';
 

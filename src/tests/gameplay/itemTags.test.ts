@@ -1,3 +1,9 @@
+/**
+ * @file itemTags.test.ts
+ * @description Tests ItemTag membership for planks, logs, swords, fuels and ingots plus tag queries
+ * @author Tomi-Tom
+ */
+
 import { describe, it, expect } from 'vitest';
 import { ItemTag, hasTag, tagsOf, itemsWithTag } from '../../gameplay/data/itemTags';
 import { BlockType } from '../../world/block/blockType';

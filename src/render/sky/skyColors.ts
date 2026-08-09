@@ -1,3 +1,9 @@
+/**
+ * @file skyColors.ts
+ * @description Daylight-parameterized ramps for sky, fog, cloud tint and opacity, and star opacity
+ * @author Tomi-Tom
+ */
+
 import * as THREE from 'three';
 
 const SKY_NIGHT = new THREE.Color(0x010118);

@@ -1,3 +1,9 @@
+/**
+ * @file registerSystems.ts
+ * @description Registers every gameplay system on the ECS world, in core then extended order
+ * @author Tomi-Tom
+ */
+
 import type { EcsWorld } from '../core/ecs/world';
 import type { ChunkManager } from '../world/chunk/chunkManager';
 import type { EventBus } from '../core/events/eventBus';

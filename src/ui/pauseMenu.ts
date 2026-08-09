@@ -1,3 +1,9 @@
+/**
+ * @file pauseMenu.ts
+ * @description Escape/E key handlers closing open panels and toggling pause or inventory
+ * @author Tomi-Tom
+ */
+
 // ─── PauseMenu — escape key toggle, resume/settings/quit ─────────────────────
 
 import type { Menu } from './menu';

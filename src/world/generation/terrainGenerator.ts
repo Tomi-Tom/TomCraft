@@ -1,3 +1,9 @@
+/**
+ * @file terrainGenerator.ts
+ * @description Chunk terrain entry point chaining columns, caves, structures, lakes, trees and flora
+ * @author Tomi-Tom
+ */
+
 import { CHUNK_WIDTH, CHUNK_DEPTH, CHUNK_HEIGHT } from '../../core/utils/constants';
 import { NoiseGenerator } from '../../core/math/noise';
 import type { Chunk } from '../chunk/chunk';

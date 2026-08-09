@@ -1,3 +1,9 @@
+/**
+ * @file blockLights.ts
+ * @description Assigns a pool of point lights to nearby light-emitting blocks with flicker and dirty rescans
+ * @author Tomi-Tom
+ */
+
 // ─── Block light emission: places THREE.PointLights near light-emitting blocks ─
 import * as THREE from 'three';
 import type { ChunkManager } from '../../world/chunk/chunkManager';
@@ -5,7 +11,22 @@ import { BlockType } from '../../world/block/blockType';
 import { getLightLevel, isLava } from '../../world/block/blockRegistry';
 import { CHUNK_WIDTH, CHUNK_DEPTH, CHUNK_HEIGHT } from '../../core/utils/constants';
 
-const MAX_LIGHTS = 32;
+/**
+ * Size of the point-light pool.
+ *
+ * This is a permanent per-pixel cost, not a cap that only bites in lit areas:
+ * unused slots stay in the scene with intensity 0 (see updateBlockLights),
+ * which keeps three's NUM_POINT_LIGHTS fixed and avoids a shader recompile
+ * every time a torch comes into range. The terrain shader therefore always
+ * runs this many iterations, each with a length() — a square root per light
+ * per pixel — over the whole screen.
+ *
+ * Halved from 32. Sources are sorted by distance and reach only 8-10 blocks,
+ * so the pool degrades gracefully: past 16 nearby emitters the farthest simply
+ * stop casting their halo, while the baseline block lighting is unaffected —
+ * that comes from the light BFS baked into vertices, not from these lights.
+ */
+const MAX_LIGHTS = 16;
 const SCAN_RADIUS = 3; // chunks around the player to scan
 const UPDATE_INTERVAL = 0.5; // seconds between full rescans
 
@@ -35,6 +56,28 @@ export function createBlockLights(scene: THREE.Scene): BlockLightState {
     lights.push(pl);
   }
   return { scene, lights, timer: 0, elapsed: 0, lastPcx: -9999, lastPcz: -9999 };
+}
+
+/**
+ * Park the whole pool off-screen and force a rescan.
+ *
+ * The pool is a permanent fixture: it is built once with the render systems and
+ * survives a session, so without this the next world (or the far side of a
+ * portal) inherited the previous one's 16 lights — position, colour and flicker
+ * intact — until a block happened to be placed or broken. `lightsDirty` is
+ * module state that the last rescan left false, so nothing rearmed the scan.
+ */
+export function resetBlockLights(state: BlockLightState): void {
+  for (const pl of state.lights) {
+    pl.intensity = 0;
+    (pl.userData as { baseIntensity: number }).baseIntensity = 0;
+    pl.position.set(0, -1000, 0);
+  }
+  state.timer = 0;
+  state.elapsed = 0;
+  state.lastPcx = -9999;
+  state.lastPcz = -9999;
+  markLightsDirty();
 }
 
 interface LightSource {
@@ -119,7 +162,14 @@ function applyFlicker(state: BlockLightState): void {
   }
 }
 
-/** Update block lights each frame (only rescans when dirty AND enough time has elapsed). */
+/**
+ * Update block lights each frame.
+ *
+ * A rescan runs when the light map is dirty (a block was placed or broken) or
+ * when the player changed chunk — the pool only holds the 16 nearest sources,
+ * so walking away from a torch has to re-pick them. Either way the rescan is
+ * throttled to one every UPDATE_INTERVAL.
+ */
 export function updateBlockLights(
   state: BlockLightState,
   cm: ChunkManager,
@@ -131,14 +181,14 @@ export function updateBlockLights(
   state.elapsed += dt;
   applyFlicker(state);
 
-  if (!lightsDirty) return;
+  const pcx = Math.floor(playerPos.x / CHUNK_WIDTH);
+  const pcz = Math.floor(playerPos.z / CHUNK_DEPTH);
+  if (!lightsDirty && pcx === state.lastPcx && pcz === state.lastPcz) return;
   if (state.timer < UPDATE_INTERVAL) return;
 
   state.timer = 0;
   lightsDirty = false;
 
-  const pcx = Math.floor(playerPos.x / CHUNK_WIDTH);
-  const pcz = Math.floor(playerPos.z / CHUNK_DEPTH);
   const sources = collectSources(cm, pcx, pcz, playerPos.x, playerPos.y, playerPos.z);
   const count = Math.min(sources.length, MAX_LIGHTS);
 
@@ -153,11 +203,4 @@ export function updateBlockLights(
   }
   state.lastPcx = pcx;
   state.lastPcz = pcz;
-}
-
-export function disposeBlockLights(state: BlockLightState): void {
-  for (const pl of state.lights) {
-    state.scene.remove(pl);
-    pl.dispose();
-  }
 }

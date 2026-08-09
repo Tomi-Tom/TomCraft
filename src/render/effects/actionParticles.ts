@@ -1,3 +1,9 @@
+/**
+ * @file actionParticles.ts
+ * @description Event-driven particle bursts, place bounce, screen shake and damage flash for gameplay actions
+ * @author Tomi-Tom
+ */
+
 import * as THREE from 'three';
 import type { EventBus } from '../../core/events/eventBus';
 import type { ParticleSystemState } from './particles';

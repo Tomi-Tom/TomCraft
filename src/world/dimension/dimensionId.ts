@@ -1,3 +1,9 @@
+/**
+ * @file dimensionId.ts
+ * @description DimensionId enum, generator interface, registry and per-dimension seed derivation
+ * @author Tomi-Tom
+ */
+
 import type { Chunk } from '../chunk/chunk';
 import type { TerrainResult } from '../generation/terrainGenerator';
 

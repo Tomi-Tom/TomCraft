@@ -5,6 +5,8 @@
  * are the contract between the build (which resolves /assets/sounds/…)
  * and runtime; if range() ever changes its inclusive/exclusive bounds
  * or a counts entry shifts, every step/dig sound silently 404s.
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect } from 'vitest';

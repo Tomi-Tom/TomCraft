@@ -1,3 +1,9 @@
+/**
+ * @file damageVignette.ts
+ * @description Fullscreen underwater tint overlay and red damage vignette flash
+ * @author Tomi-Tom
+ */
+
 import type { ChunkManager } from '../world/chunk/chunkManager';
 import { worldToChunk, worldToLocal } from '../world/chunk/chunkCoord';
 import { BlockType } from '../world/block/blockType';

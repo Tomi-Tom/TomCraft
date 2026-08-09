@@ -11,6 +11,8 @@
  *     the outer hull. Today this is where greedy merging would help
  *     most (hundreds of merged quads instead of one per block).
  *   - checkerboard: every block exposed → worst case for any mesher.
+ *
+ * @author Tomi-Tom
  */
 
 import { bench, describe } from 'vitest';

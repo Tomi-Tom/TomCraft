@@ -1,3 +1,9 @@
+/**
+ * @file deathScreen.ts
+ * @description Death overlay with cause message, lost-item list and respawn/quit bindings
+ * @author Tomi-Tom
+ */
+
 // ─── DeathScreen — overlay shown when player health reaches 0 ────────────────
 
 import { incrementDeathCount } from './debugScreen';

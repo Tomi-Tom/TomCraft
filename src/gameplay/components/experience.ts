@@ -1,3 +1,9 @@
+/**
+ * @file experience.ts
+ * @description Experience component with quadratic level curve, XP granting and progress ratio
+ * @author Tomi-Tom
+ */
+
 import { ComponentStore } from '../../core/ecs/component';
 
 export interface Experience {

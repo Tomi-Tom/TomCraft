@@ -1,3 +1,9 @@
+/**
+ * @file physicsSystem.ts
+ * @description Gravity application, ladder state tracking, and integration for collider-less entities
+ * @author Tomi-Tom
+ */
+
 import type { System } from '../../core/ecs/system';
 import { queryEntities } from '../../core/ecs/query';
 import { GRAVITY } from '../../core/utils/constants';

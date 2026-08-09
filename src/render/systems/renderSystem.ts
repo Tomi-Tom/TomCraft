@@ -1,3 +1,9 @@
+/**
+ * @file renderSystem.ts
+ * @description Player camera sync with head bob, sprint FOV, crouch, shake, damage tilt and third-person mode
+ * @author Tomi-Tom
+ */
+
 import * as THREE from 'three';
 import type { EcsWorld } from '../../core/ecs/world';
 import type { Entity } from '../../core/ecs/entity';

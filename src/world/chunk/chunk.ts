@@ -1,3 +1,9 @@
+/**
+ * @file chunk.ts
+ * @description Chunk voxel storage (blocks, fluid, meta, light) with serialization and size checks
+ * @author Tomi-Tom
+ */
+
 import { CHUNK_VOLUME } from '../../core/utils/constants';
 import { BlockType } from '../block/blockType';
 import { localToIndex, isInBounds } from './chunkCoord';

@@ -17,6 +17,8 @@
  * We use `vi.resetModules()` between suites to get a fresh copy of the
  * module's private cache state, since the smoothing/diff state lives at
  * module scope and would otherwise leak across tests.
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect, beforeEach, vi } from 'vitest';

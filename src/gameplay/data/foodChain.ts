@@ -1,3 +1,9 @@
+/**
+ * @file foodChain.ts
+ * @description Ecosystem data: predator/prey maps, hunt styles, nocturnal mobs, territory and symbiosis
+ * @author Tomi-Tom
+ */
+
 import type { MobType } from '../components/mobTag';
 
 export const PREY_MAP: Partial<Record<MobType, MobType[]>> = {

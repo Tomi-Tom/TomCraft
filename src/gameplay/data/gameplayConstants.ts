@@ -1,3 +1,9 @@
+/**
+ * @file gameplayConstants.ts
+ * @description Tunable constants for combat, hunger, mob spawning, crops, item pickup and AI throttling
+ * @author Tomi-Tom
+ */
+
 // ============================================================
 // Combat
 // ============================================================
