@@ -5,6 +5,7 @@
  */
 
 import { BlockType } from '../world/block/blockType';
+import { getToolDef } from '../gameplay/systems/toolDefs';
 import { createDisposer, type Disposable } from './utils/disposable';
 
 let tooltip: HTMLDivElement | null = null;
@@ -28,18 +29,6 @@ const ITEM_NAMES: Partial<Record<number, string>> = {
   [BlockType.TORCH]: 'Torche',
   [BlockType.CRAFTING_TABLE]: 'Établi',
   [BlockType.FURNACE]: 'Four',
-};
-
-/** Tool damage values */
-const TOOL_DAMAGE: Partial<Record<number, number>> = {
-  [BlockType.WOODEN_SWORD]: 4,
-  [BlockType.STONE_SWORD]: 5,
-  [BlockType.IRON_SWORD]: 6,
-  [BlockType.DIAMOND_SWORD]: 7,
-  [BlockType.WOODEN_PICKAXE]: 2,
-  [BlockType.STONE_PICKAXE]: 3,
-  [BlockType.IRON_PICKAXE]: 4,
-  [BlockType.DIAMOND_PICKAXE]: 5,
 };
 
 export function initItemTooltip(): void {
@@ -94,7 +83,10 @@ export function showItemTooltip(
     html += `<div style="color:#8af;">Total: ${totalCount}</div>`;
   }
 
-  const damage = TOOL_DAMAGE[blockType];
+  // Read from the tool registry the combat system uses, rather than a second
+  // hand-kept table: the old copy was stale (diamond sword 7 vs 8, pickaxes
+  // one point too high) and covered only 8 of the tools.
+  const damage = getToolDef(blockType)?.damage;
   if (damage !== undefined) {
     html += `<div style="color:#f88;margin-top:2px;">⚔ Dégâts: +${damage}</div>`;
   }

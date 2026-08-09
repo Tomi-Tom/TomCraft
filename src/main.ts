@@ -6,7 +6,7 @@
 
 import { buildTextureAtlas } from './render/textureAtlas';
 import { Game } from './game';
-import { setMouseSensitivity } from './gameplay/systems/inputSystem';
+import { setMouseSensitivity, setInvertMouseY } from './gameplay/systems/inputSystem';
 import { Menu } from './ui/menu';
 import { InventoryUI } from './ui/inventoryUI';
 import { CraftingTableUI } from './ui/craftingTableUI';
@@ -27,8 +27,10 @@ import { initSettingsUI } from './ui/settingsUI';
 import { preloadItemSprites } from './ui/itemIcons';
 import { setupListeners } from './ui/gameListeners';
 import { initSoundSystem } from './audio/soundSystem';
+import { setMusicVolume } from './audio/ambientMusic';
 import { initMultiplayer, showMultiplayerMenu } from './network/multiplayerManager';
 import { showFatalError } from './ui/fatalError';
+import { renderAppVersion } from './ui/appVersion';
 
 let currentWorldId = 'default';
 let gameRef: Game;
@@ -38,7 +40,10 @@ function applySettings(): void {
   const s = getSettings();
   gameRef.setFov(s.fov);
   gameRef.setRenderDist(s.renderDistance);
+  gameRef.setShadows(s.shadows);
   setMouseSensitivity(s.mouseSensitivity);
+  setInvertMouseY(s.invertMouseY);
+  setMusicVolume(s.musicVolume / 100);
   document.getElementById('screen-hud')?.classList.toggle('hud-hidden', !s.showHud);
   const ch = document.getElementById('crosshair');
   if (ch) ch.style.display = s.showCrosshair ? '' : 'none';
@@ -47,7 +52,9 @@ function applySettings(): void {
   const debug = document.getElementById('hud-debug');
   if (debug) debug.style.display = s.showDebugInfo ? '' : 'none';
   const minimap = document.getElementById('minimap');
-  if (minimap && !s.showMinimap) minimap.style.display = 'none';
+  // Toggle both ways: this used to only ever hide, so re-enabling the minimap
+  // mid-session did nothing until a reload.
+  if (minimap) minimap.style.display = s.showMinimap ? '' : 'none';
 }
 
 async function startGame(
@@ -140,6 +147,7 @@ function initMenuBlockPreview(): void {
 }
 
 async function boot(): Promise<void> {
+  renderAppVersion();
   loadSettings();
   await initSettingsUI();
   const canvas = document.getElementById('canvas') as HTMLCanvasElement;

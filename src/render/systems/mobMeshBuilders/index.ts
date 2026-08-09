@@ -77,6 +77,13 @@ export const MOB_COLORS: Record<MobType, number> = {
   ender_dragon: 0x1a0a2a,
 };
 
+/**
+ * Visual height of each mob model, used to place health bars and hats.
+ *
+ * Deliberately not the same as `PRESETS[mob].height` in spawnSystem, which is
+ * the physics collider: models sit slightly shorter than their hitbox. Do not
+ * "align" the two tables — it moves every health bar and hat off the model.
+ */
 export const MOB_HEIGHT: Record<MobType, number> = {
   zombie: 1.8,
   creeper: 1.6,

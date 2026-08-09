@@ -1,5 +1,6 @@
 import eslint from '@eslint/js';
 import tseslint from 'typescript-eslint';
+import prettier from 'eslint-config-prettier';
 
 export default tseslint.config(
   eslint.configs.recommended,
@@ -82,6 +83,24 @@ export default tseslint.config(
     },
   },
   {
+    // Declarative data modules: one enum member or table entry per line, no
+    // control flow. `max-lines` is a complexity budget, and these have none —
+    // capping them would only push the same table across arbitrary files.
+    files: [
+      'src/world/block/blockType.ts',
+      'src/ui/blockNames.ts',
+      'src/gameplay/data/**/*.ts',
+      'src/render/blockTextureDefs.ts',
+      'src/world/generation/structureTemplates*.ts',
+    ],
+    rules: {
+      'max-lines': 'off',
+    },
+  },
+  {
     ignores: ['dist/**', 'node_modules/**', 'coverage/**'],
   },
+  // Last: turn off every stylistic rule Prettier already owns. The package was
+  // a dependency but was never actually applied.
+  prettier,
 );
