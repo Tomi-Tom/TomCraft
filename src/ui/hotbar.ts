@@ -49,9 +49,18 @@ export class HotbarUI {
     this.bindSlotHover();
   }
 
-  /** Detach the wheel + slot-hover listeners. Call on world exit. */
-  dispose(): void {
-    this.disposer.dispose();
+  /**
+   * Forget what the previous session had on screen, so the next one repaints
+   * from scratch instead of diffing against a stale inventory.
+   *
+   * Deliberately not a dispose: the listeners are bound once for the whole page
+   * and createDisposer() locks itself once disposed, so releasing them here
+   * would leave session two with a hotbar that ignores the mouse wheel.
+   */
+  reset(): void {
+    this.lastInv = undefined;
+    this.lastActive = -1;
+    this.tooltipTimer = 0;
   }
 
   update(dt: number, ecs: EcsWorld): void {

@@ -174,12 +174,21 @@ function updateSkyFrame(
   rs.sunDir.set(sdx, sdy, sdz).normalize();
   flushShaderUniforms(rs, fog, rs.scenes.worldScene.fog as THREE.Fog, dl, dt);
   updateClearColor(rs.rdr, fog);
-  // Goes through sunCastsShadow rather than testing the daylight here: this
-  // line used to undo setShadowsEnabled one frame after the setting changed,
-  // leaving castShadow on with gl.shadowMap.enabled off — the one combination
-  // three cannot compile.
-  rs.scenes.sunLight.castShadow = sunCastsShadow(rs.rdr, dl);
+  applySunShadow(rs, dl);
   if (getFlashIntensity() > 0) rs.scenes.ambientLight.intensity = 2.0;
+}
+
+/**
+ * Point the sun's shadow casting at the current daylight, without ever
+ * contradicting the shadow setting.
+ *
+ * Extracted from updateSkyFrame so the wiring itself is testable: this line
+ * used to read the daylight directly, which undid setShadowsEnabled one frame
+ * after the setting changed and left castShadow on with gl.shadowMap.enabled
+ * off — the one combination three cannot compile.
+ */
+export function applySunShadow(rs: RenderSystems, daylight: number): void {
+  rs.scenes.sunLight.castShadow = sunCastsShadow(rs.rdr, daylight);
 }
 
 /**
@@ -207,4 +216,5 @@ export function resetRenderSystems(rs: RenderSystems): void {
   resetItemDropRenderer(rs.idSys);
   resetFallingBlockRenderer(rs.fbSys);
   resetBlockLights(rs.blockLights);
+  rs.hotbar.reset();
 }

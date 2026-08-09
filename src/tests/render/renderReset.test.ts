@@ -45,7 +45,7 @@ import {
   type ChunkMeshEvent,
   type ChunkMeshManagerState,
 } from '../../render/chunkMeshManager';
-import { resetRenderSystems, type RenderSystems } from '../../render/gameRenderer';
+import { applySunShadow, resetRenderSystems, type RenderSystems } from '../../render/gameRenderer';
 import { setShadowsEnabled, sunCastsShadow, type RendererState } from '../../render/renderer';
 import {
   createBlockLights,
@@ -114,6 +114,7 @@ function stubRenderSystems(cmm: ChunkMeshManagerState, scene: THREE.Scene): Rend
     idSys: { scene, material, meshes: new Map(), spinAngles: new Map() },
     fbSys: { scene, material, meshes: new Map() },
     blockLights: createBlockLights(scene),
+    hotbar: { reset: () => {} },
   } as unknown as RenderSystems;
 }
 
@@ -154,6 +155,27 @@ describe('chunk mesh manager survives a session reset', () => {
     expect(cmm.pendingMeshes.size).toBe(1);
     buildOne(cmm, scene);
     expect(cmm.meshes.size).toBe(1);
+  });
+
+  it('hands the block light pool over clean, through the reset', () => {
+    const bus = new EventBus();
+    const scene = new THREE.Scene();
+    const rs = stubRenderSystems(
+      createChunkMeshManager(bus, scene, new THREE.ShaderMaterial()),
+      scene,
+    );
+
+    // Light the previous world up, and put the player somewhere in it.
+    rs.blockLights.lights[0].intensity = 0.8;
+    (rs.blockLights.lights[0].userData as { baseIntensity: number }).baseIntensity = 0.8;
+    rs.blockLights.lastPcx = 5;
+
+    // Unwiring resetBlockLights from resetRenderSystems is what this catches:
+    // the pool is permanent, so the next world would inherit these torches.
+    resetRenderSystems(rs);
+
+    expect(rs.blockLights.lights[0].intensity).toBe(0);
+    expect(rs.blockLights.lastPcx).toBe(-9999);
   });
 
   it('keeps queueing meshes after a full disposeGameSubsystems', () => {
@@ -242,6 +264,26 @@ describe('shadow flags stay coherent', () => {
     expect(state.gl.shadowMap.enabled).toBe(true);
     expect(sunCastsShadow(state, 1)).toBe(true);
     expect(sunCastsShadow(state, 0)).toBe(false);
+  });
+
+  /**
+   * The two assertions above only exercise the helper. The bug lived at the
+   * call site, so this covers the sky pass itself: writing `dl > threshold`
+   * straight into castShadow there turns this red.
+   */
+  it('never contradicts the setting from the per-frame sky pass', () => {
+    const rdr = rendererStub();
+    const rs = { rdr, scenes: rdr.scenes } as unknown as RenderSystems;
+
+    setShadowsEnabled(rdr, false);
+    applySunShadow(rs, 1);
+    expect(rs.scenes.sunLight.castShadow).toBe(false);
+
+    setShadowsEnabled(rdr, true);
+    applySunShadow(rs, 1);
+    expect(rs.scenes.sunLight.castShadow).toBe(true);
+    applySunShadow(rs, 0);
+    expect(rs.scenes.sunLight.castShadow).toBe(false);
   });
 });
 
