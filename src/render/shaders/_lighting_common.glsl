@@ -31,8 +31,18 @@ float accumulatePointLights(vec3 worldPos, out vec3 outTint) {
   float pointLight = 0.0;
   outTint = vec3(0.0);
   #if NUM_POINT_LIGHTS > 0
+    // `pointLights[i].position` is NOT in world space: WebGLLights premultiplies
+    // every point-light position by the camera's viewMatrix before uploading it,
+    // so the uniform is in view space. Subtracting a world-space `worldPos` from
+    // it mixed two frames of reference and made torch halos slide across the
+    // terrain whenever the camera moved. We bring the fragment into view space
+    // rather than adding a bespoke world-space uniform: `viewMatrix` is already
+    // supplied by Three.js to every fragment shader, so this costs no plumbing.
+    // The view transform is a rigid motion, hence `length()` below — and the
+    // distance attenuation built on it — is unchanged by the space swap.
+    vec3 viewPos = (viewMatrix * vec4(worldPos, 1.0)).xyz;
     for (int i = 0; i < NUM_POINT_LIGHTS; i++) {
-      vec3 lDir = pointLights[i].position - worldPos;
+      vec3 lDir = pointLights[i].position - viewPos;
       float d = length(lDir);
       float dist = pointLights[i].distance;
       if (d < dist) {
@@ -44,6 +54,12 @@ float accumulatePointLights(vec3 worldPos, out vec3 outTint) {
       }
     }
     pointLight = min(pointLight, 1.2);
+    // The space fix above rescued a code path that never fired: `d` used to be
+    // the gap between a view-space and a world-space point, i.e. hundreds of
+    // blocks, so `d < dist` was always false and no torch ever lit anything.
+    // Now that it does, the tint needs the cap the intensity already had —
+    // sixteen overlapping torches would otherwise blow the colour out.
+    outTint = min(outTint, vec3(0.6));
   #endif
   return pointLight;
 }
