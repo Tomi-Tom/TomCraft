@@ -30,6 +30,7 @@ import {
 } from './world/chunkLoader';
 import { saveGame, tryRestorePlayer } from './gameSave';
 import { clearAllChunkMeshes } from './render/chunkMeshManager';
+import { resetBlockLights } from './render/effects/blockLights';
 import type { WorldMeta } from './world/storage/worldStorage';
 import { claimWorld, type WorldLock } from './world/storage/worldLock';
 import { HotbarUI } from './ui/hotbar';
@@ -59,13 +60,11 @@ export class Game {
   private running = false;
   private paused = false;
   private lastRenderTime = 0;
-  private cleanupResize: (() => void) | null = null;
   private loader: ChunkLoaderState;
   private worldMeta: WorldMeta | null = null;
   private autoSave = createAutoSaveState();
   private worldLock: WorldLock | null = null;
   private cachedSettings = getSettings();
-  private unsubscribeSettings: (() => void) | null = null;
   readonly hotbar: HotbarUI;
 
   constructor(
@@ -79,7 +78,10 @@ export class Game {
     this.rs = initRenderSystems(canvas, atlas, this.eventBus, this.hotbar);
     this.loader = createChunkLoader();
     this.loader.onSpawnChunkReady = () => this.fixSpawnPosition();
-    this.cleanupResize = handleCameraResize(this.rs.rSys.camera);
+    // Not unwired on stop(): one Game serves every session and the camera it
+    // resizes is just as permanent, so releasing the handle only ever left the
+    // next session with a stale aspect ratio.
+    handleCameraResize(this.rs.rSys.camera);
     const blockScheduler = new BlockUpdateScheduler({ maxUpdatesPerTick: 512 });
     registerAllSystems(this.ecsWorld, this.chunkManager, this.eventBus, blockScheduler);
     // Registered here, not in start(): a single Game serves every session, so
@@ -90,7 +92,8 @@ export class Game {
     wireBlockEvents(this.eventBus);
     initGameSubsystems(this.rs, this.eventBus);
     initDebugScreen();
-    this.unsubscribeSettings = onSettingsChanged(() => {
+    // Same reasoning as the resize handler: kept for the lifetime of the page.
+    onSettingsChanged(() => {
       this.cachedSettings = getSettings();
     });
   }
@@ -116,7 +119,11 @@ export class Game {
         loader: this.loader,
         playerEntity: this.playerEntity,
       },
-      onAfterTravel: () => clearAllChunkMeshes(this.rs.cmm, this.rs.scenes.worldScene),
+      onAfterTravel: () => {
+        clearAllChunkMeshes(this.rs.cmm, this.rs.scenes.worldScene);
+        // The pool would otherwise keep lighting the dimension we just left.
+        resetBlockLights(this.rs.blockLights);
+      },
     });
     setCreativeMode(creative);
     tryRestorePlayer(worldId, this.playerEntity).then((restored) => {
@@ -154,14 +161,10 @@ export class Game {
       chunkManager: this.chunkManager,
       loader: this.loader,
       rs: this.rs,
-      hotbar: this.hotbar,
       playerEntity: this.playerEntity,
-      cleanupResize: this.cleanupResize,
-      unsubscribeSettings: this.unsubscribeSettings,
       worldLock: this.worldLock,
     });
     this.playerEntity = -1;
-    this.unsubscribeSettings = null;
     this.worldLock = null;
   }
 

@@ -12,6 +12,12 @@ export interface RendererState {
   scenes: SceneManagerState;
   frustum: THREE.Frustum;
   projMat: THREE.Matrix4;
+  /**
+   * Mirror of `gl.shadowMap.enabled`, kept here because the per-frame sky pass
+   * also drives `sunLight.castShadow` (from the daylight factor) and has to AND
+   * the two together — see updateSkyFrame in gameRenderer.
+   */
+  shadowsEnabled: boolean;
 }
 
 export function createRenderer(
@@ -40,6 +46,7 @@ export function createRenderer(
     scenes,
     frustum: new THREE.Frustum(),
     projMat: new THREE.Matrix4(),
+    shadowsEnabled: true,
   };
 }
 
@@ -94,9 +101,38 @@ export function updateFrustum(state: RendererState, camera: THREE.PerspectiveCam
   state.frustum.setFromProjectionMatrix(state.projMat);
 }
 
+/**
+ * Toggle shadow rendering.
+ *
+ * Only the renderer flag is set here. `sunLight.castShadow` used to be forced
+ * to `enabled` too, but updateSkyFrame rewrites it from the daylight factor on
+ * every frame, so the setting was undone one frame later: in broad daylight
+ * with shadows off we ended up with `shadowMap.enabled === false` AND
+ * `castShadow === true`. three never defines USE_SHADOWMAP in that state while
+ * NUM_DIR_LIGHT_SHADOWS still counts the light, and the terrain and water
+ * shaders fail to compile (getShadow / directionalShadowMap undeclared).
+ *
+ * The flag is stored on the state instead, and updateSkyFrame ANDs it with the
+ * daylight test so both flags can only ever move together. Clearing castShadow
+ * on the way down keeps that invariant during the frame the setting changes;
+ * on the way up the light stays off until the next sky update, which is the
+ * harmless half of the pair (USE_SHADOWMAP with zero shadow-casting lights).
+ */
 export function setShadowsEnabled(state: RendererState, enabled: boolean): void {
+  state.shadowsEnabled = enabled;
   state.gl.shadowMap.enabled = enabled;
-  state.scenes.sunLight.castShadow = enabled;
+  if (!enabled) state.scenes.sunLight.castShadow = false;
+}
+
+/** Below this daylight factor the sun is too low to be worth a shadow pass. */
+const SHADOW_DAYLIGHT_THRESHOLD = 0.05;
+
+/**
+ * Whether the sun should cast this frame. The only place the rule lives, so
+ * `sunLight.castShadow` can never contradict `gl.shadowMap.enabled`.
+ */
+export function sunCastsShadow(state: RendererState, daylight: number): boolean {
+  return state.shadowsEnabled && daylight > SHADOW_DAYLIGHT_THRESHOLD;
 }
 
 export function disposeRenderer(state: RendererState): void {

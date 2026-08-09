@@ -12,7 +12,7 @@ import type { RendererState } from './renderer';
 import type { ChunkMeshManagerState } from './chunkMeshManager';
 import type { BlockHighlightState } from './effects/blockHighlight';
 import type { ParticleSystemState } from './effects/particles';
-import type { BlockLightState } from './effects/blockLights';
+import { type BlockLightState, resetBlockLights } from './effects/blockLights';
 import type { AmbientEffectsState } from './effects/ambientEffects';
 import type { WeatherState } from './effects/weatherSystem';
 import type { SkyState } from './sky/skyRenderer';
@@ -21,7 +21,13 @@ import type { MobRenderState } from './systems/mobRenderSystem';
 import type { ItemDropRenderState } from './systems/itemDropRenderer';
 import type { FallingBlockRenderState } from './systems/fallingBlockRenderer';
 import { updateSceneLighting, updateSunPosition } from './sceneManager';
-import { renderFrame, updateFrustum, updateClearColor, syncSkyCamera } from './renderer';
+import {
+  renderFrame,
+  updateFrustum,
+  updateClearColor,
+  syncSkyCamera,
+  sunCastsShadow,
+} from './renderer';
 import { processPendingMeshes, updateChunkFades, clearAllChunkMeshes } from './chunkMeshManager';
 import { updateLodLevels } from './chunkLod';
 import { getFlashIntensity } from './effects/weatherSystem';
@@ -168,7 +174,11 @@ function updateSkyFrame(
   rs.sunDir.set(sdx, sdy, sdz).normalize();
   flushShaderUniforms(rs, fog, rs.scenes.worldScene.fog as THREE.Fog, dl, dt);
   updateClearColor(rs.rdr, fog);
-  rs.scenes.sunLight.castShadow = dl > 0.05;
+  // Goes through sunCastsShadow rather than testing the daylight here: this
+  // line used to undo setShadowsEnabled one frame after the setting changed,
+  // leaving castShadow on with gl.shadowMap.enabled off — the one combination
+  // three cannot compile.
+  rs.scenes.sunLight.castShadow = sunCastsShadow(rs.rdr, dl);
   if (getFlashIntensity() > 0) rs.scenes.ambientLight.intensity = 2.0;
 }
 
@@ -186,10 +196,15 @@ function updateSkyFrame(
  * So: drop per-session content (chunk meshes, mobs, drops, falling blocks) and
  * leave the permanent scene fixtures — weather, ambient effects, the block
  * light pool, the hand scene, the post-processing target — in place.
+ *
+ * The block light pool is the one fixture that also carries session content:
+ * its 16 lights sit on the previous world's torches, so it is parked and
+ * rearmed rather than left untouched.
  */
 export function resetRenderSystems(rs: RenderSystems): void {
   clearAllChunkMeshes(rs.cmm, rs.scenes.worldScene);
   disposeMobRenderSystem(rs.mrSys);
   resetItemDropRenderer(rs.idSys);
   resetFallingBlockRenderer(rs.fbSys);
+  resetBlockLights(rs.blockLights);
 }

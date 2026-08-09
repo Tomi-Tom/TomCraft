@@ -58,6 +58,28 @@ export function createBlockLights(scene: THREE.Scene): BlockLightState {
   return { scene, lights, timer: 0, elapsed: 0, lastPcx: -9999, lastPcz: -9999 };
 }
 
+/**
+ * Park the whole pool off-screen and force a rescan.
+ *
+ * The pool is a permanent fixture: it is built once with the render systems and
+ * survives a session, so without this the next world (or the far side of a
+ * portal) inherited the previous one's 16 lights — position, colour and flicker
+ * intact — until a block happened to be placed or broken. `lightsDirty` is
+ * module state that the last rescan left false, so nothing rearmed the scan.
+ */
+export function resetBlockLights(state: BlockLightState): void {
+  for (const pl of state.lights) {
+    pl.intensity = 0;
+    (pl.userData as { baseIntensity: number }).baseIntensity = 0;
+    pl.position.set(0, -1000, 0);
+  }
+  state.timer = 0;
+  state.elapsed = 0;
+  state.lastPcx = -9999;
+  state.lastPcz = -9999;
+  markLightsDirty();
+}
+
 interface LightSource {
   x: number;
   y: number;
@@ -140,7 +162,14 @@ function applyFlicker(state: BlockLightState): void {
   }
 }
 
-/** Update block lights each frame (only rescans when dirty AND enough time has elapsed). */
+/**
+ * Update block lights each frame.
+ *
+ * A rescan runs when the light map is dirty (a block was placed or broken) or
+ * when the player changed chunk — the pool only holds the 16 nearest sources,
+ * so walking away from a torch has to re-pick them. Either way the rescan is
+ * throttled to one every UPDATE_INTERVAL.
+ */
 export function updateBlockLights(
   state: BlockLightState,
   cm: ChunkManager,
@@ -152,14 +181,14 @@ export function updateBlockLights(
   state.elapsed += dt;
   applyFlicker(state);
 
-  if (!lightsDirty) return;
+  const pcx = Math.floor(playerPos.x / CHUNK_WIDTH);
+  const pcz = Math.floor(playerPos.z / CHUNK_DEPTH);
+  if (!lightsDirty && pcx === state.lastPcx && pcz === state.lastPcz) return;
   if (state.timer < UPDATE_INTERVAL) return;
 
   state.timer = 0;
   lightsDirty = false;
 
-  const pcx = Math.floor(playerPos.x / CHUNK_WIDTH);
-  const pcz = Math.floor(playerPos.z / CHUNK_DEPTH);
   const sources = collectSources(cm, pcx, pcz, playerPos.x, playerPos.y, playerPos.z);
   const count = Math.min(sources.length, MAX_LIGHTS);
 
