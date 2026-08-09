@@ -31,6 +31,14 @@ import {
 } from './passiveMeshes';
 import { buildWolf, buildBear, buildBee, buildGolem, buildSnake } from './neutralMeshes';
 import { buildVillager, buildIronGolem } from './villagerMeshes';
+import {
+  buildBlaze,
+  buildGhast,
+  buildMagmaCube,
+  buildPiglin,
+  buildZombifiedPiglin,
+  buildWitherSkeleton,
+} from './netherMeshes';
 import { buildEnderDragon } from './enderDragonMesh';
 
 /**
@@ -81,13 +89,13 @@ export const MOB_HEIGHT: Record<MobType, number> = {
   mule: 1.2,
   llama: 1.2,
   cat: 0.6,
-  // Nether mobs (Phase 7.C) — same rule: the height of the fallback builder
-  // each one borrows, see BUILDERS below.
-  blaze: 1.5,
-  ghast: 1.5,
-  zombified_piglin: 1.8,
-  wither_skeleton: 1.8,
-  piglin: 1.8,
+  // Nether mobs (Phase 7.C) — each has a model of its own, so each declares the
+  // height of that model rather than inheriting a donor's.
+  blaze: 1.8,
+  ghast: 4,
+  zombified_piglin: 1.9,
+  wither_skeleton: 2.4,
+  piglin: 1.9,
   magma_cube: 0.8,
   // End boss (P3-4) — collider height, and the dragon model is far shorter
   // than that; see the exemption in mobHeights.test.ts.
@@ -119,6 +127,11 @@ const HUMANOIDS = new Set<MobType>([
   'golem',
   'villager',
   'iron_golem',
+  // Nether humanoids (Phase 7.C) — without this, animateLegs swings their legs
+  // and leaves their arms frozen.
+  'piglin',
+  'zombified_piglin',
+  'wither_skeleton',
 ]);
 const FLYERS = new Set<MobType>(['bat', 'bird', 'bee', 'ghost', 'blaze', 'ghast', 'ender_dragon']);
 
@@ -138,18 +151,10 @@ export function isFlyer(t: MobType): boolean {
  * Mesh builder per mob type. Sole owner of the fallback mapping — nothing
  * outside this file gets to state which mob renders as what.
  *
- * TODO(mesh): the six Nether types have no model of their own and borrow one,
- * so in-world a blaze and a ghast are both a white translucent ghost, the two
- * piglins are green zombies, a wither skeleton is a plain skeleton and a magma
- * cube is a green slime — no color and no size tells them apart. The ghast is
- * the loudest: its collider is 4x4 and the ghost model is 1.35 tall, so most
- * of its hitbox is empty air. Fixing that means authoring models, which is a
- * design call, not a bug fix.
- *
  * A borrowed builder also fixes the borrower's MOB_HEIGHT, since both types
  * come out of the same geometry. If a type ever needs its own proportions,
- * scale it here at the dispatch point, never inside a builder — buildGhost,
- * buildZombie, buildSkeleton and buildCow are each shared by several types.
+ * scale it here at the dispatch point, never inside a builder — buildCow and
+ * buildFox are each still shared by several types.
  */
 export const BUILDERS: Record<MobType, (variant?: number) => THREE.Group> = {
   zombie: buildZombie,
@@ -185,13 +190,14 @@ export const BUILDERS: Record<MobType, (variant?: number) => THREE.Group> = {
   mule: buildCow,
   llama: buildCow,
   cat: buildFox,
-  // Nether mobs (Phase 7.C) — borrowed builders, see the TODO(mesh) above.
-  blaze: buildGhost,
-  ghast: buildGhost,
-  zombified_piglin: buildZombie,
-  wither_skeleton: buildSkeleton,
-  piglin: buildZombie,
-  magma_cube: buildSlime,
+  // Nether mobs (Phase 7.C) — dedicated meshes. The two piglins share a body
+  // function but are two builders, so they are free to diverge in height.
+  blaze: buildBlaze,
+  ghast: buildGhast,
+  zombified_piglin: buildZombifiedPiglin,
+  wither_skeleton: buildWitherSkeleton,
+  piglin: buildPiglin,
+  magma_cube: buildMagmaCube,
   // End boss (P3-4) — dedicated mesh.
   ender_dragon: buildEnderDragon,
 };

@@ -185,10 +185,27 @@ function animateSpecial(
   t: { x: number; y: number; z: number },
 ): void {
   if (isFlyer(mobType)) animateWings(state, group, entity, time, mobType);
-  if (mobType === 'slime') animateBounce(group, time);
+  // The magma cube bounces too. It went unnoticed while it borrowed the slime's
+  // mesh; now that it has a basalt body of its own, standing perfectly still
+  // next to a hopping slime reads as a bug.
+  if (mobType === 'slime' || mobType === 'magma_cube') animateBounce(group, time);
+  if (mobType === 'blaze') animateBlazeRods(group, time);
   if (mobType === 'ghost') animateGhostFloat(group, time);
   if (mobType === 'snake') animateSnakeSegments(group, t);
   if (mobType === 'bee') animateBeeBuzz(group, time);
+}
+
+/**
+ * Spin the blaze's two rod rings about their own axis, in opposite directions.
+ *
+ * Slow on purpose: the rods read as fire circling the core, and anything near
+ * the wing-flap rate turns them into a blur.
+ */
+function animateBlazeRods(group: THREE.Group, time: number): void {
+  const lower = group.getObjectByName('rodRingL');
+  const upper = group.getObjectByName('rodRingR');
+  if (lower) lower.rotation.y = time * 1.4;
+  if (upper) upper.rotation.y = -time * 1.1;
 }
 
 function attachAccessories(group: THREE.Group, entity: Entity, mobType: MobType): void {

@@ -84,10 +84,16 @@ describe('MOB_HEIGHT agrees with itself across shared builders', () => {
   const sharedGroups = [...byBuilder.values()].filter((types) => types.length > 1);
 
   /**
-   * Deliberately not a list of names. Spelling out today's borrowers (ghast,
-   * blaze, wither_skeleton, piglin, horse) would make this red the day one of
-   * them finally gets a mesh of its own — it would pin the gap the TODO(mesh)
-   * notes are there to close, instead of the invariant below.
+   * Deliberately not a list of names. Spelling out today's borrowers (horse,
+   * donkey, mule, llama, cat) would make this red the day one of them finally
+   * gets a mesh of its own — it would pin the gap those fallbacks are there to
+   * close, instead of the invariant below. The six Nether types were on that
+   * list until they got models; the remaining borrowers are buildCow's four
+   * equines and buildFox's cat.
+   *
+   * The day the last borrower gets a mesh this guard has nothing left to find,
+   * and the honest move then is to delete it along with the invariant it
+   * protects — not to keep a fallback alive so a test stays green.
    */
   it('finds borrowed builders to guard at all', () => {
     expect(sharedGroups.length).toBeGreaterThan(0);

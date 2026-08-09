@@ -179,18 +179,31 @@ export function legs(
 
 /**
  * Add a pair of arms as named groups for animation.
+ *
+ * `armOffset` is the shoulder's distance from the centreline. It defaults to
+ * the 0.36 the first humanoids were authored against, which only reads as a
+ * shoulder on a torso about 0.45 wide; a narrower or wider torso needs its own
+ * value or the arms float away from the body.
  */
-export function arms(g: THREE.Group, c: number, ah: number, by: number, armWidth?: number): void {
+export function arms(
+  g: THREE.Group,
+  c: number,
+  ah: number,
+  by: number,
+  armWidth?: number,
+  armOffset?: number,
+): void {
   const w = armWidth ?? 0.12;
+  const xs = armOffset ?? 0.36;
   const am = mat(darken(c, 0.8));
   const ag = geo(w, ah, w);
-  for (const [n, xo] of [
-    ['armL', -0.36],
-    ['armR', 0.36],
+  for (const [n, side] of [
+    ['armL', -1],
+    ['armR', 1],
   ] as const) {
     const pv = new THREE.Group();
     pv.name = n;
-    pv.position.set(xo, by, 0);
+    pv.position.set(xs * side, by, 0);
     const ms = new THREE.Mesh(ag, am);
     ms.position.y = -ah / 2;
     pv.add(ms);
