@@ -11,6 +11,7 @@ import { ChunkManager } from './world/chunk/chunkManager';
 import { TICK_RATE } from './core/utils/constants';
 import { handleCameraResize } from './render/camera';
 import { drawFrame, type RenderSystems } from './render/gameRenderer';
+import { setShadowsEnabled } from './render/renderer';
 import { initRenderSystems } from './render/renderInit';
 import { setBaseFov } from './render/systems/renderSystem';
 import { transforms } from './gameplay/components/transform';
@@ -193,6 +194,9 @@ export class Game {
   setRenderDist(dist: number): void {
     this.loader.renderDist = dist;
     this.rs.renderDist = dist;
+  }
+  setShadows(enabled: boolean): void {
+    setShadowsEnabled(this.rs.rdr, enabled);
   }
   setPaused(p: boolean): void {
     this.paused = p;
