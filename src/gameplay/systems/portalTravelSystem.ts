@@ -37,6 +37,10 @@ let cooldown = 0;
 
 export function setPortalTravelDeps(d: PortalTravelDeps): void {
   deps = d;
+  // Rebind happens once per session; carrying a timer over from the previous
+  // world would teleport the player on spawn.
+  portalTimer = 0;
+  cooldown = 0;
 }
 
 function blockAtPlayer(cm: ChunkManager, x: number, y: number, z: number): BlockType {

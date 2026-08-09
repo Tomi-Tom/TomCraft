@@ -60,6 +60,10 @@ function mergeGeometry(a: RawGeometry, b: RawGeometry): MeshData {
   };
 }
 
+/**
+ * `RawGeometry` already owns tightly-sized arrays copied out of the shared
+ * mesh buffers, so the fields can be adopted directly.
+ */
 function rawToMeshData(raw: RawGeometry): MeshData {
   return {
     positions: raw.positions,

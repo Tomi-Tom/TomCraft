@@ -1,3 +1,4 @@
+import { clearAllComponentStores } from './component';
 import { createEntityManager, type Entity, type EntityManager } from './entity';
 import { SystemScheduler, type System } from './system';
 
@@ -30,13 +31,33 @@ export class EcsWorld {
     this.scheduler.register(system);
   }
 
+  /** How many systems are scheduled. Surfaced on the F3 overlay. */
+  systemCount(): number {
+    return this.scheduler.getAll().length;
+  }
+
   update(dt: number): void {
     this.scheduler.update(dt);
   }
 
   /**
+   * Drop the per-session world: every entity and every component.
+   *
+   * Systems are deliberately kept. They are registered once at construction
+   * along with the event-bus wiring, so dropping them would leave the next
+   * session with an empty scheduler — no input, no physics, no AI.
+   */
+  reset(): void {
+    this.entities.clear();
+    clearAllComponentStores();
+  }
+
+  /**
    * Run cleanup() on every registered system and remove them. Does NOT despawn
-   * entities — call despawn() per entity if needed.
+   * entities — call reset() for that.
+   *
+   * Only for disposing a world permanently; a Game that will start again must
+   * use reset() instead.
    */
   clear(): void {
     this.scheduler.clear();

@@ -75,6 +75,10 @@ export class Game {
     this.cleanupResize = handleCameraResize(this.rs.rSys.camera);
     const blockScheduler = new BlockUpdateScheduler({ maxUpdatesPerTick: 512 });
     registerAllSystems(this.ecsWorld, this.chunkManager, this.eventBus, blockScheduler);
+    // Registered here, not in start(): a single Game serves every session, so
+    // registering per-start would stack a new copy on each replay. The system
+    // no-ops until start() supplies its deps.
+    this.ecsWorld.registerSystem(createPortalTravelSystem());
     registerBlockEvents(this.ecsWorld, this.chunkManager, this.eventBus, blockScheduler);
     wireBlockEvents(this.eventBus);
     initGameSubsystems(this.rs, this.eventBus);
@@ -107,7 +111,6 @@ export class Game {
       },
       onAfterTravel: () => clearAllChunkMeshes(this.rs.cmm, this.rs.scenes.worldScene),
     });
-    this.ecsWorld.registerSystem(createPortalTravelSystem());
     setCreativeMode(creative);
     tryRestorePlayer(worldId, this.playerEntity).then((restored) => {
       if (restored) this.loader.onSpawnChunkReady = undefined;
