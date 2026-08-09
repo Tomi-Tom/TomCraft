@@ -21,7 +21,7 @@ import { hDist, enterIdle, setAiChunkManager } from './aiBehaviors';
 // Imported from the leaf module rather than the aiBehaviors hub so that
 // classifyMob and alertPack read the very same Set: a second local copy is how
 // iron_golem ended up classified neutral here but ignored by alertPack.
-import { NEUTRAL_MOBS } from './behaviors/aiUtils';
+import { NEUTRAL_MOBS, GUARDIAN_MOBS } from './behaviors/aiUtils';
 import { getNearbyEntities } from './entitySpatialIndex';
 import { villagerTags } from '../components/villagerTag';
 import { updateVillagerSchedule, updateChildGrowth } from './villagerAI';
@@ -275,9 +275,18 @@ function neutralTransitions(ai: AiState, mob: MobTag, d: number, r: number): voi
       mob.retaliating = false;
       enterIdle(ai);
     }
-  } else {
+  } else if (!GUARDIAN_MOBS.has(mob.mobType)) {
+    // Skittish neutrals (wolf, bear, bee, snake) give ground when the player
+    // walks into the inner quarter of their detection radius.
     if (d < r * 0.25) tryTransition(ai, 'flee');
     else if (ai.state === 'flee' && d > r) enterIdle(ai);
+  } else if (ai.state === 'flee') {
+    // Guardians never flee the player: they exist to hold a position. The only
+    // way one is in 'flee' here is the predator rule at the top of
+    // evaluateNeeds, and that rule returns early while the predator is still
+    // around — so reaching this point means the threat is gone and the guardian
+    // must go back to its post rather than keep retreating.
+    enterIdle(ai);
   }
 }
 

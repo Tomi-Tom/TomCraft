@@ -21,11 +21,25 @@ export type AiTimer = {
   targetRy: number;
 };
 
+/** Neutral mobs that back away when the player gets too close (see the flee
+ *  branch of `neutralTransitions`). They only turn on the player once hurt. */
+const SKITTISH_NEUTRAL_MOBS = ['wolf', 'bear', 'bee', 'snake'] as const;
+
+/** Neutral mobs whose whole point is to stand guard, so they hold their ground
+ *  instead of retreating. `golem` (wild, spawned by spawnSystem) and
+ *  `iron_golem` (village guardian, spawned by ironGolemSystem) are two distinct
+ *  spawnable types and both are guardians. */
+const GUARDIAN_NEUTRAL_MOBS = ['golem', 'iron_golem'] as const;
+
 /** Single source of truth for "neutral" mob types: they ignore the player until
- *  hurt, then retaliate (see `alertPack` / `neutralTransitions`). `golem` (wild,
- *  spawned by spawnSystem) and `iron_golem` (village guardian, spawned by
- *  ironGolemSystem) are two distinct spawnable types and both belong here. */
-export const NEUTRAL_MOBS = new Set(['wolf', 'bear', 'bee', 'golem', 'snake', 'iron_golem']);
+ *  hurt, then retaliate (see `alertPack` / `neutralTransitions`). Derived from
+ *  the two families above rather than listed again, so adding a neutral mob to
+ *  either family can never leave it out of the neutral classification. */
+export const NEUTRAL_MOBS = new Set<string>([...SKITTISH_NEUTRAL_MOBS, ...GUARDIAN_NEUTRAL_MOBS]);
+
+/** The guardian half of NEUTRAL_MOBS, kept as a subset of the very same source
+ *  arrays: `GUARDIAN_MOBS ⊂ NEUTRAL_MOBS` holds by construction. */
+export const GUARDIAN_MOBS = new Set<string>(GUARDIAN_NEUTRAL_MOBS);
 export const HOSTILE_MOBS = new Set([
   'zombie',
   'skeleton',
