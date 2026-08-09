@@ -1,3 +1,9 @@
+/**
+ * @file eventBus.test.ts
+ * @description Tests EventBus emit, multi-handler dispatch, unsubscribe and clear semantics
+ * @author Tomi-Tom
+ */
+
 import { describe, it, expect } from 'vitest';
 import { EventBus } from '../../core/events/eventBus';
 

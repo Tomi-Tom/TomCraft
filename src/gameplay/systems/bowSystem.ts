@@ -1,3 +1,9 @@
+/**
+ * @file bowSystem.ts
+ * @description Bow charge state machine: draw timing, arrow consumption, and power-scaled release
+ * @author Tomi-Tom
+ */
+
 import type { System } from '../../core/ecs/system';
 import type { EcsWorld } from '../../core/ecs/world';
 import { queryEntities } from '../../core/ecs/query';

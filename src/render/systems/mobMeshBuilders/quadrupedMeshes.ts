@@ -1,3 +1,9 @@
+/**
+ * @file quadrupedMeshes.ts
+ * @description Box-model mesh builders for the cow, pig, sheep and fox quadrupeds
+ * @author Tomi-Tom
+ */
+
 import * as THREE from 'three';
 import { darken, mat, geo, fin, addEyes, legs } from './shared';
 

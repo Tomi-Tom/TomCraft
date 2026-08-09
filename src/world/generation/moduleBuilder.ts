@@ -1,3 +1,9 @@
+/**
+ * @file moduleBuilder.ts
+ * @description Assembles modular buildings by hash-picking foundation, wall, roof, interior and exterior modules
+ * @author Tomi-Tom
+ */
+
 import type { StructureBlock } from './structureBlueprints';
 import { buildFoundation } from './modules/foundations';
 import { buildWalls } from './modules/walls';

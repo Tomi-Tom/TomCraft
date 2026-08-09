@@ -4,6 +4,8 @@
  *
  * Order matters: I/O first (terminate workers so they stop emitting),
  * then GPU/audio resources, then in-memory caches, then the world lock.
+ *
+ * @author Tomi-Tom
  */
 
 import type { EcsWorld } from '../core/ecs/world';

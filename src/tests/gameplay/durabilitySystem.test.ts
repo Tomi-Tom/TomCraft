@@ -9,6 +9,8 @@
  *   - no-op for non-tool items, missing inventories, missing slots
  *   - lazy initialisation of `durability` from the tool def
  *   - Unbreaking can prevent decrement (tested deterministically)
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';

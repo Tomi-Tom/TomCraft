@@ -1,3 +1,9 @@
+/**
+ * @file collisionSystem.ts
+ * @description Per-axis AABB sweep against voxels with grounded tracking, sneak clamp, fly/swim cases
+ * @author Tomi-Tom
+ */
+
 import type { System } from '../../core/ecs/system';
 import { queryEntities } from '../../core/ecs/query';
 import { PLAYER_HEIGHT, PLAYER_CROUCH_HEIGHT } from '../../core/utils/constants';

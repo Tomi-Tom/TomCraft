@@ -1,3 +1,9 @@
+/**
+ * @file blockShapeGen.ts
+ * @description Hash-driven procedural Three.js mesh generator for the menu's animated block preview
+ * @author Tomi-Tom
+ */
+
 import * as THREE from 'three';
 
 /** Extract a pseudo-random float [0,1] from hash bits. */

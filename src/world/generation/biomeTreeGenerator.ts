@@ -1,3 +1,9 @@
+/**
+ * @file biomeTreeGenerator.ts
+ * @description Jungle, savanna, swamp and mushroom tree shapes written into chunk voxel buffers
+ * @author Tomi-Tom
+ */
+
 import { BlockType } from '../block/blockType';
 import { setVGlobal } from './pendingDecorations';
 

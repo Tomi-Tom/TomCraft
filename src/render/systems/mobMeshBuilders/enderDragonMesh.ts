@@ -1,3 +1,9 @@
+/**
+ * @file enderDragonMesh.ts
+ * @description Stylized ender dragon boss mesh: body, neck, horned head, glowing eyes, wings and tail
+ * @author Tomi-Tom
+ */
+
 import * as THREE from 'three';
 import { darken, geo, mat, fin } from './shared';
 

@@ -1,3 +1,9 @@
+/**
+ * @file workerPool.test.ts
+ * @description Tests worker pool request routing, load balancing, chunk-key dedup and termination
+ * @author Tomi-Tom
+ */
+
 import { describe, it, expect, vi } from 'vitest';
 import { WorkerPool } from '../../world/workers/workerPool';
 

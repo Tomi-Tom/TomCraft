@@ -1,3 +1,9 @@
+/**
+ * @file fluidType.ts
+ * @description Fluid definition registry with water and lava built-ins keyed by block type
+ * @author Tomi-Tom
+ */
+
 import { BlockType } from '../block/blockType';
 
 export interface FluidDef {

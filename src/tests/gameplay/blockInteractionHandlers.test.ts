@@ -13,6 +13,8 @@
  *   - returns false for blocks with no registered handler (no-op).
  *   - handleHeldItem decrements held-stack only in survival, leaves
  *     non-boat held items as a no-op.
+ *
+ * @author Tomi-Tom
  */
 import { describe, it, expect, beforeEach } from 'vitest';
 import { EventBus } from '../../core/events/eventBus';

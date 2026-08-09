@@ -1,3 +1,9 @@
+/**
+ * @file lightMap.ts
+ * @description Sunlight and block-light BFS flood fill over a packed ring buffer, bleeding across neighbors
+ * @author Tomi-Tom
+ */
+
 import { CHUNK_WIDTH, CHUNK_DEPTH, CHUNK_HEIGHT, CHUNK_VOLUME } from '../../core/utils/constants';
 import { BlockType } from '../block/blockType';
 import type { Chunk } from '../chunk/chunk';

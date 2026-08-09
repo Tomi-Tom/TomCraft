@@ -1,3 +1,9 @@
+/**
+ * @file itemIcons.ts
+ * @description Item icon cache: sprite PNGs for items, isometric atlas renders for blocks
+ * @author Tomi-Tom
+ */
+
 import { BlockType } from '../world/block/blockType';
 import { getFaceTextureIndex, TEXTURES_PER_ROW, S } from '../render/textureAtlas';
 

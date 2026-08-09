@@ -1,3 +1,9 @@
+/**
+ * @file combatSystem.ts
+ * @description Melee combat: player/mob/golem attacks, armor and enchant scaling, knockback, death cleanup
+ * @author Tomi-Tom
+ */
+
 import type { System } from '../../core/ecs/system';
 import type { EventBus } from '../../core/events/eventBus';
 import type { EcsWorld } from '../../core/ecs/world';

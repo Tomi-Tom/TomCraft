@@ -4,6 +4,8 @@
  * Five desert structures: giant cactus, desert temple (two variants
  * picked by hash parity), oasis, ruin, abandoned mine. Pin the
  * signature blocks each must carry.
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect } from 'vitest';

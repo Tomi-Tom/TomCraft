@@ -12,6 +12,8 @@
  *   - day vs night profile selection (PLAINS swaps to crickets/owls)
  *   - unknown biomes are silent
  *   - multiple plays happen over a long simulated dt budget
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';

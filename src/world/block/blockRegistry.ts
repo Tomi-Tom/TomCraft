@@ -1,3 +1,17 @@
+/**
+ * @file blockRegistry.ts
+ * @description Block definition registry and the flat lookup tables the
+ * mesher reads.
+ *
+ * `isSolid`/`isTransparent`/`isCrossSprite` sit in the hottest loop of the
+ * engine: ambient-occlusion sampling calls them a few hundred thousand times
+ * per chunk mesh. Backing them with `Map.get` made meshing dominated by hash
+ * lookups, so every flag is mirrored into a typed array indexed by block id.
+ * The mirror is written by `register()`, so it cannot drift from the map.
+ *
+ * @author Tomi-Tom
+ */
+
 import { BlockType } from './blockType';
 import { REDSTONE_BLOCK_DEFS } from './redstoneBlockDefs';
 
@@ -13,6 +27,27 @@ export interface BlockDef {
 
 const registry = new Map<BlockType, BlockDef>();
 
+/**
+ * Size of the flat lookup tables: one slot per possible block id.
+ *
+ * Derived from the enum so adding a block never silently overflows the tables
+ * (a hand-written constant would have to be bumped by hand, and nothing would
+ * fail loudly if it were not).
+ */
+const TABLE_SIZE =
+  Object.values(BlockType).reduce<number>(
+    (max, v) => (typeof v === 'number' && v > max ? v : max),
+    0,
+  ) + 1;
+
+const SOLID = new Uint8Array(TABLE_SIZE);
+const TRANSPARENT = new Uint8Array(TABLE_SIZE);
+const CROSS_SPRITE = new Uint8Array(TABLE_SIZE);
+const LIGHT_LEVEL = new Uint8Array(TABLE_SIZE);
+
+// Unregistered ids read as transparent, matching the previous `?? true`.
+TRANSPARENT.fill(1);
+
 function register(
   id: BlockType,
   solid: boolean,
@@ -23,22 +58,26 @@ function register(
   lightLevel = 0,
 ): void {
   registry.set(id, { id, solid, transparent, crossSprite, hardness, atlasIndex, lightLevel });
+  SOLID[id] = solid ? 1 : 0;
+  TRANSPARENT[id] = transparent ? 1 : 0;
+  CROSS_SPRITE[id] = crossSprite ? 1 : 0;
+  LIGHT_LEVEL[id] = lightLevel;
 }
 
 export function getLightLevel(id: BlockType): number {
-  return registry.get(id)?.lightLevel ?? 0;
+  return LIGHT_LEVEL[id] ?? 0;
 }
 export function getBlockDef(id: BlockType): BlockDef | undefined {
   return registry.get(id);
 }
 export function isSolid(id: BlockType): boolean {
-  return registry.get(id)?.solid ?? false;
+  return SOLID[id] === 1;
 }
 export function isTransparent(id: BlockType): boolean {
-  return registry.get(id)?.transparent ?? true;
+  return TRANSPARENT[id] !== 0;
 }
 export function isCrossSprite(id: BlockType): boolean {
-  return registry.get(id)?.crossSprite ?? false;
+  return CROSS_SPRITE[id] === 1;
 }
 export function getAtlasIndex(id: BlockType): number {
   return registry.get(id)?.atlasIndex ?? 0;

@@ -1,3 +1,9 @@
+/**
+ * @file hungerSystem.ts
+ * @description Hunger exhaustion accumulation, food/saturation drain, health regen and starvation
+ * @author Tomi-Tom
+ */
+
 import type { System } from '../../core/ecs/system';
 import type { Entity } from '../../core/ecs/entity';
 import type { Hunger } from '../components/hunger';

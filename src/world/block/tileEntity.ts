@@ -1,3 +1,9 @@
+/**
+ * @file tileEntity.ts
+ * @description Tile-entity store keyed by world position, with factories and JSON serialization
+ * @author Tomi-Tom
+ */
+
 import type { InventorySlot } from '../../gameplay/components/inventory';
 
 // ─── Tile entity data types ──────────────────────────────────────────────────

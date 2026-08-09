@@ -21,5 +21,10 @@ export default defineConfig({
     // collected too, running every test three times over.
     include: ['src/**/*.{test,spec}.ts'],
     exclude: ['**/node_modules/**', '**/dist/**', '**/coverage/**', '**/.claude/**'],
+    // Benchmarks are matched separately; test.exclude does not cover them.
+    benchmark: {
+      include: ['src/**/*.bench.ts'],
+      exclude: ['**/node_modules/**', '**/dist/**', '**/.claude/**'],
+    },
   },
 });

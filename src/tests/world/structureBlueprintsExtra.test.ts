@@ -3,6 +3,8 @@
  *
  * Pin the signature blocks for totem / watchtower / igloo / chalet —
  * the four "extra" structures used by taiga and snow biomes.
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect } from 'vitest';

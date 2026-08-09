@@ -1,3 +1,9 @@
+/**
+ * @file inventorySlotBuilder.ts
+ * @description Builds inventory slot elements and routes clicks to storage, hotbar or craft grid
+ * @author Tomi-Tom
+ */
+
 import type { InventorySlot, Inventory } from '../gameplay/components/inventory';
 import { swapOrMerge, rightClickSlot } from './slotRenderer';
 import {

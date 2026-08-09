@@ -5,6 +5,8 @@
  * with a free list of pre-constructed instances. acquire() reuses or
  * creates; release() resets and returns to the pool. inflight tracking
  * lets callers detect leaks (acquired but never released).
+ *
+ * @author Tomi-Tom
  */
 export class ObjectPool<T> {
   private pool: T[] = [];

@@ -1,3 +1,9 @@
+/**
+ * @file chunkCoord.ts
+ * @description World/local/chunk coordinate conversions, flat indexing and dimension-aware keys
+ * @author Tomi-Tom
+ */
+
 import { CHUNK_WIDTH, CHUNK_DEPTH, CHUNK_HEIGHT } from '../../core/utils/constants';
 import { DimensionId } from '../dimension/dimensionId';
 

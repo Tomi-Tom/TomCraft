@@ -1,3 +1,9 @@
+/**
+ * @file fluidInteractions.ts
+ * @description Water/lava contact rules turning fluids into obsidian or cobblestone
+ * @author Tomi-Tom
+ */
+
 import type { ChunkManager } from '../chunk/chunkManager';
 import type { EventBus } from '../../core/events/eventBus';
 import { CHUNK_HEIGHT } from '../../core/utils/constants';

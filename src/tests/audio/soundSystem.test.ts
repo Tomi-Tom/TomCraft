@@ -6,6 +6,8 @@
  * return null (cheap fallback path) and asserts on procedural fallbacks
  * + playSound call counts. Module-level state is reset per test via
  * vi.resetModules + dynamic import.
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';

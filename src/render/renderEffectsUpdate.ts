@@ -1,3 +1,9 @@
+/**
+ * @file renderEffectsUpdate.ts
+ * @description Per-frame update of highlight, particles, ambient, weather, block lights and first-person hand
+ * @author Tomi-Tom
+ */
+
 import type { EcsWorld } from '../core/ecs/world';
 import type { ChunkManager } from '../world/chunk/chunkManager';
 import type { RenderSystems } from './gameRenderer';

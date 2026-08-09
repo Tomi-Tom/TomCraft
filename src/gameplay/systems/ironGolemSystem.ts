@@ -1,3 +1,9 @@
+/**
+ * @file ironGolemSystem.ts
+ * @description Periodic iron golem spawning for villages meeting villager and bed thresholds
+ * @author Tomi-Tom
+ */
+
 import type { System } from '../../core/ecs/system';
 import type { EcsWorld } from '../../core/ecs/world';
 import { queryEntities } from '../../core/ecs/query';

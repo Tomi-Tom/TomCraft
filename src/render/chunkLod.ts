@@ -1,3 +1,9 @@
+/**
+ * @file chunkLod.ts
+ * @description Distance-based chunk LOD selection, rebuilding full or LOD meshes a few chunks per frame
+ * @author Tomi-Tom
+ */
+
 import { CHUNK_WIDTH, CHUNK_DEPTH } from '../core/utils/constants';
 import type { ChunkManager } from '../world/chunk/chunkManager';
 import { buildChunkMesh, type SplitMeshData, type MeshData } from '../world/meshing/meshBuilder';

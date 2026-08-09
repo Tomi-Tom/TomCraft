@@ -1,3 +1,9 @@
+/**
+ * @file menuBlockHelpers.ts
+ * @description Renderer, lighting, block mesh and orbiting particle factories for the menu block scene
+ * @author Tomi-Tom
+ */
+
 import * as THREE from 'three';
 import { createBlockContent } from './blockShapeGen';
 

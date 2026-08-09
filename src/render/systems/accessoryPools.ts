@@ -1,3 +1,9 @@
+/**
+ * @file accessoryPools.ts
+ * @description Species and personality hat/held-item pools with randomized per-mob accessory rolling
+ * @author Tomi-Tom
+ */
+
 import type { MobType, Personality } from '../../gameplay/components/mobTag';
 import type { HatType, HeldItemType } from '../../gameplay/components/accessoryTag';
 

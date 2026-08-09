@@ -1,3 +1,9 @@
+/**
+ * @file dayNightSystem.ts
+ * @description Day/night clock: time advance, smoothstep daylight factor, and phase change events
+ * @author Tomi-Tom
+ */
+
 import type { System } from '../../core/ecs/system';
 import type { EventBus } from '../../core/events/eventBus';
 import { DAY_CYCLE_DURATION } from '../../core/utils/constants';

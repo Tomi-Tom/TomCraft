@@ -1,3 +1,9 @@
+/**
+ * @file structureLookup.ts
+ * @description Maps biome and rarity tier to a structure blueprint and its footprint size
+ * @author Tomi-Tom
+ */
+
 import { Biome } from './biome';
 import {
   buildWell,

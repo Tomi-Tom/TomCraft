@@ -3,6 +3,8 @@
  * and textureAtlas (they need a Canvas / atlas pipeline that's not
  * available in jsdom) and verifies the layout, refresh, and
  * click-routing behaviour.
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';

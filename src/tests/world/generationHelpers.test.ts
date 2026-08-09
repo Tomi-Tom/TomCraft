@@ -5,6 +5,8 @@
  * hash + two safe voxel writers that silently drop out-of-bounds
  * coords. The generators rely on the OOB drop so they can iterate
  * over neighbour radii without bounds-checking every coord themselves.
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect } from 'vitest';

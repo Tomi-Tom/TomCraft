@@ -1,3 +1,9 @@
+/**
+ * @file blockFace.ts
+ * @description BlockFace enum with per-face normals and fixed directional light multipliers
+ * @author Tomi-Tom
+ */
+
 export enum BlockFace {
   TOP = 0,
   BOTTOM = 1,

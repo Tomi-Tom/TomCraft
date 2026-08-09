@@ -10,6 +10,8 @@
  * + the layout sections and get an object that owns the slot DOM nodes
  * and exposes refresh(). Per-screen migrations come later; this is the
  * shared API they will land on.
+ *
+ * @author Tomi-Tom
  */
 
 import { createSlot, refreshSlot, type SlotData, type SlotConfig } from './slot';

@@ -1,3 +1,9 @@
+/**
+ * @file inventory.ts
+ * @description Inventory component store: slot array with type, count, durability and enchantments
+ * @author Tomi-Tom
+ */
+
 import { ComponentStore } from '../../core/ecs/component';
 
 export interface InventorySlot {

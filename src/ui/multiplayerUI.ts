@@ -1,5 +1,7 @@
 /**
  * Multiplayer UI: host/join screens, SDP copy-paste, lobby, and in-game chat.
+ *
+ * @author Tomi-Tom
  */
 
 export interface MultiplayerCallbacks {

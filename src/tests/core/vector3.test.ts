@@ -1,5 +1,7 @@
 /**
  * Phase 7 axis A — coverage for src/core/math/vector3.ts (was 0%).
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect } from 'vitest';

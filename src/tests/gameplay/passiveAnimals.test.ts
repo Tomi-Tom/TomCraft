@@ -14,6 +14,8 @@
  *   - buildMobMesh returns a Group for each.
  *   - isQuadruped is true for all 5 (they share the quadruped template).
  *   - cat is a predator of chicken/rabbit (foodChain).
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect } from 'vitest';

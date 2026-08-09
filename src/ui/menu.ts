@@ -1,3 +1,9 @@
+/**
+ * @file menu.ts
+ * @description Menu state machine wiring main, world select, settings, loading and pause screens
+ * @author Tomi-Tom
+ */
+
 import type { WorldMeta } from '../world/storage/worldStorage';
 import { randomSplash } from './splashText';
 import { renderWorldList, handleDeleteAll } from './worldListUI';

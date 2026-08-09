@@ -1,3 +1,9 @@
+/**
+ * @file lighting.test.ts
+ * @description Tests BFS block-light and sunlight propagation, occlusion, removal and determinism
+ * @author Tomi-Tom
+ */
+
 import { describe, it, expect, beforeEach } from 'vitest';
 import { Chunk } from '../../world/chunk/chunk';
 import { BlockType } from '../../world/block/blockType';

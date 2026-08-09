@@ -1,3 +1,9 @@
+/**
+ * @file pathBuilder.test.ts
+ * @description Tests path tracing rejections, biome-specific materials, width and lantern placement
+ * @author Tomi-Tom
+ */
+
 import { describe, it, expect } from 'vitest';
 import { tracePath } from '../../world/generation/pathBuilder';
 import { BlockType } from '../../world/block/blockType';

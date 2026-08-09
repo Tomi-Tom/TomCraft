@@ -1,3 +1,9 @@
+/**
+ * @file shootingStars.ts
+ * @description Night-only shooting star spawner with streak meshes, travel, fade-out and disposal
+ * @author Tomi-Tom
+ */
+
 import * as THREE from 'three';
 
 interface ShootingStar {

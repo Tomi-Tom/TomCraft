@@ -1,3 +1,9 @@
+/**
+ * @file decorationGenerator.ts
+ * @description Places biome trees with deterministic spacing plus grass, ferns and flowers on the surface
+ * @author Tomi-Tom
+ */
+
 import { CHUNK_WIDTH, CHUNK_DEPTH, CHUNK_HEIGHT, SEA_LEVEL } from '../../core/utils/constants';
 import { BlockType } from '../block/blockType';
 import { Biome } from './biome';

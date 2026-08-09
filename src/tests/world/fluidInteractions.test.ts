@@ -13,6 +13,8 @@
  *
  * Builds a real ChunkManager + Chunk so we exercise getWorldBlock /
  * setWorldBlock without mocking the world layer.
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect, beforeEach } from 'vitest';

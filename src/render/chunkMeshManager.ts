@@ -1,3 +1,9 @@
+/**
+ * @file chunkMeshManager.ts
+ * @description Chunk mesh lifecycle: queues meshing events, builds opaque/water geometry, disposes on unload
+ * @author Tomi-Tom
+ */
+
 import * as THREE from 'three';
 import type { EventBus } from '../core/events/eventBus';
 import type { SplitMeshData, MeshData } from '../world/meshing/meshBuilder';

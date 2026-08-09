@@ -1,3 +1,9 @@
+/**
+ * @file chunkManager.ts
+ * @description In-memory chunk map per dimension with dirty tracking and spiral load ordering
+ * @author Tomi-Tom
+ */
+
 import { EventBus } from '../../core/events/eventBus';
 import { Chunk } from './chunk';
 import { chunkKeyDim } from './chunkCoord';

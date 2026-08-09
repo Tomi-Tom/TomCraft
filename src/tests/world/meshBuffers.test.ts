@@ -2,6 +2,8 @@
  * Phase 7.A — coverage for mesh buffer allocation and per-face emission.
  * Pins capacity invariants, vc/ic counter advances, AO-driven quad flip,
  * and per-vertex attribute writes.
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect } from 'vitest';

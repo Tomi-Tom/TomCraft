@@ -1,3 +1,9 @@
+/**
+ * @file pathfinding.ts
+ * @description A* voxel pathfinder with binary-heap open set and step-up/step-down neighbor expansion
+ * @author Tomi-Tom
+ */
+
 import { ChunkManager } from '../../world/chunk/chunkManager';
 import { worldToChunk, worldToLocal } from '../../world/chunk/chunkCoord';
 import { isSolid } from '../../world/block/blockRegistry';

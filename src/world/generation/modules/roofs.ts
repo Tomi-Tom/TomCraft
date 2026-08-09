@@ -1,3 +1,9 @@
+/**
+ * @file roofs.ts
+ * @description Roof modules producing flat, gable, hip, A-frame and overhang shapes from module anchors
+ * @author Tomi-Tom
+ */
+
 import { BlockType } from '../../block/blockType';
 import type { StructureBlock } from '../structureBlueprints';
 import type { ModuleAnchors } from '../moduleBuilder';

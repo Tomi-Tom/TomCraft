@@ -1,3 +1,9 @@
+/**
+ * @file blockEventHelpers.ts
+ * @description Break/death side effects: item drops, loot rolls, ore and mob XP, tile cleanup
+ * @author Tomi-Tom
+ */
+
 import type { EcsWorld } from '../core/ecs/world';
 import type { EventBus } from '../core/events/eventBus';
 import { BlockType } from './block/blockType';

@@ -1,3 +1,9 @@
+/**
+ * @file aiState.ts
+ * @description AI state component: state union, timers, targets, territory and dragon flight fields
+ * @author Tomi-Tom
+ */
+
 import { ComponentStore } from '../../core/ecs/component';
 
 export type AiStateName =

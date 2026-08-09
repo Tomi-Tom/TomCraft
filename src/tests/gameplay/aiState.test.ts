@@ -1,3 +1,9 @@
+/**
+ * @file aiState.test.ts
+ * @description Tests AI state machine: timers, component gating and idle/wander/sleep/retaliate switches
+ * @author Tomi-Tom
+ */
+
 import { describe, it, expect, beforeEach } from 'vitest';
 import { transforms } from '../../gameplay/components/transform';
 import { velocities } from '../../gameplay/components/velocity';

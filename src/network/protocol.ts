@@ -1,4 +1,7 @@
-/** Network protocol: message types and binary serialization for P2P multiplayer. */
+/** Network protocol: message types and binary serialization for P2P multiplayer.
+ *
+ * @author Tomi-Tom
+ */
 
 export const enum MsgType {
   // Connection

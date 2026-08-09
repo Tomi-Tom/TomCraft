@@ -1,3 +1,9 @@
+/**
+ * @file world.ts
+ * @description ECS world binding entity manager and system scheduler, with reset and dispose paths
+ * @author Tomi-Tom
+ */
+
 import { clearAllComponentStores } from './component';
 import { createEntityManager, type Entity, type EntityManager } from './entity';
 import { SystemScheduler, type System } from './system';

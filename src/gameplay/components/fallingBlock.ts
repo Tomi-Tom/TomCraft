@@ -1,3 +1,9 @@
+/**
+ * @file fallingBlock.ts
+ * @description Falling-block component storing the block type and its origin world position
+ * @author Tomi-Tom
+ */
+
 import { ComponentStore } from '../../core/ecs/component';
 
 export interface FallingBlock {

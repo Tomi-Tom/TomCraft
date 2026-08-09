@@ -1,3 +1,9 @@
+/**
+ * @file componentRegistry.test.ts
+ * @description Tests archetype spawn/despawn/validate and unknown-archetype handling in ComponentRegistry
+ * @author Tomi-Tom
+ */
+
 import { describe, it, expect } from 'vitest';
 import { ComponentStore } from '../../core/ecs/component';
 import {

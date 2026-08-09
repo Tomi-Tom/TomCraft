@@ -1,3 +1,9 @@
+/**
+ * @file aiUtils.ts
+ * @description Shared AI helpers: mob type sets, distance, idle reset, and cliff/block probing via chunks
+ * @author Tomi-Tom
+ */
+
 import type { AiStateName } from '../../components/aiState';
 import type { ChunkManager } from '../../../world/chunk/chunkManager';
 import { worldToChunk, worldToLocal } from '../../../world/chunk/chunkCoord';

@@ -1,3 +1,9 @@
+/**
+ * @file blockInteractionHelpers.ts
+ * @description Mining helpers: hardness, tool speed, durability cost, placeability and AABB overlap checks
+ * @author Tomi-Tom
+ */
+
 import { queryEntities } from '../../core/ecs/query';
 import { isSolid, getBlockDef, isFluid } from '../../world/block/blockRegistry';
 import { isFlowingBlock } from '../../world/fluid/fluidType';

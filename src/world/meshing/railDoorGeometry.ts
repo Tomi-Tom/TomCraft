@@ -1,3 +1,9 @@
+/**
+ * @file railDoorGeometry.ts
+ * @description Rail face definition: a single flat top quad sitting just above the ground
+ * @author Tomi-Tom
+ */
+
 import { BlockFace } from '../block/blockFace';
 import type { FaceDef } from './customBlockGeometry';
 

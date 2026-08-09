@@ -1,3 +1,9 @@
+/**
+ * @file skyRenderer.ts
+ * @description Sky objects: orbiting sun and moon, twinkling star field, drifting cloud sprites, shooting stars
+ * @author Tomi-Tom
+ */
+
 import * as THREE from 'three';
 import { getSkyColor, getCloudTint, getCloudOpacity, getStarOpacity } from './skyColors';
 import { createShootingStarGroup, updateShootingStars } from './shootingStars';

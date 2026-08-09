@@ -1,6 +1,8 @@
 /**
  * Generic spatial hash for fast entity lookups by position.
  * Uses a flat grid keyed by cell coordinates on the XZ plane.
+ *
+ * @author Tomi-Tom
  */
 export class SpatialHash<T> {
   private cellSize: number;

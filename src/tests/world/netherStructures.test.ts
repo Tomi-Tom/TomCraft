@@ -7,6 +7,8 @@
  *   - Exactement 4 blocs OBSIDIAN (les 4 coins intérieurs).
  *   - Présence de NETHERRACK (murs/sol/plafond).
  *   - Déterminisme : même hash → même blueprint (longueur + types dans l'ordre).
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect } from 'vitest';

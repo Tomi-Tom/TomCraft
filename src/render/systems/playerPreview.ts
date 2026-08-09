@@ -1,3 +1,9 @@
+/**
+ * @file playerPreview.ts
+ * @description Singleton canvas renderer showing the slowly turning player model in the inventory screen
+ * @author Tomi-Tom
+ */
+
 import * as THREE from 'three';
 import { buildPlayerModel, animatePlayerModel } from './playerModelBuilder';
 

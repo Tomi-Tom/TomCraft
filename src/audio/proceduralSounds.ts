@@ -1,4 +1,7 @@
-/** Procedural sound generators for block interactions and movement. */
+/** Procedural sound generators for block interactions and movement.
+ *
+ * @author Tomi-Tom
+ */
 
 import type { SoundMaterial } from './soundMappings';
 import { getCtx, generateNoise, generateTone, playProceduralBuffer } from './audioEngine';

@@ -1,4 +1,7 @@
-/** Game event listeners and pointer-lock handling. */
+/** Game event listeners and pointer-lock handling.
+ *
+ * @author Tomi-Tom
+ */
 
 import type { Game } from '../game';
 import type { Menu } from './menu';

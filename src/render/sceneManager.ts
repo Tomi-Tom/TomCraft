@@ -1,3 +1,9 @@
+/**
+ * @file sceneManager.ts
+ * @description World and sky scenes with shadowed sun, plus daylight-driven fog, ambient tint and sun placement
+ * @author Tomi-Tom
+ */
+
 import * as THREE from 'three';
 
 export interface SceneManagerState {

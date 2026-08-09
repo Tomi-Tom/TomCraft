@@ -1,3 +1,9 @@
+/**
+ * @file sleepTransition.ts
+ * @description Fade-to-black overlay running a callback at full opacity, then fading back in
+ * @author Tomi-Tom
+ */
+
 const overlay = document.createElement('div');
 overlay.id = 'sleep-overlay';
 overlay.style.cssText =

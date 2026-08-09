@@ -1,3 +1,9 @@
+/**
+ * @file durabilityBar.ts
+ * @description Appends a color-coded durability bar to tool slots based on remaining uses
+ * @author Tomi-Tom
+ */
+
 // ─── Durability bar rendering for inventory / hotbar slots ────────────────────
 import { getToolDef } from '../gameplay/systems/toolDefs';
 import { isToolItem } from '../gameplay/systems/toolDefs';

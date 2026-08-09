@@ -1,3 +1,9 @@
+/**
+ * @file entitySpatialIndex.test.ts
+ * @description Tests mob spatial index rebuilds, radius queries, component filtering and system contract
+ * @author Tomi-Tom
+ */
+
 import { describe, it, expect, beforeEach } from 'vitest';
 import {
   updateSpatialIndex,

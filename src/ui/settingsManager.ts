@@ -1,3 +1,9 @@
+/**
+ * @file settingsManager.ts
+ * @description Game settings store with defaults, localStorage persistence and change listeners
+ * @author Tomi-Tom
+ */
+
 export interface GameSettings {
   // Video
   renderDistance: number; // 2-16, default 4

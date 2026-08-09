@@ -1,4 +1,7 @@
-/** Mob idle sound timer logic, extracted from soundSystem. */
+/** Mob idle sound timer logic, extracted from soundSystem.
+ *
+ * @author Tomi-Tom
+ */
 
 import { transforms } from '../gameplay/components/transform.js';
 import { playerTags } from '../gameplay/components/playerTag.js';

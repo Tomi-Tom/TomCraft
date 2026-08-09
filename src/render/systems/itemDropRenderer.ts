@@ -1,3 +1,9 @@
+/**
+ * @file itemDropRenderer.ts
+ * @description Spinning bobbing cubes for dropped-item entities, UV-mapped from the block atlas
+ * @author Tomi-Tom
+ */
+
 // ─── ItemDropRenderer — 3D spinning cubes for dropped items ──────────────────
 import * as THREE from 'three';
 import type { EcsWorld } from '../../core/ecs/world';

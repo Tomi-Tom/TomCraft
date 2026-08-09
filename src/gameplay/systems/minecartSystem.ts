@@ -1,3 +1,9 @@
+/**
+ * @file minecartSystem.ts
+ * @description Minecart placement, mounting, and rail physics with powered-rail boost and friction
+ * @author Tomi-Tom
+ */
+
 // ─── Minecart entity: follows rails with basic physics ──────────────────────
 
 import type { System } from '../../core/ecs/system';

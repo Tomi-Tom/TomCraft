@@ -1,3 +1,9 @@
+/**
+ * @file constants.ts
+ * @description Global constants: chunk dimensions, tick rate, gravity, player size, speeds and reach
+ * @author Tomi-Tom
+ */
+
 export const CHUNK_WIDTH = 16;
 export const CHUNK_DEPTH = 16;
 export const CHUNK_HEIGHT = 64;

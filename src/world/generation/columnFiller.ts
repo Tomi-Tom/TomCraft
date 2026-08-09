@@ -1,3 +1,9 @@
+/**
+ * @file columnFiller.ts
+ * @description Fills one chunk column with bedrock, ore-bearing stone, caves, ravines, river bed and water
+ * @author Tomi-Tom
+ */
+
 import { CHUNK_WIDTH, CHUNK_DEPTH, CHUNK_HEIGHT, SEA_LEVEL } from '../../core/utils/constants';
 import { NoiseGenerator } from '../../core/math/noise';
 import { BlockType } from '../block/blockType';

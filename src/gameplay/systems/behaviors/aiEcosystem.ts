@@ -1,3 +1,9 @@
+/**
+ * @file aiEcosystem.ts
+ * @description Ecosystem mob behaviors: sleep, eat, hunting styles (stealth/pack/ambush) and symbiosis
+ * @author Tomi-Tom
+ */
+
 import { transforms } from '../../components/transform';
 import { type MobTag } from '../../components/mobTag';
 import { type AiStateName } from '../../components/aiState';

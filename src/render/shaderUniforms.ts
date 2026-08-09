@@ -1,3 +1,9 @@
+/**
+ * @file shaderUniforms.ts
+ * @description Pushes fog and temporally smoothed daylight uniforms to terrain materials only when they change
+ * @author Tomi-Tom
+ */
+
 import * as THREE from 'three';
 
 let _lastFogNear = -1,

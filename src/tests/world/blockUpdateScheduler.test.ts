@@ -1,3 +1,9 @@
+/**
+ * @file blockUpdateScheduler.test.ts
+ * @description Tests block update priority order, per-tick budget, dedup, delays and coordinate clamping
+ * @author Tomi-Tom
+ */
+
 import { describe, it, expect, beforeEach } from 'vitest';
 import { BlockUpdateScheduler } from '../../world/blockUpdateScheduler';
 

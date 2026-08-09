@@ -12,6 +12,8 @@
  *   d.add(() => clearInterval(timer));
  *   // ...later:
  *   d.dispose();                            // releases everything in LIFO order
+ *
+ * @author Tomi-Tom
  */
 export type Disposer = () => void;
 

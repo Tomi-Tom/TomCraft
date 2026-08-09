@@ -6,6 +6,8 @@
  * Tests that construct an AiState by hand would otherwise have to spell all 8
  * out in every file. This factory centralizes the neutral defaults and keeps
  * overrides ergonomic via `Partial<AiState>`.
+ *
+ * @author Tomi-Tom
  */
 import type { AiState } from '../../../gameplay/components/aiState';
 

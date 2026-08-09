@@ -1,3 +1,9 @@
+/**
+ * @file inputState.ts
+ * @description Singleton input state: movement flags, mouse deltas, hotbar slot and view toggle
+ * @author Tomi-Tom
+ */
+
 export interface InputState {
   forward: boolean;
   backward: boolean;

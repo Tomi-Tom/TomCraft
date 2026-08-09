@@ -1,3 +1,9 @@
+/**
+ * @file recipeRegistry.ts
+ * @description Central recipe list plus base shaped recipes, pulling in tool, armor, misc and redstone sets
+ * @author Tomi-Tom
+ */
+
 import type { Recipe } from './recipe';
 import { BlockType } from '../../world/block/blockType';
 import { registerToolRecipes } from './toolRecipes';

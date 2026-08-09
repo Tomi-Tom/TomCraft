@@ -1,3 +1,9 @@
+/**
+ * @file enchantments.ts
+ * @description Enchantment definitions with applicability rules, roman numerals and random rolling
+ * @author Tomi-Tom
+ */
+
 // ─── Enchantment definitions and helpers ──────────────────────────────────────
 import { isToolItem, getToolDef } from '../systems/toolDefs';
 import { isArmor } from '../components/armor';

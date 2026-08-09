@@ -1,3 +1,9 @@
+/**
+ * @file blockInteractionHandlers.ts
+ * @description Right-click handlers for functional and redstone blocks, held items, and sign text display
+ * @author Tomi-Tom
+ */
+
 import type { EventBus } from '../../core/events/eventBus';
 import type { ChunkManager } from '../../world/chunk/chunkManager';
 import type { BlockUpdateScheduler } from '../../world/blockUpdateScheduler';

@@ -1,3 +1,9 @@
+/**
+ * @file redstoneGeometry.ts
+ * @description Face definitions for redstone dust, torch, lever, button, pressure plate and repeater
+ * @author Tomi-Tom
+ */
+
 import { BlockFace } from '../block/blockFace';
 import type { FaceDef } from './customBlockGeometry';
 

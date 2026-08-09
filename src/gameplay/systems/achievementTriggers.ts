@@ -1,5 +1,7 @@
 /**
  * Wires game events to achievement unlocks.
+ *
+ * @author Tomi-Tom
  */
 
 import type { EventBus } from '../../core/events/eventBus';

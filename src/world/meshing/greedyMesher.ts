@@ -1,3 +1,9 @@
+/**
+ * @file greedyMesher.ts
+ * @description Face-culling chunk mesher with ambient occlusion and smoothed fluid heights, split opaque/water
+ * @author Tomi-Tom
+ */
+
 import { CHUNK_WIDTH, CHUNK_DEPTH, CHUNK_HEIGHT } from '../../core/utils/constants';
 import { BlockType } from '../block/blockType';
 import { BlockFace, FACE_NORMALS } from '../block/blockFace';

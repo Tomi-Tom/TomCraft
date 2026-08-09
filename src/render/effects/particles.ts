@@ -1,3 +1,9 @@
+/**
+ * @file particles.ts
+ * @description Points-based particle pool with gravity, fade and swap-remove recycling for block breaks
+ * @author Tomi-Tom
+ */
+
 import * as THREE from 'three';
 
 const MAX_PARTICLES = 2048;

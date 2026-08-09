@@ -6,6 +6,8 @@
  * data itself can drift independently — these tests pin the invariants
  * (every entry has positive min ≤ max, weights are positive, every tag
  * has the three rarity tiers populated).
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect } from 'vitest';

@@ -1,3 +1,9 @@
+/**
+ * @file blockMeta.ts
+ * @description Packs block rotation and redstone signal into per-voxel chunk metadata bytes
+ * @author Tomi-Tom
+ */
+
 import { Chunk } from '../chunk/chunk';
 import { localToIndex, isInBounds } from '../chunk/chunkCoord';
 

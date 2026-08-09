@@ -1,3 +1,9 @@
+/**
+ * @file armorRecipes.ts
+ * @description Registers 3x3 shaped armor recipes for leather, iron, gold and diamond sets
+ * @author Tomi-Tom
+ */
+
 import { registerRecipe } from './recipeRegistry';
 import { BlockType } from '../../world/block/blockType';
 

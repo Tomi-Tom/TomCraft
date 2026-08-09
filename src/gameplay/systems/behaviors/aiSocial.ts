@@ -1,3 +1,9 @@
+/**
+ * @file aiSocial.ts
+ * @description Social mob behaviors: curious approach, socialize, return home, guard territory, perch
+ * @author Tomi-Tom
+ */
+
 import { transforms } from '../../components/transform';
 import { type MobTag } from '../../components/mobTag';
 import { type AiStateName } from '../../components/aiState';

@@ -1,3 +1,9 @@
+/**
+ * @file boatSystem.ts
+ * @description Boat placement, mount/dismount, and water-surface steering driving the player transform
+ * @author Tomi-Tom
+ */
+
 // ─── Boat system: water-surface movement mode ──────────────────────────────
 
 import type { System } from '../../core/ecs/system';

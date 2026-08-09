@@ -1,6 +1,8 @@
 /**
  * Cascade-break dependent blocks when their support is removed.
  * Flowers/grass on top, ladders on the side.
+ *
+ * @author Tomi-Tom
  */
 
 import type { ChunkManager } from './chunk/chunkManager';

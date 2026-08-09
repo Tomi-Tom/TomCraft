@@ -1,3 +1,9 @@
+/**
+ * @file miscPassiveMeshes.ts
+ * @description Box-model mesh builders for the bat, bird and mushroom mobs
+ * @author Tomi-Tom
+ */
+
 import * as THREE from 'three';
 import { darken, mat, geo, fin, legs } from './shared';
 

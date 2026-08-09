@@ -1,3 +1,9 @@
+/**
+ * @file eventBus.ts
+ * @description Minimal string-keyed pub/sub event bus returning unsubscribe handles
+ * @author Tomi-Tom
+ */
+
 type Handler<T = unknown> = (data: T) => void;
 
 export class EventBus {

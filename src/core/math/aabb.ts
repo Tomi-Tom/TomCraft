@@ -1,3 +1,9 @@
+/**
+ * @file aabb.ts
+ * @description Axis-aligned bounding box helpers: build from center, intersection test, point containment
+ * @author Tomi-Tom
+ */
+
 import type { Vec3 } from './vector3';
 
 export interface AABB {

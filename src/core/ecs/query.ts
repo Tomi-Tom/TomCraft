@@ -1,3 +1,9 @@
+/**
+ * @file query.ts
+ * @description Entity query joining component stores, iterating the smallest store first
+ * @author Tomi-Tom
+ */
+
 import type { Entity } from './entity';
 import type { ComponentStore } from './component';
 

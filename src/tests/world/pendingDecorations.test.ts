@@ -22,6 +22,8 @@
  *
  * The module owns module-level state, so each test calls
  * resetPendingState in beforeEach to start clean.
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect, beforeEach } from 'vitest';

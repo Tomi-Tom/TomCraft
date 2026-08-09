@@ -13,6 +13,8 @@
  *   - Axe 'x' (x et y varient, z fixe) ou axe 'z' (z et y varient, x fixe).
  *   - Priorité : axe 'x' d'abord, puis 'z' ; petites tailles d'abord.
  *   - `wy` hors [0,CHUNK_HEIGHT) → retourne null (borne).
+ *
+ * @author Tomi-Tom
  */
 
 import type { ChunkManager } from '../../world/chunk/chunkManager';

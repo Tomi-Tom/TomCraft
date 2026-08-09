@@ -1,3 +1,9 @@
+/**
+ * @file itemRecipes.test.ts
+ * @description Tests roadmap item recipes (cake, compass, bucket, shears, golden apple) and potato smelting
+ * @author Tomi-Tom
+ */
+
 import { describe, it, expect } from 'vitest';
 // Importing recipeRegistry registers every recipe as a side effect (the
 // register* functions run at module load). getAllRecipes then reflects them.

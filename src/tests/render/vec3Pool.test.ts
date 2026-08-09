@@ -2,6 +2,8 @@
  * Phase 3.2.1 — coverage for the Three.js math pools. Per-test reset
  * brings the module-level cursors back to 0 to avoid cross-test
  * contamination.
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect, beforeEach } from 'vitest';

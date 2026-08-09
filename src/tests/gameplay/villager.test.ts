@@ -1,3 +1,9 @@
+/**
+ * @file villager.test.ts
+ * @description Tests villager work-position behavior, schedule transitions and child growth timer
+ * @author Tomi-Tom
+ */
+
 import { describe, it, expect, beforeEach } from 'vitest';
 import { transforms } from '../../gameplay/components/transform';
 import { velocities } from '../../gameplay/components/velocity';

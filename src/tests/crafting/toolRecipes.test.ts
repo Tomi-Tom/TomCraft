@@ -9,6 +9,8 @@
  *     registered as tools with category 'hoe'.
  *   - matchRecipe resolves the copper/netherite pickaxe, sword and hoe grids
  *     (including the mirrored hoe shape) to the right BlockType.
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect } from 'vitest';

@@ -1,3 +1,9 @@
+/**
+ * @file smallMobMeshes.ts
+ * @description Box-model mesh builders for the chicken, rabbit and frog
+ * @author Tomi-Tom
+ */
+
 import * as THREE from 'three';
 import { darken, mat, geo, fin, addEyes, legs } from './shared';
 

@@ -14,6 +14,8 @@
  *
  * Déterminisme : hauteurs tirées d'un hash déterministe (mulberry32 local)
  * du couple (index, seed) — jamais de `Math.random()`.
+ *
+ * @author Tomi-Tom
  */
 
 import { BlockType } from '../../block/blockType';

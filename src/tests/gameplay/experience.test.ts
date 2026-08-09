@@ -3,6 +3,8 @@
  * Pins the XP curve (monotonic, level 0 = 0), addXp accumulation +
  * multi-level-up, getLevel default for unknown entities, and the
  * 0..1 range invariant of getXpProgress.
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect, beforeEach } from 'vitest';

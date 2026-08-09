@@ -8,6 +8,8 @@
  *   - Déterminisme : même (chunk, seed) -> même contenu.
  *   - `registerEndDimension()` enregistre un générateur nommé 'End'
  *     récupérable via `getDimension(DimensionId.END)`.
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect } from 'vitest';

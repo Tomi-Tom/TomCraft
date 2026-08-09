@@ -1,3 +1,9 @@
+/**
+ * @file blockInteraction.test.ts
+ * @description Tests block hardness, placeability, tool mining speed with enchants and AABB overlap
+ * @author Tomi-Tom
+ */
+
 import { describe, it, expect, beforeEach } from 'vitest';
 import { transforms } from '../../gameplay/components/transform';
 import { playerTags } from '../../gameplay/components/playerTag';

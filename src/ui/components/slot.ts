@@ -10,6 +10,8 @@
  * Each invents its own click + right-click + image rendering. createSlot
  * here gives every panel one shared API; existing builders can migrate
  * incrementally by delegating to it.
+ *
+ * @author Tomi-Tom
  */
 
 import { getItemIconDataUrl } from '../itemIcons';

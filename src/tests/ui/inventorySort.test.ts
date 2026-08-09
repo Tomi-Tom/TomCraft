@@ -3,6 +3,8 @@
  * function is small but central: it runs every time the player presses
  * the inventory "sort" button, so a regression directly trashes player
  * inventories.
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect } from 'vitest';

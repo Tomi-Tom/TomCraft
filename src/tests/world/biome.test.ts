@@ -1,3 +1,9 @@
+/**
+ * @file biome.test.ts
+ * @description Tests biome classification, per-biome settings, surface block selection and sampleBiome
+ * @author Tomi-Tom
+ */
+
 import { describe, it, expect } from 'vitest';
 import {
   Biome,

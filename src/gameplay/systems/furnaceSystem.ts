@@ -1,3 +1,9 @@
+/**
+ * @file furnaceSystem.ts
+ * @description Furnace tile ticking: fuel consumption, smelting progress, and output stacking
+ * @author Tomi-Tom
+ */
+
 // ─── Furnace smelting system — ticks all active furnaces ─────────────────────
 import { getTile, setTile, type FurnaceData } from '../../world/block/tileEntity';
 import { getSmeltingRecipe, getFuelDuration } from '../crafting/smeltingRecipes';

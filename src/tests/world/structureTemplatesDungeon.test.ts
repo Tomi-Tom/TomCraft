@@ -9,6 +9,8 @@
  * Every variant must have: cobblestone walls, mossy stone brick
  * corner pillars, lit torches, at least one spawner, at least one
  * chest. Y placement must respect the baseY parameter.
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect } from 'vitest';

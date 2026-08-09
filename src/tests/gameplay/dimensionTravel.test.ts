@@ -5,6 +5,8 @@
  * orchestration using a lightweight in-memory ECS setup (real ChunkManager +
  * ChunkLoaderState + a stub scene). The full render-mesh teardown is exercised
  * indirectly through disposeAll on an empty mesh manager.
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect } from 'vitest';

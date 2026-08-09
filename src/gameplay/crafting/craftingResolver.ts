@@ -1,3 +1,9 @@
+/**
+ * @file craftingResolver.ts
+ * @description Matches a crafting grid against registered recipes, trimming empty rows and trying mirrors
+ * @author Tomi-Tom
+ */
+
 import { getAllRecipes } from './recipeRegistry';
 import { isTagCell, type RecipeCell } from './recipe';
 import { hasTag } from '../data/itemTags';

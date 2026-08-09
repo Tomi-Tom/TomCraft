@@ -6,6 +6,8 @@
  * worldToLocal + localToIndex. Negative-coord rounding is the
  * historical pitfall (a naive `coord % CHUNK_WIDTH` returns
  * negative numbers in JS, which would break Uint8Array indexing).
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect } from 'vitest';

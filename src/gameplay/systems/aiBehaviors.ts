@@ -1,3 +1,9 @@
+/**
+ * @file aiBehaviors.ts
+ * @description Basic mob behaviors (idle, wander, hop, teleport) and re-export hub for behavior modules
+ * @author Tomi-Tom
+ */
+
 import type { MobTag } from '../components/mobTag';
 import { isSolid, isFluid } from '../../world/block/blockRegistry';
 import { type Pos, type AiTimer, enterIdle, getBlock } from './behaviors/aiUtils';

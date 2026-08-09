@@ -1,3 +1,9 @@
+/**
+ * @file health.ts
+ * @description Health component store with current/max hit points and invulnerability cooldown
+ * @author Tomi-Tom
+ */
+
 import { ComponentStore } from '../../core/ecs/component';
 
 export interface Health {

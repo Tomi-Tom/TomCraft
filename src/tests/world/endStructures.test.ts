@@ -9,6 +9,8 @@
  *     chunk (0,0).
  *   - `placeEndStructures` ne pose rien dans un chunk loin (20,20).
  *   - Pas de bloc hors-bornes (y dans [0, CHUNK_HEIGHT-1]).
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect } from 'vitest';

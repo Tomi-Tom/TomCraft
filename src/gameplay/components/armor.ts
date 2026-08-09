@@ -1,3 +1,9 @@
+/**
+ * @file armor.ts
+ * @description Armor slot component plus slot mapping, defense points and per-piece durability damage
+ * @author Tomi-Tom
+ */
+
 import { ComponentStore } from '../../core/ecs/component';
 import { BlockType } from '../../world/block/blockType';
 import type { InventorySlot } from './inventory';

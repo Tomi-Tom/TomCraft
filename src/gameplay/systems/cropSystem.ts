@@ -1,3 +1,9 @@
+/**
+ * @file cropSystem.ts
+ * @description Wheat crop growth ticker with farmland validation and nearby-water growth bonus
+ * @author Tomi-Tom
+ */
+
 import type { System } from '../../core/ecs/system';
 import type { ChunkManager } from '../../world/chunk/chunkManager';
 import type { EventBus } from '../../core/events/eventBus';

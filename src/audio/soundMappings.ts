@@ -1,4 +1,7 @@
-/** Block-to-material and mob-to-sound mappings. */
+/** Block-to-material and mob-to-sound mappings.
+ *
+ * @author Tomi-Tom
+ */
 
 import { BlockType } from '../world/block/blockType';
 import type { MobType } from '../gameplay/components/mobTag';

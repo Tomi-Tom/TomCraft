@@ -1,3 +1,9 @@
+/**
+ * @file pathBuilder.ts
+ * @description Traces biome-appropriate 2-wide surface paths, aborting across water or steep cliffs
+ * @author Tomi-Tom
+ */
+
 import { BlockType } from '../block/blockType';
 import { Biome } from './biome';
 import { SEA_LEVEL } from '../../core/utils/constants';

@@ -12,6 +12,8 @@
  *    fewest in-flight requests rather than blindly cycling. Smooths
  *    load when one worker stalls (e.g. on a chunk with heavy structure
  *    generation).
+ *
+ * @author Tomi-Tom
  */
 
 import { DimensionId } from '../dimension/dimensionId';

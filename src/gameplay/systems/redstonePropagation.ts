@@ -1,3 +1,9 @@
+/**
+ * @file redstonePropagation.ts
+ * @description Redstone wire BFS: clear stale signals then re-propagate from sources under a tick budget
+ * @author Tomi-Tom
+ */
+
 import type { ChunkManager } from '../../world/chunk/chunkManager';
 import { BlockType } from '../../world/block/blockType';
 import { REDSTONE_MAX_SIGNAL, REDSTONE_BUDGET_PER_TICK } from '../data/redstoneConstants';

@@ -1,3 +1,9 @@
+/**
+ * @file main.ts
+ * @description App bootstrap: texture atlas, menu wiring, world list, settings and game start-up
+ * @author Tomi-Tom
+ */
+
 import { buildTextureAtlas } from './render/textureAtlas';
 import { Game } from './game';
 import { setMouseSensitivity } from './gameplay/systems/inputSystem';

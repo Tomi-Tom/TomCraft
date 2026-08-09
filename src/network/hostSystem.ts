@@ -1,6 +1,8 @@
 /**
  * Host network system: receives inputs from guests, broadcasts state.
  * The host runs the authoritative game simulation.
+ *
+ * @author Tomi-Tom
  */
 
 import type { EcsWorld } from '../core/ecs/world';

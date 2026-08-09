@@ -1,3 +1,9 @@
+/**
+ * @file blockInteraction.ts
+ * @description Player block interaction system: look raycast, break progress, and rotation-aware placement
+ * @author Tomi-Tom
+ */
+
 import type { System } from '../../core/ecs/system';
 import type { EventBus } from '../../core/events/eventBus';
 import type { ChunkManager } from '../../world/chunk/chunkManager';

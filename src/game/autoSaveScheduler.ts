@@ -4,6 +4,8 @@
  * Tracks elapsed time since the last auto-save and the in-flight save promise
  * (so a new tick cannot kick off a second concurrent IndexedDB write — they
  * would race on the same chunk keys).
+ *
+ * @author Tomi-Tom
  */
 
 import { saveGame } from '../gameSave';

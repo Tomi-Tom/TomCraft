@@ -13,6 +13,8 @@
  *
  * Construit un vrai ChunkManager + Chunk(0,0). Les coordonnées mondiales
  * utilisées sont dans [0,16) donc égales aux coordonnées locales du chunk 0,0.
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect, beforeEach } from 'vitest';

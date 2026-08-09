@@ -1,3 +1,9 @@
+/**
+ * @file playerMovement.ts
+ * @description Player look, wish-direction movement, jump/fly/swim handling and ladder climbing
+ * @author Tomi-Tom
+ */
+
 import type { System } from '../../core/ecs/system';
 import { queryEntities } from '../../core/ecs/query';
 import { WALK_SPEED, SPRINT_SPEED, CROUCH_SPEED, JUMP_VELOCITY } from '../../core/utils/constants';

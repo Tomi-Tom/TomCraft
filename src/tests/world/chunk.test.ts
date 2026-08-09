@@ -1,3 +1,9 @@
+/**
+ * @file chunk.test.ts
+ * @description Tests chunk get/set, dirty flag, serialize round-trip, corruption errors and worldToChunk
+ * @author Tomi-Tom
+ */
+
 import { describe, it, expect } from 'vitest';
 import { Chunk, ChunkCorruptedError } from '../../world/chunk/chunk';
 import { BlockType } from '../../world/block/blockType';

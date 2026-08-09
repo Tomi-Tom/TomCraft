@@ -10,6 +10,8 @@
  *
  * This module ships the tag enum + the (BlockType -> tags) lookup. The
  * actual recipe-side adoption is incremental and covered in a follow-up.
+ *
+ * @author Tomi-Tom
  */
 
 import { BlockType } from '../../world/block/blockType';

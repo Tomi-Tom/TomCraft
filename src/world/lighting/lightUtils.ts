@@ -1,3 +1,9 @@
+/**
+ * @file lightUtils.ts
+ * @description Per-block light emission levels and the opaque light-blocker predicate
+ * @author Tomi-Tom
+ */
+
 import { BlockType } from '../block/blockType';
 import { isSolid, isTransparent } from '../block/blockRegistry';
 

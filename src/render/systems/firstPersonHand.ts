@@ -1,3 +1,9 @@
+/**
+ * @file firstPersonHand.ts
+ * @description First-person held item in its own scene with swing, punch, idle bob and slot-switch animation
+ * @author Tomi-Tom
+ */
+
 import * as THREE from 'three';
 import type { EcsWorld } from '../../core/ecs/world';
 import { BlockType } from '../../world/block/blockType';

@@ -1,3 +1,9 @@
+/**
+ * @file crafting.test.ts
+ * @description Tests recipe matching in 2x2 and 3x3 grids, including ItemTag-based plank ingredients
+ * @author Tomi-Tom
+ */
+
 import { describe, it, expect } from 'vitest';
 import { matchRecipe } from '../../gameplay/crafting/craftingResolver';
 import { BlockType } from '../../world/block/blockType';

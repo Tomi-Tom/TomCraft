@@ -23,6 +23,8 @@
  *   - createInputSystem returns a System named 'input'
  *   - the same system instance can be created twice without re-binding
  *     (idempotent listener registration)
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';

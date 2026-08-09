@@ -3,6 +3,8 @@
  * Pure block-type lookups feeding the BFS propagation tested in
  * lighting.test.ts. Verifies emission values stay in [0, 15] and
  * the published "what counts as a light source" set is stable.
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect } from 'vitest';

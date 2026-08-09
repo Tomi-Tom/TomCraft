@@ -1,3 +1,9 @@
+/**
+ * @file combat.test.ts
+ * @description Tests CombatSystem attack range, damage, iframe cooldown, creative immunity and knockback
+ * @author Tomi-Tom
+ */
+
 import { describe, it, expect, beforeEach } from 'vitest';
 import { transforms } from '../../gameplay/components/transform';
 import { velocities } from '../../gameplay/components/velocity';

@@ -1,3 +1,9 @@
+/**
+ * @file migrations.test.ts
+ * @description Tests world meta save migrations, version stamping and future-version rejection
+ * @author Tomi-Tom
+ */
+
 import { describe, it, expect } from 'vitest';
 import { migrateWorldMeta, CURRENT_SAVE_VERSION } from '../../world/storage/migrations';
 

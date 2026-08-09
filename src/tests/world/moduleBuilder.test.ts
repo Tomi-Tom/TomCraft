@@ -1,3 +1,9 @@
+/**
+ * @file moduleBuilder.test.ts
+ * @description Tests modular structure assembly across templates: foundations, walls and interiors
+ * @author Tomi-Tom
+ */
+
 import { describe, it, expect } from 'vitest';
 import { assembleModularStructure } from '../../world/generation/moduleBuilder';
 import { BlockType } from '../../world/block/blockType';

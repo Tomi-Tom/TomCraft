@@ -10,6 +10,8 @@
  * perch/land goes through `heightAt`, and fireball launching through `shoot`,
  * both injected here so the behavior module imports neither Three.js, the
  * chunk layer, nor the projectile layer.
+ *
+ * @author Tomi-Tom
  */
 
 import type { System } from '../../core/ecs/system';

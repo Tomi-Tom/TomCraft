@@ -1,3 +1,9 @@
+/**
+ * @file fallDamageSystem.test.ts
+ * @description Tests fall damage thresholds, scaling, creative/ladder cancellation, events and Feather Falling
+ * @author Tomi-Tom
+ */
+
 import { describe, it, expect, beforeEach } from 'vitest';
 import { transforms } from '../../gameplay/components/transform';
 import { velocities } from '../../gameplay/components/velocity';

@@ -12,6 +12,8 @@
  *   - lamp toggles state based on neighbour signal
  *   - TNT consumes itself (replaced by AIR) when powered
  *   - container signal scales 0..15 with fill ratio
+ *
+ * @author Tomi-Tom
  */
 
 import { describe, it, expect, beforeEach } from 'vitest';

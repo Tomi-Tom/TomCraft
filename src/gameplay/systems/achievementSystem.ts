@@ -1,6 +1,8 @@
 /**
  * Achievement system: tracks player milestones, persists to localStorage,
  * displays toast notifications on unlock.
+ *
+ * @author Tomi-Tom
  */
 
 export interface AchievementDef {

@@ -1,3 +1,9 @@
+/**
+ * @file customBlockGeometry.ts
+ * @description Inset cactus face vertex definitions plus the shared FaceDef tuple type
+ * @author Tomi-Tom
+ */
+
 import { BlockFace } from '../block/blockFace';
 
 export type FaceDef = [BlockFace, number[][]];

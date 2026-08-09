@@ -1,3 +1,9 @@
+/**
+ * @file renderer.ts
+ * @description WebGL renderer setup and multi-pass frame draw (sky, world, HUD) with frustum and clear color
+ * @author Tomi-Tom
+ */
+
 import * as THREE from 'three';
 import type { SceneManagerState } from './sceneManager';
 

@@ -1,3 +1,9 @@
+/**
+ * @file structureBlueprintsExtra.ts
+ * @description Blueprints for totem pole, watchtower, igloo and spruce chalet structures
+ * @author Tomi-Tom
+ */
+
 import { BlockType } from '../block/blockType';
 import { type StructureBlock, floor, walls, pillar } from './structureBlueprints';
 

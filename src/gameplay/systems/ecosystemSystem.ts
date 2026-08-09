@@ -1,3 +1,9 @@
+/**
+ * @file ecosystemSystem.ts
+ * @description Periodic ecosystem scan: hunger/fatigue, predator/prey, territory intruders and symbiosis
+ * @author Tomi-Tom
+ */
+
 import type { System } from '../../core/ecs/system';
 import { queryEntities } from '../../core/ecs/query';
 import { transforms } from '../components/transform';
