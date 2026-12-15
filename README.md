@@ -386,7 +386,13 @@ Cree avec ❤️ et beaucoup de ☕ par
 
 ## 📜 Licence
 
-Ce projet est un projet personnel. Tous droits reserves.
+Le code est un projet personnel, tous droits reserves.
+
+**Textures** — les textures de `public/assets/textures/pixel-perfection/` (et les
+blocs qui en derivent) proviennent du pack **Pixel Perfection Community Edition**,
+d'apres *Pixel Perfection* de XSSheep, distribue sous licence
+[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Elles restent sous
+cette licence.
 
 ---
 
