@@ -88,8 +88,9 @@ interface MobPreset {
 /**
  * Per-type spawn stats. `width`/`height` are the physics collider, which is
  * not the size of the model: how tall a mob looks is `MOB_HEIGHT` in
- * mobMeshBuilders, and the mesh fallbacks the Nether types still use are
- * documented there. Nothing here should be edited to chase a rendering issue.
+ * mobMeshBuilders, and models sit a little shorter than their hitbox on
+ * purpose. Nothing here should be edited to chase a rendering issue — when a
+ * model looks wrong against its collider, it is the mesh that grows.
  */
 export const PRESETS: Record<MobType, MobPreset> = {
   zombie: { hp: 20, width: 0.6, height: 1.9, damage: 3, detection: 16, speed: 2.1 },
