@@ -1,0 +1,125 @@
+/**
+ * @file aiNeutralMobs.test.ts
+ * @description Pins the in-game consequences of the NEUTRAL_MOBS classification: hurt neutral mobs retaliate and alert their kin, unprovoked ones do not hunt the player
+ * @author Tomi-Tom
+ */
+
+import { describe, it, expect, beforeEach } from 'vitest';
+import { transforms } from '../../gameplay/components/transform';
+import { velocities } from '../../gameplay/components/velocity';
+import { aiStates } from '../../gameplay/components/aiState';
+import { mobTags, type MobTag } from '../../gameplay/components/mobTag';
+import { playerTags } from '../../gameplay/components/playerTag';
+import { villagerTags } from '../../gameplay/components/villagerTag';
+import { createAiSystem, alertPack } from '../../gameplay/systems/aiSystem';
+import { setIsNight } from '../../gameplay/systems/spawnSystem';
+import { groundedMap } from '../../gameplay/systems/collisionSystem';
+import { updateSpatialIndex } from '../../gameplay/systems/entitySpatialIndex';
+import { EcsWorld } from '../../core/ecs/world';
+import { makeAiState } from './helpers/aiStateFactory';
+
+function makeMobTag(overrides: Partial<MobTag> = {}): MobTag {
+  return {
+    mobType: 'iron_golem',
+    attackCooldown: 0,
+    detectionRange: 16,
+    attackDamage: 7,
+    moveSpeed: 1,
+    personality: 'lazy',
+    retaliating: false,
+    isFlying: false,
+    variant: 0,
+    hunger: 0,
+    fatigue: 0,
+    homeX: 0,
+    homeZ: 0,
+    territoryRadius: 50,
+    packId: 0,
+    ...overrides,
+  };
+}
+
+function clearAll(): void {
+  transforms.clear();
+  velocities.clear();
+  aiStates.clear();
+  mobTags.clear();
+  playerTags.clear();
+  villagerTags.clear();
+  groundedMap.clear();
+}
+
+describe('aiSystem – the village iron golem is a first-class neutral mob', () => {
+  let world: EcsWorld;
+  let system: ReturnType<typeof createAiSystem>;
+
+  beforeEach(() => {
+    clearAll();
+    setIsNight(false);
+    world = new EcsWorld();
+    system = createAiSystem();
+  });
+
+  /** Spawns a player at the origin plus a mob `dist` blocks away along +X. */
+  function spawnPlayerAndMob(dist: number, mob: Partial<MobTag> = {}): number {
+    const player = world.spawn();
+    transforms.set(player, { x: 0, y: 50, z: 0, rx: 0, ry: 0, rz: 0 });
+    playerTags.set(player, { creative: false });
+
+    const e = world.spawn();
+    transforms.set(e, { x: dist, y: 50, z: 0, rx: 0, ry: 0, rz: 0 });
+    velocities.set(e, { dx: 0, dy: 0, dz: 0 });
+    aiStates.set(e, makeAiState({ state: 'idle', timer: 5 }));
+    // Home on the spot so return_home never steals the transition.
+    mobTags.set(e, makeMobTag({ homeX: dist, homeZ: 0, ...mob }));
+    updateSpatialIndex();
+    return e;
+  }
+
+  it('turns on the player once hurt instead of running away', () => {
+    // 1.5 blocks sits inside the <= 2.0 melee band a retaliating mob uses AND
+    // inside the r * 0.25 flee band a calm neutral mob uses, so the two
+    // outcomes are told apart at this exact distance.
+    const golem = spawnPlayerAndMob(1.5);
+
+    alertPack(golem); // exactly what combatSystem.applyDamage does on a player hit
+    system.update(0.5); // one evaluateNeeds window
+
+    expect(mobTags.get(golem)?.retaliating).toBe(true);
+    // 'attack' is the state processSingleMobAttack requires to damage the player.
+    expect(aiStates.get(golem)?.state).toBe('attack');
+  });
+
+  it('alerts the other golems of its village when hurt', () => {
+    const hit = spawnPlayerAndMob(20);
+    const ally = world.spawn();
+    transforms.set(ally, { x: 23, y: 50, z: 0, rx: 0, ry: 0, rz: 0 });
+    mobTags.set(ally, makeMobTag({ homeX: 23 }));
+    updateSpatialIndex();
+
+    alertPack(hit);
+
+    expect(mobTags.get(ally)?.retaliating).toBe(true);
+  });
+
+  it('stays neutral and does not hunt an unprovoked player', () => {
+    // Guards the other side of the classification: were iron_golem to fall
+    // through to the hostile default it would attack on sight at 1.5 blocks.
+    const golem = spawnPlayerAndMob(1.5);
+
+    system.update(0.5);
+
+    expect(mobTags.get(golem)?.retaliating).toBe(false);
+    expect(['attack', 'chase']).not.toContain(aiStates.get(golem)?.state);
+  });
+
+  it('treats the wild golem the same way, both share one NEUTRAL_MOBS set', () => {
+    const golem = spawnPlayerAndMob(1.5, { mobType: 'golem', attackDamage: 8 });
+
+    alertPack(golem);
+    system.update(0.5);
+
+    expect(mobTags.get(golem)?.retaliating).toBe(true);
+    expect(aiStates.get(golem)?.state).toBe('attack');
+  });
+});

@@ -181,7 +181,9 @@ export const FACE_SOURCES: Record<string, Source> = {
   // Pistons
   piston_top: f('piston_top.png'),
   piston_side: f('piston_side.png'),
-  sticky_piston_top: f('sticky_piston_top.png'),
+  // Pixel Perfection ships no sticky variant, so the sticky piston borrows the
+  // plain piston face rather than resolving to the magenta fallback tile.
+  sticky_piston_top: f('piston_top.png'),
   piston_head: f('piston_face.png'),
   // Dispenser/dropper
   dispenser_front: f('dispenser_front.png'),

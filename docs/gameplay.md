@@ -6,16 +6,16 @@
 
 The player is represented as an axis-aligned bounding box (AABB):
 
-| Property | Standing | Crouching |
-|---|---|---|
-| Half-width | 0.3 m (total = 0.6 m) | 0.3 m |
-| Height | 1.8 m | 1.5 m |
-| Eye height | 1.6 m | 1.27 m |
-| Walk speed | 5.0 m/s | — |
-| Sprint speed | 8.0 m/s | — |
-| Crouch speed | — | 2.2 m/s |
-| Gravity | 22.0 m/s² | 22.0 m/s² |
-| Jump velocity | 7.5 m/s | — |
+| Property      | Standing              | Crouching |
+| ------------- | --------------------- | --------- |
+| Half-width    | 0.3 m (total = 0.6 m) | 0.3 m     |
+| Height        | 1.8 m                 | 1.5 m     |
+| Eye height    | 1.6 m                 | 1.27 m    |
+| Walk speed    | 5.0 m/s               | —         |
+| Sprint speed  | 8.0 m/s               | —         |
+| Crouch speed  | —                     | 2.2 m/s   |
+| Gravity       | 22.0 m/s²             | 22.0 m/s² |
+| Jump velocity | 7.5 m/s               | —         |
 
 ### Movement
 
@@ -93,31 +93,31 @@ per frame:
 
 Break times per block type (no tool):
 
-| Block | Time (s) |
-|---|---|
-| Grass / Dirt / Sand / Red Sand / Gravel / Snow Grass / Podzol | 0.75 |
-| Leaves (all) / Birch / Spruce | 0.40 |
-| Cactus | 0.50 |
-| Glass | 0.45 |
-| Sandstone | 1.25 |
-| Wood (all) / Stone / Cobblestone / Oak Planks / Stone Bricks / Crafting Table | 1.50 |
-| Coal Ore | 2.25 |
-| Iron Ore | 3.00 |
-| Water | 0 (instant) |
-| Bedrock | Infinity (indestructible) |
+| Block                                                                         | Time (s)                  |
+| ----------------------------------------------------------------------------- | ------------------------- |
+| Grass / Dirt / Sand / Red Sand / Gravel / Snow Grass / Podzol                 | 0.75                      |
+| Leaves (all) / Birch / Spruce                                                 | 0.40                      |
+| Cactus                                                                        | 0.50                      |
+| Glass                                                                         | 0.45                      |
+| Sandstone                                                                     | 1.25                      |
+| Wood (all) / Stone / Cobblestone / Oak Planks / Stone Bricks / Crafting Table | 1.50                      |
+| Coal Ore                                                                      | 2.25                      |
+| Iron Ore                                                                      | 3.00                      |
+| Water                                                                         | 0 (instant)               |
+| Bedrock                                                                       | Infinity (indestructible) |
 
 ### Tool Efficiency
 
 Holding the right tool divides the break time by a multiplier:
 
-| Tool | Effective on | Multiplier |
-|---|---|---|
-| Wooden Pickaxe | Stone, Cobblestone, Gravel, Coal Ore, Iron Ore, Sandstone, Stone Bricks | ÷ 2 |
-| Stone Pickaxe | (same) | ÷ 4 |
-| Wooden Axe | Oak Wood, Birch Wood, Spruce Wood, Oak Planks, Crafting Table | ÷ 2 |
-| Stone Axe | (same) | ÷ 4 |
-| Wooden Sword | Leaves (all), Tall Grass, Rose, Dandelion, Fern, Poppy, Cactus | ÷ 1.5 |
-| Stone Sword | (same) | ÷ 2 |
+| Tool           | Effective on                                                            | Multiplier |
+| -------------- | ----------------------------------------------------------------------- | ---------- |
+| Wooden Pickaxe | Stone, Cobblestone, Gravel, Coal Ore, Iron Ore, Sandstone, Stone Bricks | ÷ 2        |
+| Stone Pickaxe  | (same)                                                                  | ÷ 4        |
+| Wooden Axe     | Oak Wood, Birch Wood, Spruce Wood, Oak Planks, Crafting Table           | ÷ 2        |
+| Stone Axe      | (same)                                                                  | ÷ 4        |
+| Wooden Sword   | Leaves (all), Tall Grass, Rose, Dandelion, Fern, Poppy, Cactus          | ÷ 1.5      |
+| Stone Sword    | (same)                                                                  | ÷ 2        |
 
 Using an incorrect tool (e.g. pickaxe on wood) gives no bonus — the base break time applies.
 Instant-break and indestructible blocks ignore tool bonuses entirely.
@@ -171,13 +171,13 @@ All items rotate continuously on the Y axis at 1.8 rad/s.
 
 ### Pickup
 
-| Constant | Value |
-|---|---|
-| Pickup delay | 0.5 s (can't pick up immediately after spawn) |
-| Attract distance | 2.5 blocks |
-| Pickup distance | 0.7 blocks |
-| Attract speed | 8.0 m/s (scales with proximity) |
-| Despawn time | 300 s (5 minutes) |
+| Constant         | Value                                         |
+| ---------------- | --------------------------------------------- |
+| Pickup delay     | 0.5 s (can't pick up immediately after spawn) |
+| Attract distance | 2.5 blocks                                    |
+| Pickup distance  | 0.7 blocks                                    |
+| Attract speed    | 8.0 m/s (scales with proximity)               |
+| Despawn time     | 300 s (5 minutes)                             |
 
 When the player is within the attract distance, the item flies toward the player's torso. On reaching the pickup distance, `onPickup(type)` is called — if the inventory accepts it (not full), the item entity is removed.
 
@@ -214,10 +214,10 @@ Pressing `E` or `Esc` closes the inventory. Any items left in the crafting grid 
 
 Two recipe grids are supported:
 
-| Grid | Size | Where |
-|---|---|---|
-| 2×2 | 4 slots | Inventory crafting section |
-| 3×3 | 9 slots | Crafting Table block (right-click to open) |
+| Grid | Size    | Where                                      |
+| ---- | ------- | ------------------------------------------ |
+| 2×2  | 4 slots | Inventory crafting section                 |
+| 3×3  | 9 slots | Crafting Table block (right-click to open) |
 
 ### Recipe Types
 
@@ -227,27 +227,27 @@ Two recipe grids are supported:
 
 ### 2×2 Recipes
 
-| Output | Inputs | Type |
-|---|---|---|
-| Oak Planks | Any wood log | Shapeless |
-| Stick | 2× Oak Planks (column) | Shaped |
-| Glass | Sand | Shapeless |
-| Sandstone | 4× Sand | Shaped (2×2) |
-| Stone Bricks | 4× Stone | Shaped (2×2) |
-| Stone | 4× Cobblestone | Shaped (2×2) |
-| Crafting Table | 4× Oak Planks | Shaped (2×2) |
+| Output         | Inputs                 | Type         |
+| -------------- | ---------------------- | ------------ |
+| Oak Planks     | Any wood log           | Shapeless    |
+| Stick          | 2× Oak Planks (column) | Shaped       |
+| Glass          | Sand                   | Shapeless    |
+| Sandstone      | 4× Sand                | Shaped (2×2) |
+| Stone Bricks   | 4× Stone               | Shaped (2×2) |
+| Stone          | 4× Cobblestone         | Shaped (2×2) |
+| Crafting Table | 4× Oak Planks          | Shaped (2×2) |
 
 ### 3×3 Recipes (Crafting Table only)
 
-| Output | Pattern |
-|---|---|
-| Wooden Pickaxe | `PPP / _S_ / _S_` |
-| Wooden Axe | `PP_ / PS_ / _S_` (or mirrored) |
-| Wooden Sword | `_P_ / _P_ / _S_` |
-| Stone Pickaxe | `WWW / _S_ / _S_` |
-| Stone Axe | `WW_ / WS_ / _S_` (or mirrored) |
-| Stone Sword | `_W_ / _W_ / _S_` |
-| Stick | 2× Oak Planks (shapeless) |
+| Output         | Pattern                         |
+| -------------- | ------------------------------- |
+| Wooden Pickaxe | `PPP / _S_ / _S_`               |
+| Wooden Axe     | `PP_ / PS_ / _S_` (or mirrored) |
+| Wooden Sword   | `_P_ / _P_ / _S_`               |
+| Stone Pickaxe  | `WWW / _S_ / _S_`               |
+| Stone Axe      | `WW_ / WS_ / _S_` (or mirrored) |
+| Stone Sword    | `_W_ / _W_ / _S_`               |
+| Stick          | 2× Oak Planks (shapeless)       |
 
 `P` = Oak Planks, `S` = Stick, `W` = Stone, `_` = empty.
 
@@ -289,27 +289,27 @@ main → create-world → playing
 
 ### States
 
-| State | Screen element | Description |
-|---|---|---|
-| `main` | `#screen-main` | Title screen with play / settings / quit |
-| `create-world` | `#screen-create-world` | Seed, world name, render distance, FOV |
-| `settings` | `#screen-settings` | Sensitivity, FOV, UI scale |
-| `paused` | `#screen-paused` | Resume, settings, quit to menu |
-| `playing` | `#screen-hud` | In-game HUD only |
-| `quit` | `#screen-quit` | Quit confirmation |
+| State          | Screen element         | Description                              |
+| -------------- | ---------------------- | ---------------------------------------- |
+| `main`         | `#screen-main`         | Title screen with play / settings / quit |
+| `create-world` | `#screen-create-world` | Seed, world name, render distance, FOV   |
+| `settings`     | `#screen-settings`     | Sensitivity, FOV, UI scale               |
+| `paused`       | `#screen-paused`       | Resume, settings, quit to menu           |
+| `playing`      | `#screen-hud`          | In-game HUD only                         |
+| `quit`         | `#screen-quit`         | Quit confirmation                        |
 
 The panorama background (`#panorama`) is hidden during `playing` and `paused` states and shown on all menu screens.
 
 ### Settings
 
-| Setting | Element ID | Default |
-|---|---|---|
-| World seed | `#setting-seed` | Random (blank = random) |
-| World name | `#setting-world-name` | "Mon monde" |
-| Render distance | `#setting-dist` | 4 chunks |
-| Field of view | `#setting-fov` | 75° |
-| Mouse sensitivity | `#setting-sens` | 100% |
-| UI scale | `.mc-scale-btn[data-scale]` | 100% |
+| Setting           | Element ID                  | Default                 |
+| ----------------- | --------------------------- | ----------------------- |
+| World seed        | `#setting-seed`             | Random (blank = random) |
+| World name        | `#setting-world-name`       | "Mon monde"             |
+| Render distance   | `#setting-dist`             | 4 chunks                |
+| Field of view     | `#setting-fov`              | 75°                     |
+| Mouse sensitivity | `#setting-sens`             | 100%                    |
+| UI scale          | `.mc-scale-btn[data-scale]` | 100%                    |
 
 UI scale sets a `--scale` CSS custom property on `<html>`, allowing all HUD elements to scale uniformly.
 
@@ -323,12 +323,12 @@ The main menu shows a random splash text from a pool of 15 messages (mostly in F
 
 The HUD updates every frame while the game is running:
 
-| Element | Content |
-|---|---|
-| `#hud-pos` | `pos X.x, Y.y, Z.z` (one decimal place) |
-| `#hud-chunk` | `chunk cx, cz` |
-| `#hud-chunks` | `loaded N / pending M` |
-| `#hud-fps` | `fps N` (averaged over 0.5 s) |
+| Element           | Content                                   |
+| ----------------- | ----------------------------------------- |
+| `#hud-pos`        | `pos X.x, Y.y, Z.z` (one decimal place)   |
+| `#hud-chunk`      | `chunk cx, cz`                            |
+| `#hud-chunks`     | `loaded N / pending M`                    |
+| `#hud-fps`        | `fps N` (averaged over 0.5 s)             |
 | `#break-bar-fill` | Width `0%`–`100%` matching break progress |
 
 FPS is computed as a rolling average over the last 0.5 seconds to avoid jitter.
